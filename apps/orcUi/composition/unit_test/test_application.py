@@ -106,6 +106,7 @@ class OrcUiCompositionTest(unittest.TestCase):
         app.schedule_ui_callback.assert_any_call(100, composition._poll_route_start)
         self.assertEqual(app.schedule_ui_callback.call_count, 2)
         core.start.assert_called_once_with()
+        vision.start.assert_called_once_with()
         app.run.assert_called_once_with()
         self.assertEqual(
             progress.call_args_list,

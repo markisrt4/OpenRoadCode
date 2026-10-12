@@ -126,6 +126,8 @@ def create_orc_ui_composition(
         def unit_system():
             return app_settings.unit_system
 
+        vision.screen.set_unit_system_supplier(unit_system)
+
         def set_unit_system(value):
             nonlocal app_settings
             app_settings = settings_store.update(unit_system=value)

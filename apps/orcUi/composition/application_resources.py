@@ -106,6 +106,8 @@ class OrcUiComposition:
                 self.performance_status.start()
             self.app.schedule_ui_callback(1500, self.runtime.start_background_apps)
             self.core.start()
+            if self.vision is not None:
+                self.vision.start()
             if self.software_update is not None:
                 self.software_update.start()
             self._poll_route_start()
