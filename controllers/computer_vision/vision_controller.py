@@ -45,6 +45,7 @@ class VisionController(VisionRequestHandlerIf):
         *,
         source_label: str,
         prepare_model: Callable[[], object] | None = None,
+        ai_unavailable_reason: str = "",
     ) -> None:
         self._diagnostics = ComponentLog("vision.session", "vision")
         self._operation_id = None
@@ -62,6 +63,9 @@ class VisionController(VisionRequestHandlerIf):
         self._closed = False
         self._ai_enabled = worker is not None
         self._hardware_profiles_available = True
+        self._ai_unavailable_reason = ai_unavailable_reason or (
+            "AI processing is not configured" if worker is None else ""
+        )
         self._thread: threading.Thread | None = None
         self._pending_delivery: tuple[int, VisionUiState, str | None] | None = None
         self._delivery_scheduled = False
@@ -172,7 +176,7 @@ class VisionController(VisionRequestHandlerIf):
 
     def _capture_session(self, generation: int) -> None:
         try:
-            if self._prepare_model is not None:
+            if self._prepare_model is not None and self._worker is not None:
                 self._publish(
                     generation,
                     self._state(VisionLifecycle.STARTING, "Preparing vision model…"),
@@ -180,10 +184,13 @@ class VisionController(VisionRequestHandlerIf):
                 try:
                     self._prepare_model()
                 except Exception as exc:
-                    self._diagnostics.failed("prepare_model", exc)
                     with self._lock:
+                        if not self._is_current(generation):
+                            return
+                        self._diagnostics.failed("model_prepare", exc)
                         self._worker = None
                         self._ai_enabled = False
+                        self._ai_unavailable_reason = str(exc)
                         self._prepare_model = None
                 if not self._is_current(generation):
                     return
@@ -328,6 +335,8 @@ class VisionController(VisionRequestHandlerIf):
                 status_message=status_message,
                 image=image,
                 objects=objects,
+                ai_available=self._worker is not None,
+                ai_unavailable_reason=self._ai_unavailable_reason,
             )
 
     def _publish(self, generation: int, state: VisionUiState) -> None:

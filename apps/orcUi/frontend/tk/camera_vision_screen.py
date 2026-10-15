@@ -262,7 +262,11 @@ class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
                 f"SRC {state.source_label}"
             )
             self._status_label.configure(
-                text=f"{state.status_message}\n{metrics}" if state.status_message else metrics
+                text="\n".join(part for part in (
+                    state.status_message,
+                    f"AI unavailable: {state.ai_unavailable_reason}" if not state.ai_available else "",
+                    metrics,
+                ) if part)
             )
         self._draw_image()
 

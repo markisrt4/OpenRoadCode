@@ -61,3 +61,19 @@ def test_missing_bytetrack_api_keeps_camera_preview_available():
         assert controller.call_args.args[-1] is None
         assert controller.call_args.kwargs["prepare_model"] is None
         composition.close()
+
+
+def test_missing_tracking_dependency_keeps_live_camera_and_navigation_available():
+    with patch('apps.orcUi.composition.vision.YoloModelReadiness'), \
+            patch('apps.orcUi.composition.vision.CameraVisionScreen') as screen, \
+            patch('apps.orcUi.composition.vision.LazyYoloObjectDetector'), \
+            patch('apps.orcUi.composition.vision.ByteTrackObjectTracker') as tracker, \
+            patch('apps.orcUi.composition.vision.VisionController') as controller:
+        tracker.side_effect = RuntimeError('supervision missing')
+        composition = configure_vision(Mock())
+        assert composition.controller is controller.return_value
+        assert controller.call_args.args[5] is None
+        assert controller.call_args.kwargs['prepare_model'] is None
+        assert controller.call_args.kwargs['ai_unavailable_reason'] == 'supervision missing'
+        screen.return_value.set_vision_state.assert_not_called()
+        composition.close()
