@@ -19,7 +19,7 @@ class LocalTerrainState:
     detail_level: int = 0
     minimum_zoom: int = 0
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not (2 <= self.width <= 129 and 2 <= self.height <= 129):
             raise ValueError("Terrain dimensions must be between 2 and 129")
         if len(self.heights_m) != self.width * self.height:
@@ -33,8 +33,8 @@ class LocalTerrainState:
         if type(self.minimum_zoom) is not int or not 0 <= self.minimum_zoom <= 18:
             raise ValueError("Terrain minimum zoom must be between 0 and 18")
 
-    def document(self):
-        document = self.coverage.document()
+    def document(self) -> dict[str, object]:
+        document: dict[str, object] = dict(self.coverage.document())
         document.update(
             width=self.width,
             height=self.height,
