@@ -171,6 +171,10 @@ Generated from the canonical documentation files. Every component README and sta
 
 - [Messaging](../messaging/README.md)
 
+### Networking
+
+- [Networking](../networking/README.md)
+
 ### Project
 
 - [Contributing](../CONTRIBUTING.md)
