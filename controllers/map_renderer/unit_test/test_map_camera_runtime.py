@@ -224,6 +224,8 @@ def test_live_position_observer_excludes_cached_or_missing_fixes(cached, fix_mod
         GeoPoint(0.7, -1.4) if not cached and fix_mode == 3 and latitude is not None else None
     )
     observer.assert_called_once_with(expected)
+
+
 def test_live_fix_requests_smoothing_with_course_and_speed():
     runtime = _camera_runtime()
     runtime._on_motion_message(_motion(12.0, math.pi / 2))

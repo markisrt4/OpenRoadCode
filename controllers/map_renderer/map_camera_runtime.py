@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import logging
 import math
-from datetime import datetime
 import time
+from datetime import datetime
 from pathlib import Path
 
 from common.logging.structured import event

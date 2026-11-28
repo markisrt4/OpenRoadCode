@@ -59,8 +59,6 @@ def configure_vision(app: OrcUiApp) -> VisionComposition:
         app,
         theme_bundle=lambda: theme_bundle(app.theme_mode),
     )
-    worker = None
-    prepare_model = None
     navigation = NavigationOverlayController(app, screen)
     ingress = VisionNavigationIngress(navigation)
     try:

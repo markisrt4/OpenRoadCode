@@ -41,6 +41,8 @@ def test_camera_updates_coalesce_and_hide_cancels_render() -> None:
     assert screen._state is second
     screen.hide()
     host.cancel_ui_callback.assert_called_once_with(host.schedule_ui_callback.return_value)
+
+
 def test_hiding_camera_stops_overlay_and_late_state_cannot_touch_canvas():
     screen = object.__new__(CameraVisionScreen)
     screen._render_callback = None
