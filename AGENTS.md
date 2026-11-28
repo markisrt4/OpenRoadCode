@@ -179,6 +179,26 @@ session working on this repository.
   active branch before making changes. Never silently modify `master`.
 - This approval is separate from any required discussion of major changes.
 
+## Track every development branch in Linear
+
+- Every feature, fix, or other task-specific development branch must have a
+  corresponding Linear issue in the appropriate project. Search for an existing
+  issue first; create one if none exists and the task scope is clear.
+- Before creating an approved branch or starting work on an existing branch,
+  record the repository name, exact branch name, objective, and acceptance
+  criteria in its Linear issue. Link the pull request when available.
+- Keep one authoritative issue per branch's primary task; link related issues
+  rather than duplicating them. Multiple branches may support one issue when
+  their repository and branch references are explicitly recorded.
+- Keep implementation progress, blockers, validation evidence, and branch
+  retirement or merge status current at meaningful milestones. Mark Done only
+  after verification and user approval.
+- This tracking requirement does not authorize creating or switching branches.
+  Obtain explicit user approval first. Long-lived default branches are not
+  separate tasks; track substantive work on them in the relevant Linear issue.
+- If Linear is unavailable, report the missing tracking information at handoff
+  and reconcile it when access returns. Do not invent issue identifiers.
+
 ## Keep Linear feature issues current
 
 - For meaningful progress on a feature branch, find its corresponding Linear issue
