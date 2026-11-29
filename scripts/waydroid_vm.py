@@ -76,8 +76,8 @@ class WaydroidVM:
             Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state")))
             / "openroadcode/waydroid-vm"
         )
-        self.display = os.environ.get("ORC_WAYDROID_DISPLAY", "wayland-0")
-        if not re.fullmatch(r"[A-Za-z0-9_.-]+", self.display):
+        self.display = os.environ.get("ORC_WAYDROID_DISPLAY", "wayland-orc")
+        if self.display in {".", ".."} or not re.fullmatch(r"[A-Za-z0-9_.-]+", self.display):
             raise RuntimeError("ORC_WAYDROID_DISPLAY must be a socket name, not a path.")
         self.environment = dict(
             os.environ, WAYLAND_DISPLAY=self.display, ADB_LOCAL_TRANSPORT_MAX_PORT="5555"
@@ -124,6 +124,7 @@ class WaydroidVM:
         temporary.replace(self.state_path)
 
     def spawn(self, arguments, logfile):
+        environment = os.environ.copy() if logfile == "weston.log" else self.environment
         self.log_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         path = self.log_dir / logfile
         with path.open("ab") as log:
@@ -131,7 +132,7 @@ class WaydroidVM:
             process = subprocess.Popen(
                 arguments,
                 cwd=ROOT,
-                env=self.environment,
+                env=environment,
                 stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=subprocess.STDOUT,
@@ -160,14 +161,24 @@ class WaydroidVM:
     def desktop_preflight(self):
         check_host_kernel()
         if (
-            not os.environ.get("DISPLAY")
+            not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
             or not os.environ.get("XDG_RUNTIME_DIR")
             or not self.runtime.is_dir()
         ):
             raise RuntimeError(
-                "Start from the VM desktop terminal with DISPLAY and XDG_RUNTIME_DIR set."
+                "Start from the VM desktop terminal with a desktop display and XDG_RUNTIME_DIR set."
             )
-        for executable in ("waydroid", "weston", "adb", "xdotool", "xwininfo", "ip"):
+        parent = os.environ.get("WAYLAND_DISPLAY")
+        if parent:
+            parent_path = self.runtime / parent
+            if not parent_path.is_socket():
+                raise RuntimeError("Parent Wayland socket is unavailable.")
+            if parent_path.resolve() == (self.runtime / self.display).resolve():
+                raise RuntimeError("Parent and child Wayland sockets must differ.")
+        executables = ("waydroid", "weston", "adb", "ip")
+        if not parent:
+            executables += ("xdotool", "xwininfo")
+        for executable in executables:
             if shutil.which(executable) is None:
                 raise RuntimeError(f"{executable} is missing; run the install command first.")
 
@@ -185,6 +196,11 @@ class WaydroidVM:
                 )
             ):
                 return False
+            if b"--backend=wayland-backend.so" in arguments:
+                with socket.socket(socket.AF_UNIX) as channel:
+                    channel.settimeout(1)
+                    channel.connect(str(self.runtime / self.display))
+                return True
             windows = self.out(
                 "xdotool", "search", "--class", "^Weston Compositor$", check=False
             ).splitlines()
@@ -225,7 +241,12 @@ class WaydroidVM:
                 ["bash", str(ROOT / "development/debian/start_waydroid_display.sh")], "weston.log"
             )
             self.save(state)
-            self.wait("Weston kiosk socket", self.display_ready, attempts=15)
+            def display_started():
+                if not owned_process(state["display_launcher"]):
+                    raise RuntimeError("Weston launcher exited; inspect weston.log.")
+                return self.display_ready()
+
+            self.wait("Weston kiosk socket", display_started, attempts=15)
         self.stage("Starting the Android container and session")
         if not user_service:
             self.out("sudo", "-n", "systemctl", "start", "waydroid-container")
