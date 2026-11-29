@@ -1,7 +1,9 @@
 """Immutable building geometry in radians and heights in metres."""
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Any, Self, cast
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,7 +17,7 @@ class LocalBuilding:
     is_part: bool = False
     outline_only: bool = False
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         rings = (self.ring, *self.holes)
         if not isinstance(self.holes, tuple) or len(self.holes) > 64 or sum(map(len, rings)) > 2000:
             raise ValueError("Building geometry exceeds bounded ring limits")
@@ -60,14 +62,17 @@ class LocalBuilding:
             raise ValueError("Unknown building height source")
 
     @classmethod
-    def from_document(cls, building):
+    def from_document(cls, building: Mapping[str, Any]) -> Self:
         """Read legacy outer-only documents and optional courtyard geometry."""
         try:
             return cls(
-                tuple(tuple(p) for p in building["ring_rad"]),
+                tuple(cast(tuple[float, float], tuple(p)) for p in building["ring_rad"]),
                 building["height_m"],
                 building["height_source"],
-                tuple(tuple(tuple(p) for p in ring) for ring in building.get("holes_rad", ())),
+                tuple(
+                    tuple(cast(tuple[float, float], tuple(p)) for p in ring)
+                    for ring in building.get("holes_rad", ())
+                ),
                 building.get("source_id", ""),
                 building.get("min_height_m", 0.0),
                 building.get("is_part", False),
@@ -76,8 +81,8 @@ class LocalBuilding:
         except (TypeError, KeyError) as error:
             raise ValueError("Invalid building document") from error
 
-    def document(self):
-        result = {
+    def document(self) -> dict[str, object]:
+        result: dict[str, object] = {
             "ring_rad": self.ring,
             "height_m": self.height_m,
             "height_source": self.height_source,
@@ -95,7 +100,7 @@ class LocalBuilding:
         return result
 
 
-def _inside_ring(point, ring):
+def _inside_ring(point: tuple[float, float], ring: tuple[tuple[float, float], ...]) -> bool:
     """Basic courtyard containment; source area assembly remains Osmium-owned."""
     x, y = point
     inside = False
@@ -112,11 +117,11 @@ class LocalBuildingState:
     buildings: tuple[LocalBuilding, ...]
     attribution: str = "© OpenStreetMap contributors · ODbL 1.0"
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not self.buildings or len(self.buildings) > 10000 or not self.attribution.strip():
             raise ValueError("Building pack must contain 1–10000 attributed outlines")
 
-    def document(self):
+    def document(self) -> dict[str, object]:
         return {
             "attribution": self.attribution,
             "buildings": [building.document() for building in self.buildings],

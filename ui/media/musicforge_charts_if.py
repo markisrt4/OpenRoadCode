@@ -8,14 +8,16 @@ from typing import Protocol
 class MusicForgeChartsIf(Protocol):
     """Read-only access to observed radio airplay rankings."""
 
-    def stations(self) -> list[dict]:
+    def stations(self) -> list[dict[str, object]]:
         """List stations available as chart filters.
 
         @return Station records.
         """
         ...
 
-    def songs(self, *, station: str | None = None, period: str = "today", limit: int = 20) -> dict:
+    def songs(
+        self, *, station: str | None = None, period: str = "today", limit: int = 20
+    ) -> dict[str, object]:
         """Fetch the song chart for the requested station and period.
 
         @param station Optional station identifier.
@@ -27,7 +29,7 @@ class MusicForgeChartsIf(Protocol):
 
     def artists(
         self, *, station: str | None = None, period: str = "today", limit: int = 20
-    ) -> dict:
+    ) -> dict[str, object]:
         """Fetch the artist chart for the requested station and period.
 
         @param station Optional station identifier.
