@@ -95,7 +95,19 @@ def collect(*, include_logs: bool = False) -> None:
                     "80",
                     "--no-pager",
                 ),
-                ("sudo", "-n", "waydroid", "shell", "--", "logcat", "-d", "-b", "crash", "-t", "100"),
+                (
+                    "sudo",
+                    "-n",
+                    "waydroid",
+                    "shell",
+                    "--",
+                    "logcat",
+                    "-d",
+                    "-b",
+                    "crash",
+                    "-t",
+                    "100",
+                ),
                 ("sudo", "-n", "journalctl", "-k", "-b", "-n", "100", "--no-pager"),
             ]
         )
