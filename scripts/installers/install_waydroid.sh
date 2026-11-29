@@ -52,9 +52,10 @@ for executable in waydroid weston adb scrcpy; do
   command -v "$executable" >/dev/null 2>&1 || fail "Missing required executable: $executable"
 done
 
+source "$SCRIPT_DIR/waydroid_initialization.sh"
 if sudo test -s /var/lib/waydroid/waydroid.cfg; then
   echo "[*] Preserving existing Waydroid configuration and images."
-elif sudo test -d /var/lib/waydroid && [[ -n "$(sudo find /var/lib/waydroid -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+elif ! waydroid_can_initialize /var/lib/waydroid; then
   fail "Existing Waydroid directory without a valid configuration; inspect it manually before initialization."
 else
   sudo waydroid init
