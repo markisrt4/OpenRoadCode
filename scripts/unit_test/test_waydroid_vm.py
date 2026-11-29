@@ -54,7 +54,7 @@ class Commands:
             output = (
                 "Session: "
                 + ("RUNNING" if self.session_running else "STOPPED")
-                + "\nIP address: 192.168.240.112"
+                + "\nContainer: RUNNING\nIP address: 192.168.240.112"
             )
         elif arguments == ["waydroid", "session", "stop"]:
             self.session_running = False
@@ -363,3 +363,28 @@ def test_weston_readiness_allows_missing_x11_pid_but_rejects_mismatch_and_ambigu
     monkeypatch.setattr(Path, "read_bytes", read)
     runtime.command = run
     assert runtime.display_ready() is ready
+
+
+@pytest.mark.parametrize(
+    "status,expected",
+    [
+        ("Session: RUNNING\nContainer: RUNNING", True),
+        ("Session: RUNNING\nContainer: STOPPED", False),
+        ("Session: RUNNING", False),
+        ("Session: STOPPED\nContainer: RUNNING", False),
+    ],
+)
+def test_container_readiness_requires_both_states(vm, status, expected):
+    runtime, _ = vm
+    runtime.out = Mock(return_value=status)
+    assert runtime.container_ready() is expected
+
+
+def test_process_exit_aborts_wait_without_sleeping(vm):
+    runtime, _ = vm
+    runtime.sleep = Mock()
+    predicate = Mock(side_effect=module.RuntimeExited("Weston exited"))
+    with pytest.raises(module.RuntimeExited, match="Weston exited"):
+        runtime.wait("display", predicate)
+    predicate.assert_called_once()
+    runtime.sleep.assert_not_called()
