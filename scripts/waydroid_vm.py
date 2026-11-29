@@ -241,6 +241,7 @@ class WaydroidVM:
                 ["bash", str(ROOT / "development/debian/start_waydroid_display.sh")], "weston.log"
             )
             self.save(state)
+
             def display_started():
                 if not owned_process(state["display_launcher"]):
                     raise RuntimeError("Weston launcher exited; inspect weston.log.")
