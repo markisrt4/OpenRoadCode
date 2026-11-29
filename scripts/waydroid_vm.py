@@ -67,6 +67,10 @@ def owned_process(record):
     return bool(record and process_identity(record["pid"]) == record)
 
 
+class RuntimeExited(RuntimeError):
+    """A managed process exited; retrying readiness cannot recover it."""
+
+
 class WaydroidVM:
     def __init__(self, *, runner=command, sleeper=time.sleep):
         self.command, self.sleep = runner, sleeper
@@ -153,6 +157,8 @@ class WaydroidVM:
                 result = predicate()
                 if result:
                     return result
+            except RuntimeExited:
+                raise
             except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
                 last = str(error)
             self.sleep(1)
@@ -214,6 +220,14 @@ class WaydroidVM:
         except (OSError, ValueError):
             return False
 
+    def container_ready(self):
+        """Require both the session and its Android container to be running."""
+        status = self.out("waydroid", "status", env=self.environment, timeout=5)
+        return all(
+            re.search(rf"(?m)^{field}:[ \t]*RUNNING[ \t]*$", status)
+            for field in ("Session", "Container")
+        )
+
     def start_runtime(self, *, user_service=False):
         self.desktop_preflight()
         if (
@@ -244,7 +258,7 @@ class WaydroidVM:
 
             def display_started():
                 if not owned_process(state["display_launcher"]):
-                    raise RuntimeError("Weston launcher exited; inspect weston.log.")
+                    raise RuntimeExited("Weston launcher exited; inspect weston.log.")
                 return self.display_ready()
 
             self.wait("Weston kiosk socket", display_started, attempts=15)
@@ -257,16 +271,15 @@ class WaydroidVM:
             self.save(state)
         if user_service:
             self.wait(
-                "Android session",
-                lambda: re.search(
-                    r"Session:\s*RUNNING", self.out("waydroid", "status", env=self.environment)
-                ),
+                "Android session and container",
+                self.container_ready,
                 attempts=120,
             )
         else:
             self.wait(
                 "Android boot",
-                lambda: self.android("getprop", "sys.boot_completed") == "1",
+                lambda: self.container_ready()
+                and self.android("getprop", "sys.boot_completed") == "1",
                 attempts=120,
             )
         return state
