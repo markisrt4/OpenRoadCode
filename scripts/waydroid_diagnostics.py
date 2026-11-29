@@ -50,7 +50,10 @@ def collect(*, include_logs: bool = False) -> None:
         vm.runtime / vm.display,
     ):
         print(f"{path.name}: {'present' if path.exists() else 'absent'}")
-    print(f"Dedicated compositor ready: {vm.display_ready()}")
+    try:
+        print(f"Dedicated compositor ready: {vm.display_ready()}")
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        print(f"Compositor check unavailable: {error}")
     commands = [
         ("waydroid", "status"),
         ("systemctl", "--user", "is-active", "openroadcode-waydroid.service"),
@@ -62,9 +65,36 @@ def collect(*, include_logs: bool = False) -> None:
     if include_logs:
         commands.extend(
             [
-                ("journalctl", "--user", "-u", "openroadcode-waydroid.service", "-n", "80", "--no-pager"),
-                ("sudo", "-n", "journalctl", "-b", "_SYSTEMD_USER_UNIT=openroadcode-waydroid.service", "-n", "80", "--no-pager"),
-                ("sudo", "-n", "journalctl", "-b", "-u", "waydroid-container.service", "-n", "80", "--no-pager"),
+                (
+                    "journalctl",
+                    "--user",
+                    "-u",
+                    "openroadcode-waydroid.service",
+                    "-n",
+                    "80",
+                    "--no-pager",
+                ),
+                (
+                    "sudo",
+                    "-n",
+                    "journalctl",
+                    "-b",
+                    "_SYSTEMD_USER_UNIT=openroadcode-waydroid.service",
+                    "-n",
+                    "80",
+                    "--no-pager",
+                ),
+                (
+                    "sudo",
+                    "-n",
+                    "journalctl",
+                    "-b",
+                    "-u",
+                    "waydroid-container.service",
+                    "-n",
+                    "80",
+                    "--no-pager",
+                ),
                 ("sudo", "-n", "waydroid", "shell", "--", "logcat", "-d", "-b", "crash", "-t", "100"),
                 ("sudo", "-n", "journalctl", "-k", "-b", "-n", "100", "--no-pager"),
             ]
