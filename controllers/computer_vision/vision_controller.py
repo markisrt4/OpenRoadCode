@@ -335,7 +335,6 @@ class VisionController(VisionRequestHandlerIf):
                 status_message=status_message,
                 image=image,
                 objects=objects,
-                ai_available=self._worker is not None,
                 ai_unavailable_reason=self._ai_unavailable_reason,
             )
 
