@@ -15,6 +15,8 @@ case "$(uname -m)" in
   *) fail "Waydroid requires a 64-bit ARM or x86 host." ;;
 esac
 
+"$VENV_DIR/bin/python" "$PROJECT_DIR/scripts/waydroid_platform.py"
+
 systemctl --user show-environment >/dev/null || fail "A running user systemd session is required."
 sudo -v
 if ! grep -qw binder /proc/filesystems && ! grep -qw binderfs /proc/filesystems && [[ ! -c /dev/binder && ! -c /dev/anbox-binder ]]; then
