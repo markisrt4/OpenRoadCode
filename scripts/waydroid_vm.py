@@ -19,6 +19,7 @@ from pathlib import Path
 
 from apps.launchers.waydroid_location_provider import configuration_path
 from scripts.setup_waydroid_location import setup as setup_location
+from scripts.waydroid_platform import check_host_kernel
 
 ROOT = Path(__file__).resolve().parents[1]
 RULE_COMMENT = "openroadcode-waydroid"
@@ -157,6 +158,7 @@ class WaydroidVM:
         raise RuntimeError(f"Timed out waiting for {description}. {last}")
 
     def desktop_preflight(self):
+        check_host_kernel()
         if (
             not os.environ.get("DISPLAY")
             or not os.environ.get("XDG_RUNTIME_DIR")
