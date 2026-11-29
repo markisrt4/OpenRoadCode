@@ -112,6 +112,8 @@ class Commands:
 
 @pytest.fixture
 def vm(tmp_path, monkeypatch):
+    monkeypatch.delenv("ORC_WAYDROID_DISPLAY", raising=False)
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
@@ -210,6 +212,9 @@ def test_reused_pid_is_never_signalled(vm, monkeypatch):
 
 def test_dead_socket_is_reclaimed_but_a_live_socket_is_preserved(vm):
     runtime, _ = vm
+    assert runtime.display == "wayland-orc"
+    # Termux pytest paths can approach the Unix socket address length limit.
+    runtime.display = "w"
     path = runtime.runtime / runtime.display
     with socket.socket(socket.AF_UNIX) as server:
         server.bind(str(path))
@@ -341,7 +346,11 @@ def test_weston_readiness_allows_missing_x11_pid_but_rejects_mismatch_and_ambigu
 
     def read(path):
         if str(path) == "/proc/123/cmdline":
-            return b"weston\0--shell=kiosk-shell.so\0--idle-time=0\0--socket=wayland-0\0"
+            return (
+                b"weston\0--shell=kiosk-shell.so\0--idle-time=0\0--socket="
+                + runtime.display.encode()
+                + b"\0"
+            )
         return original_read(path)
 
     def run(arguments, **options):
