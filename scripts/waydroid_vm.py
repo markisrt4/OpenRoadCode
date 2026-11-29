@@ -278,8 +278,9 @@ class WaydroidVM:
         else:
             self.wait(
                 "Android boot",
-                lambda: self.container_ready()
-                and self.android("getprop", "sys.boot_completed") == "1",
+                lambda: (
+                    self.container_ready() and self.android("getprop", "sys.boot_completed") == "1"
+                ),
                 attempts=120,
             )
         return state
