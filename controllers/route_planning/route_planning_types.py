@@ -6,8 +6,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from ui.navigation.route_types import RouteTurn
 from enum import Enum, auto
+
+from ui.navigation.route_types import RouteTurn
 
 
 class TravelMode(Enum):

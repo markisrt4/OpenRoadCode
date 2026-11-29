@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: MIT
 """Format SI overlay values and draw a compact, fixed video HUD."""
 
-from dataclasses import dataclass
-from collections.abc import Callable
 import tkinter as tk
-from common.units import UnitSystem
+from collections.abc import Callable
+from dataclasses import dataclass
 
+from common.units import UnitSystem
 from ui.navigation.route_types import RouteTurn
 from ui.vision.navigation_overlay import NavigationOverlayState, OverlayGpsStatus
 

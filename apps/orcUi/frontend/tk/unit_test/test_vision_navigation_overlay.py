@@ -3,8 +3,13 @@
 """Readable, safe fallback text and frontend-owned display conversions."""
 
 from unittest.mock import Mock
+
+from apps.orcUi.frontend.tk.vision_navigation_overlay import (
+    draw_navigation_overlay,
+    fit_lines,
+    overlay_text,
+)
 from common.units import UnitSystem
-from apps.orcUi.frontend.tk.vision_navigation_overlay import overlay_text, draw_navigation_overlay, fit_lines
 from ui.navigation.route_types import RouteTurn
 from ui.vision.navigation_overlay import NavigationOverlayState, OverlayGpsStatus
 

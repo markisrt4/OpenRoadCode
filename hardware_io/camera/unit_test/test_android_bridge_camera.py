@@ -2,17 +2,17 @@
 # SPDX-License-Identifier: MIT
 """Bridge decoder framing, timeouts, cancellation and release ownership."""
 
+import threading
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import Mock
-import threading
 
 import numpy as np
 import pytest
 
 from hardware_io.camera.android_bridge_camera import AndroidBridgeCamera
-from hardware_io.camera.software_camera_controls import SoftwareCameraControls
 from hardware_io.camera.camera_controls_if import CameraProfile
+from hardware_io.camera.software_camera_controls import SoftwareCameraControls
 
 
 def decoder(monkeypatch):

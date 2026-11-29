@@ -2,13 +2,14 @@
 # SPDX-License-Identifier: MIT
 """Platform defaults and explicit camera selection are composition decisions."""
 
-from unittest.mock import patch
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
+
 import pytest
+
 from apps.orcUi.composition.vision_camera import create_vision_camera
 from hardware_io.camera.latest_frame_camera import LatestFrameCamera
-from hardware_io.camera.v4l2_camera import V4L2Camera
 from hardware_io.camera.software_camera_controls import SoftwareCameraControls
+from hardware_io.camera.v4l2_camera import V4L2Camera
 
 
 def test_termux_defaults_to_the_bridge_without_opening_it():

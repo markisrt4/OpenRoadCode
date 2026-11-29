@@ -9,7 +9,10 @@ import pytest
 from controllers.computer_vision.navigation_overlay_controller import NavigationOverlayController
 from ui.navigation.route_types import RouteTurn
 from ui.vision.navigation_overlay import (
-    OverlayGuidance, OverlayMotion, OverlayPosition, OverlayGpsStatus,
+    OverlayGpsStatus,
+    OverlayGuidance,
+    OverlayMotion,
+    OverlayPosition,
 )
 
 

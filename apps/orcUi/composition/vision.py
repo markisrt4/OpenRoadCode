@@ -7,17 +7,17 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from common.resource_cleanup import close_resources
-from apps.orcUi.adapters.vision_navigation import VisionNavigationIngress, VisionNavigationUiAdapter
-from controllers.computer_vision.navigation_overlay_controller import NavigationOverlayController
 
+from apps.orcUi.adapters.vision_navigation import VisionNavigationIngress, VisionNavigationUiAdapter
+from apps.orcUi.composition.vision_camera import create_vision_camera
 from apps.orcUi.frontend.tk.camera_vision_screen import CameraVisionScreen
 from apps.orcUi.frontend.tk.orc_ui_app import OrcUiApp
 from apps.orcUi.theme_runtime import theme_bundle
-from apps.orcUi.composition.vision_camera import create_vision_camera
+from common.resource_cleanup import close_resources
 from controllers.computer_vision.byte_track_object_tracker import ByteTrackObjectTracker
 from controllers.computer_vision.camera_frame_processor import CameraFrameProcessor
 from controllers.computer_vision.model_readiness import YoloModelReadiness
+from controllers.computer_vision.navigation_overlay_controller import NavigationOverlayController
 from controllers.computer_vision.perception_worker import PerceptionWorker
 from controllers.computer_vision.vision_controller import VisionController
 from controllers.computer_vision.yolo_object_detector import LazyYoloObjectDetector

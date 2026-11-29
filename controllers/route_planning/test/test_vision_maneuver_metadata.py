@@ -3,7 +3,10 @@
 """Provider turn codes become stable visual hints without parsing road text."""
 
 import pytest
-from controllers.route_planning.valhalla_route_planning_controller import ValhallaRoutePlanningController
+
+from controllers.route_planning.valhalla_route_planning_controller import (
+    ValhallaRoutePlanningController,
+)
 from ui.navigation.route_types import RouteTurn
 
 

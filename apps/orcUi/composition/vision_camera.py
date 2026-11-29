@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 """Select camera hardware at composition, keeping platform access out of widgets."""
 
-from collections.abc import Mapping
 import os
+from collections.abc import Mapping
 
 from hardware_io.camera.android_bridge_camera import AndroidBridgeCamera
 from hardware_io.camera.camera_controls_if import CameraControlsIf

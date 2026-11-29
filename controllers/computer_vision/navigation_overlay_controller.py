@@ -2,18 +2,23 @@
 # SPDX-License-Identifier: MIT
 """Present navigation aligned approximately to the displayed camera frame."""
 
+import math
+import time
 from collections import deque
 from collections.abc import Callable
 from dataclasses import replace
-import math
 from threading import RLock
-import time
 from typing import TypeVar
 
 from ui.ui_dispatcher_if import UiDispatcherIf
 from ui.vision.navigation_overlay import (
-    NavigationOverlayRequestHandlerIf, NavigationOverlayState, NavigationOverlayUiIf,
-    OverlayGuidance, OverlayMotion, OverlayPosition, OverlayGpsStatus,
+    NavigationOverlayRequestHandlerIf,
+    NavigationOverlayState,
+    NavigationOverlayUiIf,
+    OverlayGpsStatus,
+    OverlayGuidance,
+    OverlayMotion,
+    OverlayPosition,
 )
 
 Sample = TypeVar("Sample", OverlayPosition, OverlayMotion, OverlayGuidance)

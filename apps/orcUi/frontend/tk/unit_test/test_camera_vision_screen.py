@@ -6,8 +6,8 @@
 from unittest.mock import Mock
 
 from apps.orcUi.frontend.tk.camera_vision_screen import CameraVisionScreen
-from ui.vision.vision_ui_state import VisionLifecycle, VisionUiState
 from ui.vision.navigation_overlay import NavigationOverlayState
+from ui.vision.vision_ui_state import VisionLifecycle, VisionUiState
 
 
 def test_camera_error_detail_is_used_as_empty_canvas_message() -> None:

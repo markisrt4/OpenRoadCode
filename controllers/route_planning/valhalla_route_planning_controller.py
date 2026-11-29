@@ -8,7 +8,6 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 from typing import Any
-from ui.navigation.route_types import RouteTurn
 
 from common.logging.structured import event, operation
 from controllers.route_planning.route_planning_controller_if import (
@@ -24,6 +23,7 @@ from controllers.route_planning.route_planning_types import (
 from protocols.valhalla.valhalla_http_client import (
     ValhallaHttpClient,
 )
+from ui.navigation.route_types import RouteTurn
 
 LOGGER = logging.getLogger("navigation.routing")
 

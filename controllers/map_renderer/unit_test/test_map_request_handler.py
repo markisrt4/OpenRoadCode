@@ -101,7 +101,7 @@ class MapRequestHandlerTest(unittest.TestCase):
         self.handler.request_pitch(math.radians(30))
         self.handler.request_zoom(18)
         self.handler.request_follow(True)
-        for actual, expected in zip(self.renderer.cameras[-1][2:], (18, 45, 30)):
+        for actual, expected in zip(self.renderer.cameras[-1][2:], (18, 45, 30), strict=True):
             self.assertAlmostEqual(actual, expected)
 
     def test_renderer_camera_is_retained_for_screen_reentry_without_feedback_commands(self) -> None:

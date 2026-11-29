@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: MIT
 """Decode actual H.264/MPEG-TS over HTTP using a synthetic bridge fixture."""
 
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import shutil
 import subprocess
 import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 

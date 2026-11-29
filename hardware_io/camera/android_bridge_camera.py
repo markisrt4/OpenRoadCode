@@ -3,8 +3,8 @@
 """Decode the Android bridge's H.264/MPEG-TS stream behind CameraIf."""
 
 import json
-from threading import Event, RLock
 import time
+from threading import Event, RLock
 from typing import Any
 from urllib.error import URLError
 from urllib.parse import urlsplit
@@ -30,7 +30,7 @@ class AndroidBridgeCamera(CameraIf):
                 or parsed.username or parsed.password):
             raise ValueError("Bridge camera URL must be an HTTP(S) service base URL")
         # Validate a supplied port before it is handed to the native decoder.
-        parsed.port
+        _ = parsed.port
         if not 0 < open_timeout_ms <= 1500 or not 0 < read_timeout_ms <= 500:
             raise ValueError("Camera timeouts must be bounded: open <=1500 ms, read <=500 ms")
         self._base_url = base_url.rstrip("/")

@@ -7,12 +7,18 @@ from __future__ import annotations
 
 import tkinter as tk
 from collections.abc import Callable
-from common.units import UnitSystem
 
+from apps.orcUi.frontend.tk.vision_navigation_overlay import draw_navigation_overlay
+from common.units import UnitSystem
 from frontends.tk.tk_screen import TkScreen
 from frontends.tk.tk_screen_host_if import TkScreenHostIf
 from ui.screen_ui_if import ScreenId
 from ui.theme import ThemeBundle, ThemeMode
+from ui.vision.navigation_overlay import (
+    NavigationOverlayRequestHandlerIf,
+    NavigationOverlayState,
+    NavigationOverlayUiIf,
+)
 from ui.vision.vision_request_handler_if import VisionRequestHandlerIf
 from ui.vision.vision_ui_if import VisionUiIf
 from ui.vision.vision_ui_state import (
@@ -22,10 +28,6 @@ from ui.vision.vision_ui_state import (
     VisionPixelFormat,
     VisionUiState,
 )
-from ui.vision.navigation_overlay import (
-    NavigationOverlayRequestHandlerIf, NavigationOverlayState, NavigationOverlayUiIf,
-)
-from apps.orcUi.frontend.tk.vision_navigation_overlay import draw_navigation_overlay
 
 
 class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):

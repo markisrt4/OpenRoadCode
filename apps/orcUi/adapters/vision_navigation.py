@@ -6,11 +6,17 @@ import time
 
 from controllers.computer_vision.navigation_overlay_controller import NavigationOverlayController
 from messaging.contracts.navigation import (
-    MOTION_STATE_TOPIC, POSITION_STATE_TOPIC, MotionStateMessage, PositionStateMessage,
-    decode_motion_state, decode_position_state,
+    MOTION_STATE_TOPIC,
+    POSITION_STATE_TOPIC,
+    MotionStateMessage,
+    PositionStateMessage,
+    decode_motion_state,
+    decode_position_state,
 )
 from messaging.contracts.route_guidance import (
-    ROUTE_GUIDANCE_STATE_TOPIC, RouteGuidanceStateMessage, decode_route_guidance_state,
+    ROUTE_GUIDANCE_STATE_TOPIC,
+    RouteGuidanceStateMessage,
+    decode_route_guidance_state,
 )
 from messaging.message_dispatcher import MessageDispatcher
 from messaging.zeromq import ZeroMqSubscriber
