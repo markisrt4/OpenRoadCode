@@ -45,7 +45,7 @@ class RoadOverlayLine:
         ):
             raise ValueError("Invalid SI road segment")
 
-    def document(self) -> dict[str, str | list[list[float]]]:
+    def document(self) -> dict[str, str | bool | list[list[float]]]:
         return {
             "kind": self.kind,
             "points": [[point.longitude_rad, point.latitude_rad] for point in self.points],

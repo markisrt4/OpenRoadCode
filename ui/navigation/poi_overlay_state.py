@@ -14,7 +14,7 @@ class PoiOverlayState:
     category: str = ""
     focused_category: str | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if (
             not isinstance(self.markers, tuple)
             or len(self.markers) > 250
@@ -41,7 +41,7 @@ class PoiOverlayState:
         ):
             raise ValueError("POI overlay category is too long")
 
-    def document(self):
+    def document(self) -> dict[str, object]:
         return {
             "category": self.category,
             "focused_category": self.focused_category,

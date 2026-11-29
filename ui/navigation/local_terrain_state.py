@@ -56,7 +56,7 @@ class LocalTerrainMosaicState:
     attribution: str = "USGS 3DEP · The National Map"
     maximum_zoom: int = 13
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if (
             not 1 <= len(self.tiles) <= 192
             or not self.attribution.strip()
@@ -65,7 +65,7 @@ class LocalTerrainMosaicState:
         ):
             raise ValueError("Terrain mosaic requires 1–192 attributed tiles")
 
-    def document(self):
+    def document(self) -> dict[str, object]:
         lowest_detail = min(tile.detail_level for tile in self.tiles)
         baseline = [
             tile.reference_height_m for tile in self.tiles if tile.detail_level == lowest_detail
@@ -97,7 +97,7 @@ class LocalTerrainTileIndexState:
     detail_level: int = 0
     minimum_zoom: int = 0
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if (
             not self.tile_id
             or len(self.tile_id) > 120
@@ -112,8 +112,8 @@ class LocalTerrainTileIndexState:
         ):
             raise ValueError("Invalid lazy terrain tile metadata")
 
-    def document(self):
-        document = self.coverage.document()
+    def document(self) -> dict[str, object]:
+        document: dict[str, object] = dict(self.coverage.document())
         document.update(
             tile_id=self.tile_id,
             width=self.width,
@@ -134,7 +134,7 @@ class LocalTerrainCatalogState:
     attribution: str = "USGS 3DEP · The National Map"
     maximum_zoom: int = 16
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if (
             not 1 <= len(self.tiles) <= 768
             or len({tile.tile_id for tile in self.tiles}) != len(self.tiles)
@@ -144,7 +144,7 @@ class LocalTerrainCatalogState:
         ):
             raise ValueError("Terrain catalog requires 1–768 unique attributed tiles")
 
-    def document(self):
+    def document(self) -> dict[str, object]:
         return {
             "tiles": [tile.document() for tile in self.tiles],
             "attribution": self.attribution,
@@ -160,7 +160,7 @@ class LocalPagedTerrainState(LocalTerrainCatalogState):
 
     page_minimum_zoom: int = 12
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if type(self.page_minimum_zoom) is not int or not 0 <= self.page_minimum_zoom <= 18:
             raise ValueError("Invalid terrain page minimum zoom")
         if self.tiles:
@@ -172,7 +172,7 @@ class LocalPagedTerrainState(LocalTerrainCatalogState):
         ):
             raise ValueError("Invalid paged terrain baseline")
 
-    def document(self):
+    def document(self) -> dict[str, object]:
         return {
             **super(LocalPagedTerrainState, self).document(),
             "page_url": "/data/terrain-page/{z}/{x}/{y}",

@@ -66,7 +66,7 @@ class LocalImageryPyramidState:
     maximum_zoom: int
     image_format: str
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if (
             not isinstance(self.coverage, LocalImageryState)
             or type(self.minimum_zoom) is not int
@@ -76,7 +76,7 @@ class LocalImageryPyramidState:
         ):
             raise ValueError("Invalid offline imagery pyramid metadata")
 
-    def document(self):
+    def document(self) -> dict[str, object]:
         return dict(
             self.coverage.document(),
             minimum_zoom=self.minimum_zoom,

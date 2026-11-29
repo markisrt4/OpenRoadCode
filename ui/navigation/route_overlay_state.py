@@ -17,7 +17,7 @@ class RouteOverlayState:
     off_route: bool = False
     route_complete: bool = False
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if len(self.geometry.points) > 4096:
             raise ValueError("Route overlay supports at most 4096 points")
         for point in (*self.geometry.points, self.destination, self.maneuver):
@@ -33,8 +33,8 @@ class RouteOverlayState:
         if self.instruction is not None and len(self.instruction) > 240:
             raise ValueError("Route instruction is too long")
 
-    def document(self):
-        def point(value):
+    def document(self) -> dict[str, object]:
+        def point(value: GeoPoint | None) -> dict[str, float] | None:
             return (
                 None
                 if value is None
