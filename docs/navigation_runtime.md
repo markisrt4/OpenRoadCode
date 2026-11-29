@@ -251,3 +251,25 @@ device evidence. The Cesium stage log records the selected mode, effective flags
 and Chromium GPU report for diagnosis.
 
 Embedded Terrain writes flushed JSON stage records to `cesium-stages.log` alongside `cesium-embedded.log`. Records include requested backend/flags, attachment, Chromium browser-target `SystemInfo.getInfo` GPU attributes before navigation (when available), page initialization stages, first-frame readiness and startup failure. Diagnostics create no extra WebGL context and missing diagnostic support does not block launch.
+
+## Restored touch weather controls
+
+The navigation RADAR popup uses 50-pixel controls with separate neutral, hover,
+and selected colors. Radar and Futurecast select observed history or forecast
+frames directly. Display contains color choices and Local, Regional, and Country
+zoom levels, preserving the current map center. During replay, a slim bottom bar
+exposes Restart, Previous, Play/Pause, Next, and Stop. Stepping pauses for inspection;
+Restart preserves whether playback was running. Stop restores the full panel.
+
+The separate Weather popup groups Map, Route, and Cities into large touch tabs.
+Model fields, route layers, and city field/time choices use the same shared
+button presentation. City playback reduces to a time-and-Stop bar so the map
+remains interactive. Full popups support Close, Escape, and outside-tap dismissal.
+City detail tables use touch-sized directional scrolling instead of scrollbars.
+
+Existing radar and weather UI contracts continue owning semantic requests and
+immutable presentation snapshots. No provider, audio-capture, forecast-dependency,
+or refresh-policy changes are introduced by this UI recovery. Popup dismissal
+retains master's UI-thread cleanup of Tcl variable owners. Verify the recovered
+layouts at the current primary target of 1280×720; CI and device evidence are
+tracked in MAR-15.

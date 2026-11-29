@@ -5,6 +5,12 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from frontends.tk.touch_button import TouchButton
+    from ui.ui_widget import UiWidget
+
+    def touch_button_widget(button: TouchButton) -> UiWidget:
+        return button
+
     from adapters.radio.json_radio_visualization_settings import JsonRadioVisualizationSettings
     from adapters.radio.sdrforge_rf_hardware_config import SdrForgeRfHardwareConfig
     from ui.radio.radio_visualization_config import RadioVisualizationSettingsIf

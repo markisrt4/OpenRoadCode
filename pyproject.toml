@@ -27,6 +27,7 @@ warn_unused_configs = true
 show_error_codes = true
 pretty = false
 files = [
+    "frontends/tk/touch_button.py",
     "adapters/radio/json_radio_visualization_settings.py",
     "adapters/radio/sdrforge_rf_hardware_config.py",
     "apps/orcUi/frontend/tk/rf_settings_mixin.py",
