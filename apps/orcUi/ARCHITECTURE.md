@@ -716,3 +716,23 @@ application resource helpers, POI card construction in
 `frontend/tk/navigation_poi_card_layout.py`, and shell widget construction in
 `frontend/tk/shell_construction.py`. The original frontend entry points delegate
 to these helpers, retaining their lifecycle and request contracts.
+
+
+### Home cockpit card layout
+
+Home reserves a compact lower strip for Radio and Media and keeps the shared
+spectrum beneath both cards. The existing visualizer runtime owns capture;
+rebuilding Home does not create an analyzer or bypass its request contracts.
+The map receives the remaining space. The primary layout target is 1280×720.
+
+The automotive context panel gives speed and gear the strongest hierarchy,
+with RPM, boost and a low-fuel-aware bar below. Coolant remains available in
+the detailed vehicle views. Page changes clear the digital label references
+before replacing their widgets. Automotive/Personal tabs and page controls
+use the shell's existing gradient control; calendar polling remains unchanged.
+
+The Home media summary measures track and artist text against actual available
+width, preserves the original metadata for resize, and reserves space for raised
+transport controls and a Media shortcut. Composition supplies that shortcut;
+provider state, playback progress and shared visualizer notifications retain
+their existing presentation lifecycle.

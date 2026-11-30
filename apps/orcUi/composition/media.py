@@ -327,10 +327,8 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
             )
         finally:
             presentation_workers.shutdown(wait=False, cancel_futures=True)
-
     cleanup.callback(close_presentations)
     playback_session = create_presentation(rich=True)
-
     browser_session = SpotifyBrowser(
         media.spotify,
         media.spotify_local_player,
@@ -441,6 +439,7 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
         network_allowed=spotify_allowed,
         home_theme=lambda: theme_bundle(app.theme_mode),
         open_spotify=show_spotify,
+        open_media=media_screen.show,
         home_playback_changed=home_playback_changed,
         spotify_colors=lambda: spotify_theme(app),
         show_error=app.show_error,
@@ -473,7 +472,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
                 media_screen.show()
         if getattr(app, "_active_screen", None) is media_screen:
             media_screen.show()
-
     unsubscribe_online = app.online_mode.subscribe(mode_changed)
     cleanup.callback(unsubscribe_online)
     mode_changed(app.online_mode.online)
