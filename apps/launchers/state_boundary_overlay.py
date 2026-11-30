@@ -145,9 +145,15 @@ def _line_features(source):
             paths = coordinates
         else:
             raise ValueError("Boundary asset contains unsupported geometry")
-        yield feature.get("properties", {}), tuple(
-            tuple((math.radians(float(lon)), math.radians(float(lat))) for lon, lat, *_rest in path)
-            for path in paths
+        yield (
+            feature.get("properties", {}),
+            tuple(
+                tuple(
+                    (math.radians(float(lon)), math.radians(float(lat)))
+                    for lon, lat, *_rest in path
+                )
+                for path in paths
+            ),
         )
 
 

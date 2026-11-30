@@ -116,7 +116,9 @@ def test_opt_in_splash_receives_startup_failure(monkeypatch):
     monkeypatch.setattr(entry.sys, "argv", ["runOrcUi", "--splash"])
     splash = Mock()
     monkeypatch.setattr(entry.StartupSplashProcess, "start", Mock(return_value=splash))
-    monkeypatch.setattr(entry, "_require_musicforge", Mock(side_effect=RuntimeError("Startup failed")))
+    monkeypatch.setattr(
+        entry, "_require_musicforge", Mock(side_effect=RuntimeError("Startup failed"))
+    )
 
     with pytest.raises(RuntimeError, match="Startup failed"):
         entry._main()
