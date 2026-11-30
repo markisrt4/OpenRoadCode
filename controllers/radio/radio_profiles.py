@@ -19,13 +19,11 @@ from config.radio_config_manager import (
 )
 from controllers.radio.sdrforge_radio_catalog_client import SdrforgeRadioCatalogClient
 from controllers.radio.sdrforge_readiness import SdrforgeNotReadyError
+from ui.radio.radio_profiles import RadioProfile, RadioProfilePreset
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _RADIO_ROOT = _PROJECT_ROOT / "config" / "radio"
 _DEFAULT_USER_PRESETS = Path.home() / ".config" / "openroadcode" / "radio_presets.json"
-
-
-from ui.radio.radio_profiles import RadioProfile, RadioProfilePreset
 
 
 class RadioProfileCatalog:

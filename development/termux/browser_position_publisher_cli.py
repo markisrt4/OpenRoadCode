@@ -16,9 +16,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from apps.carUi.runtime.browser_position_source import BrowserPositionSource
-from messaging.contracts.navigation import PositionStatePublisher
-from messaging.zeromq.publisher import ZeroMqPublisher
+from apps.carUi.runtime.browser_position_source import BrowserPositionSource  # noqa: E402
+from messaging.contracts.navigation import PositionStatePublisher  # noqa: E402
+from messaging.zeromq.publisher import ZeroMqPublisher  # noqa: E402
 
 
 def main() -> int:

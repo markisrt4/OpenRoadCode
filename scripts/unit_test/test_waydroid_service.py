@@ -215,7 +215,10 @@ def test_prepare_uses_container_address_when_waydroid_status_omits_it(tmp_path, 
     vm = Mock()
     vm.state.return_value = {}
     vm.display_ready.return_value = False
-    vm.out.return_value = "device"
+    vm.out.side_effect = lambda *args, **kwargs: {
+        "sys.boot_completed": "1",
+        "activity": "Service activity: found",
+    }.get(args[-1], "device")
     vm.wait.side_effect = lambda description, predicate, **kwargs: predicate()
     privileged = Mock(side_effect=["", '{"address":"192.168.240.123"}'])
     configure = Mock()
@@ -311,3 +314,42 @@ def test_linux_launcher_preserves_the_services_actual_desktop_display(tmp_path, 
         check=True,
     )
     assert result.stdout == expected
+
+
+@pytest.mark.parametrize(
+    "container,boot,binder,error",
+    [
+        (False, "1", "Service activity: found", "container"),
+        (True, "0", "Service activity: found", "boot"),
+        (True, "1", "Service activity: not found", "Binder"),
+    ],
+)
+def test_unhealthy_android_is_rejected(container, boot, binder, error):
+    vm = Mock()
+    vm.container_ready.return_value = container
+    vm.out.side_effect = [boot, binder]
+    with pytest.raises(RuntimeError, match=error):
+        service.verify_android_health(vm, "192.168.240.112:5555")
+
+
+def test_healthy_android_uses_pinned_adb():
+    vm = Mock()
+    vm.container_ready.return_value = True
+    vm.out.side_effect = ["1", "Service activity: found"]
+    serial = "192.168.240.112:5555"
+    service.verify_android_health(vm, serial)
+    assert all(call.args[:3] == ("adb", "-s", serial) for call in vm.out.call_args_list)
+
+
+def test_stopped_container_fails_supervision_before_adb_reconnect(monkeypatch):
+    vm = Mock()
+    vm.state.return_value = {}
+    vm.display_ready.return_value = True
+    vm.container_ready.return_value = False
+    monkeypatch.setattr(service, "prepare", lambda vm: "192.168.240.112:5555")
+    monkeypatch.setattr(service, "notify_ready", Mock())
+    stop = Mock()
+    stop.wait.return_value = False
+    with pytest.raises(RuntimeError, match="container"):
+        service.supervise(vm, stop)
+    vm.out.assert_not_called()

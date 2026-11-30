@@ -24,11 +24,21 @@
     },
     "state-boundaries": {
       "type": "geojson",
-      "data": "file://__OPENROADCODE_DATA_ROOT__/maps/boundaries/us_state_boundaries.geojson"
+      "data": "file://__OPENROADCODE_DATA_ROOT__/maps/boundaries/us_state_internal_boundaries.geojson"
+    },
+    "canadian-boundaries": {
+      "type": "geojson",
+      "data": "file://__OPENROADCODE_DATA_ROOT__/maps/boundaries/ca_province_territory_boundaries.geojson",
+      "attribution": "Natural Earth 5.1.2"
     },
     "michigan-boundary": {
       "type": "geojson",
       "data": "file://__OPENROADCODE_DATA_ROOT__/maps/boundaries/us_state_boundaries.geojson"
+    },
+    "subdivision-labels": {
+      "type": "geojson",
+      "data": "file://__OPENROADCODE_DATA_ROOT__/maps/boundaries/us_ca_subdivision_labels.geojson",
+      "attribution": "Natural Earth 5.1.2"
     },
     "route": {
       "type": "geojson",
@@ -238,7 +248,7 @@
       "source": "state-boundaries",
       "minzoom": 0,
       "paint": {
-        "line-color": "#54b948",
+        "line-color": "#9cd6ac",
         "line-width": [
           "interpolate",
           [
@@ -248,18 +258,49 @@
             "zoom"
           ],
           0,
-          0.6,
+          1.4,
           3,
-          1.0,
+          1.8,
           8,
-          1.6,
+          2.3,
           12,
-          2.2
+          2.8
         ],
-        "line-opacity": 0.78,
+        "line-opacity": 0.96,
         "line-dasharray": [
-          1,
-          2
+          3,
+          1.5
+        ]
+      }
+    },
+    {
+      "id": "canadian-boundaries",
+      "type": "line",
+      "source": "canadian-boundaries",
+      "minzoom": 0,
+      "paint": {
+        "line-color": "#9cd6ac",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          1.4,
+          3,
+          1.8,
+          8,
+          2.3,
+          12,
+          2.8
+        ],
+        "line-opacity": 0.96,
+        "line-dasharray": [
+          3,
+          1.5
         ]
       }
     },
@@ -908,6 +949,35 @@
         "text-color": "#373431",
         "text-halo-color": "#fff",
         "text-halo-width": 2
+      }
+    },
+    {
+      "id": "subdivision-labels",
+      "type": "symbol",
+      "source": "subdivision-labels",
+      "minzoom": 3,
+      "maxzoom": 8,
+      "layout": {
+        "text-field": "{name}",
+        "text-font": [
+          "KlokanTech Noto Sans CJK Regular"
+        ],
+        "text-size": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          3,
+          11,
+          7,
+          15
+        ],
+        "text-max-width": 12,
+        "text-padding": 3
+      },
+      "paint": {
+        "text-color": "#9cd6ac",
+        "text-halo-color": "#17342a",
+        "text-halo-width": 1.5
       }
     },
     {

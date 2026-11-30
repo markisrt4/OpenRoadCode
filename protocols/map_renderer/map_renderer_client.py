@@ -12,7 +12,6 @@ from threading import Lock
 from typing import Any
 
 from common.logging.structured import current_operation, event
-
 from messaging.publisher_if import PublisherIf
 from messaging.zeromq.publisher import ZeroMqPublisher
 

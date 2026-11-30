@@ -122,7 +122,9 @@ def main(argv: list[str] | None = None) -> int:
             latitude_rad=math.radians(args.lat),
             longitude_rad=math.radians(args.lon),
         )
-        position_provider = lambda: position
+
+        def position_provider():
+            return position
 
     controller = PoiSearchController(position_provider=position_provider)
     try:

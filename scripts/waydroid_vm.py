@@ -19,6 +19,7 @@ from pathlib import Path
 
 from apps.launchers.waydroid_location_provider import configuration_path
 from scripts.setup_waydroid_location import setup as setup_location
+from scripts.waydroid_platform import check_host_kernel
 
 ROOT = Path(__file__).resolve().parents[1]
 RULE_COMMENT = "openroadcode-waydroid"
@@ -66,6 +67,10 @@ def owned_process(record):
     return bool(record and process_identity(record["pid"]) == record)
 
 
+class RuntimeExited(RuntimeError):
+    """A managed process exited; retrying readiness cannot recover it."""
+
+
 class WaydroidVM:
     def __init__(self, *, runner=command, sleeper=time.sleep):
         self.command, self.sleep = runner, sleeper
@@ -75,8 +80,8 @@ class WaydroidVM:
             Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state")))
             / "openroadcode/waydroid-vm"
         )
-        self.display = os.environ.get("ORC_WAYDROID_DISPLAY", "wayland-0")
-        if not re.fullmatch(r"[A-Za-z0-9_.-]+", self.display):
+        self.display = os.environ.get("ORC_WAYDROID_DISPLAY", "wayland-orc")
+        if self.display in {".", ".."} or not re.fullmatch(r"[A-Za-z0-9_.-]+", self.display):
             raise RuntimeError("ORC_WAYDROID_DISPLAY must be a socket name, not a path.")
         self.environment = dict(
             os.environ, WAYLAND_DISPLAY=self.display, ADB_LOCAL_TRANSPORT_MAX_PORT="5555"
@@ -123,6 +128,7 @@ class WaydroidVM:
         temporary.replace(self.state_path)
 
     def spawn(self, arguments, logfile):
+        environment = os.environ.copy() if logfile == "weston.log" else self.environment
         self.log_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         path = self.log_dir / logfile
         with path.open("ab") as log:
@@ -130,7 +136,7 @@ class WaydroidVM:
             process = subprocess.Popen(
                 arguments,
                 cwd=ROOT,
-                env=self.environment,
+                env=environment,
                 stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=subprocess.STDOUT,
@@ -151,21 +157,34 @@ class WaydroidVM:
                 result = predicate()
                 if result:
                     return result
+            except RuntimeExited:
+                raise
             except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
                 last = str(error)
             self.sleep(1)
         raise RuntimeError(f"Timed out waiting for {description}. {last}")
 
     def desktop_preflight(self):
+        check_host_kernel()
         if (
-            not os.environ.get("DISPLAY")
+            not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
             or not os.environ.get("XDG_RUNTIME_DIR")
             or not self.runtime.is_dir()
         ):
             raise RuntimeError(
-                "Start from the VM desktop terminal with DISPLAY and XDG_RUNTIME_DIR set."
+                "Start from the VM desktop terminal with a desktop display and XDG_RUNTIME_DIR set."
             )
-        for executable in ("waydroid", "weston", "adb", "xdotool", "xwininfo", "ip"):
+        parent = os.environ.get("WAYLAND_DISPLAY")
+        if parent:
+            parent_path = self.runtime / parent
+            if not parent_path.is_socket():
+                raise RuntimeError("Parent Wayland socket is unavailable.")
+            if parent_path.resolve() == (self.runtime / self.display).resolve():
+                raise RuntimeError("Parent and child Wayland sockets must differ.")
+        executables = ("waydroid", "weston", "adb", "ip")
+        if not parent:
+            executables += ("xdotool", "xwininfo")
+        for executable in executables:
             if shutil.which(executable) is None:
                 raise RuntimeError(f"{executable} is missing; run the install command first.")
 
@@ -183,6 +202,11 @@ class WaydroidVM:
                 )
             ):
                 return False
+            if b"--backend=wayland-backend.so" in arguments:
+                with socket.socket(socket.AF_UNIX) as channel:
+                    channel.settimeout(1)
+                    channel.connect(str(self.runtime / self.display))
+                return True
             windows = self.out(
                 "xdotool", "search", "--class", "^Weston Compositor$", check=False
             ).splitlines()
@@ -195,6 +219,14 @@ class WaydroidVM:
             return not window_pid or window_pid == str(pid)
         except (OSError, ValueError):
             return False
+
+    def container_ready(self):
+        """Require both the session and its Android container to be running."""
+        status = self.out("waydroid", "status", env=self.environment, timeout=5)
+        return all(
+            re.search(rf"(?m)^{field}:[ \t]*RUNNING[ \t]*$", status)
+            for field in ("Session", "Container")
+        )
 
     def start_runtime(self, *, user_service=False):
         self.desktop_preflight()
@@ -223,7 +255,13 @@ class WaydroidVM:
                 ["bash", str(ROOT / "development/debian/start_waydroid_display.sh")], "weston.log"
             )
             self.save(state)
-            self.wait("Weston kiosk socket", self.display_ready, attempts=15)
+
+            def display_started():
+                if not owned_process(state["display_launcher"]):
+                    raise RuntimeExited("Weston launcher exited; inspect weston.log.")
+                return self.display_ready()
+
+            self.wait("Weston kiosk socket", display_started, attempts=15)
         self.stage("Starting the Android container and session")
         if not user_service:
             self.out("sudo", "-n", "systemctl", "start", "waydroid-container")
@@ -233,16 +271,16 @@ class WaydroidVM:
             self.save(state)
         if user_service:
             self.wait(
-                "Android session",
-                lambda: re.search(
-                    r"Session:\s*RUNNING", self.out("waydroid", "status", env=self.environment)
-                ),
+                "Android session and container",
+                self.container_ready,
                 attempts=120,
             )
         else:
             self.wait(
                 "Android boot",
-                lambda: self.android("getprop", "sys.boot_completed") == "1",
+                lambda: (
+                    self.container_ready() and self.android("getprop", "sys.boot_completed") == "1"
+                ),
                 attempts=120,
             )
         return state

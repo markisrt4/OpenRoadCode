@@ -36,10 +36,15 @@ class StyleTests(unittest.TestCase):
         layers = {layer["id"]: layer for layer in document["layers"]}
         self.assertEqual(document["sources"]["state-boundaries"]["type"], "geojson")
         self.assertIn(
-            "us_state_boundaries.geojson", document["sources"]["state-boundaries"]["data"]
+            "us_state_internal_boundaries.geojson",
+            document["sources"]["state-boundaries"]["data"],
         )
         self.assertEqual(document["sources"]["country-boundaries"]["type"], "geojson")
-        self.assertEqual(layers["state-boundaries"]["paint"]["line-dasharray"], [1, 2])
+        self.assertEqual(layers["state-boundaries"]["paint"]["line-dasharray"], [3, 1.5])
+        self.assertGreaterEqual(layers["state-boundaries"]["paint"]["line-width"][4], 1.4)
+        self.assertEqual(
+            layers["canadian-boundaries"]["paint"], layers["state-boundaries"]["paint"]
+        )
         self.assertEqual(layers["michigan-boundary"]["filter"][-1], "26")
         self.assertEqual(layers["state-boundaries"]["minzoom"], 0)
         self.assertEqual(layers["michigan-boundary"]["minzoom"], 0)
@@ -67,6 +72,20 @@ class StyleTests(unittest.TestCase):
         self.assertLess(order.index("reference-lakes"), order.index("state-boundaries"))
         self.assertTrue((TEMPLATE.parents[3] / "resources/maps/world_land.geojson").is_file())
         self.assertTrue((TEMPLATE.parents[3] / "resources/maps/world_lakes.geojson").is_file())
+
+    def test_subdivision_labels_cover_both_countries_at_overview_zooms(self):
+        document = json.loads(TEMPLATE.read_text(encoding="utf-8"))
+        source = document["sources"]["subdivision-labels"]
+        layer = next(layer for layer in document["layers"] if layer["id"] == "subdivision-labels")
+        self.assertEqual((layer["minzoom"], layer["maxzoom"]), (3, 8))
+        self.assertNotIn("text-allow-overlap", layer["layout"])
+        asset = TEMPLATE.parents[3] / "resources/maps" / source["data"].rsplit("/", 1)[-1]
+        features = json.loads(asset.read_text(encoding="utf-8"))["features"]
+        codes = {feature["properties"]["code"] for feature in features}
+        self.assertEqual(len(features), len(codes))
+        self.assertEqual(sum(code.startswith("US-") for code in codes), 50)
+        self.assertEqual(sum(code.startswith("CA-") for code in codes), 13)
+        self.assertTrue(all(feature["geometry"]["type"] == "Point" for feature in features))
 
     def test_buildings_use_height_aware_3d_extrusions(self):
         document = json.loads(TEMPLATE.read_text(encoding="utf-8"))

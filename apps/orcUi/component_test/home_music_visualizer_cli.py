@@ -29,7 +29,9 @@ def main():
     parent.pack(fill=tk.BOTH, expand=True)
     errors, captures = [], []
     root.report_callback_exception = lambda *exc: errors.append(exc)
-    theme = lambda: theme_bundle(ThemeMode.DARK)
+
+    def theme():
+        return theme_bundle(ThemeMode.DARK)
 
     def session_factory(callback, *, source):
         capture = PushAudioCapture()

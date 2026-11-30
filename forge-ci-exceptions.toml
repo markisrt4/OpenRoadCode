@@ -1,0 +1,3 @@
+["main.py"]
+max_lines = 700
+reason = "Existing ORC composition module ceiling retained from ci/check_python_module_size.py."

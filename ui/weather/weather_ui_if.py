@@ -9,6 +9,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import date, datetime
 
+from ui.weather.weather_request_handler_if import WeatherRequestHandlerIf
+
 
 @dataclass(frozen=True, slots=True)
 class WeatherCurrentUiState:
@@ -81,6 +83,3 @@ class WeatherUiIf(ABC):
         @param handler Weather request handler, or None to disconnect controls.
         """
         ...
-
-
-from ui.weather.weather_request_handler_if import WeatherRequestHandlerIf

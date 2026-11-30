@@ -13,7 +13,7 @@ class BoundaryRegionState:
     paths_rad: tuple[tuple[tuple[float, float], ...], ...]
     kind: str = "state"
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if (
             not self.name.strip()
             or type(self.emphasized) is not bool
@@ -40,7 +40,7 @@ class BoundaryRegionState:
         if point_count > 20000:
             raise ValueError("Boundary region exceeds the presentation point limit")
 
-    def document(self):
+    def document(self) -> dict[str, object]:
         return {
             "name": self.name,
             "kind": self.kind,
@@ -56,7 +56,7 @@ class BoundaryOverlayState:
     regions: tuple[BoundaryRegionState, ...]
     attribution: str
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if (
             not isinstance(self.regions, tuple)
             or not 1 <= len(self.regions) <= 16
@@ -66,7 +66,7 @@ class BoundaryOverlayState:
         if not self.attribution.strip() or len(self.attribution) > 240:
             raise ValueError("Boundary overlay needs concise source attribution")
 
-    def document(self):
+    def document(self) -> dict[str, object]:
         return {
             "regions": [region.document() for region in self.regions],
             "attribution": self.attribution,
