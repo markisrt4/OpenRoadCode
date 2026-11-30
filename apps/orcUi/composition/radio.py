@@ -29,7 +29,6 @@ from apps.orcUi.theme_runtime import theme_bundle
 from common.resource_cleanup import ResourceCleanup
 from controllers.adsb.live_snapshot import LiveAircraftSnapshots
 from controllers.adsb.sdrforge_transport import SdrForgeAdsbTransport
-from ui.adsb.aircraft_overlay_state import AircraftPoint
 from controllers.radio.adapters.radio_browser_directory import RadioBrowserDirectory
 from controllers.radio.adapters.sdrforge_rest_radio_backend import SdrForgeRestRadioBackend
 from controllers.radio.adapters.sdrforge_zmq_spectrum_adapter import SdrForgeTelemetrySubscriber
@@ -50,6 +49,7 @@ from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from hardware_io.rf.linux_usb_receiver_adapter import LinuxUsbReceiverAdapter
 from protocols.rigctl.rigctl_client import RigctlClient
 from protocols.sdrforge_control import authorize_local_sdrforge_request
+from ui.adsb.aircraft_overlay_state import AircraftPoint
 from ui.radio import AircraftMenuRequestHandlerIf
 from ui.radio.radio_visualization_config import (
     RadioRenderer,
@@ -171,7 +171,7 @@ def configure_radio(
         mode_changed(network_allowed())
         directory = RadioBrowserDirectory(timeout_s=10.0, network_allowed=network_allowed)
         favorites = StreamingRadioFavorites()
-        adsb_enabled = os.environ.get("ORC_NO_ADSB") != "1"
+        adsb_enabled = managed is not None and os.environ.get("ORC_NO_ADSB") != "1"
         adsb = (
             OrcUiAdsbControl(
                 set_managed_tracking=managed.set_adsb_tracking,
@@ -393,14 +393,13 @@ def configure_radio(
             )
 
         def toggle_adsb(enabled: bool) -> tuple[bool, str | None]:
-            # An explicit ADS-B selection wins the shared SDR. Relinquish RF first.
             try:
                 return adsb.set_tracking(enabled), None
             except (OSError, RuntimeError, ValueError) as error:
-                return adsb.tracking, f"ADS-B: {error}"
+                return False, f"ADS-B: {error}"
 
         adsb_io_lock = threading.Lock()
-        adsb_results: SimpleQueue[tuple[bool, int, str | None]] = SimpleQueue()
+        adsb_results: SimpleQueue[tuple[bool, str | None]] = SimpleQueue()
 
         def request_adsb(enabled: bool) -> None:
             """Serialize service transitions away from the Tk event thread."""
@@ -415,7 +414,7 @@ def configure_radio(
             def apply() -> None:
                 try:
                     effective, error = toggle_adsb(enabled)
-                    adsb_results.put((effective, 0, error))
+                    adsb_results.put((effective, error))
                 finally:
                     adsb_io_lock.release()
 
@@ -436,7 +435,9 @@ def configure_radio(
 
             def observe() -> None:
                 try:
-                    adsb_results.put((adsb.tracking, 0, None))
+                    adsb_results.put((adsb.tracking, None))
+                except (OSError, RuntimeError, ValueError) as error:
+                    adsb_results.put((False, f"ADS-B: {error}"))
                 finally:
                     adsb_io_lock.release()
 
@@ -448,7 +449,7 @@ def configure_radio(
             aircraft_transport.drain(aircraft_snapshots)
             while True:
                 try:
-                    enabled, _count, error = adsb_results.get_nowait()
+                    enabled, error = adsb_results.get_nowait()
                 except Empty:
                     break
                 app.set_adsb_state(
