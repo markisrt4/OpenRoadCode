@@ -8,7 +8,7 @@ These types describe only what physically happened. They do not assign UI
 meaning, depend on a widget toolkit, operate hardware, or select application
 behavior.
 
-<div class="orc-diagram-legend" aria-label="Architecture diagram legend">
+<div class="forge-diagram-legend orc-diagram-legend" aria-label="Architecture diagram legend">
   <strong>Diagram key</strong>
   <span><i class="orc-legend-swatch orc-legend-app"></i>App / UI</span>
   <span><i class="orc-legend-swatch orc-legend-service"></i>Service / runtime</span>

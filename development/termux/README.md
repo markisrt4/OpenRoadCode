@@ -35,7 +35,7 @@ Install the packages selected for the detected device:
 
 The first validated native Termux hardware path is Qualcomm/Adreno. On a device exposing the KGSL interface, when the Termux repository supplies `mesa-vulkan-icd-freedreno`, the selected stack is:
 
-<div class="orc-diagram-legend" aria-label="Architecture diagram legend">
+<div class="forge-diagram-legend orc-diagram-legend" aria-label="Architecture diagram legend">
   <strong>Diagram key</strong>
   <span><i class="orc-legend-swatch orc-legend-app"></i>App / UI</span>
   <span><i class="orc-legend-swatch orc-legend-service"></i>Service / runtime</span>

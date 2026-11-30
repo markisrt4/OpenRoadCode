@@ -1,43 +1,80 @@
-"""The developer and full gates share one static check sequence."""
+"""Verify the compatibility gate delegates to the shared quality engine."""
+
+import subprocess
+import tomllib
 
 from ci import quality_gate
 
 
-def setup_gate(monkeypatch):
+def setup_gate(monkeypatch, failed_action=None):
     commands = []
-    monkeypatch.setattr(quality_gate, "_run_ruff", lambda: True)
-    monkeypatch.setattr(quality_gate, "_run_ui_types", lambda: True)
-    monkeypatch.setattr(
-        quality_gate, "_run", lambda label, command: commands.append(command) or True
-    )
+    monkeypatch.setattr(quality_gate, "version", lambda name: "0.7.0")
+
+    def run(command, **kwargs):
+        commands.append(command)
+        assert kwargs["cwd"] == quality_gate.PROJECT_ROOT
+        assert kwargs["check"] is False
+        assert command[1:3] == ["-I", "-c"]
+        return subprocess.CompletedProcess(command, int(command[-1] == failed_action))
+
+    monkeypatch.setattr(quality_gate.subprocess, "run", run)
     return commands
 
 
 def test_checks_only_runs_ui_boundaries_once_and_omits_tests(monkeypatch):
     commands = setup_gate(monkeypatch)
     assert quality_gate.main(["--checks-only"]) == 0
-    scripts = [command[1] for command in commands]
-    assert scripts.count("ci/check_ui_boundaries.py") == 1
-    assert "ci/check_weather_ui_contracts.py" not in scripts
-    assert "ci/run_tests.py" not in scripts
+    assert [command[-1] for command in commands] == [
+        "check",
+        "types",
+        "docs",
+        "size",
+        "architecture",
+    ]
+    with (quality_gate.PROJECT_ROOT / "forge-ci.toml").open("rb") as stream:
+        config = tomllib.load(stream)
+    checks = config["quality"]["architecture_checks"]
+    assert checks.count(["ci/check_ui_boundaries.py"]) == 1
+    assert ["ci/check_weather_ui_contracts.py"] not in checks
 
 
 def test_full_gate_adds_test_suites_once(monkeypatch):
     commands = setup_gate(monkeypatch)
     assert quality_gate.main([]) == 0
-    assert [command[1:] for command in commands].count(["ci/run_tests.py", "all"]) == 1
+    assert [command[-1] for command in commands] == ["validate"]
+    with (quality_gate.PROJECT_ROOT / "forge-ci.toml").open("rb") as stream:
+        config = tomllib.load(stream)
+    assert config["quality"]["stages"].count("test") == 1
+    assert config["testing"]["discovery"] == "colocated"
 
 
 def test_a_failed_static_check_keeps_gate_failed(monkeypatch):
-    setup_gate(monkeypatch)
-    monkeypatch.setattr(quality_gate, "_run_ruff", lambda: False)
+    commands = setup_gate(monkeypatch, failed_action="check")
     assert quality_gate.main(["--checks-only"]) == 1
+    assert commands[-1][-1] == "architecture"
 
 
 def test_static_gate_includes_portable_documentation_checks(monkeypatch):
     commands = setup_gate(monkeypatch)
     assert quality_gate.main(["--checks-only"]) == 0
-    arguments = [command[1:] for command in commands]
-    assert arguments.count(["ci/docs_inventory.py", "--check"]) == 1
-    assert arguments.count(["ci/check_markdown_links.py"]) == 1
-    assert arguments.count(["ci/check_doxygen_contracts.py"]) == 1
+    assert [command[-1] for command in commands].count("docs") == 1
+    with (quality_gate.PROJECT_ROOT / "forge-ci.toml").open("rb") as stream:
+        config = tomllib.load(stream)
+    docs = config["documentation"]
+    assert docs["interface_contracts"]
+    assert docs["markdown_links"]
+    assert docs["mermaid_legends"]
+    assert config["quality"]["architecture_checks"].count(["ci/docs_inventory.py", "--check"]) == 1
+
+
+def test_failed_bootstrap_prevents_validation(monkeypatch):
+    monkeypatch.setattr(quality_gate, "version", lambda name: "0.6.1")
+    commands = []
+
+    def run(command, **kwargs):
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 7)
+
+    monkeypatch.setattr(quality_gate.subprocess, "run", run)
+    assert quality_gate.main([]) == 7
+    assert commands == [["bash", "scripts/install_forge_ci.sh"]]

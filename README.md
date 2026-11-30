@@ -188,7 +188,7 @@ OpenRoadCode/
 
 Continuously changing public telemetry is distributed through producer services and the ZeroMQ message bus:
 
-<div class="orc-diagram-legend" aria-label="Architecture diagram legend">
+<div class="forge-diagram-legend orc-diagram-legend" aria-label="Architecture diagram legend">
   <strong>Diagram key</strong>
   <span><i class="orc-legend-swatch orc-legend-app"></i>App / UI</span>
   <span><i class="orc-legend-swatch orc-legend-service"></i>Service / runtime</span>
@@ -315,11 +315,15 @@ header pin. Pressing the switch opens the dialog, where **Shut Down System**
 requests OS poweroff after ORC closes. A failed poweroff command is reported
 in the launcher output.
 
-On a Pi with two Seesaw STEMMA QT encoders, launch ORC with
-`ORC_ROTARY_ENCODERS=0x36,0x37 ./runOrcUi`. List the volume encoder first and
-the screen encoder second. The second knob tunes an active RF receiver or
-zooms the Navigation map. Encoder clicks are unused. The MPU-6050 is read
-by the navigation service, which publishes its readings for ORC.
+On a Pi with Seesaw STEMMA QT encoders, set `screen_index = 1` under
+`[input.rotary_encoders]` in `config/runtime.toml` to enable ORC's rotary
+controls, then launch with `./runOrcUi`. The stock device list assigns
+`0x36` to volume and `0x37` to screen controls with that setting. The screen
+knob tunes an active RF receiver or zooms the Navigation map. Use
+`ORC_ROTARY_ENCODERS=0x36,0x37` for a temporary address override, with volume
+first. Encoder clicks are unused. Pi 5 host setup includes the MPU-6050
+driver. Select Navigation's **Device Hardware** profile to read the sensor
+and publish its readings for ORC. That profile also selects gpsd for GPS.
 ORC saves the last volume set by its controls and restores it at startup.
 The system mute state is preserved.
 
@@ -362,8 +366,14 @@ The current navigation profile consumes geographic position from the localhost A
 From the repository root:
 
 ```bash
-python -m apps.orcUi
+./runOrcUi
 ```
+
+On a Pi or Linux X11 desktop, ORC shows the logo and an animated startup bar
+until the dashboard opens. Use `./runOrcUi --no-splash` to skip it. Termux
+launches without the splash by default and supports `--splash` as an opt-in.
+A startup failure shows a **Show details** button, and the terminal still
+reports the error.
 
 The foreground command reports flushed, dmesg-style cumulative startup times
 and individual stage durations while Python modules, runtime infrastructure,

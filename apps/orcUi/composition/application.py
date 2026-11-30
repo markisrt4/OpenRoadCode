@@ -230,11 +230,13 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             ),
         )
         app.register_navigation_action("NAVIGATION", navigation_view.request_resume_navigation)
-        close_waze = lambda: waze.request_close_waze() if waze is not None else None
-        saved_waze_destination = lambda key: (
-            waze.request_navigate_saved_destination(key) if waze is not None else None
-        )
-        # Late-bound view callbacks keep platform/app logic outside Tk widgets.
+
+        def close_waze():
+            return waze.request_close_waze() if waze is not None else None
+
+        def saved_waze_destination(key):
+            return waze.request_navigate_saved_destination(key) if waze is not None else None
+
         experiences = NavigationExperienceController(
             platform=navigation_maps,
             navigation_state=lambda: navigation_view.state,

@@ -454,7 +454,7 @@ those actions to the active `ScreenUiIf` before applying shell-level behavior.
 Screens never receive physical encoder addresses, pins, callbacks, or device
 objects. The volume encoder remains globally mapped to volume and mute actions.
 
-<div class="orc-diagram-legend" aria-label="Architecture diagram legend">
+<div class="forge-diagram-legend orc-diagram-legend" aria-label="Architecture diagram legend">
   <strong>Diagram key</strong>
   <span><i class="orc-legend-swatch orc-legend-app"></i>App / UI</span>
   <span><i class="orc-legend-swatch orc-legend-service"></i>Service / runtime</span>

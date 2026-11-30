@@ -1,0 +1,31 @@
+schema_version = 1
+policy_version = 1
+language = "python"
+profile = "application"
+
+[documentation]
+interface_contracts = true
+markdown_links = true
+mermaid_legends = true
+mermaid_legend_class = "forge-diagram-legend"
+
+[testing]
+discovery = "colocated"
+faulthandler_timeout = 30
+timeout = 300
+verbose = true
+
+[diagnostics]
+persist_logs = true
+clipboard_on_failure = true
+retention_days = 30
+
+[quality]
+module_root = "apps/orcUi"
+max_module_lines = 500
+module_exceptions = "forge-ci-exceptions.toml"
+stages = ["check", "types", "docs", "size", "test"]
+architecture_checks = [
+    ["ci/check_ui_boundaries.py"],
+    ["ci/docs_inventory.py", "--check"],
+]

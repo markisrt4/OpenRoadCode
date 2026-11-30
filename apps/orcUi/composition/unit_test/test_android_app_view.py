@@ -5,7 +5,10 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+from apps.orcUi.adapters.waydroid_surface_player import WaydroidSurfacePlayer
 from apps.orcUi.composition.android_app_view import AndroidAppView
+from frontends.tk.media.browser_media_screen import BrowserMediaScreen
+from frontends.x11.x11_window_embedder import X11WindowEmbedder
 
 
 def test_business_package_is_prepared_on_ui_dispatch_before_full_width_presentation():
@@ -30,11 +33,6 @@ def test_business_package_is_prepared_on_ui_dispatch_before_full_width_presentat
         events.clear()
         view.request_show_android_app("Panera", "com.panera.bread")
         assert not events
-
-
-from apps.orcUi.adapters.waydroid_surface_player import WaydroidSurfacePlayer
-from frontends.tk.media.browser_media_screen import BrowserMediaScreen
-from frontends.x11.x11_window_embedder import X11WindowEmbedder
 
 
 def test_dedicated_waze_surface_is_retained_but_explicit_close_rejects_queued_present():
