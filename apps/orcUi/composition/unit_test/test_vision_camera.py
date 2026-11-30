@@ -52,3 +52,17 @@ def test_termux_composition_wires_bridge_frames_into_existing_vision_controller(
         assert controller.call_args.kwargs['source_label'] == 'Android Bridge camera'
         assert not camera.is_open
         composition.close()
+
+
+def test_desktop_auto_selection_uses_generic_software_controls():
+    camera, controls, label = create_vision_camera({})
+    assert isinstance(camera, V4L2Camera)
+    assert isinstance(controls, SoftwareCameraControls)
+    assert camera.device == "auto"
+    assert label == "Automatic Linux camera"
+    assert not camera.is_open
+
+
+def test_legacy_camera_device_override_is_preserved():
+    camera, _, label = create_vision_camera({'ORC_CAMERA_DEVICE': '/dev/video4'})
+    assert camera.device == label == '/dev/video4'

@@ -8,8 +8,12 @@ This change uses the existing bridge camera API and does not require a new APK A
 ## Source selection
 
 On native Termux (`PREFIX=/data/data/com.termux/files/usr`), Vision defaults to
-`android_bridge` at `http://127.0.0.1:8767`. Desktop/Linux defaults to V4L2 at
-`/dev/video0`. Composition owns platform detection and source selection.
+`android_bridge` at `http://127.0.0.1:8767`. Desktop/Linux automatically scans V4L2 capture devices whenever Vision opens.
+USB capture nodes are preferred; metadata/output-only and inaccessible nodes are
+skipped. If a device cannot open, ORC tries the next capture candidate. Leaving
+and reopening Vision rescans after a camera is attached; continuous hotplug
+reconnection is not implemented. OpenCV is still required. Composition owns
+platform detection and source selection.
 
 Optional environment overrides, supplied when starting ORC:
 
@@ -17,7 +21,12 @@ Optional environment overrides, supplied when starting ORC:
 | --- | --- |
 | `OPENROADCODE_VISION_CAMERA_SOURCE` | `android_bridge` or `v4l2` |
 | `OPENROADCODE_VISION_BRIDGE_URL` | Camera service base URL, e.g. `http://phone-address:8767` |
-| `OPENROADCODE_VISION_CAMERA_DEVICE` | V4L2 device path, default `/dev/video0` |
+| `OPENROADCODE_VISION_CAMERA_DEVICE` | Explicit V4L2 device path; overrides automatic selection |
+
+Explicit Linux selection also accepts the legacy `ORC_CAMERA_DEVICE` setting;
+`OPENROADCODE_VISION_CAMERA_DEVICE` takes priority. Auto-selected cameras use
+software DAY/LOW_LIGHT processing, avoiding hardware profiles specific to another
+camera model. Explicitly selected devices retain the existing hardware profiles.
 
 For a paired Linux runtime, select `android_bridge` and supply the camera address
 shown in Bridge. The video URL is independent of the sensor service on 8766 and

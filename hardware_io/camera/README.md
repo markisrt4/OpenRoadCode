@@ -103,3 +103,9 @@ Normal capture and already-applied profiles remain DEBUG. Records include only
 fixed stages, state and exception type, never frames, device paths or control
 command output. Parent vision operation IDs are retained. See the
 [device validation guide](../../common/logging/DEVICE_VALIDATION.md).
+
+Linux Vision automatically probes V4L2 capture nodes when opened, preferring USB
+cameras and skipping metadata nodes. Leave and reopen Vision after attaching a
+camera. Explicit `OPENROADCODE_VISION_CAMERA_DEVICE` (or legacy `ORC_CAMERA_DEVICE`)
+settings take priority. Auto-selected cameras use generic software processing;
+OpenCV and camera device permissions are still required.
