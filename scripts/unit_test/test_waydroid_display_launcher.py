@@ -25,11 +25,13 @@ sys.exit(int(os.environ['ORC_TEST_KIOSK_EXIT']))
     env = dict(
         os.environ,
         DISPLAY=":93",
+        ORC_WAYDROID_DISPLAY="wayland-orc",
         XDG_RUNTIME_DIR=str(tmp_path),
         PATH=str(tmp_path) + os.pathsep + os.environ["PATH"],
         ORC_TEST_KIOSK_ARGS=str(record),
         ORC_TEST_KIOSK_EXIT=str(exit_code),
     )
+    env.pop("WAYLAND_DISPLAY", None)
     result = subprocess.run(
         ["bash", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=5
     )
@@ -39,8 +41,13 @@ sys.exit(int(os.environ['ORC_TEST_KIOSK_EXIT']))
 
 
 def test_launcher_refuses_an_existing_compositor_socket(tmp_path):
-    (tmp_path / "wayland-0").touch()
-    env = dict(os.environ, DISPLAY=":93", XDG_RUNTIME_DIR=str(tmp_path))
+    (tmp_path / "wayland-orc").touch()
+    env = dict(
+        os.environ,
+        DISPLAY=":93",
+        XDG_RUNTIME_DIR=str(tmp_path),
+        ORC_WAYDROID_DISPLAY="wayland-orc",
+    )
     result = subprocess.run(
         ["bash", str(SCRIPT)], env=env, capture_output=True, text=True, timeout=5
     )
