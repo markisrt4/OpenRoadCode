@@ -38,6 +38,19 @@ KillMode=control-group
 Restart=no
 EOF
 
+# Dedicated native ADS-B transport, selected by escaped USB serial.
+cat > "$unit_dir/libsdrforge-adsb@.service" <<EOF
+[Unit]
+Description=SDRForge native ADS-B receiver %I
+
+[Service]
+Type=simple
+EnvironmentFile="${rf_config//%/%%}"
+ExecStart="$python_bin" -m sdrforge.live_transport_server --mode=ADSB --device-serial="%I" --rest-port=5574 --rigctl-port=4534 --zmq-endpoint=tcp://127.0.0.1:5575 --presets-path=%t/openroadcode-adsb-presets.json
+Restart=no
+KillMode=control-group
+EOF
+
 cat > "$unit_dir/libsdrforge-weather.service" <<EOF
 [Unit]
 Description=SDRForge NOAA receiver transports
