@@ -42,6 +42,7 @@ class ManagedReceiverServices:
         self._adsb_adapter: SdrForgeAdsbAcquisition | None = None
         self._adsb_device: ReceiverDevice | None = None
         self._adsb_unit: str | None = None
+        self._suspended_consumer: str | None = None
 
     @staticmethod
     def _adapter(token: str, unit: str, endpoint: str) -> SdrforgeAcquisitionAdapter:
@@ -88,7 +89,7 @@ class ManagedReceiverServices:
             and self._adsb_adapter.active(self._adsb_device)
         )
 
-    def set_adsb_tracking(self, enabled: bool) -> bool:
+    def set_adsb_tracking(self, enabled: bool, *, restore: bool = True) -> bool:
         if not enabled:
             self._consumers.stop("adsb")
             if self._adsb_unit is not None:
@@ -104,11 +105,22 @@ class ManagedReceiverServices:
                 self._adsb_unit = None
             self._adsb_adapter = None
             self._adsb_device = None
+            if restore and self._suspended_consumer is not None:
+                consumer = self._suspended_consumer
+                if consumer == "radio":
+                    self.start_radio()
+                else:
+                    self.start_weather()
+                self._suspended_consumer = None
             return False
         device = self._consumers.assignment("adsb")
         if self._adsb_device == device and self.adsb_active():
             return True
         self.set_adsb_tracking(False)
+        for lease in self._ownership.snapshot():
+            if lease.identity == device.identity and lease.consumer in ("radio", "weather"):
+                self._consumers.stop(lease.consumer)
+                self._suspended_consumer = lease.consumer
         unit = subprocess.run(
             ["systemd-escape", "--template=libsdrforge-adsb@.service", "--", device.serial],
             capture_output=True,
@@ -123,14 +135,21 @@ class ManagedReceiverServices:
         )
         self._adsb_adapter = adapter
         self._adsb_device = device
-        self._consumers.start("adsb", device, adapter)
+        try:
+            self._consumers.start("adsb", device, adapter)
+        except Exception as error:
+            try:
+                self.set_adsb_tracking(False)
+            except Exception as cleanup_error:
+                error.add_note(f"ADS-B rollback failed: {cleanup_error}")
+            raise
         return True
 
     def close(self) -> None:
         close_resources(
             self.stop_radio,
             lambda: self._consumers.stop("weather"),
-            lambda: self.set_adsb_tracking(False),
+            lambda: self.set_adsb_tracking(False, restore=False),
         )
         marker = openroadcode_config_dir("rf-acquisition.env.in-use")
         try:
