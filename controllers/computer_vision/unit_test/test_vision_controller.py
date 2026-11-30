@@ -198,10 +198,21 @@ def test_model_failure_after_hide_cannot_enable_camera_or_publish_a_fallback():
     _wait(loading)
     deactivating = threading.Thread(target=controller.request_deactivate)
     deactivating.start()
-    _wait(camera.closed)
-    release.set()
-    deactivating.join(1)
+    # Wait until hide invalidates this session before allowing model loading
+    # to finish. Cleanup cannot close the camera while loading is blocked.
+    deadline = time.monotonic() + 1.0
+    try:
+        while True:
+            with controller._lock:
+                if not controller._active:
+                    break
+            assert time.monotonic() < deadline, "deactivation did not start"
+            time.sleep(0.001)
+    finally:
+        release.set()
+    deactivating.join(3)
     assert not deactivating.is_alive()
+    _wait(camera.closed)
     dispatcher.run_all()
     assert not camera.open_attempted.is_set()
     assert ui.states[-1].lifecycle is VisionLifecycle.INACTIVE
