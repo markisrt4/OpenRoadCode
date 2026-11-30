@@ -118,7 +118,10 @@ class TerrainMeshSampler:
             left = min(grid.width - 2, math.floor(col))
             top = min(grid.height - 2, math.floor(row))
             fx, fy = col - left, row - top
-            at = lambda r, c: grid.heights_m[r * grid.width + c]
+
+            def at(r, c):
+                return grid.heights_m[r * grid.width + c]
+
             value = (at(top, left) * (1 - fx) + at(top, left + 1) * fx) * (1 - fy) + (
                 at(top + 1, left) * (1 - fx) + at(top + 1, left + 1) * fx
             ) * fy

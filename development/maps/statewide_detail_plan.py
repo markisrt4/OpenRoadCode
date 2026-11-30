@@ -31,7 +31,10 @@ def xy(lon, lat, zoom=ROOT_ZOOM):
 
 def bounds(x, y, zoom=ROOT_ZOOM):
     count = 2**zoom
-    latitude = lambda row: math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * row / count))))
+
+    def latitude(row):
+        return math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * row / count))))
+
     return (x / count * 360 - 180, latitude(y + 1), (x + 1) / count * 360 - 180, latitude(y))
 
 

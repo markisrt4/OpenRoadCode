@@ -25,16 +25,19 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12.12'
       - name: Install verification dependencies
         run: |
           bash ci/setup_quality_env.sh
+          bash scripts/install_forge_ci.sh
           echo "$PWD/.venv-quality/bin" >> "$GITHUB_PATH"
       - name: Focused architecture checks
         run: |
-          python ci/check_python_module_size.py
+          forge-ci size
           python ci/check_ui_boundaries.py
       - name: Games panel layout with X11
         run: xvfb-run -a python -m pytest -q -rs frontends/tk/games/unit_test/test_games_panel_layout.py
@@ -62,12 +65,15 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12.12'
       - name: Install quality gate dependencies
         run: |
           bash ci/setup_quality_env.sh
+          bash scripts/install_forge_ci.sh
           echo "$PWD/.venv-quality/bin" >> "$GITHUB_PATH"
       - name: Run portable full quality gate
-        run: python ci/quality_gate.py
+        run: forge-ci validate
