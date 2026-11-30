@@ -23,7 +23,7 @@ def test_radio_and_managed_adsb_verify_boot_without_starting_on_demand_units(mon
         calls.append((query, unit, user))
         if unit == "libsdrforge.service" and query == "is-enabled":
             return "enabled-runtime"
-        if unit in {"libsdrforge-weather.service", "openroadcode-readsb@.service"}:
+        if unit in {"libsdrforge-weather.service", "libsdrforge-adsb@.service"}:
             return "static"
         if unit == "readsb.service":
             return "masked"
@@ -35,5 +35,5 @@ def test_radio_and_managed_adsb_verify_boot_without_starting_on_demand_units(mon
     assert verify_runtime.verify_boot_services(args, {"adsb"}) == 1
     assert ("is-enabled", "openroadcode-message-broker.service", False) in calls
     assert ("is-active", "lighttpd.service", False) in calls
-    assert ("is-enabled", "openroadcode-readsb@.service", True) in calls
+    assert ("is-enabled", "libsdrforge-adsb@.service", True) in calls
     assert ("is-active", "libsdrforge-weather.service", True) not in calls
