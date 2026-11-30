@@ -122,6 +122,7 @@ def create_orc_ui_composition(
         _report(progress, "media", "Media subsystem loaded")
         settings_store = AppSettingsStore()
         app_settings = settings_store.load()
+
         def unit_system():
             return app_settings.unit_system
 
