@@ -26,7 +26,7 @@ class TouchButton(tk.Frame, UiWidget):
             parent,
             bg=ui.control_background,
             height=50,
-            **({"width": width} if width else {}),
+            width=width or 0,
         )
         self.pack_propagate(False)
         self._ui = ui

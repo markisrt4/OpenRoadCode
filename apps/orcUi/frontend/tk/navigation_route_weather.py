@@ -24,9 +24,11 @@ from ui.weather.weather_overlay_state import (
 
 from .city_weather_controls import CityWeatherControls
 from .city_weather_details_popup import CityWeatherDetailsPopup
+from .navigation_weather_popup import WeatherPopupPositioning
 from .shell_metrics import FONT_CONTROL
 
-class NavigationRouteWeather(WeatherOverlayControlsIf, UiWidget):
+
+class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, UiWidget):
     """Own weather widgets only; providers, workers and map commands stay outside Tk."""
 
     def __init__(self, host, theme, unit_system):
@@ -66,13 +68,29 @@ class NavigationRouteWeather(WeatherOverlayControlsIf, UiWidget):
         self._panel = panel
         panel.set_weather_menu_callbacks(self._render, self._close_popup)
         ui = self._theme().ui
-        self._button = tk.Button(panel.weather_controls_parent, text="Weather ▾", command=self._toggle_popup,
-                                 bg=ui.control_background, fg=ui.text, relief=tk.FLAT,
-                                 bd=0, highlightthickness=0,
-                                 font=("Sans", FONT_CONTROL), padx=6)
+        self._button = tk.Button(
+            panel.weather_controls_parent,
+            text="Weather ▾",
+            command=self._toggle_popup,
+            bg=ui.control_background,
+            fg=ui.text,
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=0,
+            font=("Sans", FONT_CONTROL),
+            padx=6,
+        )
         self._button.pack(side=tk.RIGHT, padx=4)
-        self._city_banner = tk.Label(panel.weather_caption_parent, bg=ui.control_background, fg=ui.text,
-                                     font=("Sans", 10), justify=tk.LEFT, anchor="w", padx=8, pady=5)
+        self._city_banner = tk.Label(
+            panel.weather_caption_parent,
+            bg=ui.control_background,
+            fg=ui.text,
+            font=("Sans", 10),
+            justify=tk.LEFT,
+            anchor="w",
+            padx=8,
+            pady=5,
+        )
         if self._handler is not None:
             self._handler.request_navigation_visible(True)
         self._render()
@@ -120,8 +138,12 @@ class NavigationRouteWeather(WeatherOverlayControlsIf, UiWidget):
             self._close_popup()
             self._panel.close_radar_menu()
             self._city_details_popup = CityWeatherDetailsPopup(
-                self._panel, state, ui=self._theme().ui,
-                imperial=lambda: self._unit_system().value == "imperial", on_close=self._close_city_details)
+                self._panel,
+                state,
+                ui=self._theme().ui,
+                imperial=lambda: self._unit_system().value == "imperial",
+                on_close=self._close_city_details,
+            )
         else:
             self._city_details_popup.render(state)
 
@@ -148,9 +170,17 @@ class NavigationRouteWeather(WeatherOverlayControlsIf, UiWidget):
         body.grid_columnconfigure(0, weight=1)
 
         def label(parent, text, *, height=0):
-            item = tk.Label(parent, text=text, bg=ui.control_background, fg=ui.text,
-                            font=("Sans", 11), anchor="w", justify=tk.LEFT,
-                            wraplength=580, height=height)
+            item = tk.Label(
+                parent,
+                text=text,
+                bg=ui.control_background,
+                fg=ui.text,
+                font=("Sans", 11),
+                anchor="w",
+                justify=tk.LEFT,
+                wraplength=580,
+                height=height,
+            )
             item.pack(fill=tk.X, pady=3)
             return item
 
@@ -159,14 +189,21 @@ class NavigationRouteWeather(WeatherOverlayControlsIf, UiWidget):
 
         title = tk.Frame(body, bg=ui.control_background)
         title.grid(row=0, column=0, sticky="ew", pady=(0, 6))
-        tk.Label(title, text="Weather controls", bg=ui.control_background,
-                 fg=ui.text, font=("Sans", 14, "bold")).pack(side=tk.LEFT)
+        tk.Label(
+            title,
+            text="Weather controls",
+            bg=ui.control_background,
+            fg=ui.text,
+            font=("Sans", 14, "bold"),
+        ).pack(side=tk.LEFT)
         button(title, "Close  ×", self._close_popup, width=110).pack(side=tk.RIGHT)
         tabs = tk.Frame(body, bg=ui.control_background)
         tabs.grid(row=1, column=0, sticky="ew", pady=(0, 6))
         self._weather_tabs = {}
         self._weather_pages = {}
-        for column, (key, caption) in enumerate((("map", "Map"), ("route", "Route"), ("cities", "Cities"))):
+        for column, (key, caption) in enumerate(
+            (("map", "Map"), ("route", "Route"), ("cities", "Cities"))
+        ):
             tabs.grid_columnconfigure(column, weight=1, uniform="weather-tabs")
             tab = button(tabs, caption, partial(self._show_weather_tab, key))
             tab.grid(row=0, column=column, sticky="ew", padx=3)
@@ -174,59 +211,112 @@ class NavigationRouteWeather(WeatherOverlayControlsIf, UiWidget):
             page = tk.Frame(body, bg=ui.control_background)
             page.grid(row=2, column=0, sticky="nsew")
             self._weather_pages[key] = page
-        map_tab, route_tab, city_tab = (self._weather_pages[key] for key in ("map", "route", "cities"))
+        map_tab, route_tab, city_tab = (
+            self._weather_pages[key] for key in ("map", "route", "cities")
+        )
         self._radar_var = tk.BooleanVar(popup, value=self._panel.radar_enabled)
-        self._radar_toggle = button(map_tab, "Radar overlay", partial(self._toggle_value, self._radar_var, self._toggle_radar))
+        self._radar_toggle = button(
+            map_tab,
+            "Radar overlay",
+            partial(self._toggle_value, self._radar_var, self._toggle_radar),
+        )
         self._radar_toggle.pack(fill=tk.X, pady=3)
         self._map_var = tk.StringVar(popup, value=self._model_state.kind)
         label(map_tab, "Model forecast · choose one heatmap")
         choices = tk.Frame(map_tab, bg=ui.control_background)
         choices.pack(fill=tk.X, pady=3)
         self._model_buttons = {}
-        for column, (kind, caption) in enumerate((("off", "Off"), ("temperature", "Temperature"), ("wind", "Wind speed"))):
+        for column, (kind, caption) in enumerate(
+            (("off", "Off"), ("temperature", "Temperature"), ("wind", "Wind speed"))
+        ):
             choices.grid_columnconfigure(column, weight=1, uniform="model-choices")
-            choice = button(choices, caption, partial(self._choose_model, kind) if self._handler else None)
+            choice = button(
+                choices, caption, partial(self._choose_model, kind) if self._handler else None
+            )
             choice.grid(row=0, column=column, sticky="ew", padx=3)
             self._model_buttons[kind] = (choice, caption)
         self._map_status = label(map_tab, "", height=2)
         self._legend = tk.Frame(map_tab, bg=ui.control_background)
         self._legend.pack(fill=tk.X, pady=4)
-        button(map_tab, "Refresh model overlay", self._refresh_map_weather if self._handler else None).pack(fill=tk.X, pady=4)
+        button(
+            map_tab, "Refresh model overlay", self._refresh_map_weather if self._handler else None
+        ).pack(fill=tk.X, pady=4)
         label(map_tab, "Model overlays cover the contiguous United States.")
         self._enabled_var = tk.BooleanVar(popup, value=self._route_state.enabled)
-        self._route_toggle = button(route_tab, "Weather on my route", partial(self._toggle_value, self._enabled_var, self._set_enabled) if self._handler else None)
+        self._route_toggle = button(
+            route_tab,
+            "Weather on my route",
+            partial(self._toggle_value, self._enabled_var, self._set_enabled)
+            if self._handler
+            else None,
+        )
         self._route_toggle.pack(fill=tk.X, pady=3)
         self._layer_vars, self._layer_buttons = {}, {}
         layer_row = tk.Frame(route_tab, bg=ui.control_background)
         layer_row.pack(fill=tk.X, pady=3)
-        for column, (key, caption) in enumerate((("temperature", "Temperature"), ("rain", "Precip %"), ("wind", "Wind"))):
-            var = self._layer_vars[key] = tk.BooleanVar(popup, value=key in self._route_state.layers)
+        for column, (key, caption) in enumerate(
+            (("temperature", "Temperature"), ("rain", "Precip %"), ("wind", "Wind"))
+        ):
+            var = self._layer_vars[key] = tk.BooleanVar(
+                popup, value=key in self._route_state.layers
+            )
             layer_row.grid_columnconfigure(column, weight=1, uniform="route-layers")
-            choice = button(layer_row, caption, partial(self._toggle_value, var, self._set_layers) if self._handler else None)
+            choice = button(
+                layer_row,
+                caption,
+                partial(self._toggle_value, var, self._set_layers) if self._handler else None,
+            )
             choice.grid(row=0, column=column, sticky="ew", padx=3)
             self._layer_buttons[key] = (choice, caption)
         label(route_tab, "Weather at estimated arrivals · no live traffic or stops")
         self._status_label = label(route_tab, "", height=2)
         details = tk.Frame(route_tab, bg=ui.control_background)
         details.pack(fill=tk.X, pady=3)
-        self._details = tk.Text(details, height=4, width=1, wrap=tk.WORD,
-            bg=ui.control_background, fg=ui.text, relief=tk.FLAT, font=("Sans", 12),
-            state=tk.DISABLED, bd=0, highlightthickness=0)
+        self._details = tk.Text(
+            details,
+            height=4,
+            width=1,
+            wrap=tk.WORD,
+            bg=ui.control_background,
+            fg=ui.text,
+            relief=tk.FLAT,
+            font=("Sans", 12),
+            state=tk.DISABLED,
+            bd=0,
+            highlightthickness=0,
+        )
         arrows = tk.Frame(details, bg=ui.control_background)
         arrows.pack(side=tk.RIGHT, fill=tk.Y, padx=(6, 0))
         for text, delta in (("▲", -3), ("▼", 3)):
-            button(arrows, text, lambda amount=delta: self._details.yview_scroll(amount, "units"), width=56).pack()
+            button(
+                arrows,
+                text,
+                lambda amount=delta: self._details.yview_scroll(amount, "units"),
+                width=56,
+            ).pack()
         self._details.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        button(route_tab, "Refresh route forecast", self._refresh_route_weather if self._handler else None).pack(fill=tk.X, pady=4)
+        button(
+            route_tab,
+            "Refresh route forecast",
+            self._refresh_route_weather if self._handler else None,
+        ).pack(fill=tk.X, pady=4)
         if self._handler is not None:
             self._city_controls = CityWeatherControls(city_tab, self._handler, self._city_state, ui)
         else:
             label(city_tab, "City weather is unavailable.")
         self._city_playback_bar = tk.Frame(popup, bg=ui.control_background, padx=12, pady=6)
-        self._city_playback_time = tk.Label(self._city_playback_bar, bg=ui.control_background,
-            fg=ui.text, font=("Sans", 13), anchor="w", wraplength=480)
+        self._city_playback_time = tk.Label(
+            self._city_playback_bar,
+            bg=ui.control_background,
+            fg=ui.text,
+            font=("Sans", 13),
+            anchor="w",
+            wraplength=480,
+        )
         self._city_playback_time.pack(side=tk.LEFT, fill=tk.X, expand=True)
-        button(self._city_playback_bar, "■ Stop", self._stop_city_playback, width=110).pack(side=tk.RIGHT)
+        button(self._city_playback_bar, "■ Stop", self._stop_city_playback, width=110).pack(
+            side=tk.RIGHT
+        )
         popup.bind("<Escape>", lambda _event: self._close_popup())
         popup.bind("<Button-1>", self._outside_popup_press, add="+")
         self._show_weather_tab("map")
@@ -264,28 +354,9 @@ class NavigationRouteWeather(WeatherOverlayControlsIf, UiWidget):
         popup.update_idletasks()
         self._position_weather_popup()
 
-    def _position_weather_popup(self):
-        popup = self._popup
-        owner = self._panel if self._weather_compact else self._panel.winfo_toplevel()
-        width = min(720 if self._weather_compact else 660,
-                    max(280, owner.winfo_width() - 24), popup.winfo_screenwidth() - 12)
-        height = min(popup.winfo_reqheight(), popup.winfo_screenheight() - 24)
-        x = max(0, min(owner.winfo_rootx() + (owner.winfo_width() - width) // 2, popup.winfo_screenwidth() - width))
-        desired_y = (owner.winfo_rooty() + owner.winfo_height() - height - 12 if self._weather_compact
-                     else owner.winfo_rooty() + (owner.winfo_height() - height) // 2)
-        y = max(0, min(desired_y, popup.winfo_screenheight() - height))
-        popup.geometry(f"{width}x{height}+{x}+{y}")
-
     def _stop_city_playback(self):
         if self._popup is not None and self._handler is not None:
             self._handler.request_city_playback(False)
-
-    def _outside_popup_press(self, event):
-        popup = self._popup
-        if popup is not None and not (popup.winfo_rootx() <= event.x_root < popup.winfo_rootx() + popup.winfo_width()
-                and popup.winfo_rooty() <= event.y_root < popup.winfo_rooty() + popup.winfo_height()):
-            self._close_popup()
-            return "break"
 
     def _toggle_value(self, variable, callback):
         if self._popup is not None:
@@ -315,7 +386,9 @@ class NavigationRouteWeather(WeatherOverlayControlsIf, UiWidget):
 
     def _set_layers(self):
         if self._handler is not None:
-            self._handler.request_route_layers(frozenset(key for key, var in self._layer_vars.items() if var.get()))
+            self._handler.request_route_layers(
+                frozenset(key for key, var in self._layer_vars.items() if var.get())
+            )
 
     def _toggle_radar(self):
         self._panel.set_radar_enabled(self._radar_var.get())
@@ -324,11 +397,19 @@ class NavigationRouteWeather(WeatherOverlayControlsIf, UiWidget):
         if self._city_banner is not None:
             cities = self._city_state
             if cities.enabled:
-                field = {"temperature": "TEMPERATURE", "wind": "WIND SPEED", "precipitation": "PRECIPITATION"}[cities.kind]
-                period = "RECENT HISTORY · Estimated weather" if cities.period == "past" else "FORECAST"
+                field = {
+                    "temperature": "TEMPERATURE",
+                    "wind": "WIND SPEED",
+                    "precipitation": "PRECIPITATION",
+                }[cities.kind]
+                period = (
+                    "RECENT HISTORY · Estimated weather" if cities.period == "past" else "FORECAST"
+                )
                 caption = city_time_label(cities) if cities.points else cities.status.split(":")[0]
-                self._city_banner.configure(text=f"{field} · {period}\n{caption}",
-                                            wraplength=max(140, min(380, self._panel.map_width - 32)))
+                self._city_banner.configure(
+                    text=f"{field} · {period}\n{caption}",
+                    wraplength=max(140, min(380, self._panel.map_width - 32)),
+                )
                 self._city_banner.place(x=12, y=8)
                 self._city_banner.lift()
             else:
@@ -341,16 +422,30 @@ class NavigationRouteWeather(WeatherOverlayControlsIf, UiWidget):
             self._map_status.configure(text=model_status(self._model_state))
             for child in self._legend.winfo_children():
                 child.destroy()
-            for label, rgb in model_legend(self._model_state, self._unit_system().value == "imperial"):
-                tk.Label(self._legend, text=label, bg="#" + "".join(f"{v:02x}" for v in rgb),
-                         fg="#ffffff" if sum(c * w for c, w in zip(rgb, (0.299, 0.587, 0.114))) < 140 else "#101820",
-                         font=("Sans", 10), padx=4, pady=6).pack(side=tk.LEFT)
+            for label, rgb in model_legend(
+                self._model_state, self._unit_system().value == "imperial"
+            ):
+                tk.Label(
+                    self._legend,
+                    text=label,
+                    bg="#" + "".join(f"{v:02x}" for v in rgb),
+                    fg="#ffffff"
+                    if sum(c * w for c, w in zip(rgb, (0.299, 0.587, 0.114), strict=True)) < 140
+                    else "#101820",
+                    font=("Sans", 10),
+                    padx=4,
+                    pady=6,
+                ).pack(side=tk.LEFT)
         self._map_var.set(self._model_state.kind)
         self._enabled_var.set(self._route_state.enabled)
-        self._radar_toggle.configure_button(selected=self._panel.radar_enabled,
-            text="✓ Radar overlay on" if self._panel.radar_enabled else "Radar overlay off")
-        self._route_toggle.configure_button(selected=self._route_state.enabled,
-            text="✓ Weather on my route" if self._route_state.enabled else "Weather on my route")
+        self._radar_toggle.configure_button(
+            selected=self._panel.radar_enabled,
+            text="✓ Radar overlay on" if self._panel.radar_enabled else "Radar overlay off",
+        )
+        self._route_toggle.configure_button(
+            selected=self._route_state.enabled,
+            text="✓ Weather on my route" if self._route_state.enabled else "Weather on my route",
+        )
         for kind, (button, caption) in self._model_buttons.items():
             selected = kind == self._model_state.kind
             button.configure_button(selected=selected, text=f"✓ {caption}" if selected else caption)
@@ -363,13 +458,17 @@ class NavigationRouteWeather(WeatherOverlayControlsIf, UiWidget):
         lines = []
         for index, forecast in enumerate(self._route_state.points, 1):
             arrival = forecast.arrival.astimezone().strftime("%I:%M %p").lstrip("0")
-            lines.append(f"{index} · ~{arrival} · {forecast.condition}\n{route_weather_label(forecast, self._route_state.layers, self._unit_system().value == 'imperial')}")
+            lines.append(
+                f"{index} · ~{arrival} · {forecast.condition}\n{route_weather_label(forecast, self._route_state.layers, self._unit_system().value == 'imperial')}"
+            )
         self._details.configure(state=tk.NORMAL)
         self._details.delete("1.0", tk.END)
         self._details.insert("1.0", "\n".join(lines))
         self._details.configure(state=tk.DISABLED)
         self._city_playback_time.configure(text=city_time_label(self._city_state))
-        self._set_city_compact(self._weather_tab == "cities" and self._city_state.enabled and self._city_state.playing)
+        self._set_city_compact(
+            self._weather_tab == "cities" and self._city_state.enabled and self._city_state.playing
+        )
 
     def _close_popup(self):
         popup, self._popup = self._popup, None

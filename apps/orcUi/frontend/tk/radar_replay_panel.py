@@ -10,12 +10,29 @@ from functools import partial
 from frontends.tk.touch_button import TouchButton as _TouchButton
 from ui.ui_widget import UiWidget
 
+
 class RadarReplayPanel(tk.Toplevel, UiWidget):
     """Present existing radar requests in large, directly accessible buttons."""
 
-    def __init__(self, owner, anchor, *, on_play, on_seek, on_live, on_close,
-                 on_palette, classic, on_speed, speed_value, ui, on_source=None,
-                 on_toggle=None, on_zoom=None, zoom_value=16.5):
+    def __init__(
+        self,
+        owner,
+        anchor,
+        *,
+        on_play,
+        on_seek,
+        on_live,
+        on_close,
+        on_palette,
+        classic,
+        on_speed,
+        speed_value,
+        ui,
+        on_source=None,
+        on_toggle=None,
+        on_zoom=None,
+        zoom_value=16.5,
+    ):
         super().__init__(owner, bg=ui.control_background)
         self.withdraw()
         self.overrideredirect(True)
@@ -50,23 +67,44 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         self._timestamp.pack(side=tk.LEFT, fill=tk.X, expand=True)
         tabs = self._row(self._body, 2)
         self._tab_buttons = {}
-        for column, (key, text) in enumerate((("radar", "Radar"), ("futurecast", "Futurecast"), ("display", "Display"))):
+        for column, (key, text) in enumerate(
+            (("radar", "Radar"), ("futurecast", "Futurecast"), ("display", "Display"))
+        ):
             tabs.grid_columnconfigure(column, weight=1, uniform="radar-tabs")
-            button = self._button(tabs, text, partial(self._select_tab, key)
-                if key != "futurecast" or on_source is not None else None)
+            button = self._button(
+                tabs,
+                text,
+                partial(self._select_tab, key)
+                if key != "futurecast" or on_source is not None
+                else None,
+            )
             button.grid(row=0, column=column, sticky="ew", padx=(0, 4) if column == 0 else (4, 0))
             self._tab_buttons[key] = button
-        self._pages = {key: tk.Frame(self._body, bg=ui.control_background)
-                       for key in ("playback", "display")}
+        self._pages = {
+            key: tk.Frame(self._body, bg=ui.control_background) for key in ("playback", "display")
+        }
         for page in self._pages.values():
             page.grid(row=3, column=0, sticky="nsew", pady=(6, 0))
             page.grid_columnconfigure(0, weight=1)
         playback = self._pages["playback"]
         self._value = tk.IntVar(self, value=0)
-        self._timeline = tk.Scale(playback, from_=0, to=1, orient=tk.HORIZONTAL,
-            showvalue=False, variable=self._value, command=self._scrub, resolution=1,
-            bg=ui.control_background, fg=ui.control_text, troughcolor=ui.background,
-            highlightthickness=0, bd=0, sliderlength=48, width=24)
+        self._timeline = tk.Scale(
+            playback,
+            from_=0,
+            to=1,
+            orient=tk.HORIZONTAL,
+            showvalue=False,
+            variable=self._value,
+            command=self._scrub,
+            resolution=1,
+            bg=ui.control_background,
+            fg=ui.control_text,
+            troughcolor=ui.background,
+            highlightthickness=0,
+            bd=0,
+            sliderlength=48,
+            width=24,
+        )
         self._timeline.grid(row=0, column=0, sticky="ew", pady=(4, 0))
         labels = self._row(playback, 1)
         self._oldest = self._label(labels, "Earlier", small=True)
@@ -83,36 +121,57 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         self._live = self._button(playback, "Return to live radar", on_live)
         self._live.grid(row=3, column=0, sticky="ew", pady=4)
         self._label(playback, "Playback speed", small=True).grid(row=4, column=0, sticky="w")
-        self._speed_buttons = self._choices(playback, 5,
-            ((0.5, "0.5×"), (1.0, "1×"), (2.0, "2×")), on_speed)
+        self._speed_buttons = self._choices(
+            playback, 5, ((0.5, "0.5×"), (1.0, "1×"), (2.0, "2×")), on_speed
+        )
         display = self._pages["display"]
         self._label(display, "Radar colors", small=True).grid(row=0, column=0, sticky="w")
-        self._palette_buttons = self._choices(display, 1,
-            ((False, "Universal"), (True, "Classic")), on_palette)
-        self._label(display, "Quick map zoom", small=True).grid(row=2, column=0, sticky="w", pady=(8, 0))
-        self._zoom_buttons = self._choices(display, 3,
-            ((10.0, "Local"), (7.0, "Regional"), (3.5, "Country")), on_zoom)
-        self._label(display, "Zoom presets keep the current map center.",
-                    small=True).grid(row=4, column=0, sticky="ew", pady=(8, 0))
+        self._palette_buttons = self._choices(
+            display, 1, ((False, "Universal"), (True, "Classic")), on_palette
+        )
+        self._label(display, "Quick map zoom", small=True).grid(
+            row=2, column=0, sticky="w", pady=(8, 0)
+        )
+        self._zoom_buttons = self._choices(
+            display, 3, ((10.0, "Local"), (7.0, "Regional"), (3.5, "Country")), on_zoom
+        )
+        self._label(display, "Zoom presets keep the current map center.", small=True).grid(
+            row=4, column=0, sticky="ew", pady=(8, 0)
+        )
         self._data_status = self._label(self._body, "", small=True)
         self._data_status.configure(wraplength=540, justify=tk.LEFT, height=2)
         self._data_status.grid(row=4, column=0, sticky="ew", pady=(6, 0))
         self._compact_body = tk.Frame(self, bg=ui.control_background, padx=12, pady=6)
         self._compact_body.grid_columnconfigure(0, weight=1)
-        self._compact_timeline = tk.Scale(self._compact_body, from_=0, to=1,
-            orient=tk.HORIZONTAL, showvalue=False, variable=self._value,
-            command=self._scrub, resolution=1, bg=ui.control_background,
-            fg=ui.control_text, troughcolor=ui.background, highlightthickness=0,
-            bd=0, sliderlength=48, width=24)
+        self._compact_timeline = tk.Scale(
+            self._compact_body,
+            from_=0,
+            to=1,
+            orient=tk.HORIZONTAL,
+            showvalue=False,
+            variable=self._value,
+            command=self._scrub,
+            resolution=1,
+            bg=ui.control_background,
+            fg=ui.control_text,
+            troughcolor=ui.background,
+            highlightthickness=0,
+            bd=0,
+            sliderlength=48,
+            width=24,
+        )
         self._compact_timeline.grid(row=0, column=0, sticky="ew", padx=(0, 10))
         self._compact_actions = []
-        for column, (text, callback, width) in enumerate((
-            ("↺", self._restart_compact, 52),
-            ("‹", partial(self._step_compact, -1), 52),
-            ("Ⅱ", on_play, 52),
-            ("›", partial(self._step_compact, 1), 52),
-            ("■ Stop", self._stop_compact, 100),
-        ), start=1):
+        for column, (text, callback, width) in enumerate(
+            (
+                ("↺", self._restart_compact, 52),
+                ("‹", partial(self._step_compact, -1), 52),
+                ("Ⅱ", on_play, 52),
+                ("›", partial(self._step_compact, 1), 52),
+                ("■ Stop", self._stop_compact, 100),
+            ),
+            start=1,
+        ):
             button = self._button(self._compact_body, text, callback, width=width)
             button.grid(row=0, column=column, padx=2)
             self._compact_actions.append(button)
@@ -137,9 +196,16 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         return frame
 
     def _label(self, parent, text, *, small=False, bold=False):
-        return tk.Label(parent, text=text, bg=self._ui.control_background,
-            fg=self._ui.control_text, anchor="w", wraplength=540, justify=tk.LEFT,
-            font=("Sans", 11 if small else 14, "bold" if bold else "normal"))
+        return tk.Label(
+            parent,
+            text=text,
+            bg=self._ui.control_background,
+            fg=self._ui.control_text,
+            anchor="w",
+            wraplength=540,
+            justify=tk.LEFT,
+            font=("Sans", 11 if small else 14, "bold" if bold else "normal"),
+        )
 
     def _button(self, parent, text, command, *, width=None):
         return _TouchButton(parent, text, command, self._ui, width)
@@ -157,9 +223,12 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
     def _paint_choices(self, buttons, selected):
         for value, (button, text) in buttons.items():
             active = value == selected
-            button.configure_button(text=f"✓ {text}" if active else text, selected=active,
+            button.configure_button(
+                text=f"✓ {text}" if active else text,
+                selected=active,
                 fg=self._ui.control_text,
-                relief=tk.SUNKEN if active else tk.FLAT)
+                relief=tk.SUNKEN if active else tk.FLAT,
+            )
 
     def _select_tab(self, key):
         if self._closed:
@@ -174,9 +243,11 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         self._tab = key
         self._pages["display" if key == "display" else "playback"].tkraise()
         for name, button in self._tab_buttons.items():
-            button.configure_button(selected=name == key,
-                                    fg=self._ui.control_text,
-                                    relief=tk.SUNKEN if name == key else tk.FLAT)
+            button.configure_button(
+                selected=name == key,
+                fg=self._ui.control_text,
+                relief=tk.SUNKEN if name == key else tk.FLAT,
+            )
 
     def _set_compact(self, compact):
         if compact == self._compact:
@@ -226,21 +297,34 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
     def reposition(self):
         """Center settings; keep the slim playback strip near the map's bottom."""
         owner = self._owner_panel if self._compact else self._owner_window
-        width = min(720 if self._compact else 600,
-                    max(280, owner.winfo_width() - 24), self.winfo_screenwidth())
+        width = min(
+            720 if self._compact else 600,
+            max(280, owner.winfo_width() - 24),
+            self.winfo_screenwidth(),
+        )
         self._data_status.configure(wraplength=max(1, width - 24))
         self._timestamp.configure(wraplength=max(1, width - 190))
         height = min(self.winfo_reqheight(), self.winfo_screenheight())
-        x = max(0, min(owner.winfo_rootx() + (owner.winfo_width() - width) // 2,
-                       self.winfo_screenwidth() - width))
-        desired_y = (owner.winfo_rooty() + owner.winfo_height() - height - 12
-                     if self._compact else owner.winfo_rooty() + (owner.winfo_height() - height) // 2)
+        x = max(
+            0,
+            min(
+                owner.winfo_rootx() + (owner.winfo_width() - width) // 2,
+                self.winfo_screenwidth() - width,
+            ),
+        )
+        desired_y = (
+            owner.winfo_rooty() + owner.winfo_height() - height - 12
+            if self._compact
+            else owner.winfo_rooty() + (owner.winfo_height() - height) // 2
+        )
         y = max(0, min(desired_y, self.winfo_screenheight() - height))
         self.geometry(f"{width}x{height}+{x}+{y}")
 
     def _outside_press(self, event):
-        if not (self.winfo_rootx() <= event.x_root < self.winfo_rootx() + self.winfo_width()
-                and self.winfo_rooty() <= event.y_root < self.winfo_rooty() + self.winfo_height()):
+        if not (
+            self.winfo_rootx() <= event.x_root < self.winfo_rootx() + self.winfo_width()
+            and self.winfo_rooty() <= event.y_root < self.winfo_rooty() + self.winfo_height()
+        ):
             self._on_close()
             return "break"
 
@@ -264,8 +348,22 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         if self._times and index != self._frame_index and 0 <= index < len(self._times):
             self._on_seek(index)
 
-    def render(self, times, index, *, enabled, playing, forecast=False, loading=False,
-               data_status="", refreshed_at=None, classic=False, speed=1.0, status="", zoom_value=16.5):
+    def render(
+        self,
+        times,
+        index,
+        *,
+        enabled,
+        playing,
+        forecast=False,
+        loading=False,
+        data_status="",
+        refreshed_at=None,
+        classic=False,
+        speed=1.0,
+        status="",
+        zoom_value=16.5,
+    ):
         """Synchronize state without emitting any requests from rendering."""
         detail = status or data_status
         if refreshed_at is not None:
@@ -274,9 +372,11 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         self._data_status.configure(text=detail)
         self._times = times
         self._frame_index = index
-        self._visibility.configure_button(text="✓ Radar on" if enabled else "Radar off",
+        self._visibility.configure_button(
+            text="✓ Radar on" if enabled else "Radar off",
             selected=enabled,
-            fg=self._ui.control_text)
+            fg=self._ui.control_text,
+        )
         self._paint_choices(self._palette_buttons, classic)
         self._forecast = forecast
         self._header.configure(text="Futurecast · next 6 hours" if forecast else "Radar controls")
@@ -286,21 +386,41 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         self._paint_choices(self._speed_buttons, speed)
         available = enabled and bool(times)
         for timeline in (self._timeline, self._compact_timeline):
-            timeline.configure(to=max(1, len(times) - 1),
-                state=tk.NORMAL if available and len(times) > 1 else tk.DISABLED)
+            timeline.configure(
+                to=max(1, len(times) - 1),
+                state=tk.NORMAL if available and len(times) > 1 else tk.DISABLED,
+            )
         if index is not None:
             self._value.set(index)
         self._compact_actions[0].configure_button(state=tk.NORMAL if available else tk.DISABLED)
-        self._compact_actions[1].configure_button(state=tk.NORMAL if available and index is not None and index > 0 else tk.DISABLED)
-        self._compact_actions[2].configure_button(text="Ⅱ" if playing else "▶",
-            state=tk.NORMAL if available and len(times) > 1 else tk.DISABLED)
-        self._compact_actions[3].configure_button(state=tk.NORMAL if available and index is not None and index < len(times) - 1 else tk.DISABLED)
-        self._play.configure_button(text="Ⅱ Pause" if playing else "▶ Play",
-            state=tk.NORMAL if available and len(times) > 1 else tk.DISABLED)
-        self._previous.configure_button(state=tk.NORMAL if available and index is not None and index > 0 else tk.DISABLED)
-        self._next.configure_button(state=tk.NORMAL if available and index is not None and index < len(times) - 1 else tk.DISABLED)
-        self._live.configure_button(text="Return to now" if forecast else "Return to live radar",
-            state=tk.NORMAL if enabled or forecast else tk.DISABLED)
+        self._compact_actions[1].configure_button(
+            state=tk.NORMAL if available and index is not None and index > 0 else tk.DISABLED
+        )
+        self._compact_actions[2].configure_button(
+            text="Ⅱ" if playing else "▶",
+            state=tk.NORMAL if available and len(times) > 1 else tk.DISABLED,
+        )
+        self._compact_actions[3].configure_button(
+            state=tk.NORMAL
+            if available and index is not None and index < len(times) - 1
+            else tk.DISABLED
+        )
+        self._play.configure_button(
+            text="Ⅱ Pause" if playing else "▶ Play",
+            state=tk.NORMAL if available and len(times) > 1 else tk.DISABLED,
+        )
+        self._previous.configure_button(
+            state=tk.NORMAL if available and index is not None and index > 0 else tk.DISABLED
+        )
+        self._next.configure_button(
+            state=tk.NORMAL
+            if available and index is not None and index < len(times) - 1
+            else tk.DISABLED
+        )
+        self._live.configure_button(
+            text="Return to now" if forecast else "Return to live radar",
+            state=tk.NORMAL if enabled or forecast else tk.DISABLED,
+        )
         if status and forecast and not enabled:
             label = "Futurecast unavailable · choose Radar above"
         elif not enabled:
@@ -310,14 +430,25 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         else:
             frame = datetime.fromtimestamp(times[index]).astimezone()
             delta = int((times[index] - datetime.now().timestamp()) / 60)
-            suffix = (f"Forecast · +{max(0, delta)} min" if forecast else
-                      ("Latest" if index == len(times) - 1 else f"{max(0, -delta)} min ago"))
+            suffix = (
+                f"Forecast · +{max(0, delta)} min"
+                if forecast
+                else ("Latest" if index == len(times) - 1 else f"{max(0, -delta)} min ago")
+            )
             label = f"{frame.strftime('%I:%M %p').lstrip('0')} · {suffix}"
             if loading:
                 label += " · Loading…"
         self._timestamp.configure(text=label)
-        self._oldest.configure(text=datetime.fromtimestamp(times[0]).strftime("%I:%M %p").lstrip("0") if times else "Earlier")
-        self._edge.configure(text=datetime.fromtimestamp(times[-1]).strftime("%I:%M %p").lstrip("0") if forecast and times else "Latest")
+        self._oldest.configure(
+            text=datetime.fromtimestamp(times[0]).strftime("%I:%M %p").lstrip("0")
+            if times
+            else "Earlier"
+        )
+        self._edge.configure(
+            text=datetime.fromtimestamp(times[-1]).strftime("%I:%M %p").lstrip("0")
+            if forecast and times
+            else "Latest"
+        )
         was_playing = self._playing
         self._playing = enabled and playing
         if self._playing and not was_playing:

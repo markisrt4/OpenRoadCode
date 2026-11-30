@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 """Touch-friendly city weather selection and independent playback."""
+
 import tkinter as tk
 from functools import partial
 
@@ -11,37 +12,65 @@ from ui.ui_widget import UiWidget
 from ui.weather.weather_overlay_request_handler_if import WeatherOverlayRequestHandlerIf
 from ui.weather.weather_overlay_state import CityWeatherOverlayState
 
+
 class CityWeatherControls(UiWidget):
     """Render city snapshots and emit explicit, toolkit-independent requests."""
 
-    def __init__(self, parent, handler: WeatherOverlayRequestHandlerIf, state: CityWeatherOverlayState, ui):
+    def __init__(
+        self, parent, handler: WeatherOverlayRequestHandlerIf, state: CityWeatherOverlayState, ui
+    ):
         self._handler, self._state, self._ui = handler, state, ui
         self._updating = False
         self._hours = tk.DoubleVar(parent, value=state.hours)
-        self._enabled = TouchButton(parent, 'City weather', self._toggle_enabled, ui)
+        self._enabled = TouchButton(parent, "City weather", self._toggle_enabled, ui)
         self._enabled.pack(fill=tk.X, pady=3)
-        self._fields = self._choices(parent, (
-            ('temperature', 'Temperature'), ('wind', 'Wind speed'), ('precipitation', 'Precip total')),
-            self._select_field)
-        self._periods = self._choices(parent, (('past', 'Recent history'), ('future', 'Forecast')),
-                                     self._select_period)
-        self._scale = tk.Scale(parent, from_=1, to=24, resolution=1, orient=tk.HORIZONTAL,
-            variable=self._hours, command=self._scrub, label='Hours', showvalue=True,
-            bg=ui.control_background, fg=ui.text, troughcolor=ui.background,
-            highlightthickness=0, bd=0, sliderlength=48, width=24,
-            font=('Sans', 12), activebackground=ui.border)
+        self._fields = self._choices(
+            parent,
+            (
+                ("temperature", "Temperature"),
+                ("wind", "Wind speed"),
+                ("precipitation", "Precip total"),
+            ),
+            self._select_field,
+        )
+        self._periods = self._choices(
+            parent, (("past", "Recent history"), ("future", "Forecast")), self._select_period
+        )
+        self._scale = tk.Scale(
+            parent,
+            from_=1,
+            to=24,
+            resolution=1,
+            orient=tk.HORIZONTAL,
+            variable=self._hours,
+            command=self._scrub,
+            label="Hours",
+            showvalue=True,
+            bg=ui.control_background,
+            fg=ui.text,
+            troughcolor=ui.background,
+            highlightthickness=0,
+            bd=0,
+            sliderlength=48,
+            width=24,
+            font=("Sans", 12),
+            activebackground=ui.border,
+        )
         self._scale.pack(fill=tk.X, pady=3)
-        self._time = self._label(parent, '')
+        self._time = self._label(parent, "")
         actions = tk.Frame(parent, bg=ui.control_background)
         actions.pack(fill=tk.X, pady=3)
-        self._play = TouchButton(actions, '▶ Play', self._toggle_playback, ui)
-        self._refresh = TouchButton(actions, 'Refresh cities', self._refresh_cities, ui)
+        self._play = TouchButton(actions, "▶ Play", self._toggle_playback, ui)
+        self._refresh = TouchButton(actions, "Refresh cities", self._refresh_cities, ui)
         for column, item in enumerate((self._play, self._refresh)):
-            actions.grid_columnconfigure(column, weight=1, uniform='city-actions')
-            item.grid(row=0, column=column, sticky='ew', padx=3)
-        self._status = self._label(parent, '', height=2)
-        self._label(parent, 'Recent history uses model estimates. Precipitation includes melted snow.\n'
-                    'Pan/zoom to choose cities · Provider: Open-Meteo')
+            actions.grid_columnconfigure(column, weight=1, uniform="city-actions")
+            item.grid(row=0, column=column, sticky="ew", padx=3)
+        self._status = self._label(parent, "", height=2)
+        self._label(
+            parent,
+            "Recent history uses model estimates. Precipitation includes melted snow.\n"
+            "Pan/zoom to choose cities · Provider: Open-Meteo",
+        )
         self.set_state(state)
 
     def _choices(self, parent, choices, callback):
@@ -49,15 +78,24 @@ class CityWeatherControls(UiWidget):
         row.pack(fill=tk.X, pady=3)
         buttons = {}
         for column, (value, caption) in enumerate(choices):
-            row.grid_columnconfigure(column, weight=1, uniform='city-choices')
+            row.grid_columnconfigure(column, weight=1, uniform="city-choices")
             button = TouchButton(row, caption, partial(callback, value), self._ui)
-            button.grid(row=0, column=column, sticky='ew', padx=3)
+            button.grid(row=0, column=column, sticky="ew", padx=3)
             buttons[value] = (button, caption)
         return buttons
 
     def _label(self, parent, text, *, height=0):
-        label = tk.Label(parent, text=text, bg=self._ui.control_background, fg=self._ui.text,
-            font=('Sans', 11), wraplength=580, anchor='w', justify=tk.LEFT, height=height)
+        label = tk.Label(
+            parent,
+            text=text,
+            bg=self._ui.control_background,
+            fg=self._ui.text,
+            font=("Sans", 11),
+            wraplength=580,
+            anchor="w",
+            justify=tk.LEFT,
+            height=height,
+        )
         label.pack(fill=tk.X, pady=3)
         return label
 
@@ -94,17 +132,24 @@ class CityWeatherControls(UiWidget):
         try:
             self._state = state
             self._hours.set(state.hours)
-            self._enabled.configure_button(selected=state.enabled,
-                text='✓ City weather on' if state.enabled else 'City weather off')
+            self._enabled.configure_button(
+                selected=state.enabled,
+                text="✓ City weather on" if state.enabled else "City weather off",
+            )
             for buttons, selected in ((self._fields, state.kind), (self._periods, state.period)):
                 for value, (button, caption) in buttons.items():
                     active = value == selected
-                    button.configure_button(selected=active, text=f'✓ {caption}' if active else caption)
+                    button.configure_button(
+                        selected=active, text=f"✓ {caption}" if active else caption
+                    )
             self._scale.configure(state=tk.NORMAL if state.enabled else tk.DISABLED)
             self._time.configure(text=city_time_label(state))
             self._status.configure(text=state.status)
-            self._play.configure_button(text='Ⅱ Pause' if state.playing else '▶ Play',
-                selected=state.playing, state=tk.NORMAL if state.can_play else tk.DISABLED)
+            self._play.configure_button(
+                text="Ⅱ Pause" if state.playing else "▶ Play",
+                selected=state.playing,
+                state=tk.NORMAL if state.can_play else tk.DISABLED,
+            )
             self._refresh.configure_button(state=tk.NORMAL if state.can_refresh else tk.DISABLED)
         finally:
             self._updating = False
