@@ -54,3 +54,18 @@ def test_stop_discards_pending_snapshot():
     transport.stop()
     transport.drain(consumer)
     consumer.accept.assert_not_called()
+
+
+def test_recovery_snapshot_cannot_be_replaced_by_older_packet():
+    transport = SdrForgeAdsbTransport()
+    consumer = Mock()
+    latest = {"publisher_id": "receiver", "sequence": 9}
+    transport._offer(latest)
+    transport._offer({"publisher_id": "receiver", "sequence": 8})
+    transport.drain(consumer)
+    consumer.accept.assert_called_once_with(latest)
+
+
+def test_wire_schema_is_preserved_when_payload_omits_version():
+    message = b'adsb.snapshot {"schema_version":1,"payload":{"sequence":1}}'
+    assert decode_adsb_message(message) == {"schema_version": 1, "sequence": 1}
