@@ -148,7 +148,8 @@ class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
         controls.pack_propagate(False)
         tk.Label(
             controls,
-            text="CAMERA / VISION",
+            text="CAMERA",
+            wraplength=164,
             bg=theme.surface,
             fg=theme.text,
             font=("Sans", 12, "bold"),
