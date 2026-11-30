@@ -4,7 +4,7 @@
 """
 
 from collections.abc import Callable, Mapping
-from math import isfinite
+from math import isfinite, pi
 from time import monotonic
 
 from ui.adsb.aircraft_overlay_state import AircraftPoint
@@ -24,8 +24,6 @@ def _scaled(value: object, factor: float) -> float | None:
 
 
 def _aircraft(raw: Mapping[str, object]) -> AircraftPoint:
-    from math import pi
-
     icao = raw.get("icao")
     if not isinstance(icao, str) or len(icao) != 6:
         raise ValueError("Invalid aircraft ICAO")
@@ -108,7 +106,9 @@ class LiveAircraftSnapshots:
         if publisher == self._publisher and sequence <= self._sequence:
             return False
         try:
-            aircraft = tuple(_aircraft(record) for record in records if isinstance(record, dict))
+            aircraft = tuple(
+                _aircraft(record) for record in records if isinstance(record, dict)
+            )
         except (ValueError, OverflowError):
             return False
         if len(aircraft) != len(records):
