@@ -296,7 +296,9 @@ class OrcUiCompositionTest(unittest.TestCase):
         app.set_theme_change_handler.assert_called_once_with(core.map_runtime.set_theme)
         core.map_runtime.set_theme.assert_called_once_with(app.theme_mode)
         core.presentation.observe_weather_alert.assert_called_once_with(app.present_weather_alert)
-        configure_radio.assert_called_once_with(app, runtime, ANY)
+        configure_radio.assert_called_once_with(
+            app, runtime, ANY, publish_aircraft=ANY, open_aircraft_map=ANY
+        )
         configure_games.assert_called_once_with(app)
         configure_vision.assert_called_once_with(app)
         configure_media.assert_called_once_with(app, runtime)
