@@ -320,8 +320,11 @@ def configure_radio(
             if source == "adsb" and not adsb_enabled:
                 app.set_screen_status("ADS-B intentionally disabled")
                 return
-            if source == "adsb" and open_aircraft_map is not None:
-                open_aircraft_map()
+            if source == "adsb":
+                if open_aircraft_map is not None:
+                    open_aircraft_map()
+                else:
+                    app.navigate_to("NAVIGATION")
                 request_adsb(True)
                 return
             app.navigate_to("RADIO")
@@ -332,8 +335,6 @@ def configure_radio(
                     app.set_screen_status("Offline mode: internet radio unavailable")
                     return
                 screen.open_streaming()
-            elif source == "adsb":
-                screen.open_adsb()
             elif source == "airband":
                 screen.open_airband()
             else:
@@ -394,8 +395,6 @@ def configure_radio(
         def toggle_adsb(enabled: bool) -> tuple[bool, str | None]:
             # An explicit ADS-B selection wins the shared SDR. Relinquish RF first.
             try:
-                if enabled and managed is None and runtime.radio.presented:
-                    runtime.radio.relinquish_for_adsb()
                 return adsb.set_tracking(enabled), None
             except (OSError, RuntimeError, ValueError) as error:
                 return adsb.tracking, f"ADS-B: {error}"
@@ -437,7 +436,7 @@ def configure_radio(
 
             def observe() -> None:
                 try:
-                    adsb_results.put((adsb.tracking, adsb.aircraft_count, None))
+                    adsb_results.put((adsb.tracking, 0, None))
                 finally:
                     adsb_io_lock.release()
 
