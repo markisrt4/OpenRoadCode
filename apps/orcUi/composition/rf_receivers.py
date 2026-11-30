@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import os
-import re
+import subprocess
 
 from common.resource_cleanup import close_resources
 from common.xdg_paths import openroadcode_config_dir
@@ -12,14 +12,14 @@ from controllers.radio.managed_receivers import ManagedReceivers
 from controllers.radio.receiver_acquisition import ReceiverAcquisitionController
 from controllers.radio.receiver_assignments import ReceiverAssignmentStore
 from controllers.radio.receiver_ownership import ReceiverOwnershipController
-from hardware_io.rf.readsb_acquisition_adapter import ReadsbAcquisitionAdapter
-from hardware_io.rf.readsb_systemd_service import ReadsbSystemdService
 from hardware_io.rf.receiver_discovery_if import ReceiverDevice, ReceiverDiscoveryIf
 from hardware_io.rf.sdrforge_acquisition_adapter import SdrforgeAcquisitionAdapter
+from hardware_io.rf.sdrforge_adsb_acquisition import SdrForgeAdsbAcquisition
 from services.linux.sdrforge_instance import SdrForgeSystemdInstance
 
 RADIO_REST = "http://127.0.0.1:5570"
 WEATHER_REST = "http://127.0.0.1:5572"
+ADSB_REST = "http://127.0.0.1:5574"
 
 
 class ManagedReceiverServices:
@@ -38,7 +38,9 @@ class ManagedReceiverServices:
         self._consumers = ManagedReceivers(self.acquisition, assignments, discovery)
         self._radio = self._adapter(token, "libsdrforge.service", RADIO_REST)
         self._weather = self._adapter(token, "libsdrforge-weather.service", WEATHER_REST)
-        self._adsb_service: ReadsbSystemdService | None = None
+        self._token = token
+        self._adsb_adapter: SdrForgeAdsbAcquisition | None = None
+        self._adsb_device: ReceiverDevice | None = None
 
     @staticmethod
     def _adapter(token: str, unit: str, endpoint: str) -> SdrforgeAcquisitionAdapter:
@@ -79,30 +81,36 @@ class ManagedReceiverServices:
         self._consumers.start(consumer, device, adapter)
 
     def adsb_active(self) -> bool:
-        return self._adsb_service is not None and self._adsb_service.active()
+        return (
+            self._adsb_adapter is not None
+            and self._adsb_device is not None
+            and self._adsb_adapter.active(self._adsb_device)
+        )
 
     def set_adsb_tracking(self, enabled: bool) -> bool:
         if not enabled:
             self._consumers.stop("adsb")
-            self._adsb_service = None
+            self._adsb_adapter = None
+            self._adsb_device = None
             return False
-        if self.adsb_active():
-            return True
-        self._consumers.stop("adsb")
         device = self._consumers.assignment("adsb")
-        serial = device.serial
-        # readsb interprets ordinary integers as indices before matching serials.
-        if not re.fullmatch(r"[A-Za-z0-9_]+", serial) or (
-            serial.isdecimal() and (len(serial) == 1 or not serial.startswith("0"))
-        ):
-            raise RuntimeError(
-                "ADS-B requires an alphanumeric USB serial or a numeric serial with leading zeroes"
-            )
-        service = ReadsbSystemdService(
-            serial, unit=f"openroadcode-readsb@{serial}.service", user_unit=True
+        if self._adsb_device == device and self.adsb_active():
+            return True
+        self.set_adsb_tracking(False)
+        unit = subprocess.run(
+            ["systemd-escape", "--template=libsdrforge-adsb@.service", "--", device.serial],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=5,
+        ).stdout.strip()
+        instance = SdrForgeSystemdInstance(unit, ADSB_REST)
+        adapter = SdrForgeAdsbAcquisition(
+            self._token, ADSB_REST, device.serial, instance.ensure_ready
         )
-        self._adsb_service = service
-        self._consumers.start("adsb", device, ReadsbAcquisitionAdapter(service))
+        self._adsb_adapter = adapter
+        self._adsb_device = device
+        self._consumers.start("adsb", device, adapter)
         return True
 
     def close(self) -> None:
