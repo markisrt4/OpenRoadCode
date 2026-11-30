@@ -122,7 +122,6 @@ def create_orc_ui_composition(
         _report(progress, "media", "Media subsystem loaded")
         settings_store = AppSettingsStore()
         app_settings = settings_store.load()
-
         def unit_system():
             return app_settings.unit_system
 
@@ -236,7 +235,6 @@ def create_orc_ui_composition(
         def saved_waze_destination(key):
             return waze.request_navigate_saved_destination(key) if waze is not None else None
 
-        # Late-bound view callbacks keep platform/app logic outside Tk widgets.
         experiences = NavigationExperienceController(
             platform=navigation_maps,
             navigation_state=lambda: navigation_view.state,
