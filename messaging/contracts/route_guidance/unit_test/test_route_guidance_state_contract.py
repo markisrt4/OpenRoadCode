@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-import pytest
 from dataclasses import replace
-from ui.navigation.route_types import RouteTurn
+
+import pytest
 
 from controllers.route_guidance import RouteGuidanceState
 from controllers.route_planning.route_planning_types import RouteManeuver
@@ -12,6 +12,7 @@ from messaging.contracts.route_guidance import (
     encode_route_guidance_state,
     validate_route_guidance_state,
 )
+from ui.navigation.route_types import RouteTurn
 
 
 def _state() -> RouteGuidanceState:
