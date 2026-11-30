@@ -18,7 +18,7 @@ from messaging.contracts.navigation import (
 from messaging.zeromq import ZeroMqPublisher
 
 
-def parse_args():
+def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--endpoint", default="tcp://127.0.0.1:5556")
     parser.add_argument("--rate-hz", type=float, default=5.0)
@@ -70,6 +70,7 @@ def main() -> None:
                 )
                 phase += 0.08
             else:
+                assert state is not None and motion is not None
                 state = PositionState(
                     received_at=state.received_at,
                     latitude_deg=state.latitude_deg,
