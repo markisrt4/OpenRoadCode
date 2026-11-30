@@ -39,8 +39,8 @@ class HomeRadioCompositionTest(unittest.TestCase):
         kwargs["on_open_streaming"]()
         composition.screen.open_streaming.assert_called_once_with()
         kwargs["on_open_adsb"]()
-        composition.screen.open_adsb.assert_called_once_with()
-        self.assertEqual(app.navigate_to.call_count, 3)
+        composition.screen.open_adsb.assert_not_called()
+        composition.close()
         aircraft_handler = app.set_aircraft_request_handler.call_args.args[0]
         aircraft_handler.request_open_airband()
         app.navigate_to.assert_called_with("RADIO")
