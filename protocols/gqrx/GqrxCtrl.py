@@ -19,13 +19,13 @@ class GqrxCtrl:
 
     def gqrxTuneFreq(self, freq):
         message = "F " + str(freq)
-        if self.debugOn == True:
+        if self.debugOn:
             print(message)
         # self.qgrxClient.send(message)
 
     def gqrxSetDemodMode(self, DemodMode):
         message = "M " + DemodMode
-        if self.debugOn == True:
+        if self.debugOn:
             print(message)
             # self.qgrxClient.send(message)
 

@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import io
 import os
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -65,6 +64,7 @@ from ui.notification_if import Notification, NotificationSeverity
 from ui.theme import ThemeMode
 
 from .media_resources import MediaComposition
+from .media_resources import preview_artwork as _preview_artwork
 from .media_spotify_theme import SPOTIFY_GREEN as SPOTIFY_GREEN
 from .media_spotify_theme import spotify_theme as spotify_theme
 from .media_spotify_views import bind_spotify_views, verify_spotify_local_player
@@ -85,9 +85,15 @@ def configure_media(app: OrcUiApp, runtime) -> MediaComposition:
 
 def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaComposition:
     media = runtime.media
-    network_allowed = lambda: app.online_mode.online
+
+    def network_allowed():
+        return app.online_mode.online
+
     spotify_enabled = os.environ.get("ORC_NO_SPOTIFY") != "1"
-    spotify_allowed = lambda: spotify_enabled and network_allowed()
+
+    def spotify_allowed():
+        return spotify_enabled and network_allowed()
+
     media.spotify.set_network_allowed(spotify_allowed)
     media.spotify_local_player.set_network_allowed(spotify_allowed)
 
@@ -104,13 +110,7 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
     image_cache = ImageCache(max_entries=128, cache_directory=openroadcode_cache_dir("media-art"))
 
     def preview_artwork(url):
-        image = image_cache.get(url, width=56, height=56)
-        try:
-            output = io.BytesIO()
-            image.save(output, format="PNG")
-            return output.getvalue()
-        finally:
-            image.close()
+        return _preview_artwork(image_cache, url)
 
     preview = MediaPreviewController(
         media.spotify.latest_state, preview_artwork, online_allowed=spotify_allowed
@@ -129,7 +129,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
         music_video=music_video,
         network_allowed=network_allowed,
     )
-
     cleanup.callback(music_video_controller.stop_video)
 
     def media_navigation(parent, active: str):
@@ -144,7 +143,9 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
             show_netflix=online_action(lambda: netflix_screen.show()),
         )
 
-    browser_color_scheme = lambda: "dark" if app.theme_mode is ThemeMode.DARK else "light"
+    def browser_color_scheme():
+        return "dark" if app.theme_mode is ThemeMode.DARK else "light"
+
     youtube_player = ManagedBrowserMediaPlayer(
         runtime.manager,
         "youtube",
@@ -294,7 +295,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
             account_workers.shutdown(wait=False, cancel_futures=True)
 
     cleanup.callback(close_accounts)
-
     presentation_workers = ThreadPoolExecutor(
         max_workers=4, thread_name_prefix="spotify-presentation"
     )
@@ -330,7 +330,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
 
     cleanup.callback(close_presentations)
     playback_session = create_presentation(rich=True)
-
     browser_session = SpotifyBrowser(
         media.spotify,
         media.spotify_local_player,
@@ -355,7 +354,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
         close_account_configuration=account_dialog.close,
     )
     retire_views.append(spotify_screen.hide)
-
     renderer = os.getenv("OPENROAD_MUSIC_VISUALIZER_RENDERER", "opengl").lower()
     if os.environ.get("ORC_NO_OPENGL") == "1" or os.environ.get("ORC_NO_AUDIO") == "1":
         renderer = "tk"
@@ -415,7 +413,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
         close_account_configuration=account_dialog.close,
     )
     app.register_screen("MEDIA", media_screen)
-
     home_capture_attached = False
 
     def home_playback_changed(playing: bool) -> None:
@@ -477,7 +474,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
     unsubscribe_online = app.online_mode.subscribe(mode_changed)
     cleanup.callback(unsubscribe_online)
     mode_changed(app.online_mode.online)
-
     return MediaComposition(
         preview=preview,
         music_video_controller=music_video_controller,
