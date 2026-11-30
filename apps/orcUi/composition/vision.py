@@ -48,8 +48,13 @@ class VisionComposition:
 
     def close(self) -> None:
         """Release camera and inference resources if the screen is active."""
-        close_resources(*(resource.close for resource in
-                          (self.ingress, self.navigation, self.controller) if resource is not None))
+        close_resources(
+            *(
+                resource.close
+                for resource in (self.ingress, self.navigation, self.controller)
+                if resource is not None
+            )
+        )
 
 
 def configure_vision(app: OrcUiApp) -> VisionComposition:
@@ -67,13 +72,21 @@ def configure_vision(app: OrcUiApp) -> VisionComposition:
         # An invalid camera configuration disables this optional destination.
         # AI availability is handled separately below so live video can continue.
         _LOG.warning("VISION unavailable: %s", exc)
-        screen.set_vision_state(VisionUiState(
-            lifecycle=VisionLifecycle.ERROR, ai_enabled=False,
-            status_message=f"VISION unavailable: {exc}",
-        ))
+        screen.set_vision_state(
+            VisionUiState(
+                lifecycle=VisionLifecycle.ERROR,
+                ai_enabled=False,
+                status_message=f"VISION unavailable: {exc}",
+            )
+        )
         app.register_screen("VISION", screen, before="CONTROLS")
-        return VisionComposition(screen=screen, controller=None, model_readiness=readiness,
-                                 navigation=navigation, ingress=ingress)
+        return VisionComposition(
+            screen=screen,
+            controller=None,
+            model_readiness=readiness,
+            navigation=navigation,
+            ingress=ingress,
+        )
     worker = None
     prepare_model = None
     ai_reason = ""

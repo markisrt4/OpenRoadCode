@@ -24,6 +24,7 @@ class OverlayGpsStatus(str, Enum):
 @dataclass(frozen=True, slots=True)
 class OverlayPosition:
     """One GPS observation, with local receipt time and SI accuracy."""
+
     timestamp_s: float
     has_fix: bool
     is_cached: bool = False
@@ -33,6 +34,7 @@ class OverlayPosition:
 @dataclass(frozen=True, slots=True)
 class OverlayMotion:
     """One ground-speed observation in metres per second."""
+
     timestamp_s: float
     speed_m_s: float | None
     is_cached: bool = False
@@ -41,6 +43,7 @@ class OverlayMotion:
 @dataclass(frozen=True, slots=True)
 class OverlayGuidance:
     """A route maneuver observed at a local monotonic receipt time."""
+
     timestamp_s: float
     instruction: str | None = None
     turn: RouteTurn = RouteTurn.UNKNOWN
@@ -53,6 +56,7 @@ class OverlayGuidance:
 @dataclass(frozen=True, slots=True)
 class NavigationOverlayState:
     """Immutable navigation context for the currently displayed video frame."""
+
     enabled: bool = True
     instruction: str | None = None
     turn: RouteTurn = RouteTurn.UNKNOWN
@@ -90,6 +94,7 @@ class NavigationOverlayRequestHandlerIf(ABC):
 
 class NavigationOverlayUiIf(ABC):
     """Receive navigation presentation without accessing navigation services."""
+
     @abstractmethod
     def set_navigation_overlay(self, state: NavigationOverlayState) -> None:
         """Present a complete immutable overlay snapshot.
@@ -99,7 +104,8 @@ class NavigationOverlayUiIf(ABC):
 
     @abstractmethod
     def set_navigation_overlay_handler(
-        self, handler: NavigationOverlayRequestHandlerIf | None,
+        self,
+        handler: NavigationOverlayRequestHandlerIf | None,
     ) -> None:
         """Bind or disconnect semantic overlay requests.
 

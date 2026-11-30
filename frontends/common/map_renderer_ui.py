@@ -28,9 +28,9 @@ class MapRendererIf(Protocol):
         pitch: float = 0.0,
     ) -> None: ...
 
-    def set_position(self, latitude: float, longitude: float, *,
-                     heading_deg: float | None = None) -> None:
-        ...
+    def set_position(
+        self, latitude: float, longitude: float, *, heading_deg: float | None = None
+    ) -> None: ...
 
     def set_route(self, geojson: dict[str, object]) -> None: ...
 
@@ -59,11 +59,7 @@ class MapRendererUi(MapUiIf):
             return
 
         current_position = next(
-            (
-                marker
-                for marker in state.markers
-                if marker.kind is MapMarkerKind.CURRENT_POSITION
-            ),
+            (marker for marker in state.markers if marker.kind is MapMarkerKind.CURRENT_POSITION),
             None,
         )
         if current_position is not None:

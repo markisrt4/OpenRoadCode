@@ -246,10 +246,12 @@ class MapCameraRuntime:
         self._renderer_client.set_position(
             latitude=math.degrees(data.latitude_rad),
             longitude=math.degrees(data.longitude_rad),
-            heading_deg=(None if self._marker_heading_rad is None
-                         else math.degrees(self._marker_heading_rad)),
-            course_deg=(None if self._motion_course_rad is None
-                        else math.degrees(self._motion_course_rad)),
+            heading_deg=(
+                None if self._marker_heading_rad is None else math.degrees(self._marker_heading_rad)
+            ),
+            course_deg=(
+                None if self._motion_course_rad is None else math.degrees(self._motion_course_rad)
+            ),
             speed_m_s=self._motion_speed_m_s,
             smooth=not data.is_cached,
         )

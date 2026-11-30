@@ -35,8 +35,9 @@ class FakeRenderer:
     ) -> None:
         self.camera = (latitude, longitude, zoom, bearing, pitch)
 
-    def set_position(self, latitude: float, longitude: float, *,
-                     heading_deg: float | None = None) -> None:
+    def set_position(
+        self, latitude: float, longitude: float, *, heading_deg: float | None = None
+    ) -> None:
         self.position = (latitude, longitude)
         self.heading = heading_deg
 
@@ -49,11 +50,17 @@ class MapRendererUiTest(unittest.TestCase):
         renderer = FakeRenderer()
         ui = MapRendererUi(renderer)
         position = GeoPoint(0.0, 0.0)
-        ui.set_map_state(MapState(
-            MapViewport(position, 16), follow_enabled=False,
-            markers=(MapMarker("vehicle", position, MapMarkerKind.CURRENT_POSITION,
-                               heading_rad=math.pi / 2),),
-        ))
+        ui.set_map_state(
+            MapState(
+                MapViewport(position, 16),
+                follow_enabled=False,
+                markers=(
+                    MapMarker(
+                        "vehicle", position, MapMarkerKind.CURRENT_POSITION, heading_rad=math.pi / 2
+                    ),
+                ),
+            )
+        )
         self.assertEqual(renderer.heading, 90.0)
         self.assertIsNone(renderer.camera)
 

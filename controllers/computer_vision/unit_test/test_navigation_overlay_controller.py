@@ -28,9 +28,15 @@ def setup_overlay():
 def seed(controller, timestamp=9.5):
     controller.update_position(OverlayPosition(timestamp, True, accuracy_m=5))
     controller.update_motion(OverlayMotion(timestamp, 10))
-    controller.update_guidance(OverlayGuidance(
-        timestamp, "Turn left onto Main Street", RouteTurn.LEFT, "Main Street", 100,
-    ))
+    controller.update_guidance(
+        OverlayGuidance(
+            timestamp,
+            "Turn left onto Main Street",
+            RouteTurn.LEFT,
+            "Main Street",
+            100,
+        )
+    )
 
 
 def test_frame_never_uses_navigation_received_after_capture():
@@ -67,10 +73,14 @@ def test_fresh_frames_do_not_make_old_navigation_fresh():
     assert state.distance_m is None and state.speed_m_s is None
 
 
-@pytest.mark.parametrize("cached,accuracy,status", [
-    (False, 3, OverlayGpsStatus.LIVE), (False, 40, OverlayGpsStatus.WEAK),
-    (True, 3, OverlayGpsStatus.CACHED),
-])
+@pytest.mark.parametrize(
+    "cached,accuracy,status",
+    [
+        (False, 3, OverlayGpsStatus.LIVE),
+        (False, 40, OverlayGpsStatus.WEAK),
+        (True, 3, OverlayGpsStatus.CACHED),
+    ],
+)
 def test_live_weak_and_cached_gps_are_distinct(cached, accuracy, status):
     controller, _, _, _ = setup_overlay()
     controller.update_position(OverlayPosition(9.8, True, cached, accuracy))

@@ -62,7 +62,9 @@ class VisionNavigationIngress:
         self._dispatcher = dispatcher
         dispatcher.register(POSITION_STATE_TOPIC, decode_position_state, self._on_position)
         dispatcher.register(MOTION_STATE_TOPIC, decode_motion_state, self._on_motion)
-        dispatcher.register(ROUTE_GUIDANCE_STATE_TOPIC, decode_route_guidance_state, self._on_guidance)
+        dispatcher.register(
+            ROUTE_GUIDANCE_STATE_TOPIC, decode_route_guidance_state, self._on_guidance
+        )
         dispatcher.start()
 
     def close(self) -> None:
@@ -79,11 +81,20 @@ class VisionNavigationIngress:
             return
         self._position_stamp = stamp
         data = message.data
-        has_fix = (data.fix_mode is not None and data.fix_mode >= 2
-                   and data.latitude_rad is not None and data.longitude_rad is not None)
-        self._navigation.update_position(OverlayPosition(
-            time.monotonic(), has_fix, data.is_cached, data.accuracy_m,
-        ))
+        has_fix = (
+            data.fix_mode is not None
+            and data.fix_mode >= 2
+            and data.latitude_rad is not None
+            and data.longitude_rad is not None
+        )
+        self._navigation.update_position(
+            OverlayPosition(
+                time.monotonic(),
+                has_fix,
+                data.is_cached,
+                data.accuracy_m,
+            )
+        )
 
     def _on_motion(self, message: MotionStateMessage) -> None:
         if self._closed:
@@ -92,17 +103,26 @@ class VisionNavigationIngress:
         if self._motion_stamp is not None and stamp <= self._motion_stamp:
             return
         self._motion_stamp = stamp
-        self._navigation.update_motion(OverlayMotion(
-            time.monotonic(), message.data.ground_speed_m_s, message.data.is_cached,
-        ))
+        self._navigation.update_motion(
+            OverlayMotion(
+                time.monotonic(),
+                message.data.ground_speed_m_s,
+                message.data.is_cached,
+            )
+        )
 
     def _on_guidance(self, message: RouteGuidanceStateMessage) -> None:
         if self._closed:
             return
         data = message.data
-        self._navigation.update_guidance(OverlayGuidance(
-            timestamp_s=time.monotonic(), instruction=data.instruction,
-            turn=RouteTurn(data.turn), road_name=data.road_name,
-            distance_m=data.distance_to_maneuver_m, off_route=data.off_route,
-            complete=data.route_complete,
-        ))
+        self._navigation.update_guidance(
+            OverlayGuidance(
+                timestamp_s=time.monotonic(),
+                instruction=data.instruction,
+                turn=RouteTurn(data.turn),
+                road_name=data.road_name,
+                distance_m=data.distance_to_maneuver_m,
+                off_route=data.off_route,
+                complete=data.route_complete,
+            )
+        )

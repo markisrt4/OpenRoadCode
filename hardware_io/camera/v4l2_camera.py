@@ -69,8 +69,9 @@ class V4L2Camera(CameraIf):
                 "or the project's camera development dependency"
             ) from exc
 
-        devices = ([self._requested_device] if self._requested_device is not None
-                   else capture_devices())
+        devices = (
+            [self._requested_device] if self._requested_device is not None else capture_devices()
+        )
         capture = None
         for device in devices:
             capture = cv2.VideoCapture(device, cv2.CAP_V4L2)

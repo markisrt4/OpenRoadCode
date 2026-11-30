@@ -19,9 +19,11 @@ def test_discovery_filters_nodes_and_prefers_usb_capture(monkeypatch):
         3: (0x04000002, 0, b"usb:output"),
         4: (0x04001000, 0, b"usb:multiplanar"),
     }
-    monkeypatch.setattr(Path, "glob", lambda *_: [
-        Path(f"/dev/video{i}") for i in [4, 1, 0, 2, 3, 5]
-    ] + [Path("/dev/videotext")])
+    monkeypatch.setattr(
+        Path,
+        "glob",
+        lambda *_: [Path(f"/dev/video{i}") for i in [4, 1, 0, 2, 3, 5]] + [Path("/dev/videotext")],
+    )
 
     def opening(path, flags):
         number = int(path.name[5:])
@@ -33,7 +35,7 @@ def test_discovery_filters_nodes_and_prefers_usb_capture(monkeypatch):
         assert request == 0x80685600 and mutate
         caps, device_caps, bus = nodes[fd]
         struct.pack_into("=II", buffer, 84, caps, device_caps)
-        buffer[48:48 + len(bus)] = bus
+        buffer[48 : 48 + len(bus)] = bus
 
     closing = Mock()
     monkeypatch.setattr("hardware_io.camera.v4l2_discovery.os.open", opening)

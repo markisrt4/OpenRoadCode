@@ -85,22 +85,37 @@ _motion_seconds = count(1)
 
 
 def _motion(speed, course=None, *, cached=False, seconds=None):
-    return SimpleNamespace(timestamp=SimpleNamespace(
-        seconds=next(_motion_seconds) if seconds is None else seconds, nanoseconds=0,
-    ), data=SimpleNamespace(
-        ground_speed_m_s=speed, course_rad=course, heading_rad=None, is_cached=cached,
-    ))
+    return SimpleNamespace(
+        timestamp=SimpleNamespace(
+            seconds=next(_motion_seconds) if seconds is None else seconds,
+            nanoseconds=0,
+        ),
+        data=SimpleNamespace(
+            ground_speed_m_s=speed,
+            course_rad=course,
+            heading_rad=None,
+            is_cached=cached,
+        ),
+    )
 
 
 _position_seconds = count(1)
 
 
 def _position(latitude, longitude, *, seconds=None, cached=False):
-    return SimpleNamespace(timestamp=SimpleNamespace(
-        seconds=next(_position_seconds) if seconds is None else seconds, nanoseconds=0,
-    ), data=SimpleNamespace(
-        latitude_rad=latitude, longitude_rad=longitude, altitude_m=None, fix_mode=3, is_cached=cached,
-    ))
+    return SimpleNamespace(
+        timestamp=SimpleNamespace(
+            seconds=next(_position_seconds) if seconds is None else seconds,
+            nanoseconds=0,
+        ),
+        data=SimpleNamespace(
+            latitude_rad=latitude,
+            longitude_rad=longitude,
+            altitude_m=None,
+            fix_mode=3,
+            is_cached=cached,
+        ),
+    )
 
 
 @pytest.mark.parametrize("speed", [None, 0.0, 0.5, 1.49, float("nan")])

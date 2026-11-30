@@ -16,7 +16,7 @@ def test_image_is_presented_before_new_frame_guidance_can_replace_the_old_hud():
     navigation.set_frame.side_effect = events.frame
     ui.set_vision_state.side_effect = events.vision
     adapter = VisionNavigationUiAdapter(ui, navigation)
-    image = VisionImage(2, 1, 6, VisionPixelFormat.RGB888, 10, 1, b'\0' * 6)
+    image = VisionImage(2, 1, 6, VisionPixelFormat.RGB888, 10, 1, b"\0" * 6)
     state = VisionUiState(image=image)
     adapter.set_vision_state(state)
     assert events.mock_calls[0].args == (state,)
@@ -30,13 +30,15 @@ def test_image_is_presented_before_new_frame_guidance_can_replace_the_old_hud():
 
 def test_ingress_is_lazy_ordered_and_closed_once():
     navigation = Mock()
-    with patch('apps.orcUi.adapters.vision_navigation.ZeroMqSubscriber') as subscriber, \
-            patch('apps.orcUi.adapters.vision_navigation.MessageDispatcher') as dispatcher:
+    with (
+        patch("apps.orcUi.adapters.vision_navigation.ZeroMqSubscriber") as subscriber,
+        patch("apps.orcUi.adapters.vision_navigation.MessageDispatcher") as dispatcher,
+    ):
         ingress = VisionNavigationIngress(navigation)
         subscriber.assert_not_called()
         ingress.start()
         ingress.start()
-        assert dispatcher.call_args.kwargs['max_workers'] == 1
+        assert dispatcher.call_args.kwargs["max_workers"] == 1
         assert dispatcher.return_value.register.call_count == 3
         dispatcher.return_value.start.assert_called_once()
         ingress.close()
@@ -49,8 +51,9 @@ def test_ingress_is_lazy_ordered_and_closed_once():
 def test_duplicate_positions_do_not_refresh_gps_age_and_closed_handlers_are_inert():
     navigation = Mock()
     ingress = VisionNavigationIngress(navigation)
-    data = SimpleNamespace(fix_mode=3, latitude_rad=1, longitude_rad=1,
-                           is_cached=False, accuracy_m=3)
+    data = SimpleNamespace(
+        fix_mode=3, latitude_rad=1, longitude_rad=1, is_cached=False, accuracy_m=3
+    )
     message = SimpleNamespace(timestamp=SimpleNamespace(seconds=10, nanoseconds=0), data=data)
     ingress._on_position(message)
     ingress._on_position(message)

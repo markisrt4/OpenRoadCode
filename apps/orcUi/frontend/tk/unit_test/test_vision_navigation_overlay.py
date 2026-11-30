@@ -16,8 +16,12 @@ from ui.vision.navigation_overlay import NavigationOverlayState, OverlayGpsStatu
 
 def test_si_guidance_formats_in_the_selected_units():
     state = NavigationOverlayState(
-        instruction="Turn left", turn=RouteTurn.LEFT, road_name="Main Street",
-        distance_m=100, speed_m_s=10, gps_status=OverlayGpsStatus.LIVE,
+        instruction="Turn left",
+        turn=RouteTurn.LEFT,
+        road_name="Main Street",
+        distance_m=100,
+        speed_m_s=10,
+        gps_status=OverlayGpsStatus.LIVE,
     )
     imperial = overlay_text(state)
     metric = overlay_text(state, UnitSystem.METRIC)
@@ -29,8 +33,12 @@ def test_si_guidance_formats_in_the_selected_units():
 
 
 def test_stale_gps_suppresses_the_old_actionable_instruction():
-    state = NavigationOverlayState(instruction="Turn right now", turn=RouteTurn.RIGHT,
-                                   distance_m=1, gps_status=OverlayGpsStatus.STALE)
+    state = NavigationOverlayState(
+        instruction="Turn right now",
+        turn=RouteTurn.RIGHT,
+        distance_m=1,
+        gps_status=OverlayGpsStatus.STALE,
+    )
     text = overlay_text(state)
     assert text.headline == "Waiting for live GPS"
     assert "GPS STALE" in text.status
@@ -52,8 +60,9 @@ def test_arrival_and_off_route_use_clear_labels():
 
 
 def test_long_instructions_fit_two_rows_with_ellipsis_and_full_turn_prefix():
-    rendered = fit_lines("Turn left onto A Very Long Road Name In This Village", 140,
-                         lambda text: len(text) * 7)
+    rendered = fit_lines(
+        "Turn left onto A Very Long Road Name In This Village", 140, lambda text: len(text) * 7
+    )
     lines = rendered.splitlines()
     assert len(lines) == 2 and lines[0].startswith("Turn left")
     assert lines[-1].endswith("…")

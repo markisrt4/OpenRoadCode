@@ -56,13 +56,17 @@ class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
         """Use the application's display preference without changing SI state."""
         self._unit_system = supplier
 
-    def set_navigation_overlay_handler(self, handler: NavigationOverlayRequestHandlerIf | None) -> None:
+    def set_navigation_overlay_handler(
+        self, handler: NavigationOverlayRequestHandlerIf | None
+    ) -> None:
         self._navigation_handler = handler
 
     def set_navigation_overlay(self, state: NavigationOverlayState) -> None:
         self._navigation = state
         if self._navigation_button is not None:
-            self._navigation_button.configure(text=f"NAV OVERLAY: {'ON' if state.enabled else 'OFF'}")
+            self._navigation_button.configure(
+                text=f"NAV OVERLAY: {'ON' if state.enabled else 'OFF'}"
+            )
         self._draw_navigation()
 
     def set_vision_request_handler(self, handler: VisionRequestHandlerIf | None) -> None:
@@ -192,11 +196,17 @@ class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
         )
         self._ai_button.pack(fill=tk.X, padx=8, pady=(12, 2))
         self._navigation_button = tk.Button(
-            controls, text=f"NAV OVERLAY: {'ON' if self._navigation.enabled else 'OFF'}",
+            controls,
+            text=f"NAV OVERLAY: {'ON' if self._navigation.enabled else 'OFF'}",
             command=self._request_navigation_change,
-            bg=theme.control_background, fg=theme.control_text,
-            activebackground=theme.control_active, activeforeground="#ffffff",
-            relief=tk.FLAT, bd=0, highlightthickness=0, pady=7,
+            bg=theme.control_background,
+            fg=theme.control_text,
+            activebackground=theme.control_active,
+            activeforeground="#ffffff",
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=0,
+            pady=7,
         )
         self._navigation_button.pack(fill=tk.X, padx=8, pady=(8, 2))
         self._status_label = tk.Label(
@@ -230,8 +240,15 @@ class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
         if self._canvas is None or self._image_bounds is None:
             return
         x, y, width, height = self._image_bounds
-        draw_navigation_overlay(self._canvas, self._navigation, x=x, y=y, width=width, height=height,
-                                unit_system=self._unit_system())
+        draw_navigation_overlay(
+            self._canvas,
+            self._navigation,
+            x=x,
+            y=y,
+            width=width,
+            height=height,
+            unit_system=self._unit_system(),
+        )
 
     def _render_state(self) -> None:
         state = self._state
@@ -311,9 +328,7 @@ class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
         self._photo = photo
         canvas.delete("all")
         canvas.create_image(offset_x, offset_y, anchor=tk.NW, image=photo)
-        self._draw_objects(
-            canvas, self._state.objects, offset_x, offset_y, draw_width, draw_height
-        )
+        self._draw_objects(canvas, self._state.objects, offset_x, offset_y, draw_width, draw_height)
         self._draw_navigation()
 
     @staticmethod

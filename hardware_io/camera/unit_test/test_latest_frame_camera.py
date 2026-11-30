@@ -41,7 +41,8 @@ def send(camera, source, sequence):
     # Wait for publication, not just the source's read completion.
     with camera._condition:
         assert camera._condition.wait_for(
-            lambda: camera._latest is not None and camera._latest.sequence == sequence, timeout=1)
+            lambda: camera._latest is not None and camera._latest.sequence == sequence, timeout=1
+        )
     return frame
 
 

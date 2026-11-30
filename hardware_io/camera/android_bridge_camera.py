@@ -22,12 +22,23 @@ class AndroidBridgeCamera(CameraIf):
     never releases a native capture concurrently with read().
     """
 
-    def __init__(self, base_url: str = "http://127.0.0.1:8767", *,
-                 open_timeout_ms: int = 1500, read_timeout_ms: int = 500) -> None:
+    def __init__(
+        self,
+        base_url: str = "http://127.0.0.1:8767",
+        *,
+        open_timeout_ms: int = 1500,
+        read_timeout_ms: int = 500,
+    ) -> None:
         parsed = urlsplit(base_url)
-        if (parsed.scheme not in ("http", "https") or not parsed.hostname
-                or parsed.path not in ("", "/") or parsed.query or parsed.fragment
-                or parsed.username or parsed.password):
+        if (
+            parsed.scheme not in ("http", "https")
+            or not parsed.hostname
+            or parsed.path not in ("", "/")
+            or parsed.query
+            or parsed.fragment
+            or parsed.username
+            or parsed.password
+        ):
             raise ValueError("Bridge camera URL must be an HTTP(S) service base URL")
         # Validate a supplied port before it is handed to the native decoder.
         _ = parsed.port
@@ -57,28 +68,45 @@ class AndroidBridgeCamera(CameraIf):
             try:
                 import cv2
             except ModuleNotFoundError as exc:
-                raise RuntimeError("OpenCV with FFmpeg support is required for the Android camera") from exc
+                raise RuntimeError(
+                    "OpenCV with FFmpeg support is required for the Android camera"
+                ) from exc
             except (ImportError, OSError) as exc:
                 raise RuntimeError(
                     "OpenCV is installed but its native libraries cannot load. "
                     "On Termux, update and reinstall matching OpenCV/libprotobuf packages."
                 ) from exc
             registry = getattr(cv2, "videoio_registry", None)
-            if (registry is None or not hasattr(registry, "hasBackend")
-                    or not registry.hasBackend(cv2.CAP_FFMPEG)
-                    or not hasattr(cv2, "CAP_PROP_OPEN_TIMEOUT_MSEC")
-                    or not hasattr(cv2, "CAP_PROP_READ_TIMEOUT_MSEC")):
-                raise RuntimeError("This OpenCV build needs an FFmpeg backend with stream timeout support")
+            if (
+                registry is None
+                or not hasattr(registry, "hasBackend")
+                or not registry.hasBackend(cv2.CAP_FFMPEG)
+                or not hasattr(cv2, "CAP_PROP_OPEN_TIMEOUT_MSEC")
+                or not hasattr(cv2, "CAP_PROP_READ_TIMEOUT_MSEC")
+            ):
+                raise RuntimeError(
+                    "This OpenCV build needs an FFmpeg backend with stream timeout support"
+                )
             try:
-                capture = cv2.VideoCapture(self._base_url + "/video", cv2.CAP_FFMPEG, [
-                    cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, self._open_timeout_ms,
-                    cv2.CAP_PROP_READ_TIMEOUT_MSEC, self._read_timeout_ms,
-                ])
+                capture = cv2.VideoCapture(
+                    self._base_url + "/video",
+                    cv2.CAP_FFMPEG,
+                    [
+                        cv2.CAP_PROP_OPEN_TIMEOUT_MSEC,
+                        self._open_timeout_ms,
+                        cv2.CAP_PROP_READ_TIMEOUT_MSEC,
+                        self._read_timeout_ms,
+                    ],
+                )
             except (cv2.error, TypeError) as exc:
-                raise RuntimeError("OpenCV could not create the bounded Android video decoder") from exc
+                raise RuntimeError(
+                    "OpenCV could not create the bounded Android video decoder"
+                ) from exc
             if self._closing.is_set() or not capture.isOpened():
                 capture.release()
-                raise RuntimeError("Cannot decode Android video; check the bridge camera and FFmpeg support")
+                raise RuntimeError(
+                    "Cannot decode Android video; check the bridge camera and FFmpeg support"
+                )
             self._capture = capture
             self._sequence = 0
 
@@ -88,9 +116,13 @@ class AndroidBridgeCamera(CameraIf):
             with urlopen(self._base_url + "/status", timeout=0.5) as response:
                 status = json.load(response)
         except (URLError, OSError, ValueError) as exc:
-            raise RuntimeError("Android camera bridge unavailable; enable Camera streaming in Bridge") from exc
+            raise RuntimeError(
+                "Android camera bridge unavailable; enable Camera streaming in Bridge"
+            ) from exc
         if not isinstance(status, dict) or status.get("state") != "streaming":
-            raise RuntimeError("Android camera is not streaming; start Camera in Bridge and allow camera access")
+            raise RuntimeError(
+                "Android camera is not streaming; start Camera in Bridge and allow camera access"
+            )
         if status.get("codec") != "h264" or status.get("container") != "mpegts":
             raise RuntimeError("Android camera must provide H.264 video in MPEG-TS")
 
@@ -103,7 +135,9 @@ class AndroidBridgeCamera(CameraIf):
             if self._closing.is_set():
                 raise RuntimeError("Bridge camera read was cancelled")
             if not ok or image is None:
-                raise RuntimeError("Android camera stream stopped or timed out; reopen Vision to reconnect")
+                raise RuntimeError(
+                    "Android camera stream stopped or timed out; reopen Vision to reconnect"
+                )
             frame = CameraFrame(image, time.monotonic(), self._sequence)
             self._sequence += 1
             return frame

@@ -32,8 +32,13 @@ class NavigationOverlayController(NavigationOverlayRequestHandlerIf):
     business state is changed by the overlay.
     """
 
-    def __init__(self, dispatcher: UiDispatcherIf, ui: NavigationOverlayUiIf, *,
-                 clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self,
+        dispatcher: UiDispatcherIf,
+        ui: NavigationOverlayUiIf,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self._dispatcher = dispatcher
         self._ui = ui
         self._clock = clock
@@ -114,12 +119,14 @@ class NavigationOverlayController(NavigationOverlayRequestHandlerIf):
         if self._closed or not self._active:
             return
         generation = self._generation
+
         def tick() -> None:
             if self._closed or not self._active or generation != self._generation:
                 return
             self._timer = None
             self._publish()
             self._schedule()
+
         self._timer = self._dispatcher.schedule_ui_callback(250, tick)
 
     @staticmethod
@@ -148,11 +155,18 @@ class NavigationOverlayController(NavigationOverlayRequestHandlerIf):
                 status = OverlayGpsStatus.CACHED
             elif position.has_fix:
                 accuracy = position.accuracy_m
-                status = (OverlayGpsStatus.WEAK if accuracy is not None and accuracy > 25
-                          else OverlayGpsStatus.LIVE)
+                status = (
+                    OverlayGpsStatus.WEAK
+                    if accuracy is not None and accuracy > 25
+                    else OverlayGpsStatus.LIVE
+                )
         speed = None
-        if (motion is not None and not motion.is_cached and now - motion.timestamp_s <= 3.0
-                and status in (OverlayGpsStatus.LIVE, OverlayGpsStatus.WEAK)):
+        if (
+            motion is not None
+            and not motion.is_cached
+            and now - motion.timestamp_s <= 3.0
+            and status in (OverlayGpsStatus.LIVE, OverlayGpsStatus.WEAK)
+        ):
             value = motion.speed_m_s
             if value is not None and math.isfinite(value) and value >= 0:
                 speed = value
@@ -164,10 +178,16 @@ class NavigationOverlayController(NavigationOverlayRequestHandlerIf):
         distance = guidance.distance_m
         if distance is not None and (not math.isfinite(distance) or distance < 0):
             distance = None
-        return replace(state, instruction=guidance.instruction, turn=guidance.turn,
-                       road_name=guidance.road_name, distance_m=distance,
-                       off_route=guidance.off_route, complete=guidance.complete,
-                       guidance_timestamp_s=guidance.timestamp_s)
+        return replace(
+            state,
+            instruction=guidance.instruction,
+            turn=guidance.turn,
+            road_name=guidance.road_name,
+            distance_m=distance,
+            off_route=guidance.off_route,
+            complete=guidance.complete,
+            guidance_timestamp_s=guidance.timestamp_s,
+        )
 
     def _publish(self) -> None:
         state = self.snapshot()

@@ -58,8 +58,12 @@ def test_decode_returns_typed_message() -> None:
 
 def test_turn_and_road_name_round_trip_and_old_messages_still_decode():
     original = _state()
-    state = replace(original, current_maneuver=replace(original.current_maneuver,
-                                                     turn=RouteTurn.LEFT, road_name="Main Street"))
+    state = replace(
+        original,
+        current_maneuver=replace(
+            original.current_maneuver, turn=RouteTurn.LEFT, road_name="Main Street"
+        ),
+    )
     payload = encode_route_guidance_state(state)
     decoded = decode_route_guidance_state(payload)
     assert decoded.data.turn == "left" and decoded.data.road_name == "Main Street"

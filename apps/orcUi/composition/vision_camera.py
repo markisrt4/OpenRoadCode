@@ -14,20 +14,29 @@ from hardware_io.camera.v4l2_camera import V4L2Camera
 from hardware_io.camera.v4l2_camera_controls import V4L2CameraProfileController
 
 
-def create_vision_camera(environment: Mapping[str, str] | None = None
-                         ) -> tuple[CameraIf, CameraControlsIf, str]:
+def create_vision_camera(
+    environment: Mapping[str, str] | None = None,
+) -> tuple[CameraIf, CameraControlsIf, str]:
     """Use Android streaming on Termux and V4L2 on desktop/Linux by default."""
     environment = os.environ if environment is None else environment
     termux = environment.get("PREFIX", "").startswith("/data/data/com.termux/files/usr")
-    source = environment.get("OPENROADCODE_VISION_CAMERA_SOURCE", "android_bridge" if termux else "v4l2")
+    source = environment.get(
+        "OPENROADCODE_VISION_CAMERA_SOURCE", "android_bridge" if termux else "v4l2"
+    )
     if source == "android_bridge":
         base_url = environment.get("OPENROADCODE_VISION_BRIDGE_URL", "http://127.0.0.1:8767")
-        return (LatestFrameCamera(AndroidBridgeCamera(base_url)),
-                SoftwareCameraControls(), "Android Bridge camera")
+        return (
+            LatestFrameCamera(AndroidBridgeCamera(base_url)),
+            SoftwareCameraControls(),
+            "Android Bridge camera",
+        )
     if source == "v4l2":
-        device = (environment.get("OPENROADCODE_VISION_CAMERA_DEVICE")
-                  or environment.get("ORC_CAMERA_DEVICE"))
-        return (V4L2Camera(device, width=1920, height=1080, fps=30.0, pixel_format="MJPG"),
-                V4L2CameraProfileController(device) if device else SoftwareCameraControls(),
-                device or "Automatic Linux camera")
+        device = environment.get("OPENROADCODE_VISION_CAMERA_DEVICE") or environment.get(
+            "ORC_CAMERA_DEVICE"
+        )
+        return (
+            V4L2Camera(device, width=1920, height=1080, fps=30.0, pixel_format="MJPG"),
+            V4L2CameraProfileController(device) if device else SoftwareCameraControls(),
+            device or "Automatic Linux camera",
+        )
     raise ValueError("OPENROADCODE_VISION_CAMERA_SOURCE must be android_bridge or v4l2")

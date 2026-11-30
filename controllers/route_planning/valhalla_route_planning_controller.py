@@ -261,12 +261,17 @@ class ValhallaRoutePlanningController(RoutePlanningControllerIf):
             **dict.fromkeys((26, 27), RouteTurn.ROUNDABOUT),
             **dict.fromkeys((4, 5, 6), RouteTurn.ARRIVE),
         }
-        turn = (directions.get(turn_type, RouteTurn.UNKNOWN)
-                if isinstance(turn_type, int) and not isinstance(turn_type, bool)
-                else RouteTurn.UNKNOWN)
+        turn = (
+            directions.get(turn_type, RouteTurn.UNKNOWN)
+            if isinstance(turn_type, int) and not isinstance(turn_type, bool)
+            else RouteTurn.UNKNOWN
+        )
         names = maneuver.get("street_names", [])
-        road_name = next((name for name in names if isinstance(name, str) and name.strip()), None) \
-            if isinstance(names, list) else None
+        road_name = (
+            next((name for name in names if isinstance(name, str) and name.strip()), None)
+            if isinstance(names, list)
+            else None
+        )
         return RouteManeuver(
             turn=turn,
             road_name=road_name,

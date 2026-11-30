@@ -132,7 +132,10 @@ class MapRendererClient:
         )
 
     def set_position(
-        self, latitude: float, longitude: float, *,
+        self,
+        latitude: float,
+        longitude: float,
+        *,
         heading_deg: float | None = None,
         course_deg: float | None = None,
         speed_m_s: float | None = None,
@@ -150,8 +153,9 @@ class MapRendererClient:
             "longitude": longitude,
         }
         if smooth or any(value is not None for value in (heading_deg, course_deg, speed_m_s)):
-            command.update(heading=heading_deg, course=course_deg,
-                           speed_m_s=speed_m_s, smooth=smooth)
+            command.update(
+                heading=heading_deg, course=course_deg, speed_m_s=speed_m_s, smooth=smooth
+            )
         self._send_command(command)
 
     def set_poi_focus(self, category: str | None, enabled: bool = True) -> None:

@@ -65,8 +65,14 @@ class LatestFrameCamera(CameraIf):
 
     def read(self) -> CameraFrame:
         with self._condition:
-            self._condition.wait_for(lambda: self._closing.is_set() or self._error is not None
-                                     or self._latest is not None or self._thread is None)
+            self._condition.wait_for(
+                lambda: (
+                    self._closing.is_set()
+                    or self._error is not None
+                    or self._latest is not None
+                    or self._thread is None
+                )
+            )
             if self._closing.is_set() or self._thread is None:
                 raise RuntimeError("Camera read was cancelled")
             if self._error is not None:

@@ -14,7 +14,9 @@ def test_legacy_position_payload_stays_immediate_and_directionless():
     client = MapRendererClient(publisher)
     client.set_position(42, -83)
     assert publisher.publish.call_args.args[1] == {
-        "command": "set_position", "latitude": 42, "longitude": -83,
+        "command": "set_position",
+        "latitude": 42,
+        "longitude": -83,
     }
 
 
@@ -23,15 +25,25 @@ def test_vehicle_motion_payload_carries_direction_separately_from_prediction():
     client = MapRendererClient(publisher)
     client.set_position(42, -83, heading_deg=80, course_deg=90, speed_m_s=10, smooth=True)
     assert publisher.publish.call_args.args[1] == {
-        "command": "set_position", "latitude": 42, "longitude": -83,
-        "heading": 80, "course": 90, "speed_m_s": 10, "smooth": True,
+        "command": "set_position",
+        "latitude": 42,
+        "longitude": -83,
+        "heading": 80,
+        "course": 90,
+        "speed_m_s": 10,
+        "smooth": True,
     }
 
 
-@pytest.mark.parametrize("field,value", [
-    ("heading_deg", float("nan")), ("course_deg", float("inf")),
-    ("speed_m_s", -1), ("speed_m_s", float("nan")),
-])
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("heading_deg", float("nan")),
+        ("course_deg", float("inf")),
+        ("speed_m_s", -1),
+        ("speed_m_s", float("nan")),
+    ],
+)
 def test_invalid_motion_is_rejected_before_publication(field, value):
     publisher = Mock()
     client = MapRendererClient(publisher)
