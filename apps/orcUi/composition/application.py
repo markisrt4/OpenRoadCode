@@ -54,6 +54,8 @@ from apps.orcUi.performance_status import PerformanceStatusPresenter
 from apps.orcUi.theme_runtime import theme_bundle
 from common.app_settings import AppSettingsStore
 from common.resource_cleanup import ResourceCleanup
+from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
+from frontends.common.map_aircraft_overlay_ui import MapAircraftOverlayUi
 from controllers.navigation.host_location_settings_controller import HostLocationSettingsController
 from controllers.navigation.location_sharing_controller import LocationSharingController
 from controllers.navigation.map_controls_drawer_controller import MapControlsDrawerController
@@ -99,7 +101,16 @@ def create_orc_ui_composition(
             if destination != "VISION" or os.environ.get("ORC_NO_CAMERA") != "1":
                 app.register_navigation_destination(destination)
         rf_visualization_settings = JsonRadioVisualizationSettings()
-        radio = configure_radio(app, runtime, rf_visualization_settings)
+        aircraft_overlay = AircraftOverlayController(
+            MapAircraftOverlayUi(core.map_camera.renderer_client)
+        )
+        radio = configure_radio(
+            app,
+            runtime,
+            rf_visualization_settings,
+            publish_aircraft=aircraft_overlay.set_aircraft,
+            open_aircraft_map=lambda: app.navigate_to("NAVIGATION"),
+        )
         cleanup.callback(radio.close)
         _report(progress, "radio", "Radio subsystem loaded")
         games = configure_games(app)
