@@ -89,7 +89,7 @@ def test_monitor_emits_only_changes_and_not_after_shutdown() -> None:
     assert notify.call_count == 3
 
 
-def test_linux_monitor_reads_initial_state_and_reacts_to_dbus_events():
+def test_linux_monitor_reads_initial_state_and_reacts_to_dbus_events() -> None:
     notify = Mock()
     monitor = NetworkMonitor(notify)
     process = Mock()

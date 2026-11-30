@@ -4,6 +4,9 @@
 import json
 import logging
 import math
+import pathlib
+
+import pytest
 
 from common.logging.structured import JsonFormatter, validate_event
 from controllers.poi import (
@@ -77,7 +80,7 @@ class FakeSearchSource:
         self.closed = True
 
 
-def test_marker_selection_survives_navigation_session_remount():
+def test_marker_selection_survives_navigation_session_remount() -> None:
     cache = PoiSelectionCache()
     poi = PointOfInterest(
         poi_id="panera",
@@ -361,7 +364,7 @@ def test_search_excludes_pois_outside_true_nearby_radius() -> None:
     assert result.count == 0
 
 
-def test_renderer_viewport_bounds_drive_offline_search(caplog) -> None:
+def test_renderer_viewport_bounds_drive_offline_search(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO, logger="navigation.poi")
     source = FakeViewportMapPoiSource()
     poi = PointOfInterest(
@@ -432,7 +435,9 @@ def test_clear_discards_late_renderer_viewport_reply() -> None:
     assert search_source.queries == []
 
 
-def test_default_database_uses_termux_data_and_explicit_override(monkeypatch, tmp_path):
+def test_default_database_uses_termux_data_and_explicit_override(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
     from controllers.poi.poi_search_controller import _default_search_database
 
     monkeypatch.delenv("OPENROADCODE_DATA_ROOT", raising=False)
@@ -446,7 +451,9 @@ def test_default_database_uses_termux_data_and_explicit_override(monkeypatch, tm
     assert _default_search_database() == tmp_path / "custom/maps/search/openroadcode-search.sqlite"
 
 
-def test_missing_database_reports_unavailable_and_search_recovers(monkeypatch, tmp_path):
+def test_missing_database_reports_unavailable_and_search_recovers(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+):
     import sqlite3
 
     monkeypatch.setenv("OPENROADCODE_DATA_ROOT", str(tmp_path))

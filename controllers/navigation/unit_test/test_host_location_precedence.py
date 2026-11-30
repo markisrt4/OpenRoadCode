@@ -11,7 +11,7 @@ from controllers.navigation.simulated_navigation_sensor import SimulatedNavigati
 from messaging.contracts.navigation.position_state_codec import encode_position_state
 
 
-def test_explicit_host_fix_has_bounded_precedence_and_simulation_can_suspend_it():
+def test_explicit_host_fix_has_bounded_precedence_and_simulation_can_suspend_it() -> None:
     now = [100]
     controller = NavigationController(
         SimulatedNavigationSensor("stationary"), monotonic_clock=lambda: now[0]

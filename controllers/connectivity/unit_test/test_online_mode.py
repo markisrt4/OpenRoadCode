@@ -1,3 +1,4 @@
+import pathlib
 from unittest.mock import Mock, patch
 
 import pytest
@@ -6,7 +7,7 @@ from controllers.connectivity.internet_access import internet_reachable
 from controllers.connectivity.online_mode import OnlineModeController
 
 
-def test_mode_persists_and_notifies_subscribers(tmp_path):
+def test_mode_persists_and_notifies_subscribers(tmp_path: pathlib.Path) -> None:
     path = tmp_path / "settings/mode.json"
     mode = OnlineModeController(path)
     listener = Mock()
@@ -19,7 +20,7 @@ def test_mode_persists_and_notifies_subscribers(tmp_path):
     listener.assert_called_once_with(False)
 
 
-def test_failed_save_does_not_change_permission_or_notify(tmp_path):
+def test_failed_save_does_not_change_permission_or_notify(tmp_path: pathlib.Path) -> None:
     mode = OnlineModeController(tmp_path / "mode.json")
     listener = Mock()
     mode.subscribe(listener)
@@ -48,7 +49,7 @@ def test_unreachable_network_is_not_online() -> None:
         assert internet_reachable() is False
 
 
-def test_loss_and_recovery_notify_and_share_effective_state(tmp_path):
+def test_loss_and_recovery_notify_and_share_effective_state(tmp_path: pathlib.Path) -> None:
     from controllers.connectivity.online_mode import saved_online_mode
 
     path = tmp_path / "mode.json"
@@ -67,7 +68,7 @@ def test_loss_and_recovery_notify_and_share_effective_state(tmp_path):
     assert listener.call_args_list == [((False,),), ((True,),)]
 
 
-def test_manual_offline_does_not_recover_automatically(tmp_path):
+def test_manual_offline_does_not_recover_automatically(tmp_path: pathlib.Path) -> None:
     mode = OnlineModeController(tmp_path / "mode.json")
     mode.set_online(False)
     mode.set_reachable(True)
@@ -76,7 +77,7 @@ def test_manual_offline_does_not_recover_automatically(tmp_path):
     assert mode.online
 
 
-def test_legacy_offline_preference_stays_manual(tmp_path):
+def test_legacy_offline_preference_stays_manual(tmp_path: pathlib.Path) -> None:
     path = tmp_path / "mode.json"
     path.write_text('{"online":false}')
     mode = OnlineModeController(path)

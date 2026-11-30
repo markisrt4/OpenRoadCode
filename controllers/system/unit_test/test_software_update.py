@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Exercise the update checks and consent boundary without network access."""
 
+import pathlib
 from concurrent.futures import Future
 from subprocess import CompletedProcess
 from unittest.mock import Mock
@@ -14,14 +15,14 @@ from controllers.system.software_update import (
 )
 
 
-def test_non_master_skips_fetch(tmp_path):
+def test_non_master_skips_fetch(tmp_path: pathlib.Path) -> None:
     checkout = CheckoutUpdates(tmp_path)
     checkout._git = Mock(return_value=CompletedProcess([], 0, stdout="fix/rpi5-cleanup\n"))
     assert checkout.check() is None
     checkout._git.assert_called_once_with("symbolic-ref", "--quiet", "--short", "HEAD", check=False)
 
 
-def test_changed_checkout_refuses_approved_update(tmp_path):
+def test_changed_checkout_refuses_approved_update(tmp_path: pathlib.Path) -> None:
     checkout = CheckoutUpdates(tmp_path)
     checkout._clean_master_head = Mock(return_value="different-head")
     checkout._git = Mock()
@@ -30,7 +31,7 @@ def test_changed_checkout_refuses_approved_update(tmp_path):
     checkout._git.assert_not_called()
 
 
-def test_restart_runs_only_after_successful_approved_update():
+def test_restart_runs_only_after_successful_approved_update() -> None:
     dispatcher = Mock()
     checkout, offer, restart = Mock(), Mock(), Mock()
     controller = SoftwareUpdateController(

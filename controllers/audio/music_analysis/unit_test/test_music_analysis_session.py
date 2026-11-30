@@ -212,7 +212,7 @@ def test_stale_capture_callback_cannot_update_new_source():
     assert len(published) == count + 1
 
 
-def test_failed_backend_start_can_be_retried_without_false_running_state():
+def test_failed_backend_start_can_be_retried_without_false_running_state() -> None:
     events = []
     capture = FakeCapture(events, "broken", fail=True)
     session = MusicAnalysisSession({"broken": lambda: capture}, analyzer=FakeAnalyzer())

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 import math
+import pathlib
 import sqlite3
 
 from controllers.navigation.sqlite_geocoder import SqliteGeocoder
@@ -42,7 +43,7 @@ def _db(tmp_path):
     return path
 
 
-def test_exact_address_is_ranked_first(tmp_path):
+def test_exact_address_is_ranked_first(tmp_path: pathlib.Path) -> None:
     geocoder = SqliteGeocoder(_db(tmp_path))
     try:
         results = geocoder.geocode("123 Main Street, Romeo, MI 48065")
@@ -55,7 +56,7 @@ def test_exact_address_is_ranked_first(tmp_path):
     assert math.isclose(math.degrees(results[0].position.latitude_rad), 42.8028)
 
 
-def test_street_fallback_is_available_when_house_number_missing(tmp_path):
+def test_street_fallback_is_available_when_house_number_missing(tmp_path: pathlib.Path) -> None:
     geocoder = SqliteGeocoder(_db(tmp_path))
     try:
         results = geocoder.geocode("Main Street, Romeo, MI 48065")
@@ -65,7 +66,7 @@ def test_street_fallback_is_available_when_house_number_missing(tmp_path):
     assert results[0].source == "street"
 
 
-def test_place_search_resolves_named_place(tmp_path):
+def test_place_search_resolves_named_place(tmp_path: pathlib.Path) -> None:
     geocoder = SqliteGeocoder(_db(tmp_path))
     try:
         results = geocoder.geocode("Romeo")
@@ -74,7 +75,7 @@ def test_place_search_resolves_named_place(tmp_path):
     assert any(result.source == "place" for result in results)
 
 
-def test_street_suffix_abbreviation_matches_full_suffix(tmp_path):
+def test_street_suffix_abbreviation_matches_full_suffix(tmp_path: pathlib.Path) -> None:
     path = _db(tmp_path)
     con = sqlite3.connect(path)
     con.execute(
@@ -106,7 +107,7 @@ def test_street_suffix_abbreviation_matches_full_suffix(tmp_path):
     assert results[0].display_name.startswith("11711 Cascade Circle")
 
 
-def test_comma_less_numbered_address_can_match_street_prefix(tmp_path):
+def test_comma_less_numbered_address_can_match_street_prefix(tmp_path: pathlib.Path) -> None:
     path = _db(tmp_path)
     con = sqlite3.connect(path)
     con.execute(
@@ -137,7 +138,7 @@ def test_comma_less_numbered_address_can_match_street_prefix(tmp_path):
     assert results[0].display_name.startswith("11711 Cascade Circle")
 
 
-def test_numbered_address_falls_back_to_normalized_street(tmp_path):
+def test_numbered_address_falls_back_to_normalized_street(tmp_path: pathlib.Path) -> None:
     path = _db(tmp_path)
     con = sqlite3.connect(path)
     con.execute(
@@ -159,7 +160,7 @@ def test_numbered_address_falls_back_to_normalized_street(tmp_path):
     assert 0.5 <= results[0].confidence < 0.8
 
 
-def test_postcode_only_context_ranks_nearest_street_candidate(tmp_path):
+def test_postcode_only_context_ranks_nearest_street_candidate(tmp_path: pathlib.Path) -> None:
     path = _db(tmp_path)
     con = sqlite3.connect(path)
     con.execute(
@@ -188,7 +189,9 @@ def test_postcode_only_context_ranks_nearest_street_candidate(tmp_path):
     assert math.isclose(math.degrees(results[0].position.latitude_rad), 42.817744)
 
 
-def test_directional_street_with_postcode_falls_back_to_nearest_segment(tmp_path):
+def test_directional_street_with_postcode_falls_back_to_nearest_segment(
+    tmp_path: pathlib.Path,
+) -> None:
     path = _db(tmp_path)
     con = sqlite3.connect(path)
     con.execute(
@@ -218,7 +221,7 @@ def test_directional_street_with_postcode_falls_back_to_nearest_segment(tmp_path
     assert math.isclose(math.degrees(results[0].position.longitude_rad), -83.0443)
 
 
-def test_directional_abbreviation_and_missing_suffix_are_normalized(tmp_path):
+def test_directional_abbreviation_and_missing_suffix_are_normalized(tmp_path: pathlib.Path) -> None:
     path = _db(tmp_path)
     con = sqlite3.connect(path)
     con.execute(
@@ -242,7 +245,7 @@ def test_directional_abbreviation_and_missing_suffix_are_normalized(tmp_path):
     assert results[0].display_name == "East 11 Mile Road"
 
 
-def test_postcode_distance_affects_street_confidence(tmp_path):
+def test_postcode_distance_affects_street_confidence(tmp_path: pathlib.Path) -> None:
     path = _db(tmp_path)
     con = sqlite3.connect(path)
     con.execute(

@@ -90,7 +90,7 @@ class _Session:
         return _Response()
 
 
-def test_refresh_returns_typed_forecasts():
+def test_refresh_returns_typed_forecasts() -> None:
     session = _Session()
     provider = OpenMeteoWeatherProvider(session=session, clock=lambda: 123.0)
     state = provider.refresh(WeatherLocation(42.8028, -83.0127, "Romeo", "test"))

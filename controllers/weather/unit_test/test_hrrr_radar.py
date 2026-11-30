@@ -4,6 +4,7 @@
 """NOAA index selection, bounded downloads, numeric coloring, and cache separation."""
 
 import json
+import pathlib
 from io import BytesIO
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlparse
@@ -140,7 +141,7 @@ def _range_response(data=None, status=206, content_range="bytes 100-123/10000"):
     return response
 
 
-def test_download_requires_a_valid_single_message_byte_range(tmp_path):
+def test_download_requires_a_valid_single_message_byte_range(tmp_path: pathlib.Path) -> None:
     session = Mock()
     session.get.return_value = _range_response()
     source = HrrrTileSource(tmp_path, session)
@@ -235,7 +236,7 @@ def test_colorized_output_is_not_misread_as_dbz() -> None:
         color_hrrr_reflectivity(stream.getvalue(), _UNIVERSAL_DBZ)
 
 
-def test_same_timestamp_from_different_sources_has_separate_tiles(tmp_path):
+def test_same_timestamp_from_different_sources_has_separate_tiles(tmp_path: pathlib.Path) -> None:
     service = RadarTileService(cache_root=tmp_path)
     try:
         observed = service.tile_url(
@@ -249,7 +250,7 @@ def test_same_timestamp_from_different_sources_has_separate_tiles(tmp_path):
         service.close()
 
 
-def test_hrrr_tiles_flow_through_local_cache_and_classic_palette(tmp_path):
+def test_hrrr_tiles_flow_through_local_cache_and_classic_palette(tmp_path: pathlib.Path) -> None:
     provider, _ = _provider()
     service = RadarTileService(cache_root=tmp_path)
     service._hrrr_tiles.tile = Mock(return_value=_tiff())

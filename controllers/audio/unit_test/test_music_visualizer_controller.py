@@ -19,7 +19,7 @@ def test_audio_frames_are_coalesced_and_stale_generations_are_ignored() -> None:
         controller.close()
 
 
-def test_stopping_during_capture_start_closes_late_session():
+def test_stopping_during_capture_start_closes_late_session() -> None:
     started, release = Event(), Event()
     session = Mock()
 
@@ -42,7 +42,7 @@ def test_stopping_during_capture_start_closes_late_session():
     assert controller.presentation() == (None, None)
 
 
-def test_start_failure_releases_backend_and_reports_error():
+def test_start_failure_releases_backend_and_reports_error() -> None:
     session = Mock()
     session.start.side_effect = RuntimeError("bridge consent required")
     controller = MusicVisualizerController(lambda callback, source: session)
@@ -107,7 +107,7 @@ def test_close_cancels_navigation_handoff_and_ignores_late_audio() -> None:
     assert controller._detach_timer is None
 
 
-def test_capture_lifecycle_reports_pending_running_natural_stop_and_explicit_stop():
+def test_capture_lifecycle_reports_pending_running_natural_stop_and_explicit_stop() -> None:
     from ui.music_visualizer.music_visualizer_types import MusicCaptureState
 
     entered, release = Event(), Event()

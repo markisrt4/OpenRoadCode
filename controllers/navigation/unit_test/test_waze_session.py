@@ -30,7 +30,7 @@ def run(thread):
     thread.call_args.kwargs["target"](*thread.call_args.kwargs["args"])
 
 
-def test_home_work_shortcuts_load_current_orc_destinations_and_send_native_intents():
+def test_home_work_shortcuts_load_current_orc_destinations_and_send_native_intents() -> None:
     launcher, lookup, status = Mock(), Mock(), Mock()
     lookup.side_effect = [GeoPoint(0, 0), GeoPoint(0, 0.5), None]
     controller = WazeAppController(

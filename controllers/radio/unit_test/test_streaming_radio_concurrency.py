@@ -65,7 +65,7 @@ def test_snapshot_does_not_wait_for_playback_and_stop_is_serialized() -> None:
     assert not controller.snapshot().is_playing
 
 
-def test_terminal_close_waits_for_startup_and_rejects_late_playback():
+def test_terminal_close_waits_for_startup_and_rejects_late_playback() -> None:
     player = Mock(spec=StreamingAudioPlayerIf)
     player.is_playing = False
     entered, release, closing = threading.Event(), threading.Event(), threading.Event()
@@ -112,7 +112,7 @@ def test_failed_close_still_retires_future_playback() -> None:
     player.play.assert_not_called()
 
 
-def test_delayed_offline_stop_does_not_stop_playback_after_returning_online():
+def test_delayed_offline_stop_does_not_stop_playback_after_returning_online() -> None:
     player = Mock(spec=StreamingAudioPlayerIf)
     player.is_playing = True
     controller = StreamingRadioController(player)

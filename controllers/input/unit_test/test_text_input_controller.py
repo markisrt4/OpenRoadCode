@@ -190,7 +190,7 @@ def test_close_releases_resources_once_without_calling_destroyed_fields(failure)
     view.set_text_input_state.assert_not_called()
 
 
-def test_focus_rebinding_during_show_releases_old_keyboard_without_overwriting_new_state():
+def test_focus_rebinding_during_show_releases_old_keyboard_without_overwriting_new_state() -> None:
     controller, keyboard = make_controller()
     first, second = Mock(), Mock()
     old = controller.request_begin(first)

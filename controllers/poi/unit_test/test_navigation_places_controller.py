@@ -184,7 +184,7 @@ def test_selected_place_gets_one_earth_link_in_degrees_preserving_actions() -> N
     assert poi.actions == (website,)
 
 
-def test_local_3d_action_is_selected_and_allowed_offline():
+def test_local_3d_action_is_selected_and_allowed_offline() -> None:
     selected = PointOfInterest("poi", "Offline place", PoiCategory.OTHER, GeoPoint(0.7, -1.4))
     search, executor = Mock(), Mock()
     search.poll_selected.return_value = selected

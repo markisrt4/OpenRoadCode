@@ -62,7 +62,7 @@ def test_decode_topics_and_reject_invalid_envelope() -> None:
         decode_spectrum_message(b'spectrum {"schema_version":2,"payload":{}}')
 
 
-def test_subscriber_retune_resets_waterfall_and_stops():
+def test_subscriber_retune_resets_waterfall_and_stops() -> None:
     socket = FakeSocket()
     subscriber = SdrForgeSpectrumSubscriber(max_rows=3, socket_factory=lambda: socket)
     subscriber.start()

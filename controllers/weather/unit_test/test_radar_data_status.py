@@ -47,7 +47,7 @@ def test_partial_failure_is_not_masked_by_successful_tiles() -> None:
     assert controller._ui.state.data_status == "Map imagery unavailable"
 
 
-def test_old_history_selection_does_not_make_fresh_source_stale():
+def test_old_history_selection_does_not_make_fresh_source_stale() -> None:
     controller = replay(RadarTileStatus(loaded=1, has_echoes=True))
     controller._radar_controller.frame_time = 1
     controller._emit()

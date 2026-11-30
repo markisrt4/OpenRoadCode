@@ -63,7 +63,7 @@ def test_refresh_uses_fallback_when_location_provider_fails() -> None:
     assert provider.refresh.call_args.args[0] == fallback
 
 
-def test_refresh_if_stale_reuses_fresh_state():
+def test_refresh_if_stale_reuses_fresh_state() -> None:
     provider = Mock()
     provider.provider_id = "test"
     provider.refresh.return_value = _state(fetched_at=100.0)
@@ -80,7 +80,7 @@ def test_refresh_if_stale_reuses_fresh_state():
     assert provider.refresh.call_count == 1
 
 
-def test_refresh_if_stale_returns_previous_state_when_refresh_fails():
+def test_refresh_if_stale_returns_previous_state_when_refresh_fails() -> None:
     provider = Mock()
     provider.provider_id = "test"
     provider.refresh.side_effect = [_state(fetched_at=1.0), RuntimeError("offline")]
@@ -114,7 +114,7 @@ def test_negative_stale_age_is_rejected() -> None:
         controller.refresh_if_stale(-1.0)
 
 
-def test_offline_returns_cached_weather_without_location_or_provider_requests():
+def test_offline_returns_cached_weather_without_location_or_provider_requests() -> None:
     online = True
     provider = Mock()
     provider.refresh.return_value = _state(fetched_at=100.0)
@@ -133,7 +133,7 @@ def test_offline_returns_cached_weather_without_location_or_provider_requests():
     assert provider.refresh.call_count == 2
 
 
-def test_offline_without_cache_never_requests_weather():
+def test_offline_without_cache_never_requests_weather() -> None:
     provider = Mock()
     controller = WeatherController(provider, network_allowed=lambda: False)
     with pytest.raises(RuntimeError, match="no cached weather"):
