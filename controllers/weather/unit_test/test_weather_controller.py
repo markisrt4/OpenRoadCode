@@ -23,7 +23,7 @@ def _state(*, fetched_at: float, name: str = "Romeo") -> WeatherState:
     )
 
 
-def test_refresh_uses_location_provider():
+def test_refresh_uses_location_provider() -> None:
     provider = Mock()
     provider.provider_id = "test"
     provider.refresh.return_value = _state(fetched_at=100.0, name="GPS fix")
@@ -45,7 +45,7 @@ def test_refresh_uses_location_provider():
     assert controller.latest() is result
 
 
-def test_refresh_uses_fallback_when_location_provider_fails():
+def test_refresh_uses_fallback_when_location_provider_fails() -> None:
     provider = Mock()
     provider.provider_id = "test"
     provider.refresh.return_value = _state(fetched_at=100.0)
@@ -96,7 +96,7 @@ def test_refresh_if_stale_returns_previous_state_when_refresh_fails():
     assert result is existing
 
 
-def test_refresh_requires_a_location():
+def test_refresh_requires_a_location() -> None:
     provider = Mock()
     provider.provider_id = "test"
     controller = WeatherController(provider)
@@ -105,7 +105,7 @@ def test_refresh_requires_a_location():
         controller.refresh()
 
 
-def test_negative_stale_age_is_rejected():
+def test_negative_stale_age_is_rejected() -> None:
     provider = Mock()
     provider.provider_id = "test"
     controller = WeatherController(provider)
@@ -141,7 +141,7 @@ def test_offline_without_cache_never_requests_weather():
     provider.refresh.assert_not_called()
 
 
-def test_failed_gps_lookup_reuses_last_forecast_location():
+def test_failed_gps_lookup_reuses_last_forecast_location() -> None:
     provider = Mock()
     provider.refresh.return_value = _state(fetched_at=100.0)
     location = Mock()

@@ -90,7 +90,7 @@ class NavigationExperienceController:
             key
         )
 
-    def request_places(self):
+    def request_places(self) -> None:
         if self._navigation_state().selected == "waze":
             self._open_map()
         self._show_places()
@@ -103,10 +103,10 @@ class NavigationExperienceController:
     def request_select_place(self, place):
         self._select_place(place)
 
-    def request_clear_places(self):
+    def request_clear_places(self) -> None:
         self._clear_places()
 
-    def request_close_waze(self):
+    def request_close_waze(self) -> None:
         self._close_waze()
 
     def request_waze_gesture(self, gesture):

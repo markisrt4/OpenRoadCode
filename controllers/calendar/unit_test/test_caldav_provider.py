@@ -42,7 +42,7 @@ class FakeAdapter:
 
 
 class CalDavProviderTests(unittest.TestCase):
-    def test_recurring_and_standalone_results_survive_timeout(self):
+    def test_recurring_and_standalone_results_survive_timeout(self) -> None:
         provider = CalDavCalendarProvider("proton", FakeAdapter())
         events = provider.list_events(START, START + timedelta(days=1))
         self.assertEqual([event.title for event in events], ["Meeting", ""])
@@ -53,7 +53,7 @@ class CalDavProviderTests(unittest.TestCase):
         self.assertFalse(provider.last_sync_status[1].ok)
         self.assertEqual(provider.last_sync_status[1].error, "CalDavTimeoutError")
 
-    def test_invalid_window_is_rejected(self):
+    def test_invalid_window_is_rejected(self) -> None:
         provider = CalDavCalendarProvider("proton", FakeAdapter())
         with self.assertRaises(ValueError):
             provider.list_events(START, START)

@@ -7,7 +7,7 @@ from controllers.audio.music_analysis.music_visualizer_controller import MusicVi
 from ui.music_visualizer import MusicVisualizerSource
 
 
-def test_audio_frames_are_coalesced_and_stale_generations_are_ignored():
+def test_audio_frames_are_coalesced_and_stale_generations_are_ignored() -> None:
     controller = MusicVisualizerController(Mock())
     try:
         for value in range(100):
@@ -23,7 +23,7 @@ def test_stopping_during_capture_start_closes_late_session():
     started, release = Event(), Event()
     session = Mock()
 
-    def start():
+    def start() -> None:
         started.set()
         assert release.wait(3)
 
@@ -55,7 +55,7 @@ def test_start_failure_releases_backend_and_reports_error():
         controller.close()
 
 
-def test_home_and_full_visualizer_share_one_capture_and_preferences():
+def test_home_and_full_visualizer_share_one_capture_and_preferences() -> None:
     from ui.music_visualizer import VisualizerFrame
     from ui.music_visualizer.music_visualizer_types import (
         MusicVisualizationMode,
@@ -97,7 +97,7 @@ def test_home_and_full_visualizer_share_one_capture_and_preferences():
         controller.close()
 
 
-def test_close_cancels_navigation_handoff_and_ignores_late_audio():
+def test_close_cancels_navigation_handoff_and_ignores_late_audio() -> None:
     controller = MusicVisualizerController(Mock())
     controller.attach_view("home")
     controller.detach_view("home")
@@ -113,7 +113,7 @@ def test_capture_lifecycle_reports_pending_running_natural_stop_and_explicit_sto
     entered, release = Event(), Event()
     session = Mock(is_running=True)
 
-    def start():
+    def start() -> None:
         entered.set()
         assert release.wait(3)
 
@@ -136,7 +136,7 @@ def test_capture_lifecycle_reports_pending_running_natural_stop_and_explicit_sto
         controller.close()
 
 
-def test_capture_failure_and_simulation_have_explicit_lifecycle_states():
+def test_capture_failure_and_simulation_have_explicit_lifecycle_states() -> None:
     from ui.music_visualizer.music_visualizer_types import MusicCaptureState
 
     controller = MusicVisualizerController(Mock(side_effect=RuntimeError("unavailable")))

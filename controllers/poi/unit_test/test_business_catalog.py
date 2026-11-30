@@ -25,21 +25,21 @@ def test_catalog_loads_capabilities_from_toml() -> None:
     assert business.capabilities == frozenset({"order"})
 
 
-def test_structured_identity_wins_over_conflicting_display_names():
+def test_structured_identity_wins_over_conflicting_display_names() -> None:
     business = resolve_business(brand_wikidata="Q7130852", brand="McDonald's", name="Local Cafe")
     assert business.provider_id == "panera"
 
 
-def test_operator_alias_can_identify_a_local_store():
+def test_operator_alias_can_identify_a_local_store() -> None:
     assert (
         resolve_business(operator="Saint Louis Bread Co.", name="Village Square").provider_id
         == "panera"
     )
 
 
-def test_name_matching_does_not_match_business_name_substrings():
+def test_name_matching_does_not_match_business_name_substrings() -> None:
     assert resolve_business(name="Cafe next to Panera Bread") is None
 
 
-def test_unknown_identity_falls_back_to_exact_brand():
+def test_unknown_identity_falls_back_to_exact_brand() -> None:
     assert resolve_business(brand_wikidata="Q999999999", brand="Panera").provider_id == "panera"

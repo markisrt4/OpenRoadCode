@@ -29,7 +29,7 @@ def test_wmo_codes_are_normalized(code, condition):
     assert OpenMeteoWeatherProvider._condition(code) is condition
 
 
-def test_current_weather_is_normalized_to_si():
+def test_current_weather_is_normalized_to_si() -> None:
     current = OpenMeteoWeatherProvider._current_weather(
         {
             "temperature_2m": 19.3,

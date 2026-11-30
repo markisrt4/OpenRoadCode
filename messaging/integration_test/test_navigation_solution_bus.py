@@ -60,7 +60,7 @@ def _simulated_config() -> NavigationServiceRuntimeConfig:
     )
 
 
-def test_simulated_inputs_produce_complete_navigation_solution_over_bus():
+def test_simulated_inputs_produce_complete_navigation_solution_over_bus() -> None:
     ingress = f"tcp://127.0.0.1:{_free_tcp_port()}"
     egress = f"tcp://127.0.0.1:{_free_tcp_port()}"
     while egress == ingress:

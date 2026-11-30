@@ -10,7 +10,7 @@ import pytest
 from controllers.weather.gpsd_weather_location_provider import GpsdWeatherLocationProvider
 
 
-def test_reads_fix_after_gpsd_control_messages():
+def test_reads_fix_after_gpsd_control_messages() -> None:
     connection = MagicMock()
     connection.__enter__.return_value = connection
     connection.makefile.return_value = io.BytesIO(
@@ -31,7 +31,7 @@ def test_reads_fix_after_gpsd_control_messages():
     assert all(0 < call.args[0] <= 2.0 for call in connection.settimeout.call_args_list)
 
 
-def test_control_messages_cannot_extend_fix_deadline():
+def test_control_messages_cannot_extend_fix_deadline() -> None:
     connection = MagicMock()
     connection.__enter__.return_value = connection
     connection.makefile.return_value = io.BytesIO(b'{"class":"TPV","mode":1}\n')

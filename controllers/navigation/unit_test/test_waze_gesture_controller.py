@@ -10,7 +10,7 @@ from ui.navigation.waze_gesture_if import WazeGesture
 class Adapter:
     available = True
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.started, self.finish = Event(), Event()
         self.calls = []
 
@@ -28,7 +28,7 @@ def settled(controller):
     assert not controller.state.busy
 
 
-def test_gestures_are_async_serialized_and_hidden_views_reject_requests():
+def test_gestures_are_async_serialized_and_hidden_views_reject_requests() -> None:
     adapter = Adapter()
     controller = WazeGestureController(adapter)
     controller.request_gesture(WazeGesture.PAN_UP)
@@ -47,7 +47,7 @@ def test_gestures_are_async_serialized_and_hidden_views_reject_requests():
     assert not controller.state.available
 
 
-def test_stale_completion_cannot_update_a_reopened_view_and_close_revokes_input():
+def test_stale_completion_cannot_update_a_reopened_view_and_close_revokes_input() -> None:
     adapter = Adapter()
     controller = WazeGestureController(adapter)
     controller.set_visible(True)
@@ -66,7 +66,7 @@ def test_stale_completion_cannot_update_a_reopened_view_and_close_revokes_input(
     assert adapter.calls == [WazeGesture.ZOOM_IN]
 
 
-def test_adapter_failure_is_reported_and_does_not_leave_controls_busy():
+def test_adapter_failure_is_reported_and_does_not_leave_controls_busy() -> None:
     class Failing:
         available = True
 

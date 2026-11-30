@@ -25,7 +25,7 @@ def component():
     return ui
 
 
-def test_ready_layer_publishes_independently_and_reports_forecast_time():
+def test_ready_layer_publishes_independently_and_reports_forecast_time() -> None:
     ui = component()
     ui.kind = "temperature"
     ui._tiles.frame_error.return_value = None
@@ -38,7 +38,7 @@ def test_ready_layer_publishes_independently_and_reports_forecast_time():
     assert model_legend(ui.sink.model_state, True)[0][0] == "-22°F"
 
 
-def test_late_previous_layer_does_not_replace_selected_layer():
+def test_late_previous_layer_does_not_replace_selected_layer() -> None:
     ui = component()
     ui.kind = "wind"
     ui._generation = 2
@@ -49,7 +49,7 @@ def test_late_previous_layer_does_not_replace_selected_layer():
     ui.native.set_weather_field.assert_not_called()
 
 
-def test_off_clears_layer_without_touching_radar_or_camera():
+def test_off_clears_layer_without_touching_radar_or_camera() -> None:
     ui = component()
     ui.select("off")
     ui.native.set_weather_field.assert_called_with(None, enabled=False)
@@ -57,7 +57,7 @@ def test_off_clears_layer_without_touching_radar_or_camera():
     ui.native.set_camera.assert_not_called()
 
 
-def test_tile_failure_hides_overlay_and_reports_unavailable():
+def test_tile_failure_hides_overlay_and_reports_unavailable() -> None:
     ui = component()
     ui.kind = "wind"
     ui._frame = RadarFrame(100, "url")

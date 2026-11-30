@@ -13,7 +13,7 @@ from controllers.radio.adapters.sdrforge_rest_radio_backend import SdrForgeRestR
 
 
 class _Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
+    def do_GET(self) -> None:
         if self.path == "/v1/health":
             payload = {"status": "ok"}
         elif self.path == "/v1/receiver":
@@ -45,7 +45,7 @@ def _server(port: int = 0):
         thread.join(timeout=2)
 
 
-def test_client_recovers_after_real_http_restart():
+def test_client_recovers_after_real_http_restart() -> None:
     """The same backend survives downtime and reconnects to the replacement server."""
     with _server() as port:
         backend = SdrForgeRestRadioBackend(f"http://127.0.0.1:{port}", timeout=0.2)
@@ -59,7 +59,7 @@ def test_client_recovers_after_real_http_restart():
         assert backend.get_frequency() == 94700000
 
 
-def test_read_waits_for_delayed_replacement_server():
+def test_read_waits_for_delayed_replacement_server() -> None:
     with _server() as port:
         backend = SdrForgeRestRadioBackend(f"http://127.0.0.1:{port}", timeout=0.2)
         assert backend.get_frequency() == 94700000
@@ -69,7 +69,7 @@ def test_read_waits_for_delayed_replacement_server():
     errors: list[BaseException] = []
     values: list[int] = []
 
-    def read_during_restart():
+    def read_during_restart() -> None:
         started.set()
         try:
             values.append(backend.get_frequency())

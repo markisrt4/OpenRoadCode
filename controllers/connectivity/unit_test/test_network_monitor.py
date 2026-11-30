@@ -38,7 +38,7 @@ def test_android_uses_only_validated_networks_and_bypasses_proxies(state, expect
         )
 
 
-def test_old_or_stopped_bridge_allows_internet_fallback():
+def test_old_or_stopped_bridge_allows_internet_fallback() -> None:
     with patch("controllers.connectivity.network_monitor.urllib.request.build_opener") as factory:
         factory.return_value.open.side_effect = OSError("connection refused")
         assert android_network_state() is None
@@ -67,7 +67,7 @@ def test_network_manager_states(output, expected):
         assert run.call_args.kwargs["env"]["LC_ALL"] == "C"
 
 
-def test_absent_network_manager_returns_unknown():
+def test_absent_network_manager_returns_unknown() -> None:
     with patch(
         "controllers.connectivity.network_monitor.subprocess.run",
         return_value=subprocess.CompletedProcess([], 1, "", "not running"),
@@ -75,7 +75,7 @@ def test_absent_network_manager_returns_unknown():
         assert linux_network_state("nmcli") is None
 
 
-def test_monitor_emits_only_changes_and_not_after_shutdown():
+def test_monitor_emits_only_changes_and_not_after_shutdown() -> None:
     notify = Mock()
     monitor = NetworkMonitor(notify)
     monitor._emit(None)
@@ -116,7 +116,7 @@ def test_linux_monitor_reads_initial_state_and_reacts_to_dbus_events():
     assert launch.call_args.args[0] == ["/usr/bin/nmcli", "monitor"]
 
 
-def test_close_terminates_monitor_process():
+def test_close_terminates_monitor_process() -> None:
     monitor = NetworkMonitor(Mock())
     process = Mock()
     process.poll.return_value = None

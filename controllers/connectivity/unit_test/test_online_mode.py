@@ -32,7 +32,7 @@ def test_failed_save_does_not_change_permission_or_notify(tmp_path):
     listener.assert_not_called()
 
 
-def test_reachability_requires_expected_response():
+def test_reachability_requires_expected_response() -> None:
     with patch("controllers.connectivity.internet_access.urllib.request.urlopen") as open_url:
         open_url.return_value.__enter__.return_value.status = 200
         assert internet_reachable() is False
@@ -41,7 +41,7 @@ def test_reachability_requires_expected_response():
         assert open_url.call_args.kwargs["timeout"] == 3
 
 
-def test_unreachable_network_is_not_online():
+def test_unreachable_network_is_not_online() -> None:
     with patch(
         "controllers.connectivity.internet_access.urllib.request.urlopen", side_effect=TimeoutError
     ):

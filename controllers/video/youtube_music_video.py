@@ -393,7 +393,7 @@ class YouTubeMusicVideo(MusicVideoIf):
             def __init__(self, *args, **kwargs):
                 super().__init__(*args, directory=str(root), **kwargs)
 
-            def do_POST(self):
+            def do_POST(self) -> None:
                 if self.path != "/close":
                     self.send_error(404)
                     return
@@ -408,7 +408,7 @@ class YouTubeMusicVideo(MusicVideoIf):
 
         return Handler
 
-    def _cleanup(self):
+    def _cleanup(self) -> None:
         if self._server is not None:
             self._server.shutdown()
             self._server.server_close()

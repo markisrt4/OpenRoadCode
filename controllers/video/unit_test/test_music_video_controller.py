@@ -142,7 +142,7 @@ class MusicVideoControllerTest(unittest.TestCase):
             )
         )
 
-        def start_second():
+        def start_second() -> None:
             second_entered.set()
             results.append(self.controller.watch_current_track())
 

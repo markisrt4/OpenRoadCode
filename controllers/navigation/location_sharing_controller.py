@@ -32,7 +32,7 @@ class LocationSharingController:
         self._sharing_changed = sharing_changed
         self._last_sharing = False
 
-    def start(self):
+    def start(self) -> None:
         if self._thread is None:
             self._thread = Thread(target=self._run, name="android-location-sharing", daemon=True)
             self._thread.start()
@@ -46,7 +46,7 @@ class LocationSharingController:
             self._active = active
             self._generation += 1
 
-    def _run(self):
+    def _run(self) -> None:
         try:
             while not self._stop.wait(1):
                 self._tick()
@@ -59,14 +59,14 @@ class LocationSharingController:
             self._navigation_active = active
             self._generation += 1
 
-    def _clear(self):
+    def _clear(self) -> None:
         if self._provider is not None:
             try:
                 self._provider.clear_location()
             except (OSError, RuntimeError):
                 pass
 
-    def _tick(self):
+    def _tick(self) -> None:
         with self._lock:
             snapshot, active, generation = (
                 self._snapshot,
@@ -151,7 +151,7 @@ class LocationSharingController:
             self._last_status = value
             self._status(*value)
 
-    def close(self):
+    def close(self) -> None:
         self.set_active(False)
         self.set_navigation_active(False)
         self._stop.set()

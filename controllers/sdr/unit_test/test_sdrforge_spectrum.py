@@ -19,14 +19,14 @@ def snapshot(**overrides):
     return payload
 
 
-def test_absolute_frequency_and_missing_bins():
+def test_absolute_frequency_and_missing_bins() -> None:
     frame = SdrForgeSpectrumFrame.from_payload(snapshot())
     assert frame.frequency_hz(0) == 103_100_000
     assert frame.frequency_hz(2) == 104_300_000
     assert frame.power_db == (-40.0, None, -15.0, -30.0)
 
 
-def test_retune_updates_absolute_frequency():
+def test_retune_updates_absolute_frequency() -> None:
     frame = SdrForgeSpectrumFrame.from_payload(
         snapshot(
             center_frequency_hz=162_550_000,

@@ -22,7 +22,7 @@ def component(enabled=False):
     return RadarReplayController(Mock(), RadarUiStub(), backend)
 
 
-def test_pending_radar_can_be_disabled_before_frame_finishes_loading():
+def test_pending_radar_can_be_disabled_before_frame_finishes_loading() -> None:
     screen = component()
     with patch("controllers.weather.radar_replay_controller.threading.Thread") as thread:
         screen.request_enabled(True)
@@ -37,7 +37,7 @@ def test_pending_radar_can_be_disabled_before_frame_finishes_loading():
     screen._radar_controller.hide.assert_called_once_with()
 
 
-def test_failed_download_resets_both_screens_and_reports_error():
+def test_failed_download_resets_both_screens_and_reports_error() -> None:
     screen = component(True)
     screen._on_radar_visibility_changed = Mock()
     screen._radar_load_failed("provider timed out")
@@ -47,7 +47,7 @@ def test_failed_download_resets_both_screens_and_reports_error():
     assert screen._ui.state.status == "Radar unavailable: provider timed out"
 
 
-def test_download_presents_on_ui_thread_and_retries_slow_renderer():
+def test_download_presents_on_ui_thread_and_retries_slow_renderer() -> None:
     screen = component()
     screen._refresh_radar = Mock()
     with patch("controllers.weather.radar_replay_controller.threading.Thread") as thread:

@@ -37,7 +37,7 @@ class _Session:
         self.calls.append((url, timeout))
         return _Response(self.content)
 
-    def close(self):
+    def close(self) -> None:
         self.closed = True
 
 

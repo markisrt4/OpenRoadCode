@@ -149,7 +149,7 @@ class RouteWeatherOverlayController:
         self._layers = frozenset(layers)
         self.publish()
 
-    def publish(self):
+    def publish(self) -> None:
         """Emit a renderer-neutral checkpoint snapshot using normalized SI values."""
         if self._closed:
             return
@@ -171,7 +171,7 @@ class RouteWeatherOverlayController:
             RouteWeatherOverlayState(self._enabled, self._layers, self._status, points)
         )
 
-    def close(self):
+    def close(self) -> None:
         """Invalidate pending forecasts and close the provider connection pool."""
         if self._closed:
             return

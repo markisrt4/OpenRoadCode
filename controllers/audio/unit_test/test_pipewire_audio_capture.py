@@ -7,7 +7,7 @@ import numpy as np
 from controllers.audio.capture.pipewire_audio_capture import PipewireAudioCapture
 
 
-def test_pipewire_capture_uses_raw_float32_stdout():
+def test_pipewire_capture_uses_raw_float32_stdout() -> None:
     capture = PipewireAudioCapture(sample_rate_hz=48_000, block_size=2048)
 
     assert capture._build_command() == [
@@ -23,7 +23,7 @@ def test_pipewire_capture_uses_raw_float32_stdout():
     ]
 
 
-def test_pipewire_capture_includes_explicit_target():
+def test_pipewire_capture_includes_explicit_target() -> None:
     capture = PipewireAudioCapture(target="alsa_output.test")
 
     command = capture._build_command()

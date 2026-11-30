@@ -39,7 +39,7 @@ def seed(controller, timestamp=9.5):
     )
 
 
-def test_frame_never_uses_navigation_received_after_capture():
+def test_frame_never_uses_navigation_received_after_capture() -> None:
     controller, _, _, _ = setup_overlay()
     seed(controller, 9.5)
     controller.update_guidance(OverlayGuidance(9.9, "Turn right", RouteTurn.RIGHT))
@@ -51,7 +51,7 @@ def test_frame_never_uses_navigation_received_after_capture():
     assert controller.snapshot().turn == RouteTurn.RIGHT
 
 
-def test_old_video_hides_actionable_route_and_speed():
+def test_old_video_hides_actionable_route_and_speed() -> None:
     controller, _, _, now = setup_overlay()
     seed(controller)
     controller.set_frame(9.8)
@@ -62,7 +62,7 @@ def test_old_video_hides_actionable_route_and_speed():
     assert state.instruction is None and state.speed_m_s is None
 
 
-def test_fresh_frames_do_not_make_old_navigation_fresh():
+def test_fresh_frames_do_not_make_old_navigation_fresh() -> None:
     controller, _, _, now = setup_overlay()
     seed(controller)
     now[0] = 16
@@ -91,7 +91,7 @@ def test_live_weak_and_cached_gps_are_distinct(cached, accuracy, status):
         assert controller.snapshot().speed_m_s is None
 
 
-def test_end_route_clears_old_maneuver_without_waiting_for_expiry():
+def test_end_route_clears_old_maneuver_without_waiting_for_expiry() -> None:
     controller, _, _, _ = setup_overlay()
     seed(controller)
     controller.update_guidance(OverlayGuidance(9.9))
@@ -100,7 +100,7 @@ def test_end_route_clears_old_maneuver_without_waiting_for_expiry():
     assert controller.snapshot().turn == RouteTurn.UNKNOWN
 
 
-def test_delayed_samples_do_not_overwrite_newer_state():
+def test_delayed_samples_do_not_overwrite_newer_state() -> None:
     controller, _, _, _ = setup_overlay()
     seed(controller)
     controller.update_motion(OverlayMotion(9.0, 50))
@@ -110,7 +110,7 @@ def test_delayed_samples_do_not_overwrite_newer_state():
     assert controller.snapshot().turn == RouteTurn.LEFT
 
 
-def test_hide_and_close_drop_old_timers_even_after_reactivation():
+def test_hide_and_close_drop_old_timers_even_after_reactivation() -> None:
     controller, dispatcher, ui, _ = setup_overlay()
     old_tick = dispatcher.schedule_ui_callback.call_args.args[1]
     controller.request_deactivate()
@@ -128,7 +128,7 @@ def test_hide_and_close_drop_old_timers_even_after_reactivation():
     ui.set_navigation_overlay.assert_not_called()
 
 
-def test_visibility_toggle_keeps_telemetry_and_survives_screen_reentry():
+def test_visibility_toggle_keeps_telemetry_and_survives_screen_reentry() -> None:
     controller, _, _, _ = setup_overlay()
     seed(controller)
     controller.request_enabled(False)
@@ -140,7 +140,7 @@ def test_visibility_toggle_keeps_telemetry_and_survives_screen_reentry():
     assert controller.snapshot().instruction == "Turn left onto Main Street"
 
 
-def test_health_timer_expires_frozen_video_without_new_camera_frames():
+def test_health_timer_expires_frozen_video_without_new_camera_frames() -> None:
     controller, dispatcher, ui, now = setup_overlay()
     seed(controller)
     controller.set_frame(10)
@@ -149,7 +149,7 @@ def test_health_timer_expires_frozen_video_without_new_camera_frames():
     assert ui.set_navigation_overlay.call_args.args[0].video_stale
 
 
-def test_off_route_and_arrival_are_explicit_states():
+def test_off_route_and_arrival_are_explicit_states() -> None:
     controller, _, _, _ = setup_overlay()
     seed(controller)
     controller.update_guidance(OverlayGuidance(9.9, off_route=True))

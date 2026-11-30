@@ -72,7 +72,7 @@ class WeatherOverlayController(WeatherOverlayRequestHandlerIf):
         self._model.refresh()
         self._dispatcher.schedule_ui_callback(900000, lambda: self._poll(generation))
 
-    def close(self):
+    def close(self) -> None:
         """Release all overlay controllers when the composition shuts down."""
         if self._closed:
             return

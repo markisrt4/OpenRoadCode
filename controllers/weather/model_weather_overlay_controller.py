@@ -112,7 +112,7 @@ class ModelWeatherOverlayController:
         self.publish()
         self._wait(generation, monotonic(), operation_id)
 
-    def publish(self):
+    def publish(self) -> None:
         """Present the selected raster and SI palette through the UI contract."""
         if self._closed:
             return
@@ -175,7 +175,7 @@ class ModelWeatherOverlayController:
         self.status = f"Model overlay unavailable: {error}"
         self.publish()
 
-    def close(self):
+    def close(self) -> None:
         """Invalidate pending workers and release model discovery connections."""
         if self._closed:
             return

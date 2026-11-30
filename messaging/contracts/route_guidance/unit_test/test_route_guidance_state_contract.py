@@ -56,7 +56,7 @@ def test_decode_returns_typed_message() -> None:
     assert not message.data.route_complete
 
 
-def test_turn_and_road_name_round_trip_and_old_messages_still_decode():
+def test_turn_and_road_name_round_trip_and_old_messages_still_decode() -> None:
     original = _state()
     state = replace(
         original,

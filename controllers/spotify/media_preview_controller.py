@@ -52,7 +52,7 @@ class MediaPreviewController(MediaPreviewIf):
         if current:
             result(data)
 
-    def close(self):
+    def close(self) -> None:
         """Release preview workers and discard completions after shutdown."""
         with self._lock:
             self._closed = True

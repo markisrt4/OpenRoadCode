@@ -13,19 +13,19 @@ def simulated_aircraft(elapsed_s, count):
 
 
 class View:
-    def __init__(self):
+    def __init__(self) -> None:
         self.states = []
 
     def set_aircraft_overlay_state(self, state):
         self.states.append(state)
 
 
-def test_simulation_is_deterministic_and_moves():
+def test_simulation_is_deterministic_and_moves() -> None:
     assert simulated_aircraft(0, 3) == simulated_aircraft(0, 3)
     assert simulated_aircraft(1, 3) != simulated_aircraft(0, 3)
 
 
-def test_selection_follow_and_expiry():
+def test_selection_follow_and_expiry() -> None:
     view = View()
     controller = AircraftOverlayController(view)
     controller.set_aircraft(simulated_aircraft(0, 2))
@@ -39,7 +39,7 @@ def test_selection_follow_and_expiry():
     assert controller.state.follow_icao is None
 
 
-def test_visibility_and_replay():
+def test_visibility_and_replay() -> None:
     view = View()
     controller = AircraftOverlayController(view)
     controller.request_aircraft_visible(False)

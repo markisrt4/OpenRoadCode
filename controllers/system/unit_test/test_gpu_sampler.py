@@ -8,7 +8,7 @@ from controllers.system.gpu_sampler import GpuSampler
 
 
 class GpuSamplerTests(unittest.TestCase):
-    def test_busy_fraction(self):
+    def test_busy_fraction(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "gpubusy"
             path.write_text("135032 1003426\n")
@@ -16,14 +16,14 @@ class GpuSamplerTests(unittest.TestCase):
             self.assertAlmostEqual(usage, 13.46, places=2)
             self.assertIn("KGSL", source)
 
-    def test_zero_total_is_unavailable_not_zero_percent(self):
+    def test_zero_total_is_unavailable_not_zero_percent(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "gpubusy"
             path.write_text("0 0\n")
             usage, _ = GpuSampler(path).sample()
             self.assertIsNone(usage)
 
-    def test_missing_counter_is_unavailable(self):
+    def test_missing_counter_is_unavailable(self) -> None:
         usage, _ = GpuSampler(Path("/nonexistent/orc-gpu-test")).sample()
         self.assertIsNone(usage)
 

@@ -26,7 +26,7 @@ def parse_args():
     return parser.parse_args()
 
 
-def main():
+def main() -> None:
     args = parse_args()
     publisher = ZeroMqPublisher(args.endpoint)
     position_publisher = PositionStatePublisher(publisher)

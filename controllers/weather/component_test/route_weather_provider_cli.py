@@ -10,7 +10,7 @@ from controllers.route_planning.route_planning_types import GeoPoint
 from controllers.weather.route_weather import RouteCheckpoint, RouteWeatherProvider
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--location", nargs=2, type=float, required=True, metavar=("LAT", "LON"))
     parser.add_argument(

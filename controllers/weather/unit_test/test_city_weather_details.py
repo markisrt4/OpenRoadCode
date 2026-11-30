@@ -40,7 +40,7 @@ def controller():
     return backend, sink, source
 
 
-def test_details_are_si_and_match_selected_snapshot_and_rain_window():
+def test_details_are_si_and_match_selected_snapshot_and_rain_window() -> None:
     details = city_details(hourly(), "future", 6, ANCHOR, ANCHOR)
     assert details.selected_at.timestamp() == ANCHOR + 6 * 3600
     assert details.temperature_k == 283.15 and details.wind_speed_m_s == 10
@@ -51,14 +51,14 @@ def test_details_are_si_and_match_selected_snapshot_and_rain_window():
     assert city_identity(CITY) != city_identity(replace(CITY, latitude=40))
 
 
-def test_missing_values_are_unavailable_not_zero():
+def test_missing_values_are_unavailable_not_zero() -> None:
     data = replace(hourly(), temperature_c=(None,) * 49, precipitation_mm=(None,) * 49)
     details = city_details(data, "past", 24, ANCHOR, ANCHOR)
     assert details.temperature_k is None and details.precipitation_m is None
     assert details.hours[0].temperature_k is None
 
 
-def test_click_selection_uses_cache_pauses_city_playback_and_dismisses():
+def test_click_selection_uses_cache_pauses_city_playback_and_dismisses() -> None:
     backend, sink, source = controller()
     backend.playing = True
     source.poll_selected_city.side_effect = [city_identity(CITY), None]
@@ -72,7 +72,7 @@ def test_click_selection_uses_cache_pauses_city_playback_and_dismisses():
     assert sink.city_state.details is None
 
 
-def test_unknown_city_and_hidden_or_disabled_clicks_do_not_open():
+def test_unknown_city_and_hidden_or_disabled_clicks_do_not_open() -> None:
     backend, sink, _ = controller()
     backend.select_details("weather-city:unknown")
     assert sink.city_state.details is None
@@ -86,7 +86,7 @@ def test_unknown_city_and_hidden_or_disabled_clicks_do_not_open():
     assert sink.city_state.details is None
 
 
-def test_reopening_discards_queued_hidden_clicks():
+def test_reopening_discards_queued_hidden_clicks() -> None:
     backend, sink, source = controller()
     backend.hide()
     source.poll_selected_city.side_effect = [city_identity(CITY), None, None]
@@ -94,7 +94,7 @@ def test_reopening_discards_queued_hidden_clicks():
     assert sink.city_state.details is None
 
 
-def test_weather_click_adapter_routes_only_weather_features():
+def test_weather_click_adapter_routes_only_weather_features() -> None:
     identity = city_identity(CITY)
     payload = {
         "marker_id": identity,
@@ -118,7 +118,7 @@ def test_weather_click_adapter_routes_only_weather_features():
     subscriber.close.assert_called_once()
 
 
-def test_semantic_request_handler_forwards_city_selection_and_dismissal():
+def test_semantic_request_handler_forwards_city_selection_and_dismissal() -> None:
     city = Mock()
     handler = WeatherOverlayController(Mock(), city, Mock(), Mock())
     handler.request_city_details(city_identity(CITY))
@@ -127,7 +127,7 @@ def test_semantic_request_handler_forwards_city_selection_and_dismissal():
     assert city.select_details.call_args.args == (None,)
 
 
-def test_close_clears_details_and_rejects_late_click_callbacks():
+def test_close_clears_details_and_rejects_late_click_callbacks() -> None:
     backend, sink, source = controller()
     backend.select_details(city_identity(CITY))
     generation = backend._poll_generation

@@ -14,7 +14,7 @@ from controllers.navigation.waze_location_player import WazeLocationPlayer
 from ui.navigation import GeoPoint
 
 
-def test_return_to_retained_browser_preserves_page_gps_worker_and_route():
+def test_return_to_retained_browser_preserves_page_gps_worker_and_route() -> None:
     browser = Mock()
     browser.is_active.return_value = True
     player = WazeLocationPlayer(browser, retain_session=True, session_active=browser.is_active)
@@ -29,7 +29,7 @@ def test_return_to_retained_browser_preserves_page_gps_worker_and_route():
     assert not player.session_active
 
 
-def test_live_si_fix_conversion_expiry_and_invalidation():
+def test_live_si_fix_conversion_expiry_and_invalidation() -> None:
     clock = Mock(return_value=100.0)
     player = WazeLocationPlayer(Mock(), clock=clock)
     assert player._params() == {}
@@ -106,7 +106,7 @@ def test_stop_waits_for_inflight_command_before_closing_browser():
     browser = Mock()
     player = WazeLocationPlayer(browser)
 
-    def worker():
+    def worker() -> None:
         entered.set()
         release.wait(2)
 
@@ -125,7 +125,7 @@ def test_stop_waits_for_inflight_command_before_closing_browser():
     browser.stop.assert_called_once()
 
 
-def test_cancelled_launch_does_not_start_worker_and_closed_player_ignores_updates():
+def test_cancelled_launch_does_not_start_worker_and_closed_player_ignores_updates() -> None:
     browser = Mock()
     browser.play.return_value = False
     player = WazeLocationPlayer(browser)
@@ -141,13 +141,13 @@ def test_cancelled_launch_does_not_start_worker_and_closed_player_ignores_update
 class ImmediateStop:
     """Deterministic polling without sleeping in worker behavior tests."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.stopped = False
 
     def is_set(self):
         return self.stopped
 
-    def set(self):
+    def set(self) -> None:
         self.stopped = True
 
     def wait(self, _seconds):
@@ -331,7 +331,7 @@ def test_stopped_session_does_not_apply_pending_theme():
     session.command.assert_not_called()
 
 
-def test_control_startup_timeout_stops_browser_instead_of_claiming_ready():
+def test_control_startup_timeout_stops_browser_instead_of_claiming_ready() -> None:
     from unittest.mock import patch
 
     browser = Mock()

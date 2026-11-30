@@ -32,7 +32,7 @@ class TooltipController(TooltipRequestHandlerIf):
             return
         generation = self._generation
 
-        def show():
+        def show() -> None:
             if self._closed or generation != self._generation:
                 return
             self._pending = None

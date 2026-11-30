@@ -109,7 +109,7 @@ class CityWeatherOverlayController:
             self.hours = hours
         self.publish()
 
-    def show(self):
+    def show(self) -> None:
         """Poll cities only while Navigation is visible; replay labels after renderer startup."""
         if self._closed:
             return
@@ -129,7 +129,7 @@ class CityWeatherOverlayController:
         self.publish()
         self._poll(self._poll_generation)
 
-    def hide(self):
+    def hide(self) -> None:
         """Pause playback and viewport requests while Navigation is hidden."""
         previous = self._visible
         self._visible = False
@@ -146,13 +146,13 @@ class CityWeatherOverlayController:
                 visible=False,
             )
 
-    def close(self):
+    def close(self) -> None:
         """Invalidate late weather workers and release the independent map subscription."""
         if self._closed:
             return
         self._generation += 1
 
-        def hide_and_invalidate():
+        def hide_and_invalidate() -> None:
             try:
                 self.hide()
             finally:
@@ -228,7 +228,7 @@ class CityWeatherOverlayController:
             self.status = f"{len(weather)} cities · Forecasts and recent weather estimates"
         self.publish()
 
-    def _query(self):
+    def _query(self) -> None:
         self._query_operation_id = self._log.requested()
         self._request_id += 1
         self._pending_id = self._request_id
@@ -364,7 +364,7 @@ class CityWeatherOverlayController:
             self.set_playing(False)
         self.publish()
 
-    def publish(self):
+    def publish(self) -> None:
         """Present selected city values as Kelvin, m/s or metres through the UI contract."""
         if self._closed:
             return

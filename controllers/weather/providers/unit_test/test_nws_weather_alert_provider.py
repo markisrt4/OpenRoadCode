@@ -31,7 +31,7 @@ class _Session:
         return _Response(self.payload)
 
 
-def test_normalizes_active_nws_alert():
+def test_normalizes_active_nws_alert() -> None:
     session = _Session(
         {
             "features": [
@@ -73,7 +73,7 @@ def test_normalizes_active_nws_alert():
     assert "openroadcode.org" in request["headers"]["User-Agent"]
 
 
-def test_unknown_cap_values_normalize_to_unknown():
+def test_unknown_cap_values_normalize_to_unknown() -> None:
     alert = NwsWeatherAlertProvider._alert(
         {
             "id": "alert-1",

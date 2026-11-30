@@ -104,7 +104,7 @@ def test_hide_racing_delivery_clears_the_late_write():
     provider.clear_location.assert_called_once()
 
 
-def test_shutdown_releases_provider_on_its_worker():
+def test_shutdown_releases_provider_on_its_worker() -> None:
     provider = Mock()
     controller = LocationSharingController(provider, status=Mock())
     controller.close()

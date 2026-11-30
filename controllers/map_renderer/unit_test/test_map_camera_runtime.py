@@ -16,7 +16,7 @@ from controllers.map_renderer.map_request_handler import MapRequestHandler
 from ui.navigation import GeoPoint
 
 
-def test_split_renderer_replay_keeps_the_last_observed_zoom_and_camera():
+def test_split_renderer_replay_keeps_the_last_observed_zoom_and_camera() -> None:
     runtime = _camera_runtime()
     center = GeoPoint(math.radians(42.51), math.radians(-83.04))
     runtime._handler.observe_camera(center, 17.75, math.radians(25), math.radians(40))
@@ -129,21 +129,21 @@ def test_stationary_position_drift_does_not_rotate_camera(speed):
     assert runtime._renderer_client.set_position.call_count == 2
 
 
-def test_cached_motion_does_not_enable_position_heading():
+def test_cached_motion_does_not_enable_position_heading() -> None:
     runtime = _camera_runtime()
     runtime._on_motion_message(_motion(10.0, math.pi, cached=True))
     runtime._on_position_message(_position(10 / 6_378_137, 0.0))
     assert runtime._handler.bearing_rad == pytest.approx(math.pi / 2)
 
 
-def test_moving_position_fallback_still_tracks_course():
+def test_moving_position_fallback_still_tracks_course() -> None:
     runtime = _camera_runtime()
     runtime._on_motion_message(_motion(3.0))
     runtime._on_position_message(_position(10 / 6_378_137, 0.0))
     assert runtime._handler.bearing_rad == pytest.approx(0.0)
 
 
-def test_stopping_holds_last_moving_bearing_despite_drift():
+def test_stopping_holds_last_moving_bearing_despite_drift() -> None:
     runtime = _camera_runtime()
     runtime._on_motion_message(_motion(3.0, math.pi))
     bearing = runtime._handler.bearing_rad
@@ -201,7 +201,7 @@ def test_angular_delta_uses_shortest_direction() -> None:
     ) == pytest.approx(-2.0)
 
 
-def test_renderer_restart_replays_true_vehicle_position():
+def test_renderer_restart_replays_true_vehicle_position() -> None:
     from unittest.mock import Mock
 
     from ui.navigation import GeoPoint
@@ -214,7 +214,7 @@ def test_renderer_restart_replays_true_vehicle_position():
     runtime._renderer_client.set_position.assert_called_once_with(latitude=42.8, longitude=-83.0)
 
 
-def test_renderer_restart_does_not_invent_missing_vehicle_position():
+def test_renderer_restart_does_not_invent_missing_vehicle_position() -> None:
     from unittest.mock import Mock
 
     runtime = object.__new__(MapCameraRuntime)
@@ -241,7 +241,7 @@ def test_live_position_observer_excludes_cached_or_missing_fixes(cached, fix_mod
     observer.assert_called_once_with(expected)
 
 
-def test_live_fix_requests_smoothing_with_course_and_speed():
+def test_live_fix_requests_smoothing_with_course_and_speed() -> None:
     runtime = _camera_runtime()
     runtime._on_motion_message(_motion(12.0, math.pi / 2))
     runtime._on_position_message(_position(0.0, 0.0))
@@ -253,7 +253,7 @@ def test_live_fix_requests_smoothing_with_course_and_speed():
     assert runtime._renderer_client.set_camera.call_args.kwargs["follow_position"] is True
 
 
-def test_relative_imu_heading_is_not_used_as_map_direction():
+def test_relative_imu_heading_is_not_used_as_map_direction() -> None:
     runtime = _camera_runtime()
     motion = _motion(12.0)
     motion.data.heading_rad = math.pi
@@ -262,13 +262,13 @@ def test_relative_imu_heading_is_not_used_as_map_direction():
     assert runtime._renderer_client.set_position.call_args.kwargs["heading_deg"] is None
 
 
-def test_cached_position_is_not_predicted():
+def test_cached_position_is_not_predicted() -> None:
     runtime = _camera_runtime()
     runtime._on_position_message(_position(0.0, 0.0, cached=True))
     assert runtime._renderer_client.set_position.call_args.kwargs["smooth"] is False
 
 
-def test_old_motion_is_not_reused_for_prediction():
+def test_old_motion_is_not_reused_for_prediction() -> None:
     runtime = _camera_runtime()
     runtime._on_motion_message(_motion(12.0, math.pi / 2))
     runtime._motion_received_at = time.monotonic() - 2.0
@@ -279,7 +279,7 @@ def test_old_motion_is_not_reused_for_prediction():
     assert marker["heading_deg"] == pytest.approx(90)
 
 
-def test_duplicate_and_out_of_order_fixes_do_not_restart_prediction():
+def test_duplicate_and_out_of_order_fixes_do_not_restart_prediction() -> None:
     runtime = _camera_runtime()
     runtime._on_position_message(_position(0.0, 0.0, seconds=10))
     runtime._on_position_message(_position(0.1, 0.1, seconds=10))
@@ -288,7 +288,7 @@ def test_duplicate_and_out_of_order_fixes_do_not_restart_prediction():
     assert runtime.current_position == GeoPoint(0.0, 0.0)
 
 
-def test_out_of_order_motion_does_not_reverse_marker_direction():
+def test_out_of_order_motion_does_not_reverse_marker_direction() -> None:
     runtime = _camera_runtime()
     runtime._on_motion_message(_motion(12.0, math.pi / 2, seconds=10))
     runtime._on_motion_message(_motion(12.0, math.pi, seconds=9))
@@ -296,7 +296,7 @@ def test_out_of_order_motion_does_not_reverse_marker_direction():
     assert runtime._renderer_client.set_position.call_args.kwargs["heading_deg"] == 90
 
 
-def test_manual_camera_does_not_prevent_vehicle_motion():
+def test_manual_camera_does_not_prevent_vehicle_motion() -> None:
     runtime = _camera_runtime()
     runtime._handler.request_follow(False)
     runtime._renderer_client.reset_mock()
@@ -305,7 +305,7 @@ def test_manual_camera_does_not_prevent_vehicle_motion():
     runtime._renderer_client.set_camera.assert_not_called()
 
 
-def test_callbacks_after_close_do_not_send_commands():
+def test_callbacks_after_close_do_not_send_commands() -> None:
     runtime = _camera_runtime()
     runtime._closed = True
     runtime._on_motion_message(_motion(12.0, math.pi / 2))

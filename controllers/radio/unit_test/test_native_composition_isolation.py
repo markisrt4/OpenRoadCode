@@ -5,7 +5,7 @@ import ast
 from pathlib import Path
 
 
-def test_radio_composition_does_not_import_sdrpp_launcher_at_module_load():
+def test_radio_composition_does_not_import_sdrpp_launcher_at_module_load() -> None:
     root = Path(__file__).resolve().parents[3]
     source = root / "apps" / "orcUi" / "composition" / "radio.py"
     tree = ast.parse(source.read_text(encoding="utf-8"))
@@ -17,7 +17,7 @@ def test_radio_composition_does_not_import_sdrpp_launcher_at_module_load():
     assert not eager_imports, "Native radio must not eagerly load the SDR++ launcher"
 
 
-def test_composition_never_imports_legacy_theme_launcher():
+def test_composition_never_imports_legacy_theme_launcher() -> None:
     root = Path(__file__).resolve().parents[3]
     source = root / "apps" / "orcUi" / "composition" / "radio.py"
     tree = ast.parse(source.read_text(encoding="utf-8"))

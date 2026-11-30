@@ -56,7 +56,7 @@ def test_provider_picks_exact_surface_height_and_matching_run(kind, element, mon
         assert second["end"] == ["299"]
 
 
-def test_field_range_rejects_wrong_height_and_duplicate_matches():
+def test_field_range_rejects_wrong_height_and_duplicate_matches() -> None:
     with pytest.raises(ValueError):
         field_range(INDEX, RUN, "TMP", "10 m above ground")
     with pytest.raises(ValueError):
@@ -68,7 +68,7 @@ def test_field_range_rejects_wrong_height_and_duplicate_matches():
         )
 
 
-def test_temperature_palette_uses_celsius_and_wind_uses_both_components():
+def test_temperature_palette_uses_celsius_and_wind_uses_both_components() -> None:
     with Image.open(BytesIO(color_model_layer(tiff(20), "temperature"))) as image:
         assert image.getpixel((0, 0)) == (*TEMPERATURE_COLORS[4][1], 255)
     with Image.open(BytesIO(color_model_layer(tiff(3), "wind", tiff(4)))) as image:
@@ -90,7 +90,7 @@ def test_missing_or_invalid_data_stays_transparent(kind, raw, second):
         assert image.getchannel("A").getextrema() == (0, 0)
 
 
-def test_wind_without_both_components_is_rejected():
+def test_wind_without_both_components_is_rejected() -> None:
     with pytest.raises(ValueError):
         color_model_layer(tiff(3), "wind")
 

@@ -15,7 +15,7 @@ def make_controller():
     return TextInputController(keyboard), keyboard
 
 
-def test_begin_show_hide_and_submit_preserve_the_active_target():
+def test_begin_show_hide_and_submit_preserve_the_active_target() -> None:
     controller, keyboard = make_controller()
     events = Mock()
     events.attach_mock(keyboard, "keyboard")
@@ -39,7 +39,7 @@ def test_begin_show_hide_and_submit_preserve_the_active_target():
         controller.state.error = "mutated"
 
 
-def test_rebinding_does_not_submit_cancel_or_accept_old_requests():
+def test_rebinding_does_not_submit_cancel_or_accept_old_requests() -> None:
     controller, keyboard = make_controller()
     first, second = Mock(), Mock()
     old = controller.request_begin(first)
@@ -63,7 +63,7 @@ def test_rebinding_does_not_submit_cancel_or_accept_old_requests():
     assert controller.state.session_id == new
 
 
-def test_unavailable_keyboard_still_allows_physical_keyboard_and_submit():
+def test_unavailable_keyboard_still_allows_physical_keyboard_and_submit() -> None:
     controller, keyboard = make_controller()
     keyboard.available = False
     target = Mock()
@@ -76,7 +76,7 @@ def test_unavailable_keyboard_still_allows_physical_keyboard_and_submit():
     target.submit.assert_called_once()
 
 
-def test_show_focus_failure_hides_the_keyboard_and_can_retry():
+def test_show_focus_failure_hides_the_keyboard_and_can_retry() -> None:
     controller, keyboard = make_controller()
     target = Mock()
     session = controller.request_begin(target)
@@ -91,7 +91,7 @@ def test_show_focus_failure_hides_the_keyboard_and_can_retry():
     assert controller.state.error is None
 
 
-def test_replacement_hide_failure_preserves_previous_session():
+def test_replacement_hide_failure_preserves_previous_session() -> None:
     controller, keyboard = make_controller()
     old = controller.request_begin(Mock())
     controller.request_show_keyboard(old)
@@ -109,7 +109,7 @@ def test_completion_callback_can_open_another_field_without_old_cleanup(action):
     target, replacement = Mock(), Mock()
     old = controller.request_begin(target)
 
-    def replace_target():
+    def replace_target() -> None:
         session = controller.request_begin(replacement)
         controller.request_show_keyboard(session)
 
@@ -136,7 +136,7 @@ def test_failed_completion_keeps_session_for_retry(action):
     keyboard.hide.assert_not_called()
 
 
-def test_cancel_releases_session_without_submitting():
+def test_cancel_releases_session_without_submitting() -> None:
     controller, keyboard = make_controller()
     target = Mock()
     session = controller.request_begin(target)
@@ -149,7 +149,7 @@ def test_cancel_releases_session_without_submitting():
     assert not controller.state.keyboard_requested
 
 
-def test_begin_focus_failure_retires_old_token():
+def test_begin_focus_failure_retires_old_token() -> None:
     controller, keyboard = make_controller()
     old = controller.request_begin(Mock())
     bad = Mock()
@@ -203,7 +203,7 @@ def test_focus_rebinding_during_show_releases_old_keyboard_without_overwriting_n
     second.cancel.assert_not_called()
 
 
-def test_failed_hide_after_submit_does_not_allow_duplicate_submit():
+def test_failed_hide_after_submit_does_not_allow_duplicate_submit() -> None:
     controller, keyboard = make_controller()
     target = Mock()
     session = controller.request_begin(target)

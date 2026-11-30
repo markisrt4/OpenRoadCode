@@ -24,7 +24,7 @@ def run_worker(thread):
     options["target"](*options["args"])
 
 
-def test_native_launch_is_off_ui_thread_and_duplicate_requests_coalesce():
+def test_native_launch_is_off_ui_thread_and_duplicate_requests_coalesce() -> None:
     instance, launcher, view, fallback, _, queued, _ = controller()
     launcher.launch_installed_app.return_value = "Waze"
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
@@ -75,7 +75,7 @@ def test_late_completion_cannot_reopen_after_close_or_offline_cancel(action):
     fallback.assert_not_called()
 
 
-def test_offline_request_does_not_start_worker():
+def test_offline_request_does_not_start_worker() -> None:
     instance, launcher, _, _, status, _, online = controller()
     online.return_value = False
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
@@ -85,7 +85,7 @@ def test_offline_request_does_not_start_worker():
     status.assert_called_once_with("Waze requires online mode")
 
 
-def test_destination_uses_degrees_and_opens_the_same_embedded_panel():
+def test_destination_uses_degrees_and_opens_the_same_embedded_panel() -> None:
     instance, launcher, view, fallback, _, queued, _ = controller()
     launcher.launch_installed_app.return_value = "Waze"
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
@@ -111,7 +111,7 @@ def test_invalid_destination_never_launches(point):
     status.assert_called_once_with("Waze destination is invalid")
 
 
-def test_failed_destination_does_not_silently_drop_destination_into_browser():
+def test_failed_destination_does_not_silently_drop_destination_into_browser() -> None:
     instance, launcher, view, fallback, status, queued, _ = controller()
     launcher.launch_installed_app.return_value = None
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:

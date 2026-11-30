@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlparse
 from PIL import Image
 
 
-def check_gdal_tools():
+def check_gdal_tools() -> None:
     """Require native tools packaged by Termux, without Python GDAL bindings."""
     for tool in ("gdal_translate", "gdalwarp", "gdalinfo"):
         if shutil.which(tool) is None:

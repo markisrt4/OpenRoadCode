@@ -207,7 +207,7 @@ def test_stop_cannot_clear_adapter_while_embedding_is_in_flight(runtime):
     session.deactivate()
     stop = work.popleft()
 
-    def stop_work():
+    def stop_work() -> None:
         stop_started.set()
         stop()
 
@@ -258,7 +258,7 @@ def test_delayed_duplicate_cleanup_cannot_stop_a_new_process(runtime):
     drain(ui)
     entered, release = threading.Event(), threading.Event()
 
-    def stop():
+    def stop() -> None:
         entered.set()
         assert release.wait(3)
 

@@ -13,7 +13,7 @@ from messaging.zeromq.publisher import ZeroMqPublisher
 
 
 class RecordingSocket:
-    def __init__(self):
+    def __init__(self) -> None:
         self.pending = []
         self.messages = []
 
@@ -41,7 +41,7 @@ class RecordingSocket:
         assert not self.pending
 
 
-def test_parallel_camera_and_marker_publications_keep_two_matching_frames():
+def test_parallel_camera_and_marker_publications_keep_two_matching_frames() -> None:
     socket = RecordingSocket()
     context = Mock()
     context.socket.return_value = socket

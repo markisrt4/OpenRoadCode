@@ -15,7 +15,7 @@ from protocols.obd2.obd_pids import ActualEngineTorquePid, ReferenceEngineTorque
 from protocols.obd2.simulated_obd2_adapter import SimulatedObd2Adapter
 
 
-def test_standard_torque_decoding_including_engine_braking():
+def test_standard_torque_decoding_including_engine_braking() -> None:
     assert ActualEngineTorquePid().decode(bytes([200])) == 75
     assert ActualEngineTorquePid().decode(bytes([100])) == -25
     assert ActualEngineTorquePid().decode(b"") is None
@@ -49,7 +49,7 @@ def test_supported_torque_polls_round_trip_and_derive_power(monkeypatch):
     assert manager.read_state().actual_engine_torque_ratio is None
 
 
-def test_unsupported_torque_is_not_requested_or_guessed():
+def test_unsupported_torque_is_not_requested_or_guessed() -> None:
     adapter = SimulatedObd2Adapter()
     manager = Obd2Manager(adapter)
     manager.connect()
@@ -85,7 +85,7 @@ def test_output_requires_reported_values(ratio, reference, rpm, torque, power):
     assert result.reported_power_w == power
 
 
-def test_v4_messages_still_decode_without_torque():
+def test_v4_messages_still_decode_without_torque() -> None:
     payload = encode_vehicle_state(VehicleState(timestamp=datetime.now()))
     payload["version"] = 4
     payload["data"].pop("actual_engine_torque_ratio")

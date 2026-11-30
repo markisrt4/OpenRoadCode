@@ -570,7 +570,7 @@ def test_spectrum_frames_are_suppressed_while_rest_reports_stopped(receiver):
     # Mock is not a SpectrumPresentationIf, so register a protocol-compliant
     # concrete test view to verify no spectrum presentation occurs.
     class View:
-        def __init__(self):
+        def __init__(self) -> None:
             self.frames = []
 
         def set_radio_state(self, state):
@@ -596,7 +596,7 @@ def test_spectrum_recovery_follows_acquisition_while_running(receiver):
     source.latest_receiver.return_value = None
 
     class View:
-        def __init__(self):
+        def __init__(self) -> None:
             self.frames = []
 
         def set_radio_state(self, state):

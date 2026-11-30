@@ -476,7 +476,7 @@ def test_missing_database_reports_unavailable_and_search_recovers(monkeypatch, t
     controller.close()
 
 
-def test_renderer_selection_keeps_website_from_search_index():
+def test_renderer_selection_keeps_website_from_search_index() -> None:
     poi = PointOfInterest(
         "osm:node:1",
         "Independent Cafe",

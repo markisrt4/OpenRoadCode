@@ -19,7 +19,7 @@ from messaging.contracts.navigation.position_state_codec import (
 from services.navigation.navigation_runtime import NavigationRuntime
 
 
-def test_browser_fix_reaches_navigation_and_only_then_android_sharing():
+def test_browser_fix_reaches_navigation_and_only_then_android_sharing() -> None:
     controller = NavigationController(SimulatedNavigationSensor("stationary"))
     controller.start()
     source = BrowserPositionSource(port=0)

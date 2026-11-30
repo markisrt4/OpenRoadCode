@@ -36,7 +36,7 @@ def test_explicit_host_fix_has_bounded_precedence_and_simulation_can_suspend_it(
         controller.stop()
 
 
-def test_position_default_timestamp_is_unambiguous_utc():
+def test_position_default_timestamp_is_unambiguous_utc() -> None:
     import time
 
     state = PositionState()
@@ -44,7 +44,7 @@ def test_position_default_timestamp_is_unambiguous_utc():
     assert abs(encode_position_state(state)["timestamp"]["seconds"] - time.time()) < 2
 
 
-def test_android_source_preserves_sample_time_instead_of_retimestamping_old_fix():
+def test_android_source_preserves_sample_time_instead_of_retimestamping_old_fix() -> None:
     client = Mock()
     client.read_location.return_value = SimpleNamespace(
         timestamp_ms=1793660782000,

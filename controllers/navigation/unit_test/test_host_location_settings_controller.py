@@ -97,7 +97,7 @@ def test_hide_before_service_check_cancels_the_native_launch(monkeypatch):
     assert not ui.set_host_location_state.call_args.args[0].busy
 
 
-def test_unavailable_platform_never_starts_permission_work():
+def test_unavailable_platform_never_starts_permission_work() -> None:
     ui, permission = Mock(), Mock()
     controller = HostLocationSettingsController(Mock(), ui, permission, available=False)
     controller.show()
