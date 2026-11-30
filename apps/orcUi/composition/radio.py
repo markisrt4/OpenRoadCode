@@ -27,6 +27,9 @@ from apps.orcUi.frontend.tk.radio_entry_panel import RadioEntryPanel
 from apps.orcUi.frontend.tk.radio_panel import RadioPanel
 from apps.orcUi.theme_runtime import theme_bundle
 from common.resource_cleanup import ResourceCleanup
+from controllers.adsb.live_snapshot import LiveAircraftSnapshots
+from controllers.adsb.sdrforge_transport import SdrForgeAdsbTransport
+from ui.adsb.aircraft_overlay_state import AircraftPoint
 from controllers.radio.adapters.radio_browser_directory import RadioBrowserDirectory
 from controllers.radio.adapters.sdrforge_rest_radio_backend import SdrForgeRestRadioBackend
 from controllers.radio.adapters.sdrforge_zmq_spectrum_adapter import SdrForgeTelemetrySubscriber
@@ -96,6 +99,9 @@ def configure_radio(
     app: OrcUiApp,
     runtime: OrcUiApplicationRuntime,
     visualization_settings: RadioVisualizationSettingsIf | None = None,
+    *,
+    publish_aircraft: Callable[[tuple[AircraftPoint, ...]], None] = lambda _: None,
+    open_aircraft_map: Callable[[], None] | None = None,
 ) -> RadioComposition:
     """Compose radio UI against runtime-owned playback and SDR services."""
 
@@ -174,6 +180,12 @@ def configure_radio(
             if managed is not None
             else OrcUiAdsbControl()
         )
+
+        aircraft_transport = SdrForgeAdsbTransport()
+        aircraft_snapshots = LiveAircraftSnapshots(publish_aircraft)
+        if adsb_enabled and managed is not None:
+            aircraft_transport.start()
+            cleanup.callback(aircraft_transport.stop)
 
         def load_artwork(url: str) -> bytes:
             if not network_allowed():
@@ -295,6 +307,10 @@ def configure_radio(
             """Navigate through the shell before opening a radio source."""
             if source == "adsb" and not adsb_enabled:
                 app.set_screen_status("ADS-B intentionally disabled")
+                return
+            if source == "adsb" and open_aircraft_map is not None:
+                open_aircraft_map()
+                request_adsb(True)
                 return
             app.navigate_to("RADIO")
             if source == "rf":
@@ -428,6 +444,7 @@ def configure_radio(
                 )
                 if error is not None:
                     app.set_screen_status(error)
+            aircraft_transport.drain(aircraft_snapshots)
             observe_adsb_status()
             resources.adsb_callback = app.schedule_ui_callback(1000, refresh_adsb_status)
 
