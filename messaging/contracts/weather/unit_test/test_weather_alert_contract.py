@@ -22,7 +22,7 @@ from messaging.contracts.weather import (
 )
 
 
-def _alert():
+def _alert() -> WeatherAlert:
     return WeatherAlert(
         identifier="urn:nws:alert:test-123",
         event="Severe Thunderstorm Warning",
@@ -40,7 +40,7 @@ def _alert():
     )
 
 
-def _event():
+def _event() -> WeatherAlertEvent:
     return WeatherAlertEvent(_alert(), "corr-1", WeatherAlertOperation.ACTIVE)
 
 
