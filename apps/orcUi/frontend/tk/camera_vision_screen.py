@@ -253,23 +253,12 @@ class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
                 else tk.DISABLED,
             )
         if self._status_label is not None:
-            oldest = max((item.track_age_s or 0.0 for item in state.objects), default=0.0)
-            metrics = (
-                f"CAM {state.camera_rate_hz:4.1f} Hz\n"
-                f"AI  {'ON ' if state.ai_enabled else 'OFF'} {state.inference_rate_hz:4.1f} Hz\n"
-                f"INF {state.inference_latency_s * 1000.0:4.0f} ms\n"
-                f"OBJ {len(state.objects)}\n"
-                f"AGE {oldest:4.1f} s\n"
-                f"LUM {state.luminance_ratio:4.0%}\n"
-                f"SRC {state.source_label}"
-            )
-            self._status_label.configure(
-                text="\n".join(part for part in (
-                    state.status_message,
-                    f"AI unavailable: {state.ai_unavailable_reason}" if not state.ai_available else "",
-                    metrics,
-                ) if part)
-            )
+            summary = ""
+            if state.lifecycle is VisionLifecycle.RUNNING and state.image is not None:
+                summary = f"Camera {state.camera_rate_hz:.1f} FPS"
+                if state.ai_enabled:
+                    summary += f"\nObjects {len(state.objects)}"
+            self._status_label.configure(text=summary)
         self._draw_image()
 
     def _draw_image(self) -> None:
@@ -328,8 +317,6 @@ class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
 
     @staticmethod
     def _empty_image_message(state: VisionUiState) -> str:
-        if state.status_message:
-            return state.status_message
         if state.lifecycle is VisionLifecycle.STARTING:
             return "Starting camera…"
         if state.lifecycle is VisionLifecycle.RUNNING:

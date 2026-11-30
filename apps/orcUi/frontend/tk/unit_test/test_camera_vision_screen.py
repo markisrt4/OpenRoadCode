@@ -10,14 +10,14 @@ from ui.vision.navigation_overlay import NavigationOverlayState
 from ui.vision.vision_ui_state import VisionLifecycle, VisionUiState
 
 
-def test_camera_error_detail_is_used_as_empty_canvas_message() -> None:
-    """Show the controller's actionable camera error when no frame exists."""
+def test_camera_error_uses_plain_message_without_dependency_details() -> None:
+    """Technical failure details belong in diagnostics, not the camera view."""
     state = VisionUiState(
         lifecycle=VisionLifecycle.ERROR,
         status_message="Camera unavailable: Unable to open /dev/video0",
     )
 
-    assert CameraVisionScreen._empty_image_message(state) == state.status_message
+    assert CameraVisionScreen._empty_image_message(state) == "Camera unavailable"
 
 
 def test_running_without_a_frame_reports_that_capture_is_pending() -> None:
@@ -76,5 +76,38 @@ def test_camera_only_state_disables_ai_but_still_renders_the_video():
     screen._render_state()
     assert screen._ai_button.configure.call_args.kwargs['text'] == 'AI unavailable'
     assert screen._ai_button.configure.call_args.kwargs['state'] == 'disabled'
-    assert 'Tracking unavailable' in screen._status_label.configure.call_args.kwargs['text']
+    screen._status_label.configure.assert_called_once_with(text='')
     screen._draw_image.assert_called_once()
+
+
+def test_camera_failure_does_not_repeat_diagnostics_in_sidebar():
+    screen = CameraVisionScreen(Mock(), theme_bundle=Mock())
+    screen._state = VisionUiState(
+        lifecycle=VisionLifecycle.ERROR,
+        status_message="Camera unavailable: install python3-opencv",
+        ai_available=False,
+        ai_unavailable_reason="Install supervision for ByteTrack",
+    )
+    screen._status_label = Mock()
+    screen._draw_image = Mock()
+    screen._render_state()
+    screen._status_label.configure.assert_called_once_with(text="")
+    assert screen._empty_image_message(screen._state) == "Camera unavailable"
+
+
+def test_live_camera_sidebar_shows_only_concise_live_summary():
+    from ui.vision.vision_ui_state import VisionImage, VisionPixelFormat
+
+    screen = CameraVisionScreen(Mock(), theme_bundle=Mock())
+    screen._state = VisionUiState(
+        lifecycle=VisionLifecycle.RUNNING,
+        camera_rate_hz=12.5,
+        ai_enabled=False,
+        ai_available=False,
+        ai_unavailable_reason="Install supervision for ByteTrack",
+        image=VisionImage(1, 1, 3, VisionPixelFormat.RGB888, 1.0, 0, bytes(3)),
+    )
+    screen._status_label = Mock()
+    screen._draw_image = Mock()
+    screen._render_state()
+    screen._status_label.configure.assert_called_once_with(text="Camera 12.5 FPS")

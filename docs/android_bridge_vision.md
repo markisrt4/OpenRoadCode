@@ -33,7 +33,10 @@ OpenCV must include the FFmpeg video backend and support open/read timeout
 properties (OpenCV 4.5.2 or later). OpenCV and Pillow are required for live video;
 AI detection/tracking libraries are optional. Missing tracking dependencies or a
 failed model load starts live video with **AI unavailable** and the AI button
-disabled. Navigation overlays and camera controls keep working. Restart ORC after
+disabled. The camera view shows a short lifecycle message; technical failure
+details stay in diagnostic logs rather than being repeated in the sidebar. Live
+sidebar status is limited to camera FPS and object count when AI is enabled.
+Navigation overlays and camera controls keep working. Restart ORC after
 installing AI dependencies to retry initialization. The adapter imports OpenCV
 lazily and reports missing backend
 support on the Vision error screen rather than using an unbounded decoder.
