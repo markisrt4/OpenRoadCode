@@ -2,13 +2,15 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 set -euo pipefail
-: "${DISPLAY:?Launch from the X11 desktop session}"
 : "${XDG_RUNTIME_DIR:?No desktop user runtime directory}"
-variables=(DISPLAY XDG_RUNTIME_DIR)
-if [[ -n ${XAUTHORITY:-} ]]; then
-    variables+=(XAUTHORITY)
-else
-    systemctl --user unset-environment XAUTHORITY
-fi
+[[ -n ${DISPLAY:-} || -n ${WAYLAND_DISPLAY:-} ]] || { echo 'Launch from a desktop session.' >&2; exit 1; }
+variables=(XDG_RUNTIME_DIR)
+for variable in DISPLAY WAYLAND_DISPLAY XAUTHORITY; do
+    if [[ -n ${!variable:-} ]]; then
+        variables+=("$variable")
+    else
+        systemctl --user unset-environment "$variable"
+    fi
+done
 systemctl --user import-environment "${variables[@]}"
 exec systemctl --user start openroadcode-session.target

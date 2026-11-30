@@ -33,7 +33,7 @@ _MAP_DARK = {
     "waterway": "#4c8297",
     "country_boundary": "#dce8ef",
     "disputed_boundary": "#d5a84f",
-    "state_boundary": "#54c96b",
+    "state_boundary": "#9cd6ac",
     "michigan_boundary": "#59d8ff",
     "rail": "#718087",
     "path": "#7b898f",
@@ -83,7 +83,7 @@ _MAP_LIGHT = {
     "waterway": "#2da6df",
     "country_boundary": "#536872",
     "disputed_boundary": "#a16d19",
-    "state_boundary": "#348a46",
+    "state_boundary": "#346449",
     "michigan_boundary": "#087ba0",
     "rail": "#8b989e",
     "path": "#a1acae",
@@ -160,6 +160,8 @@ def _install_reference_maps(root: Path) -> None:
         "world_country_boundaries.geojson",
         "us_state_boundaries.geojson",
         "us_state_internal_boundaries.geojson",
+        "ca_province_territory_boundaries.geojson",
+        "us_ca_subdivision_labels.geojson",
     ):
         payload = (source / name).read_bytes()
         target = destination / name
@@ -232,6 +234,7 @@ def _apply_map_palette(document: dict[str, Any], colors: dict[str, str]) -> None
         ("country-boundaries", "line-color", "country_boundary"),
         ("disputed-boundaries", "line-color", "disputed_boundary"),
         ("state-boundaries", "line-color", "state_boundary"),
+        ("canadian-boundaries", "line-color", "state_boundary"),
         ("michigan-boundary", "line-color", "michigan_boundary"),
         ("railways", "line-color", "rail"),
         ("paths", "line-color", "path"),
@@ -287,6 +290,7 @@ def _apply_map_palette(document: dict[str, Any], colors: dict[str, str]) -> None
         ("freeway-labels-national", "label"),
         ("freeway-labels-regional", "label"),
         ("road-labels", "label"),
+        ("subdivision-labels", "state_boundary"),
         ("place-labels", "label_major"),
         ("aerodrome-labels", "label_minor"),
         ("mountain-peaks", "label_minor"),

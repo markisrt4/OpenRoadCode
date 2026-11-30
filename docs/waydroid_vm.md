@@ -11,12 +11,12 @@ workflow concurrently with those services.
 ## Install once
 
 ```bash
-git switch feature/waze-live-map
 git pull --ff-only
 bash development/debian/waydroid_vm.sh install --init-gapps
 ```
 
-The existing installer checks kernel Binder support, installs the official
+The existing installer checks for a supported 64-bit architecture, 4 KiB
+kernel pages and kernel Binder support, installs the official
 Waydroid package, Weston, ADB and diagnostics, and initializes a GAPPS Android
 image **only when no Waydroid configuration exists**. Existing images, apps,
 accounts, ARM translation and data are preserved. Without `--init-gapps`, install
@@ -32,7 +32,6 @@ does not silently switch Android's graphics drivers.
 ## Everyday startup
 
 ```bash
-git switch feature/waze-live-map
 bash development/debian/waydroid_vm.sh run
 ```
 
@@ -40,15 +39,15 @@ This checks/starts the runtime, configures it and verifies readiness. It never
 launches ORC. Launch ORC separately when ready:
 
 ```bash
-git switch feature/waze-live-map
 ./runOrcUi
 ```
 
 The Waydroid script performs the following stages:
 
-1. Reuse or start exactly one dedicated Weston X11 kiosk with `kiosk-shell.so`
-   and `--idle-time=0`. Verify its live marker process and socket, and require one
-   Weston window. Weston 13 does not publish `_NET_WM_PID`; an absent window PID
+1. Reuse or start exactly one dedicated Weston kiosk with `kiosk-shell.so`
+   and `--idle-time=0`, using native Wayland when available or X11 otherwise.
+   The child socket defaults to `wayland-orc`. Verify its live marker process
+   and socket; on X11 require one Weston window. Weston 13 does not publish `_NET_WM_PID`; an absent window PID
    is accepted, but a contradictory advertised PID or multiple windows is not.
 2. Start `waydroid-container` and the user's Android session, then wait for boot.
 3. Discover the current bridge subnet, guest IP and veth peer. Reject conflicting
@@ -104,7 +103,6 @@ changed location configuration.
 ## Start, configure, diagnose and stop separately
 
 ```bash
-git switch feature/waze-live-map
 bash development/debian/waydroid_vm.sh start
 ```
 
@@ -114,7 +112,6 @@ restart or a guest-IP change. If a stage fails, it prints the failed operation;
 successfully started owned processes remain available for diagnosis or stop.
 
 ```bash
-git switch feature/waze-live-map
 sudo -v
 bash development/debian/waydroid_vm.sh status
 ```
@@ -127,7 +124,6 @@ Stage logs are under `${XDG_STATE_HOME:-$HOME/.local/state}/openroadcode/waydroi
 The process record and startup lock are in `$XDG_RUNTIME_DIR`.
 
 ```bash
-git switch feature/waze-live-map
 bash development/debian/waydroid_vm.sh stop
 ```
 
@@ -144,7 +140,6 @@ For an intermittent bridge/ADB failure after a successful managed startup, close
 ORC and explicitly rebuild the Android session/network while keeping its kiosk:
 
 ```bash
-git switch feature/waze-live-map
 bash development/debian/waydroid_vm.sh restart
 bash development/debian/waydroid_vm.sh run
 ```
@@ -160,7 +155,6 @@ reports that the socket belongs to an unverified/legacy compositor, close ORC,
 stop the Waydroid session, then stop that Weston's terminal with Ctrl+C:
 
 ```bash
-git switch feature/waze-live-map
 waydroid session stop
 pgrep -a -x weston
 ```
@@ -173,8 +167,7 @@ or ambiguous socket/marker is left untouched with an actionable error.
 ## Validation
 
 ```bash
-git switch feature/waze-live-map
-python3 -m pytest -q scripts/unit_test/test_waydroid_vm.py scripts/unit_test/test_setup_waydroid_location.py scripts/unit_test/test_waydroid_display_launcher.py
+python -m pytest -q scripts/unit_test/test_waydroid_vm.py scripts/unit_test/test_setup_waydroid_location.py scripts/unit_test/test_waydroid_display_launcher.py
 ```
 
 On the VM, run `configure` twice and confirm ADB reports `device`, location is
