@@ -32,13 +32,12 @@ def _aircraft(raw: Mapping[str, object]) -> AircraftPoint:
     lat = _number(raw.get("latitude"))
     lon = _number(raw.get("longitude"))
     position = None
-    if lat is not None and lon is not None:
-        if -90 <= lat <= 90 and -180 <= lon <= 180:
-            position = GeoPoint(
-                lat * pi / 180,
-                lon * pi / 180,
-                _scaled(raw.get("altitude_ft"), 0.3048),
-            )
+    if lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180:
+        position = GeoPoint(
+            lat * pi / 180,
+            lon * pi / 180,
+            _scaled(raw.get("altitude_ft"), 0.3048),
+        )
     callsign = raw.get("callsign")
     return AircraftPoint(
         icao=icao.upper(),
@@ -92,7 +91,8 @@ class LiveAircraftSnapshots:
         running = payload.get("running")
         records = payload.get("aircraft")
         if (
-            payload.get("schema_version") != 1
+            type(payload.get("schema_version")) is not int
+            or payload.get("schema_version") != 1
             or not isinstance(publisher, str)
             or not publisher
             or not isinstance(sequence, int)
@@ -111,7 +111,7 @@ class LiveAircraftSnapshots:
             )
         except (ValueError, OverflowError):
             return False
-        if len(aircraft) != len(records):
+        if len(aircraft) != len(records) or len({point.icao for point in aircraft}) != len(aircraft):
             return False
         if self._publisher is not None and publisher != self._publisher:
             self._retired.add(self._publisher)
