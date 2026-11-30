@@ -105,7 +105,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
             return action()
 
         return invoke
-
     software_rendering = detect_runtime_target() is RuntimeTarget.LINUX_DEV
     image_cache = ImageCache(max_entries=128, cache_directory=openroadcode_cache_dir("media-art"))
 
@@ -151,7 +150,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
 
     def browser_color_scheme():
         return "dark" if app.theme_mode is ThemeMode.DARK else "light"
-
     youtube_player = ManagedBrowserMediaPlayer(
         runtime.manager,
         "youtube",
@@ -247,7 +245,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
 
     def spotify_client_id() -> str | None:
         return EnvironmentVariableSecretManager().get_secret(SPOTIFY_CLIENT_ID_SECRET_NAME)
-
     spotify_tokens = SpotifyTokenStore()
     account_workers = ThreadPoolExecutor(max_workers=2, thread_name_prefix="spotify-account")
     cleanup.callback(lambda: account_workers.shutdown(wait=False, cancel_futures=True))
@@ -419,7 +416,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
         close_account_configuration=account_dialog.close,
     )
     app.register_screen("MEDIA", media_screen)
-
     home_capture_attached = False
 
     def home_playback_changed(playing: bool) -> None:
@@ -481,7 +477,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
     unsubscribe_online = app.online_mode.subscribe(mode_changed)
     cleanup.callback(unsubscribe_online)
     mode_changed(app.online_mode.online)
-
     return MediaComposition(
         preview=preview,
         music_video_controller=music_video_controller,
