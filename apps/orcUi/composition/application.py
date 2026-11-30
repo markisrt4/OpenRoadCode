@@ -55,7 +55,6 @@ from apps.orcUi.theme_runtime import theme_bundle
 from common.app_settings import AppSettingsStore
 from common.resource_cleanup import ResourceCleanup
 from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
-from frontends.common.map_aircraft_overlay_ui import MapAircraftOverlayUi
 from controllers.navigation.host_location_settings_controller import HostLocationSettingsController
 from controllers.navigation.location_sharing_controller import LocationSharingController
 from controllers.navigation.map_controls_drawer_controller import MapControlsDrawerController
@@ -65,6 +64,7 @@ from controllers.navigation.navigation_view_controller import NavigationViewCont
 from controllers.navigation.waze_gesture_controller import WazeGestureController
 from controllers.weather.radar_palette import RadarPalette
 from controllers.weather.radar_replay_controller import RadarReplayController
+from frontends.common.map_aircraft_overlay_ui import MapAircraftOverlayUi
 from frontends.tk.system.diagnostics_screen import DiagnosticsScreen
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from services.common.system_performance_monitor import SystemPerformanceMonitor
