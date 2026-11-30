@@ -85,18 +85,15 @@ def configure_media(app: OrcUiApp, runtime) -> MediaComposition:
 
 def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaComposition:
     media = runtime.media
-
     def network_allowed():
         return app.online_mode.online
 
     spotify_enabled = os.environ.get("ORC_NO_SPOTIFY") != "1"
-
     def spotify_allowed():
         return spotify_enabled and network_allowed()
 
     media.spotify.set_network_allowed(spotify_allowed)
     media.spotify_local_player.set_network_allowed(spotify_allowed)
-
     def online_action(action):
         def invoke():
             if not network_allowed():
@@ -108,7 +105,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
 
     software_rendering = detect_runtime_target() is RuntimeTarget.LINUX_DEV
     image_cache = ImageCache(max_entries=128, cache_directory=openroadcode_cache_dir("media-art"))
-
     def preview_artwork(url):
         image = image_cache.get(url, width=56, height=56)
         try:
@@ -135,7 +131,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
         music_video=music_video,
         network_allowed=network_allowed,
     )
-
     cleanup.callback(music_video_controller.stop_video)
 
     def media_navigation(parent, active: str):
@@ -245,7 +240,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
         show_spotify()
 
     spotify_secrets = EnvironmentVariableSecretManager()
-
     def spotify_client_id() -> str | None:
         return EnvironmentVariableSecretManager().get_secret(SPOTIFY_CLIENT_ID_SECRET_NAME)
 
@@ -302,7 +296,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
             account_workers.shutdown(wait=False, cancel_futures=True)
 
     cleanup.callback(close_accounts)
-
     presentation_workers = ThreadPoolExecutor(
         max_workers=4, thread_name_prefix="spotify-presentation"
     )
@@ -338,7 +331,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
 
     cleanup.callback(close_presentations)
     playback_session = create_presentation(rich=True)
-
     browser_session = SpotifyBrowser(
         media.spotify,
         media.spotify_local_player,
@@ -363,7 +355,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
         close_account_configuration=account_dialog.close,
     )
     retire_views.append(spotify_screen.hide)
-
     renderer = os.getenv("OPENROAD_MUSIC_VISUALIZER_RENDERER", "opengl").lower()
     if os.environ.get("ORC_NO_OPENGL") == "1" or os.environ.get("ORC_NO_AUDIO") == "1":
         renderer = "tk"
@@ -425,7 +416,6 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
     app.register_screen("MEDIA", media_screen)
 
     home_capture_attached = False
-
     def home_playback_changed(playing: bool) -> None:
         """Share native audio capture with other views without stopping their session."""
         nonlocal home_capture_attached
