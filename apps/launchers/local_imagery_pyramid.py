@@ -9,11 +9,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.xdg_paths import openroadcode_data_dir
+from development.maps.detail_coverages import DETAIL_BOUNDS
 from ui.navigation.local_imagery_state import LocalImageryPyramidState, LocalImageryState
 
 MAX_TILE_BYTES = 512 * 1024
 MAX_DATABASE_BYTES = 2 * 1024 * 1024 * 1024
-from development.maps.detail_coverages import DETAIL_BOUNDS
 
 PILOT_BOUNDS = DETAIL_BOUNDS
 

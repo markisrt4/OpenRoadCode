@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+from apps.launchers.scrcpy_waze_launcher import ScrcpyWazeLauncher
 from apps.orcUi.adapters.scrcpy_waze_player import ScrcpyAppPlayer, ScrcpyWazePlayer
 
 
@@ -42,9 +43,6 @@ def test_retained_waze_viewer_cannot_be_reassigned_to_an_ordering_app():
     business = ScrcpyAppPlayer(package="com.panera.bread")
     with pytest.raises(ValueError, match="not configured"):
         business.prepare_destination("https://www.panerabread.com")
-
-
-from apps.launchers.scrcpy_waze_launcher import ScrcpyWazeLauncher
 
 
 def test_retained_viewer_returns_without_restarting_process_or_changing_window_identity():

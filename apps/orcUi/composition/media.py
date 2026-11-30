@@ -85,9 +85,15 @@ def configure_media(app: OrcUiApp, runtime) -> MediaComposition:
 
 def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaComposition:
     media = runtime.media
-    network_allowed = lambda: app.online_mode.online
+
+    def network_allowed():
+        return app.online_mode.online
+
     spotify_enabled = os.environ.get("ORC_NO_SPOTIFY") != "1"
-    spotify_allowed = lambda: spotify_enabled and network_allowed()
+
+    def spotify_allowed():
+        return spotify_enabled and network_allowed()
+
     media.spotify.set_network_allowed(spotify_allowed)
     media.spotify_local_player.set_network_allowed(spotify_allowed)
 
@@ -144,7 +150,9 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
             show_netflix=online_action(lambda: netflix_screen.show()),
         )
 
-    browser_color_scheme = lambda: "dark" if app.theme_mode is ThemeMode.DARK else "light"
+    def browser_color_scheme():
+        return "dark" if app.theme_mode is ThemeMode.DARK else "light"
+
     youtube_player = ManagedBrowserMediaPlayer(
         runtime.manager,
         "youtube",

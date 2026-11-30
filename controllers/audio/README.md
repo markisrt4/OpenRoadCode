@@ -259,7 +259,7 @@ The Car UI reserves one configured rotary encoder for global system volume.
 The input router depends on `RotaryEncoderIf` and invokes the audio controller's
 `volume_up()` or `volume_down()` operation for each signed encoder step:
 
-<div class="orc-diagram-legend" aria-label="Architecture diagram legend">
+<div class="forge-diagram-legend orc-diagram-legend" aria-label="Architecture diagram legend">
   <strong>Diagram key</strong>
   <span><i class="orc-legend-swatch orc-legend-app"></i>App / UI</span>
   <span><i class="orc-legend-swatch orc-legend-service"></i>Service / runtime</span>
