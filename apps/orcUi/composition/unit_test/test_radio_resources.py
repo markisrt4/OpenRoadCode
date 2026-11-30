@@ -101,11 +101,15 @@ def test_aircraft_requests_and_polling_retire_with_composition(monkeypatch):
     )
     for name in ("RadioBrowserDirectory", "StreamingRadioFavorites", "RadioScreen"):
         monkeypatch.setattr(f"apps.orcUi.composition.radio.{name}", Mock())
+    monkeypatch.setenv("SDRFORGE_ACQUISITION_TOKEN", "test")
+    monkeypatch.delenv("ORC_NO_ADSB", raising=False)
+    monkeypatch.setattr("apps.orcUi.composition.radio.ManagedReceiverServices", Mock())
+    transport = Mock()
+    monkeypatch.setattr("apps.orcUi.composition.radio.SdrForgeAdsbTransport", Mock(return_value=transport))
     adsb = Mock()
     adsb.simulation = False
-    adsb.aircraft_count = 2
     adsb.tracking = True
-    monkeypatch.setattr("apps.orcUi.composition.radio.OrcUiAdsbControl", lambda: adsb)
+    monkeypatch.setattr("apps.orcUi.composition.radio.OrcUiAdsbControl", lambda **kwargs: adsb)
     app = Mock()
     app.theme_mode = ThemeMode.DARK
     composition = configure_radio(app, Mock())
@@ -114,9 +118,10 @@ def test_aircraft_requests_and_polling_retire_with_composition(monkeypatch):
     observe()
     poll = app.schedule_ui_callback.call_args.args[1]
     poll()
-    app.set_adsb_state.assert_called_with(enabled=True, aircraft_count=2, simulation=False)
+    app.set_adsb_state.assert_called_with(enabled=True, aircraft_count=0, simulation=False)
     handler = app.set_aircraft_request_handler.call_args.args[0]
     composition.close()
+    transport.stop.assert_called_once()
     executor.submit.reset_mock()
     app.schedule_ui_callback.reset_mock()
     handler.request_adsb_enabled(False)
