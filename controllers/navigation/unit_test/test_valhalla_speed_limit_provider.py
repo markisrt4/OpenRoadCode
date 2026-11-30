@@ -20,9 +20,7 @@ def response():
             {"id": 1, "speed_limit": 30},
             {"id": 2, "speed_limit": 72, "names": ["Example Road"]},
         ],
-        "matched_points": [
-            {"type": "matched", "edge_index": 1, "distance_from_trace_point": 2}
-        ],
+        "matched_points": [{"type": "matched", "edge_index": 1, "distance_from_trace_point": 2}],
     }
 
 

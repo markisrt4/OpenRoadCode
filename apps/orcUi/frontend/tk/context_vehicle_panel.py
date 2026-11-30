@@ -113,9 +113,9 @@ class ContextVehiclePanel:
             font=("Sans", 26, "bold"),
         )
         self._boost_value_label.pack(expand=True)
-        tk.Label(
-            boost, text="PSI", bg=ui.surface_alt, fg=ui.text_muted, font=("Sans", 11)
-        ).pack(pady=(0, 10))
+        tk.Label(boost, text="PSI", bg=ui.surface_alt, fg=ui.text_muted, font=("Sans", 11)).pack(
+            pady=(0, 10)
+        )
         fuel = LinearGauge(
             cluster,
             title="Fuel",

@@ -10,9 +10,7 @@ from ui.navigation.road_speed_limit_ui_if import RoadSpeedLimitState
 MPS_PER_MPH = 0.44704
 
 
-def speed_limit_display(
-    state: RoadSpeedLimitState, speed_mph: float | None
-) -> tuple[str, bool]:
+def speed_limit_display(state: RoadSpeedLimitState, speed_mph: float | None) -> tuple[str, bool]:
     """Return a limit label and overspeed status without inventing missing data."""
     if state.limit_mps is None:
         return "—", False

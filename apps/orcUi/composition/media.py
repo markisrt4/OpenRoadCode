@@ -327,6 +327,7 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
             )
         finally:
             presentation_workers.shutdown(wait=False, cancel_futures=True)
+
     cleanup.callback(close_presentations)
     playback_session = create_presentation(rich=True)
     browser_session = SpotifyBrowser(

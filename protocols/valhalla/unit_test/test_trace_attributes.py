@@ -14,13 +14,13 @@ def test_trace_request_uses_configured_endpoint_and_timeout():
     request = {"shape_match": "map_snap"}
     response = Mock()
     response.json.return_value = {"edges": []}
-    with patch("protocols.valhalla.valhalla_http_client.requests.post", return_value=response) as post:
+    with patch(
+        "protocols.valhalla.valhalla_http_client.requests.post", return_value=response
+    ) as post:
         result = ValhallaHttpClient("http://127.0.0.1:8002/", timeout_seconds=2).trace_attributes(
             request
         )
-    post.assert_called_once_with(
-        "http://127.0.0.1:8002/trace_attributes", json=request, timeout=2
-    )
+    post.assert_called_once_with("http://127.0.0.1:8002/trace_attributes", json=request, timeout=2)
     response.raise_for_status.assert_called_once()
     assert result == {"edges": []}
 
