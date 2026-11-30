@@ -35,8 +35,8 @@ class SdrForgeAdsbTransport:
     def __init__(
         self,
         *,
-        endpoint: str = "tcp://127.0.0.1:5571",
-        rest_url: str = "http://127.0.0.1:5570",
+        endpoint: str = "tcp://127.0.0.1:5575",
+        rest_url: str = "http://127.0.0.1:5574",
     ) -> None:
         self._endpoint = endpoint
         self._rest_url = rest_url.rstrip("/")
