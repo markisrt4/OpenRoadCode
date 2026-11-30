@@ -182,10 +182,22 @@ def configure_radio(
         )
 
         aircraft_transport = SdrForgeAdsbTransport()
-        aircraft_snapshots = LiveAircraftSnapshots(publish_aircraft)
+        aircraft_count = 0
+
+        def update_aircraft(points: tuple[AircraftPoint, ...]) -> None:
+            nonlocal aircraft_count
+            aircraft_count = len(points)
+            publish_aircraft(points)
+
+        aircraft_snapshots = LiveAircraftSnapshots(update_aircraft)
+
+        def stop_aircraft_transport() -> None:
+            aircraft_transport.stop()
+            aircraft_snapshots.disconnect()
+
+        resources.stop_aircraft_transport = stop_aircraft_transport
         if adsb_enabled and managed is not None:
             aircraft_transport.start()
-            cleanup.callback(aircraft_transport.stop)
 
         def load_artwork(url: str) -> bytes:
             if not network_allowed():
@@ -404,7 +416,7 @@ def configure_radio(
             def apply() -> None:
                 try:
                     effective, error = toggle_adsb(enabled)
-                    adsb_results.put((effective, adsb.aircraft_count, error))
+                    adsb_results.put((effective, 0, error))
                 finally:
                     adsb_io_lock.release()
 
@@ -434,17 +446,17 @@ def configure_radio(
         def refresh_adsb_status() -> None:
             if resources.closed:
                 return
+            aircraft_transport.drain(aircraft_snapshots)
             while True:
                 try:
-                    enabled, count, error = adsb_results.get_nowait()
+                    enabled, _count, error = adsb_results.get_nowait()
                 except Empty:
                     break
                 app.set_adsb_state(
-                    enabled=enabled, aircraft_count=count, simulation=adsb.simulation
+                    enabled=enabled, aircraft_count=aircraft_count, simulation=False
                 )
                 if error is not None:
                     app.set_screen_status(error)
-            aircraft_transport.drain(aircraft_snapshots)
             observe_adsb_status()
             resources.adsb_callback = app.schedule_ui_callback(1000, refresh_adsb_status)
 
