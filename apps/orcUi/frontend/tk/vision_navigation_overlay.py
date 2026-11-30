@@ -100,7 +100,8 @@ def draw_navigation_overlay(canvas: tk.Canvas, state: NavigationOverlayState, *,
     warning = (state.video_stale or state.guidance_stale or state.off_route or
                state.gps_status != OverlayGpsStatus.LIVE)
     accent = "#ffc46b" if warning else "#46baff"
-    measure = lambda text: int(canvas.tk.call("font", "measure", ("Sans", 11, "bold"), text))
+    def measure(text: str) -> int:
+        return int(canvas.tk.call("font", "measure", ("Sans", 11, "bold"), text))
     canvas.create_rectangle(left, top, left + panel_width, top + 92,
                             fill="#101b26", outline=accent, width=2, tags=tags)
     canvas.create_text(left + 24, top + 31, text=text.arrow, anchor=tk.CENTER,
