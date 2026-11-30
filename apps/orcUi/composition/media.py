@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import io
 import os
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -65,6 +64,7 @@ from ui.notification_if import Notification, NotificationSeverity
 from ui.theme import ThemeMode
 
 from .media_resources import MediaComposition
+from .media_resources import preview_artwork as _preview_artwork
 from .media_spotify_theme import SPOTIFY_GREEN as SPOTIFY_GREEN
 from .media_spotify_theme import spotify_theme as spotify_theme
 from .media_spotify_views import bind_spotify_views, verify_spotify_local_player
@@ -105,17 +105,12 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
             return action()
 
         return invoke
+
     software_rendering = detect_runtime_target() is RuntimeTarget.LINUX_DEV
     image_cache = ImageCache(max_entries=128, cache_directory=openroadcode_cache_dir("media-art"))
 
     def preview_artwork(url):
-        image = image_cache.get(url, width=56, height=56)
-        try:
-            output = io.BytesIO()
-            image.save(output, format="PNG")
-            return output.getvalue()
-        finally:
-            image.close()
+        return _preview_artwork(image_cache, url)
 
     preview = MediaPreviewController(
         media.spotify.latest_state, preview_artwork, online_allowed=spotify_allowed
@@ -150,6 +145,7 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
 
     def browser_color_scheme():
         return "dark" if app.theme_mode is ThemeMode.DARK else "light"
+
     youtube_player = ManagedBrowserMediaPlayer(
         runtime.manager,
         "youtube",
@@ -245,6 +241,7 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
 
     def spotify_client_id() -> str | None:
         return EnvironmentVariableSecretManager().get_secret(SPOTIFY_CLIENT_ID_SECRET_NAME)
+
     spotify_tokens = SpotifyTokenStore()
     account_workers = ThreadPoolExecutor(max_workers=2, thread_name_prefix="spotify-account")
     cleanup.callback(lambda: account_workers.shutdown(wait=False, cancel_futures=True))
