@@ -82,7 +82,7 @@ if ! "$is_termux"; then
         rf_marker="${rf_config}.in-use"
         if [[ -f "$rf_marker" ]]; then
             echo "[*] Recovering supervised receivers from the previous managed session."
-            systemctl --user stop 'openroadcode-readsb@*.service' libsdrforge-weather.service
+            systemctl --user stop 'libsdrforge-adsb@*.service' libsdrforge-weather.service
             systemctl --user restart libsdrforge.service
         fi
         (umask 077; printf '%s\n' "$$" > "$rf_marker")
