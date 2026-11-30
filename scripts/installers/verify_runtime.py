@@ -118,7 +118,7 @@ def verify_boot_services(args: argparse.Namespace, features: set[str]) -> int:
         failures += linger != "yes"
 
     if args.managed_rf:
-        for unit in ("libsdrforge-weather.service", "openroadcode-readsb@.service"):
+        for unit in ("libsdrforge-weather.service", "libsdrforge-adsb@.service"):
             state = systemd_state("is-enabled", unit, user=True)
             ok = state in {"static", "disabled"}
             report("PASS" if ok else "FAIL", f"{unit} on-demand unit", state)
