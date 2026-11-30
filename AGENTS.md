@@ -266,3 +266,9 @@ session working on this repository.
 - For libSDRForge IQ captures, prefer `bash scripts/run_rtlsdr_termux_logged.sh examples/rds_iq_replay.py capture --frequency 94.7 --seconds 3 --acquisition-mode async --output "$HOME/probe.iq"` in the libSDRForge repository; this deliberately saved IQ capture is not a temporary log. Do not wrap the launcher in a live clipboard pipeline.
 - Finish Termux:API GPS lookup before USB-authorized capture; never expose GPS coordinates in diagnostic logs by default.
 - Termux RTL-SDR acquisition must use **async** mode, never sync.
+
+### Shared clipboard diagnostics
+
+- Prefer the installed Forge CI v0.8.0 `forge-clipboard` command for cross-platform diagnostic copying. Do not duplicate clipboard backend detection in scripts.
+- Display actual stdout and stderr, use a temporary file outside the home directory, and preserve the original command exit status independently of clipboard success.
+- For USB-sensitive commands, copy only after the hardware command finishes. Use `termux-clipboard-set` as the Termux fallback when Forge CI is not installed.
