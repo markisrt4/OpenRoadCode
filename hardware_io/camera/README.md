@@ -3,6 +3,12 @@
 This package owns presentation-neutral camera capture. Linux USB cameras are
 currently supported through `V4L2Camera`, which uses OpenCV's V4L2 backend.
 
+Android Bridge video is supported through `AndroidBridgeCamera`, which checks the
+bridge's `/status` endpoint and decodes its H.264/MPEG-TS `/video` stream using the
+existing OpenCV FFmpeg backend. Termux Vision selects this source automatically;
+desktop/Linux keeps V4L2. See [Android Bridge Vision](../../docs/android_bridge_vision.md)
+for selection, decoder checks and device testing.
+
 ## VM / Raspberry Pi setup
 
 On Pi 5, select **Linux USB cameras and V4L2 controls** in the host installer
@@ -97,3 +103,9 @@ Normal capture and already-applied profiles remain DEBUG. Records include only
 fixed stages, state and exception type, never frames, device paths or control
 command output. Parent vision operation IDs are retained. See the
 [device validation guide](../../common/logging/DEVICE_VALIDATION.md).
+
+Linux Vision automatically probes V4L2 capture nodes when opened, preferring USB
+cameras and skipping metadata nodes. Leave and reopen Vision after attaching a
+camera. Explicit `OPENROADCODE_VISION_CAMERA_DEVICE` (or legacy `ORC_CAMERA_DEVICE`)
+settings take priority. Auto-selected cameras use generic software processing;
+OpenCV and camera device permissions are still required.

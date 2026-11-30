@@ -61,6 +61,7 @@ class MapMarker:
     @param kind Semantic marker category.
     @param label Optional user-visible marker label.
     @param icon_id Optional registered business icon identifier; no image/file access in views.
+    @param heading_rad Clockwise direction from true north, or None if unknown.
     """
 
     marker_id: str
@@ -68,6 +69,7 @@ class MapMarker:
     kind: MapMarkerKind
     label: str | None = None
     icon_id: str | None = None
+    heading_rad: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
