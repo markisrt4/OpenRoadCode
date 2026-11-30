@@ -41,6 +41,7 @@ class ManagedReceiverServices:
         self._token = token
         self._adsb_adapter: SdrForgeAdsbAcquisition | None = None
         self._adsb_device: ReceiverDevice | None = None
+        self._adsb_unit: str | None = None
 
     @staticmethod
     def _adapter(token: str, unit: str, endpoint: str) -> SdrforgeAcquisitionAdapter:
@@ -90,6 +91,17 @@ class ManagedReceiverServices:
     def set_adsb_tracking(self, enabled: bool) -> bool:
         if not enabled:
             self._consumers.stop("adsb")
+            if self._adsb_unit is not None:
+                result = subprocess.run(
+                    ["systemctl", "--user", "stop", self._adsb_unit],
+                    capture_output=True,
+                    text=True,
+                    timeout=12,
+                    check=False,
+                )
+                if result.returncode:
+                    raise RuntimeError(f"Cannot retire ADS-B service: {result.stderr.strip()}")
+                self._adsb_unit = None
             self._adsb_adapter = None
             self._adsb_device = None
             return False
@@ -104,6 +116,7 @@ class ManagedReceiverServices:
             check=True,
             timeout=5,
         ).stdout.strip()
+        self._adsb_unit = unit
         instance = SdrForgeSystemdInstance(unit, ADSB_REST)
         adapter = SdrForgeAdsbAcquisition(
             self._token, ADSB_REST, device.serial, instance.ensure_ready
