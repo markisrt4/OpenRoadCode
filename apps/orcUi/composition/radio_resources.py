@@ -55,6 +55,7 @@ class StreamingRadioResources:
     adsb_callback: object | None = None
     closed: bool = False
     stop_receiver: Callable[[], None] = lambda: None
+    stop_aircraft_transport: Callable[[], None] = lambda: None
 
     def run_work(self, work: Callable[[], None]) -> None:
         if not self.closed:
@@ -81,6 +82,7 @@ class StreamingRadioResources:
         close_resources(
             self.unsubscribe,
             cancel_adsb,
+            self.stop_aircraft_transport,
             *(session.close for session in tuple(self.sessions)),
             *(session.close for session in tuple(self.rf_sessions)),
             lambda: self.rf_executor.shutdown(wait=True, cancel_futures=True),
