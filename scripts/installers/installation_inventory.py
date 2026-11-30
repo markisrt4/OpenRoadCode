@@ -25,7 +25,7 @@ SYSTEM_UNITS = (
 USER_UNITS = (
     "libsdrforge.service",
     "libsdrforge-weather.service",
-    "openroadcode-readsb@.service",
+    "libsdrforge-adsb@.service",
     "carui-vnc.service",
     "openroadcode-calendar-sync.service",
 )
@@ -86,7 +86,7 @@ def show_services() -> None:
         "--all",
         "--plain",
         "--no-legend",
-        "openroadcode-readsb@*.service",
+        "libsdrforge-adsb@*.service",
     )
     if readsb_instances != "exit 0":
         print(f"\nManaged readsb instances:\n{readsb_instances}")
