@@ -5,6 +5,7 @@
 
 from collections.abc import Mapping
 from typing import Any
+
 from ui.navigation.route_types import RouteTurn
 
 SCHEMA_VERSION = 1
