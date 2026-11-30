@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 import tkinter as tk
 
+from frontends.tk.automotive.road_speed_presentation import speed_limit_display
 from frontends.tk.automotive.vehicle_gauge_theme import vehicle_gauge_theme_from_style_sheet
 from frontends.tk.automotive.vehicle_gauge_widgets import LinearGauge, RoundGauge
 
@@ -32,7 +33,7 @@ class ContextVehiclePanel:
         hero.grid_columnconfigure(0, weight=1)
         hero.grid_rowconfigure(1, weight=1)
         tk.Frame(hero, bg=ui.accent_primary, height=2).grid(
-            row=0, column=0, columnspan=2, sticky="ew"
+            row=0, column=0, columnspan=3, sticky="ew"
         )
         self._speed_value_label = tk.Label(
             hero, text="—", bg=ui.surface_alt, fg=ui.text, font=("Sans", 46, "bold")
@@ -45,8 +46,25 @@ class ContextVehiclePanel:
             fg=ui.text_muted,
             font=("Sans", 11, "bold"),
         ).grid(row=2, column=0, pady=(0, 8))
+        badge = tk.Frame(hero, bg=ui.control_background)
+        badge.grid(row=1, column=1, rowspan=2, sticky="ns", padx=3, pady=12)
+        tk.Label(
+            badge,
+            text="MAPPED\nLIMIT",
+            bg=ui.control_background,
+            fg=ui.text_muted,
+            font=("Sans", 8, "bold"),
+        ).pack(padx=5, pady=(6, 0))
+        self._speed_limit_value_label = tk.Label(
+            badge,
+            text="—",
+            bg=ui.control_background,
+            fg=ui.text,
+            font=("Sans", 20, "bold"),
+        )
+        self._speed_limit_value_label.pack(expand=True, padx=5, pady=(0, 4))
         gear = tk.Frame(hero, bg=ui.control_background)
-        gear.grid(row=1, column=1, rowspan=2, sticky="ns", padx=10, pady=10)
+        gear.grid(row=1, column=2, rowspan=2, sticky="ns", padx=(3, 6), pady=10)
         tk.Label(
             gear,
             text="GEAR",
@@ -158,6 +176,14 @@ class ContextVehiclePanel:
             speed = state.speed_mph
             text = "—" if speed is None or not math.isfinite(speed) else f"{max(0, speed):.0f}"
             speed_label.configure(text=text)
+        if self._speed_limit_value_label is not None:
+            limit_text, over = speed_limit_display(self._road_speed_limit, state.speed_mph)
+            ui = self._theme.ui
+            self._speed_limit_value_label.configure(
+                text=limit_text, fg=ui.accent_warning if over else ui.text
+            )
+            if speed_label is not None:
+                speed_label.configure(fg=ui.accent_warning if over else ui.text)
         boost_label = self._boost_value_label
         if boost_label is not None:
             boost = state.boost_psi

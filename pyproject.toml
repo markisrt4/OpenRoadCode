@@ -27,6 +27,13 @@ warn_unused_configs = true
 show_error_codes = true
 pretty = false
 files = [
+    "ui/navigation/road_speed_limit_ui_if.py",
+    "controllers/navigation/road_speed_limit_provider_if.py",
+    "controllers/navigation/road_speed_limit_controller.py",
+    "controllers/navigation/valhalla_speed_limit_provider.py",
+    "protocols/valhalla/valhalla_http_client.py",
+    "apps/orcUi/composition/road_speed_limit.py",
+    "frontends/tk/automotive/road_speed_presentation.py",
     "frontends/tk/touch_button.py",
     "adapters/radio/json_radio_visualization_settings.py",
     "adapters/radio/sdrforge_rf_hardware_config.py",

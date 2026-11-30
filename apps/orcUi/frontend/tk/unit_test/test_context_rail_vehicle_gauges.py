@@ -10,6 +10,7 @@ import pytest
 from apps.orcUi.frontend.tk.context_rail import ContextRail
 from apps.orcUi.theme_runtime import theme_bundle
 from apps.orcUi.vehicle_presenter import VehiclePresentationState
+from ui.navigation.road_speed_limit_ui_if import RoadSpeedLimitState
 from ui.theme import ThemeMode
 
 
@@ -25,6 +26,8 @@ def _rail_with_gauges() -> ContextRail:
     }
     rail._gear_value_label = Mock()
     rail._speed_value_label = None
+    rail._speed_limit_value_label = None
+    rail._road_speed_limit = RoadSpeedLimitState()
     rail._boost_value_label = None
     return rail
 
@@ -96,3 +99,25 @@ def test_digital_boost_keeps_threshold_colors(boost, text, color) -> None:
     rail._boost_value_label.configure.assert_called_once_with(
         text=text, fg=getattr(rail._theme.ui, color)
     )
+
+
+def test_unknown_limit_clears_overspeed_highlight():
+    rail = _rail_with_gauges()
+    rail._theme = theme_bundle(ThemeMode.DARK)
+    rail._speed_value_label = Mock()
+    rail._speed_limit_value_label = Mock()
+    rail._vehicle_state = VehiclePresentationState(speed_mph=40)
+    rail._road_speed_limit = RoadSpeedLimitState(35 * 0.44704)
+
+    rail._paint_vehicle_values()
+
+    rail._speed_limit_value_label.configure.assert_called_with(
+        text="35", fg=rail._theme.ui.accent_warning
+    )
+    rail._speed_value_label.configure.assert_called_with(fg=rail._theme.ui.accent_warning)
+
+    rail._road_speed_limit = RoadSpeedLimitState()
+    rail._paint_vehicle_values()
+
+    rail._speed_limit_value_label.configure.assert_called_with(text="—", fg=rail._theme.ui.text)
+    rail._speed_value_label.configure.assert_called_with(fg=rail._theme.ui.text)

@@ -17,6 +17,7 @@ from apps.orcUi.vehicle_presenter import VehiclePresentationState
 from frontends.tk.automotive import FuelLevelGauge
 from frontends.tk.automotive.vehicle_gauge_widgets import LinearGauge, RoundGauge
 from ui.calendar.calendar_presentation_if import AppointmentMonitorIf
+from ui.navigation.road_speed_limit_ui_if import RoadSpeedLimitState
 from ui.theme import ThemeBundle, ThemeMode
 from ui.ui_widget import UiWidget
 
@@ -58,6 +59,7 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
         self.pack_propagate(False)
         self._on_expand = on_expand
         self._vehicle_state = VehiclePresentationState()
+        self._road_speed_limit = RoadSpeedLimitState()
         self._trip_state = TripPresentationState()
         self._position_state = PositionPresentationState()
         self._attitude_state = AttitudePresentationState()
@@ -65,6 +67,7 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
         self._trip_value_labels: dict[str, tk.Label] = {}
         self._gear_value_label: tk.Label | None = None
         self._speed_value_label: tk.Label | None = None
+        self._speed_limit_value_label: tk.Label | None = None
         self._boost_value_label: tk.Label | None = None
         self._offroad_panel: ContextOffroadPanel | None = None
         self._appointment_monitor: AppointmentMonitorIf | None = None
@@ -98,6 +101,11 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
             self._paint_vehicle_values()
         elif self._offroad_panel is not None:
             self._offroad_panel.update_vehicle(state)
+
+    def set_road_speed_limit(self, state: RoadSpeedLimitState) -> None:
+        self._road_speed_limit = state
+        if self.selected_page == "VEHICLE":
+            self._paint_vehicle_values()
 
     def update_trip_state(self, state: TripPresentationState) -> None:
         self._trip_state = state
@@ -188,6 +196,7 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
         self._trip_value_labels.clear()
         self._gear_value_label = None
         self._speed_value_label = None
+        self._speed_limit_value_label = None
         self._boost_value_label = None
         self._offroad_panel = None
         self._build_header()
@@ -275,6 +284,7 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
         self._trip_value_labels.clear()
         self._gear_value_label = None
         self._speed_value_label = None
+        self._speed_limit_value_label = None
         self._boost_value_label = None
         self._offroad_panel = None
         pages = self._pages()

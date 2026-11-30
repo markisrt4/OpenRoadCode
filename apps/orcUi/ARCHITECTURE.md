@@ -736,3 +736,34 @@ width, preserves the original metadata for resize, and reserves space for raised
 transport controls and a Media shortcut. Composition supplies that shortcut;
 provider state, playback progress and shared visualizer notifications retain
 their existing presentation lifecycle.
+
+
+### Mapped road speed limits on Home
+
+`ui/navigation/road_speed_limit_ui_if.py` defines an immutable SI limit and
+`RoadSpeedLimitUiIf`. HomeScreen and ContextRail consume that presentation
+contract; their widgets never query routing data. A compact MAPPED LIMIT badge
+appears beside MPH and uses the same muted amber accent as the speed readout
+when measured vehicle speed exceeds a known mapped limit. Unknown limits show
+an em dash and remove the overspeed accent. Frontend formatting owns MPH conversion.
+
+The existing MapCameraRuntime location observation supplies timestamped SI
+LocationSnapshot values. Composition marshals them to the UI dispatcher before
+RoadSpeedLimitController handles them. The controller bounds the position trail,
+allows one lookup at a time, and throttles requests to at most one every two
+seconds. ValhallaSpeedLimitProvider implements RoadLimitProvider using the
+existing ValhallaHttpClient and local routing configuration, with a two-second
+HTTP timeout. It reads edge.speed_limit, never inferred routing speed, and rejects
+weak, distant, discontinuous or ambiguous matches. No new service is introduced.
+
+Cached positions, missing timestamps/accuracy, accuracy worse than 25 metres,
+and fixes older than eight seconds leave the limit unknown. Stale completions,
+GPS jumps, and movement away from the matched point cannot restore an old sign.
+A UI timer expires limits when GPS or map matches stop refreshing. Home retains
+the latest snapshot while hidden and reapplies it after rebuilding; calendar,
+theme and context-page rebuilds preserve the same state. Road-limit shutdown
+retires callbacks and cancels the timer before the application closes Tk, then
+releases its single worker without blocking on HTTP. Disabled or non-Valhalla
+routing creates no worker. New contracts and implementations have strict mypy
+coverage and structural binding witnesses. Focused tests cover provider parsing,
+HTTP transport, GPS expiry, retired results, shutdown order and Home lifetimes.

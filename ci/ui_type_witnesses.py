@@ -5,6 +5,21 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from apps.orcUi.frontend.tk.context_rail import ContextRail
+    from apps.orcUi.frontend.tk.home_screen import HomeScreen
+    from controllers.navigation.road_speed_limit_provider_if import RoadLimitProvider
+    from controllers.navigation.valhalla_speed_limit_provider import ValhallaSpeedLimitProvider
+    from ui.navigation.road_speed_limit_ui_if import RoadSpeedLimitUiIf
+
+    def road_limit_home(view: HomeScreen) -> RoadSpeedLimitUiIf:
+        return view
+
+    def road_limit_context(view: ContextRail) -> RoadSpeedLimitUiIf:
+        return view
+
+    def road_limit_provider(provider: ValhallaSpeedLimitProvider) -> RoadLimitProvider:
+        return provider
+
     from frontends.tk.touch_button import TouchButton
     from ui.ui_widget import UiWidget
 
