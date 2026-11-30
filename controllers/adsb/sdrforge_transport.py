@@ -26,7 +26,7 @@ def decode_adsb_message(message: bytes) -> dict[str, object] | None:
     payload = envelope.get("payload")
     if not isinstance(payload, dict):
         raise ValueError("Invalid ADS-B telemetry payload")
-    return payload
+    return {**payload, "schema_version": 1}
 
 
 class SdrForgeAdsbTransport:
@@ -77,6 +77,13 @@ class SdrForgeAdsbTransport:
 
     def _offer(self, payload: dict[str, object]) -> None:
         with self._lock:
+            previous = self._pending
+            if previous is not None and previous.get("publisher_id") == payload.get("publisher_id"):
+                old_sequence = previous.get("sequence")
+                new_sequence = payload.get("sequence")
+                if isinstance(old_sequence, int) and isinstance(new_sequence, int):
+                    if new_sequence <= old_sequence:
+                        return
             self._pending = payload
 
     def _recover(self) -> None:
