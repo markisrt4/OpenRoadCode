@@ -158,7 +158,7 @@ and presentation.
 
 Commands and requested behavior use controller or request-handler interfaces:
 
-<div class="orc-diagram-legend" aria-label="Architecture diagram legend">
+<div class="forge-diagram-legend orc-diagram-legend" aria-label="Architecture diagram legend">
 
 **Diagram key:** App / UI · Service / runtime · Controller / domain · Messaging / contract · Protocol / hardware · External / input
 

@@ -11,13 +11,12 @@ from threading import Lock
 from typing import Any
 
 from common.logging.structured import current_operation, event
-
-LOGGER = logging.getLogger("map_renderer.client")
-
 from messaging.publisher_if import PublisherIf
 from messaging.zeromq.publisher import ZeroMqPublisher
 
 from .map_renderer_protocol import MAP_RENDERER_COMMAND_TOPIC, MapRendererCommand
+
+LOGGER = logging.getLogger("map_renderer.client")
 
 
 class MapRendererUnavailableError(RuntimeError):

@@ -4,7 +4,7 @@ This document describes how to build, install, run, and verify the OpenRoadCode 
 
 ## Architecture
 
-<div class="orc-diagram-legend" aria-label="Architecture diagram legend">
+<div class="forge-diagram-legend orc-diagram-legend" aria-label="Architecture diagram legend">
 
 **Diagram key:** App / UI · Service / runtime · Controller / domain · Messaging / contract · Protocol / hardware · External / input
 

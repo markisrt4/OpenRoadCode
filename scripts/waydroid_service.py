@@ -103,7 +103,20 @@ def prepare(vm):
 
     vm.wait("authorized Waydroid ADB", connected, attempts=3, timeout_s=45)
     configure_location(vm, serial)
+    verify_android_health(vm, serial)
     return serial
+
+
+def verify_android_health(vm, serial):
+    """Check container state and Android boot over the pinned ADB transport."""
+    if not vm.container_ready():
+        raise RuntimeError("Waydroid session or Android container is not running")
+    if vm.out("adb", "-s", serial, "shell", "getprop", "sys.boot_completed", timeout=5) != "1":
+        raise RuntimeError("Android boot is incomplete")
+    if vm.out("adb", "-s", serial, "shell", "service", "check", "activity", timeout=5) != (
+        "Service activity: found"
+    ):
+        raise RuntimeError("Android Binder activity service is unavailable")
 
 
 def notify_ready():
@@ -125,12 +138,15 @@ def supervise(vm, stop):
             not owned_process(record) for record in vm.state().values()
         ):
             raise RuntimeError("Owned Waydroid display/session exited")
+        if not vm.container_ready():
+            raise RuntimeError("Waydroid session or Android container is not running")
         if vm.out("adb", "-s", serial, "get-state", check=False, timeout=4) != "device":
             # Reconnect only this serial; never reset the desktop ADB server.
             vm.out("adb", "disconnect", serial, check=False)
             vm.out("adb", "connect", serial, check=False, timeout=12)
             if vm.out("adb", "-s", serial, "get-state", check=False, timeout=4) != "device":
                 raise RuntimeError("Waydroid ADB connection lost; inspect the service journal")
+        verify_android_health(vm, serial)
 
 
 def main():

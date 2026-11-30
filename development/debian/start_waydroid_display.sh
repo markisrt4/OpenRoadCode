@@ -3,20 +3,29 @@
 # SPDX-License-Identifier: MIT
 set -euo pipefail
 if [[ ${1:-} == --help ]]; then
-    echo 'Start a dedicated nested Weston kiosk for ORC/Waydroid on an X11 desktop.'
+    echo 'Start a dedicated nested Weston kiosk for ORC/Waydroid on a Wayland or X11 desktop.'
     echo 'Stop the old Waydroid session and Weston first. Leave this terminal running.'
     exit 0
 fi
 [[ $# == 0 ]] || { echo 'No arguments expected.' >&2; exit 2; }
 [[ $EUID -ne 0 ]] || { echo 'Run as your normal desktop user.' >&2; exit 1; }
 : "${XDG_RUNTIME_DIR:?Start from your desktop terminal with XDG_RUNTIME_DIR set}"
-: "${DISPLAY:?Start from your X11 desktop terminal}"
-socket="${ORC_WAYDROID_DISPLAY:-wayland-0}"
-[[ $socket != */* ]] || { echo 'Use a socket name, not a path.' >&2; exit 1; }
-[[ ! -e "$XDG_RUNTIME_DIR/$socket" ]] || { echo 'The Wayland socket is in use. Stop the previous Weston first.' >&2; exit 1; }
+socket="${ORC_WAYDROID_DISPLAY:-wayland-orc}"
+backend=x11-backend.so
+if [[ -n ${WAYLAND_DISPLAY:-} ]]; then
+    parent="$WAYLAND_DISPLAY"
+    [[ $parent == /* ]] || parent="$XDG_RUNTIME_DIR/$parent"
+    [[ -S $parent ]] || { echo 'Parent Wayland socket is unavailable.' >&2; exit 1; }
+    [[ ! "$parent" -ef "$XDG_RUNTIME_DIR/$socket" ]] || { echo 'Parent and child Wayland sockets must differ.' >&2; exit 1; }
+    backend=wayland-backend.so
+else
+    : "${DISPLAY:?Start from a Wayland or X11 desktop terminal}"
+fi
+[[ $socket =~ ^[A-Za-z0-9_.-]+$ && $socket != . && $socket != .. ]] || { echo 'Use a socket name, not a path.' >&2; exit 1; }
+[[ ! -e "$XDG_RUNTIME_DIR/$socket" && ! -L "$XDG_RUNTIME_DIR/$socket" ]] || { echo 'The Wayland socket is in use. Stop the previous Weston first.' >&2; exit 1; }
 marker="$XDG_RUNTIME_DIR/openroadcode-waydroid-kiosk"
 [[ ! -e $marker ]] || { echo 'A kiosk launcher is already recorded. Check its terminal before restarting.' >&2; exit 1; }
-weston --backend=x11-backend.so --shell=kiosk-shell.so --socket="$socket" \
+weston --backend="$backend" --shell=kiosk-shell.so --socket="$socket" \
     --width=1280 --height=720 --idle-time=0 &
 compositor_pid=$!
 cleanup() {

@@ -454,9 +454,12 @@ The Cesium presentation keeps rectangular imagery envelopes for useful
 cross-border context. Natural Earth 5.1.2 supplies compact worldwide country and
 disputed-boundary lines. Bundled Census geometry supplies internal boundaries
 shared by two U.S. states, while the country layer exclusively owns the national
-perimeter; this avoids competing independently simplified outlines. Michigan
-retains a cyan dashed outline for local emphasis. D.C. and territories are
-intentionally excluded from the state layer. Coordinates
+perimeter; this avoids competing independently simplified outlines. Canada's
+provincial and territorial lines use the Canada-only internal features from
+Natural Earth's public-domain
+[1:50m Admin-1 boundary lines, version 5.1.2](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_50m_admin_1_states_provinces_lines.geojson).
+Michigan retains a cyan dashed outline for local emphasis. D.C. and U.S.
+territories are intentionally excluded from the state layer. Coordinates
 cross the toolkit-independent UI boundary in radians and the frontend clamps the
 lines to installed terrain. These are statistical boundaries, not survey-grade
 or navigation-authoritative borders. Shared state edges are deduplicated before
@@ -1182,11 +1185,14 @@ are not established as fixed by the reference imagery change.
 
 ### Political outlines in 2D Map mode
 
-MapLibre's existing state-boundary layer now uses the bundled full 50-state
-Census polygons, including exterior coastlines and island outlines, rather than
-only shared internal edges. State outlines and Michigan emphasis are visible
-from zoom0 with a thin zoom-scaled line. The existing theme palette, local file
-sources, runtime style installer and road/route layer order remain unchanged.
+MapLibre draws shared U.S. state lines from the bundled Census line asset and
+Canadian province and territory lines from the bundled Natural Earth asset.
+Both layers use the same high-contrast, zoom-scaled dashed style from the
+overview zoom. The reference layers supply coastlines and international
+borders, and Michigan retains its emphasized outline.
+Between zoom 3 and 8, Road map labels the U.S. states and Canadian provinces
+and territories using Natural Earth 5.1.2 Admin-1 label points. Nearby names
+can be hidden to avoid overlapping at overview zooms.
 Restart ORC after updating the code to regenerate the installed style. This is a
 style-only deployment; rebuilding map tiles or downloading terrain is unnecessary.
 
