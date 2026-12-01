@@ -4,44 +4,42 @@
 """Contract tests for source-independent audio analysis ownership."""
 
 import struct
-from dataclasses import dataclass
+from collections.abc import Callable, Sequence
 
 import pytest
 
+from controllers.audio.capture.audio_capture_if import AudioCaptureIf, AudioSamplesCallback
 from controllers.audio.music_analysis.music_analysis_session import (
     MusicAnalysisSession,
     PushAudioCapture,
 )
+from controllers.audio.music_analysis.music_analysis_types import MusicAnalysisState
+from controllers.audio.music_analysis.music_analyzer import MusicAnalyzer
 
 
-@dataclass(frozen=True)
-class FakeState:
-    level: float
-    bass: float = 0.0
-    mid: float = 0.0
-    treble: float = 0.0
-    spectrum: tuple[float, ...] = (0.0, 0.0, 0.0)
-    percussion: object = None
-    sample_rate_hz: int = 48000
-    fft_size: int = 2048
-
-
-class FakeAnalyzer:
-    band_count = 3
-    fft_size = 2048
-
+class FakeAnalyzer(MusicAnalyzer):
     def __init__(self) -> None:
-        self.frames = []
-        self.is_zeroized = False
+        super().__init__(band_count=3)
+        self.frames: list[tuple[tuple[float, ...], int]] = []
+        self._zeroized = False
         self.collecting = False
         self.collected = 0
         self.clears = 0
 
-    def analyze(self, samples, rate):
-        self.frames.append((tuple(samples), rate))
+    @property
+    def is_zeroized(self) -> bool:
+        return self._zeroized
+
+    def analyze(self, samples: Sequence[float], sample_rate_hz: int) -> MusicAnalysisState:
+        self.frames.append((tuple(samples), sample_rate_hz))
         if self.collecting:
             self.collected += 1
-        return FakeState(level=abs(float(samples[0])), sample_rate_hz=rate)
+        return MusicAnalysisState(
+            level=abs(float(samples[0])),
+            sample_rate_hz=sample_rate_hz,
+            spectrum=(0.0, 0.0, 0.0),
+            fft_size=self.fft_size,
+        )
 
     def start_zeroize(self) -> None:
         self.collecting = True
@@ -51,28 +49,28 @@ class FakeAnalyzer:
         self.collecting = False
         if not self.collected:
             raise RuntimeError("zeroize requires at least one analyzed audio block")
-        self.is_zeroized = True
+        self._zeroized = True
 
     def clear_zeroize(self) -> None:
         self.collecting = False
         self.collected = 0
-        self.is_zeroized = False
+        self._zeroized = False
         self.clears += 1
 
 
-class FakeCapture:
-    def __init__(self, events, name, fail=False):
+class FakeCapture(AudioCaptureIf):
+    def __init__(self, events: list[tuple[str, str]], name: str, fail: bool = False) -> None:
         self.events = events
         self.name = name
         self.fail = fail
-        self.callback = None
+        self.callback: AudioSamplesCallback | None = None
         self.running = False
 
     @property
-    def is_running(self):
+    def is_running(self) -> bool:
         return self.running
 
-    def start(self, callback):
+    def start(self, callback: AudioSamplesCallback) -> None:
         self.events.append((self.name, "start"))
         self.callback = callback
         if self.fail:
@@ -83,15 +81,17 @@ class FakeCapture:
         self.events.append((self.name, "stop"))
         self.running = False
 
-    def emit(self, samples=(0.25,), rate=48000):
+    def emit(self, samples: Sequence[float] = (0.25,), rate: int = 48000) -> None:
+        assert self.callback is not None
         self.callback(samples, rate)
 
 
-def test_source_selection_is_lazy_idempotent_and_exclusive():
-    events, captures = [], []
+def test_source_selection_is_lazy_idempotent_and_exclusive() -> None:
+    events: list[tuple[str, str]] = []
+    captures: list[FakeCapture] = []
 
-    def factory(name):
-        def create():
+    def factory(name: str) -> Callable[[], FakeCapture]:
+        def create() -> FakeCapture:
             capture = FakeCapture(events, name)
             captures.append(capture)
             return capture
@@ -184,11 +184,13 @@ def test_stopping_during_calibration_discards_unfinished_collection() -> None:
     assert not session.state()["calibrating"]
 
 
-def test_stale_capture_callback_cannot_update_new_source():
-    events, captures, published = [], [], []
+def test_stale_capture_callback_cannot_update_new_source() -> None:
+    events: list[tuple[str, str]] = []
+    captures: list[FakeCapture] = []
+    published: list[MusicAnalysisState] = []
 
-    def factory(name):
-        def create():
+    def factory(name: str) -> Callable[[], FakeCapture]:
+        def create() -> FakeCapture:
             capture = FakeCapture(events, name)
             captures.append(capture)
             return capture
@@ -213,7 +215,7 @@ def test_stale_capture_callback_cannot_update_new_source():
 
 
 def test_failed_backend_start_can_be_retried_without_false_running_state() -> None:
-    events = []
+    events: list[tuple[str, str]] = []
     capture = FakeCapture(events, "broken", fail=True)
     session = MusicAnalysisSession({"broken": lambda: capture}, analyzer=FakeAnalyzer())
     with pytest.raises(RuntimeError, match="backend unavailable"):

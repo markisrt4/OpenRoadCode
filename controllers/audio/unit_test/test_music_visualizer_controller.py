@@ -4,16 +4,17 @@ from threading import Event
 from unittest.mock import Mock
 
 from controllers.audio.music_analysis.music_visualizer_controller import MusicVisualizerController
-from ui.music_visualizer import MusicVisualizerSource
+from ui.music_visualizer import MusicVisualizerSource, VisualizerFrame
 
 
 def test_audio_frames_are_coalesced_and_stale_generations_are_ignored() -> None:
     controller = MusicVisualizerController(Mock())
     try:
         for value in range(100):
-            controller._offer_frame(controller._generation, value)
-        assert controller.presentation()[0] == 99
-        controller._offer_frame(controller._generation - 1, 100)
+            frame = VisualizerFrame(value / 100, 0, 0, 0, ())
+            controller._offer_frame(controller._generation, frame)
+        assert controller.presentation()[0] == VisualizerFrame(0.99, 0, 0, 0, ())
+        controller._offer_frame(controller._generation - 1, VisualizerFrame(1, 0, 0, 0, ()))
         assert controller.presentation()[0] is None
     finally:
         controller.close()
@@ -50,13 +51,13 @@ def test_start_failure_releases_backend_and_reports_error() -> None:
         controller._start_capture(controller._generation, MusicVisualizerSource.ANDROID_PLAYBACK)
         session.close.assert_called_once_with()
         assert controller._session is None
-        assert "bridge consent required" in controller.presentation()[1]
+        error = controller.presentation()[1]
+        assert error is not None and "bridge consent required" in error
     finally:
         controller.close()
 
 
 def test_home_and_full_visualizer_share_one_capture_and_preferences() -> None:
-    from ui.music_visualizer import VisualizerFrame
     from ui.music_visualizer.music_visualizer_types import (
         MusicVisualizationMode,
         MusicVisualizerOptions,

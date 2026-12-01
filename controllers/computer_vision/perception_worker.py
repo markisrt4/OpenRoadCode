@@ -25,7 +25,7 @@ class PerceptionWorker:
     ) -> None:
         self._diagnostics = ComponentLog("vision.perception", "vision")
         self._generation = 0
-        self._operation_id = None
+        self._operation_id: str | None = None
         self._detector = detector
         self._tracker = tracker
         self._condition = threading.Condition()
