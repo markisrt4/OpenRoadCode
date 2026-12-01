@@ -24,7 +24,9 @@ from ui.navigation.route_types import RouteTurn
         (True, RouteTurn.UNKNOWN),
     ],
 )
-def test_typed_direction_is_provider_data_not_instruction_guessing(code, turn):
+def test_typed_direction_is_provider_data_not_instruction_guessing(
+    code: int | None, turn: RouteTurn
+) -> None:
     result = ValhallaRoutePlanningController._parse_maneuver(
         {
             "type": code,
@@ -32,5 +34,6 @@ def test_typed_direction_is_provider_data_not_instruction_guessing(code, turn):
             "street_names": ["", "Left Street"],
         }
     )
+    assert result is not None
     assert result.turn == turn
     assert result.road_name == "Left Street"

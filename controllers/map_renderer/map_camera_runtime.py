@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import math
 import time
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -57,7 +58,7 @@ class MapCameraRuntime:
         initial_position = self._load_cached_center(DEFAULT_POSITION_CACHE_DIRECTORY)
         self._current_position = initial_position
         self._position_observers = []
-        self._location_observers = []
+        self._location_observers: list[Callable[[LocationSnapshot], None]] = []
         self._last_dispatch_error = None
         self._logged_live_fix = False
         set_current_position(initial_position)
@@ -289,7 +290,7 @@ class MapCameraRuntime:
         """
         self._position_observers.append(observer)
 
-    def observe_location(self, observer):
+    def observe_location(self, observer: Callable[[LocationSnapshot], None]) -> None:
         """Supply timestamped location metadata for freshness and sharing policy."""
         self._location_observers.append(observer)
         if self._current_position is not None:

@@ -1,15 +1,17 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
+from collections.abc import Callable
+
 from ui.navigation.navigation_view_if import NavigationViewState
 
 
 class NavigationViewController:
-    def __init__(self, *, open_map, open_waze):
+    def __init__(self, *, open_map: Callable[[], None], open_waze: Callable[[], None]) -> None:
         self._open_map, self._open_waze = open_map, open_waze
         self._state = NavigationViewState()
 
     @property
-    def state(self):
+    def state(self) -> NavigationViewState:
         return self._state
 
     def remember_map(self) -> None:

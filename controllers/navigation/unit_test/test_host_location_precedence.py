@@ -59,7 +59,7 @@ def test_android_source_preserves_sample_time_instead_of_retimestamping_old_fix(
     source = AndroidPositionSource(client)
     positions = []
 
-    def capture(state):
+    def capture(state: PositionState) -> None:
         positions.append(state)
         source._stop_event.set()
 

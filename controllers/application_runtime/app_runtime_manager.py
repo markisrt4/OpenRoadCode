@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from threading import Lock, RLock, Thread
-from typing import TypeVar
+from typing import TypeVar, overload
 
 from common.logging.lifecycle import logged_action
 from common.logging.structured import current_operation, event, operation
@@ -85,11 +85,19 @@ class AppRuntimeManager:
             startup_policy=app.startup.value,
         )
 
+    @overload
+    def launcher(self, key: str, launcher_type: None = None) -> AppLauncherIf: ...
+
+    @overload
+    def launcher(self, key: str, launcher_type: type[LauncherT]) -> LauncherT: ...
+
     def launcher(
         self, key: str, launcher_type: type[LauncherT] | None = None
     ) -> AppLauncherIf | LauncherT:
         launcher = self._managed(key).launcher
-        if launcher_type is not None and not isinstance(launcher, launcher_type):
+        if launcher_type is None:
+            return launcher
+        if not isinstance(launcher, launcher_type):
             raise TypeError(
                 f"Application {key!r} launcher is {type(launcher).__name__}, not {launcher_type.__name__}"
             )

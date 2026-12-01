@@ -14,11 +14,12 @@ from controllers.navigation import (
     NavigationController,
     Orientation,
 )
+from controllers.navigation.navigation_sensor_if import NavigationSensorIf
 from hardware_io.gps import GpsData
 from hardware_io.imu import Vector3
 
 
-class FakeNavigationSensor:
+class FakeNavigationSensor(NavigationSensorIf):
     def __init__(
         self,
         acceleration: Vector3 | None = None,

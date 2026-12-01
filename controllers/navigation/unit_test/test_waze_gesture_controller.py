@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 import time
+from collections.abc import Callable
 from threading import Event
 
 from controllers.navigation.waze_gesture_controller import WazeGestureController
@@ -12,16 +13,16 @@ class Adapter:
 
     def __init__(self) -> None:
         self.started, self.finish = Event(), Event()
-        self.calls = []
+        self.calls: list[WazeGesture] = []
 
-    def perform(self, gesture, cancelled):
+    def perform(self, gesture: WazeGesture, cancelled: Callable[[], bool]) -> None:
         self.calls.append(gesture)
         self.cancelled = cancelled
         self.started.set()
         self.finish.wait(timeout=2)
 
 
-def settled(controller):
+def settled(controller: WazeGestureController) -> None:
     deadline = time.monotonic() + 1
     while controller.state.busy and time.monotonic() < deadline:
         time.sleep(0.005)
@@ -70,7 +71,7 @@ def test_adapter_failure_is_reported_and_does_not_leave_controls_busy() -> None:
     class Failing:
         available = True
 
-        def perform(self, gesture, cancelled):
+        def perform(self, gesture: WazeGesture, cancelled: Callable[[], bool]) -> None:
             raise RuntimeError("missing viewer")
 
     controller = WazeGestureController(Failing())

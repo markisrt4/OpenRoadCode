@@ -5,11 +5,11 @@
 import logging
 from threading import Lock, Thread
 
-from ui.navigation.waze_gesture_if import WazeGesture, WazeGestureState
+from ui.navigation.waze_gesture_if import WazeGesture, WazeGestureAdapterIf, WazeGestureState
 
 
 class WazeGestureController:
-    def __init__(self, adapter):
+    def __init__(self, adapter: WazeGestureAdapterIf) -> None:
         self._adapter = adapter
         self._lock = Lock()
         self._visible = self._busy = self._closed = False
@@ -17,7 +17,7 @@ class WazeGestureController:
         self._status = ""
 
     @property
-    def state(self):
+    def state(self) -> WazeGestureState:
         with self._lock:
             return WazeGestureState(
                 self._visible and not self._closed and self._adapter.available,
@@ -25,13 +25,13 @@ class WazeGestureController:
                 self._status,
             )
 
-    def set_visible(self, visible):
+    def set_visible(self, visible: bool) -> None:
         with self._lock:
             self._visible = visible and not self._closed
             self._generation += 1
             self._status = ""
 
-    def request_gesture(self, gesture):
+    def request_gesture(self, gesture: WazeGesture | str) -> None:
         gesture = WazeGesture(gesture)
         with self._lock:
             if self._closed or self._busy or not self._visible or not self._adapter.available:
@@ -41,11 +41,11 @@ class WazeGestureController:
             generation = self._generation
         Thread(target=self._perform, args=(gesture, generation), daemon=True).start()
 
-    def _cancelled(self, generation):
+    def _cancelled(self, generation: int) -> bool:
         with self._lock:
             return self._closed or not self._visible or generation != self._generation
 
-    def _perform(self, gesture, generation):
+    def _perform(self, gesture: WazeGesture, generation: int) -> None:
         status = gesture.value.replace("-", " ").capitalize() + " sent"
         try:
             self._adapter.perform(gesture, lambda: self._cancelled(generation))
