@@ -40,7 +40,16 @@ def isolated_x11_display(monkeypatch):
     try:
         try:
             server = subprocess.Popen(
-                [xvfb, "-displayfd", str(write_fd), "-screen", "0", "1280x720x24", "-nolisten", "tcp"],
+                [
+                    xvfb,
+                    "-displayfd",
+                    str(write_fd),
+                    "-screen",
+                    "0",
+                    "1280x720x24",
+                    "-nolisten",
+                    "tcp",
+                ],
                 pass_fds=(write_fd,),
             )
         finally:
