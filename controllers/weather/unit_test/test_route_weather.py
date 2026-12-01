@@ -15,7 +15,7 @@ from controllers.weather.route_weather import RouteWeatherProvider, sample_route
 NOW = datetime(2026, 10, 3, 12, tzinfo=timezone.utc)
 
 
-def route(maneuvers=()):
+def route(maneuvers: tuple[RouteManeuver, ...] = ()) -> RouteResult:
     return RouteResult(
         100, 7200, (GeoPoint(42, -84), GeoPoint(42, -83), GeoPoint(42, -82)), maneuvers
     )
@@ -64,12 +64,12 @@ def test_dateline_interpolation_stays_near_dateline() -> None:
 
 
 @pytest.mark.parametrize("duration", [-1, float("nan"), float("inf")])
-def test_invalid_duration_is_rejected(duration):
+def test_invalid_duration_is_rejected(duration: float) -> None:
     with pytest.raises(ValueError):
         sample_route(RouteResult(10, duration, (GeoPoint(42, -83),), ()), NOW)
 
 
-def hourly(temperature=10):
+def hourly(temperature: int = 10) -> dict[str, dict[str, list[float | None]]]:
     return {
         "hourly": {
             "time": [NOW.timestamp() + i * 3600 for i in range(4)],
@@ -111,7 +111,7 @@ def test_null_and_nonfinite_values_remain_unavailable_not_zero() -> None:
 
 
 @pytest.mark.parametrize("payload", [{}, [], {"hourly": {"time": [NOW.timestamp() - 7200]}}])
-def test_incomplete_or_out_of_range_forecasts_fail(payload):
+def test_incomplete_or_out_of_range_forecasts_fail(payload: object) -> None:
     session = Mock()
     session.get.return_value.json.return_value = payload
     points = sample_route(RouteResult(0, 0, (GeoPoint(42, -83),), ()), NOW)

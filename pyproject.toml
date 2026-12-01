@@ -29,6 +29,7 @@ pretty = false
 files = [
     "ui/",
     "messaging/",
+    "controllers/weather/",
     "adapters/radio/json_radio_visualization_settings.py",
     "adapters/radio/sdrforge_rf_hardware_config.py",
     "apps/orcUi/frontend/tk/rf_settings_mixin.py",

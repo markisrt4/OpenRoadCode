@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Protocol
 
 from controllers.weather.radar_palette import RadarPalette
 from controllers.weather.radar_provider_if import RadarFrame, RadarProviderIf
@@ -14,13 +15,25 @@ from controllers.weather.radar_tile_status import RadarTileStatus
 from controllers.weather.weather_logging import WeatherLog
 
 
+class _RadarRenderer(Protocol):
+    def set_weather_radar(
+        self,
+        tile_url: str | None,
+        *,
+        enabled: bool = True,
+        frame_time: int | None = None,
+        opacity: float = 0.65,
+        max_zoom: int = 22,
+    ) -> None: ...
+
+
 class WeatherRadarController:
     """Select radar frames and publish persistent overlay state to the map."""
 
     def __init__(
         self,
         provider: RadarProviderIf,
-        map_renderer,
+        map_renderer: _RadarRenderer,
         *,
         opacity: float = 0.65,
         palette: RadarPalette = RadarPalette.UNIVERSAL,

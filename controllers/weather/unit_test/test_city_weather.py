@@ -3,6 +3,7 @@
 
 """City forecast history, accumulations and explicit missing-data behavior."""
 
+from typing import TypedDict
 from unittest.mock import Mock
 
 import pytest
@@ -19,7 +20,7 @@ ANCHOR = 1791028800
 CITY = WeatherCity("Detroit", 42.33, -83.05)
 
 
-def series(missing=None, times=None):
+def series(missing: int | None = None, times: tuple[int, ...] | None = None) -> CityWeatherHours:
     times = times or tuple(ANCHOR + h * 3600 for h in range(-24, 25))
     return CityWeatherHours(
         CITY,
@@ -64,12 +65,17 @@ def test_missing_hour_is_unavailable_not_zero_or_partial_accumulation() -> None:
 
 
 @pytest.mark.parametrize("hours", [0, 25, True, 1.5])
-def test_hour_range_is_enforced(hours):
+def test_hour_range_is_enforced(hours: int) -> None:
     with pytest.raises(ValueError):
         city_value(series(), "temperature", hours, "past", ANCHOR)
 
 
-def payload():
+class _Payload(TypedDict):
+    hourly_units: dict[str, str]
+    hourly: dict[str, list[int | float | None]]
+
+
+def payload() -> _Payload:
     return {
         "hourly_units": {"temperature_2m": "°C", "wind_speed_10m": "km/h", "precipitation": "mm"},
         "hourly": {
@@ -102,7 +108,7 @@ def test_provider_batches_locations_with_history_and_forecasts_in_utc() -> None:
 
 
 @pytest.mark.parametrize("problem", ["units", "times", "locations"])
-def test_provider_rejects_unusable_times_units_or_batch_mismatch(problem):
+def test_provider_rejects_unusable_times_units_or_batch_mismatch(problem: str) -> None:
     data = payload()
     if problem == "units":
         data["hourly_units"]["temperature_2m"] = "°F"

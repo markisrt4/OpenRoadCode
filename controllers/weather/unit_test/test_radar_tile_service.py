@@ -5,6 +5,7 @@
 
 import pathlib
 from io import BytesIO
+from unittest.mock import Mock
 from urllib.parse import urlparse
 
 from PIL import Image
@@ -13,39 +14,25 @@ from controllers.weather import RadarFrame, RadarPalette, RadarTileService
 from controllers.weather.radar_tile_service import recolor_classic
 
 
-def _png(pixel=(0, 163, 224, 255)) -> bytes:
+def _png(pixel: tuple[int, int, int, int] = (0, 163, 224, 255)) -> bytes:
     image = Image.new("RGBA", (1, 1), pixel)
     output = BytesIO()
     image.save(output, format="PNG")
     return output.getvalue()
 
 
-class _Response:
-    def __init__(self, content: bytes) -> None:
-        self.content = content
-
-    def raise_for_status(self) -> None:
-        pass
-
-
-class _Session:
-    def __init__(self, content: bytes) -> None:
-        self.content = content
-        self.calls = []
-        self.closed = False
-
-    def get(self, url, *, timeout):
-        self.calls.append((url, timeout))
-        return _Response(self.content)
-
-    def close(self) -> None:
-        self.closed = True
+def _session(content: bytes) -> Mock:
+    session = Mock()
+    session.get.return_value.content = content
+    return session
 
 
 def test_classic_recolor_maps_moderate_blue_to_green() -> None:
     result = recolor_classic(_png())
     with Image.open(BytesIO(result)) as image:
-        red, green, blue, alpha = image.convert("RGBA").getpixel((0, 0))
+        pixel = image.convert("RGBA").getpixel((0, 0))
+        assert isinstance(pixel, tuple)
+        red, green, blue, alpha = pixel
 
     assert green > red
     assert green > blue
@@ -53,7 +40,7 @@ def test_classic_recolor_maps_moderate_blue_to_green() -> None:
 
 
 def test_service_caches_source_across_palettes(tmp_path: pathlib.Path) -> None:
-    session = _Session(_png())
+    session = _session(_png())
     service = RadarTileService(cache_root=tmp_path, session=session)
     frame = RadarFrame(
         timestamp=200,
@@ -69,13 +56,13 @@ def test_service_caches_source_across_palettes(tmp_path: pathlib.Path) -> None:
     finally:
         service.close()
 
-    assert universal == session.content
+    assert universal == session.get.return_value.content
     assert classic != universal
-    assert session.calls == [("https://example.test/200/7/34/47.png", 10.0)]
+    session.get.assert_called_once_with("https://example.test/200/7/34/47.png", timeout=10.0)
 
 
 def test_readiness_waits_for_all_outstanding_tiles(tmp_path: pathlib.Path) -> None:
-    service = RadarTileService(cache_root=tmp_path, session=_Session(_png()))
+    service = RadarTileService(cache_root=tmp_path, session=_session(_png()))
     frame = RadarFrame(200, "https://example.test/{z}/{x}/{y}.png")
     try:
         service.tile_url(frame, RadarPalette.UNIVERSAL)
@@ -95,7 +82,7 @@ def test_readiness_waits_for_all_outstanding_tiles(tmp_path: pathlib.Path) -> No
 
 
 def test_explicit_retry_clears_failed_frame_state(tmp_path: pathlib.Path) -> None:
-    service = RadarTileService(cache_root=tmp_path, session=_Session(_png()))
+    service = RadarTileService(cache_root=tmp_path, session=_session(_png()))
     frame = RadarFrame(200, "https://example.test/{z}/{x}/{y}.png")
     try:
         service.tile_url(frame, RadarPalette.UNIVERSAL)
@@ -113,7 +100,7 @@ def test_explicit_retry_clears_failed_frame_state(tmp_path: pathlib.Path) -> Non
 
 
 def test_success_of_other_tile_does_not_hide_failed_request(tmp_path: pathlib.Path) -> None:
-    service = RadarTileService(cache_root=tmp_path, session=_Session(_png()))
+    service = RadarTileService(cache_root=tmp_path, session=_session(_png()))
     frame = RadarFrame(200, "https://example.test/{z}/{x}/{y}.png")
     try:
         service.tile_url(frame, RadarPalette.UNIVERSAL)
@@ -138,7 +125,8 @@ def test_success_of_other_tile_does_not_hide_failed_request(tmp_path: pathlib.Pa
 def test_blank_png_is_loaded_but_failed_download_is_unavailable(tmp_path: pathlib.Path) -> None:
     import requests
 
-    service = RadarTileService(cache_root=tmp_path, session=_Session(_png((0, 0, 0, 0))))
+    session = _session(_png((0, 0, 0, 0)))
+    service = RadarTileService(cache_root=tmp_path, session=session)
     frame = RadarFrame(200, "https://example.test/{z}/{x}/{y}.png")
     try:
         url = service.tile_url(frame, RadarPalette.UNIVERSAL).format(z=1, x=0, y=0)
@@ -147,7 +135,7 @@ def test_blank_png_is_loaded_but_failed_download_is_unavailable(tmp_path: pathli
         status = service.frame_status(frame)
         assert status.loaded == 1 and status.failed == 0
         assert status.has_echoes is False and service.frame_ready(frame)
-        service._session.content = b"not a PNG"
+        session.get.return_value.content = b"not a PNG"
         response = requests.get(url.replace("/0/0.png", "/1/0.png"), timeout=2)
         assert response.status_code == 502
         assert service.frame_status(frame).failed == 1
@@ -159,14 +147,15 @@ def test_blank_png_is_loaded_but_failed_download_is_unavailable(tmp_path: pathli
 def test_invalid_response_is_not_cached_and_corrupt_cache_recovers(tmp_path: pathlib.Path) -> None:
     import pytest
 
-    service = RadarTileService(cache_root=tmp_path, session=_Session(b"<html>bad upstream</html>"))
+    session = _session(b"<html>bad upstream</html>")
+    service = RadarTileService(cache_root=tmp_path, session=session)
     path = tmp_path / "tile.png"
     try:
         with pytest.raises(OSError):
             service._read_or_fetch(path, "https://example.test/tile.png")
         assert not path.exists()
         path.write_bytes(b"broken cache")
-        service._session.content = _png()
+        session.get.return_value.content = _png()
         assert service._read_or_fetch(path, "https://example.test/tile.png") == _png()
         assert path.read_bytes() == _png()
     finally:
@@ -174,7 +163,7 @@ def test_invalid_response_is_not_cached_and_corrupt_cache_recovers(tmp_path: pat
 
 
 def test_retry_changes_tile_url_and_clears_failed_state(tmp_path: pathlib.Path) -> None:
-    service = RadarTileService(cache_root=tmp_path, session=_Session(_png()))
+    service = RadarTileService(cache_root=tmp_path, session=_session(_png()))
     frame = RadarFrame(200, "https://example.test/{z}/{x}/{y}.png")
     try:
         original = service.tile_url(frame, RadarPalette.UNIVERSAL)

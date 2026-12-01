@@ -4,6 +4,9 @@
 """Semantic request handler and lifecycle for the three map-weather features."""
 
 from common.resource_cleanup import close_resources
+from controllers.weather.city_weather_overlay_controller import CityWeatherOverlayController
+from controllers.weather.model_weather_overlay_controller import ModelWeatherOverlayController
+from controllers.weather.route_weather_overlay_controller import RouteWeatherOverlayController
 from ui.ui_dispatcher_if import UiDispatcherIf
 from ui.weather.weather_overlay_request_handler_if import WeatherOverlayRequestHandlerIf
 
@@ -11,7 +14,13 @@ from ui.weather.weather_overlay_request_handler_if import WeatherOverlayRequestH
 class WeatherOverlayController(WeatherOverlayRequestHandlerIf):
     """Translate UI intent to domain controllers without coupling them to Tk widgets."""
 
-    def __init__(self, dispatcher: UiDispatcherIf, city, model, route):
+    def __init__(
+        self,
+        dispatcher: UiDispatcherIf,
+        city: CityWeatherOverlayController,
+        model: ModelWeatherOverlayController,
+        route: RouteWeatherOverlayController,
+    ) -> None:
         self._dispatcher = dispatcher
         self._city, self._model, self._route = city, model, route
         self._visible = self._closed = False
@@ -65,7 +74,7 @@ class WeatherOverlayController(WeatherOverlayRequestHandlerIf):
             self._model.publish()
             self._route.publish()
 
-    def _poll(self, generation):
+    def _poll(self, generation: int) -> None:
         if self._closed or not self._visible or generation != self._generation:
             return
         self._route.refresh()
