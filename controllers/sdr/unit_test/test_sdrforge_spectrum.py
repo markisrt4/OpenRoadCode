@@ -5,8 +5,8 @@ import pytest
 from controllers.sdr.sdrforge_spectrum import SdrForgeSpectrumFrame
 
 
-def snapshot(**overrides):
-    payload = {
+def snapshot(**overrides: object) -> dict[str, object]:
+    payload: dict[str, object] = {
         "timestamp_ns": 123,
         "center_frequency_hz": 104_300_000,
         "sample_rate_hz": 2_400_000,
@@ -46,6 +46,6 @@ def test_retune_updates_absolute_frequency() -> None:
         {"center_frequency_hz": True},
     ],
 )
-def test_invalid_snapshot_rejected(changes):
+def test_invalid_snapshot_rejected(changes: dict[str, object]) -> None:
     with pytest.raises((ValueError, TypeError)):
         SdrForgeSpectrumFrame.from_payload(snapshot(**changes))

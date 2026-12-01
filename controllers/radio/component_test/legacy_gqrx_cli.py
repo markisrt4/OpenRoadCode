@@ -3,9 +3,7 @@
 
 import sys
 
-sys.path.append("../network")
-
-from GqrxCtrl import GqrxCtrl
+from protocols.gqrx.GqrxCtrl import GqrxCtrl
 
 # Argv[1] is ip address
 ip_addr = sys.argv[1]

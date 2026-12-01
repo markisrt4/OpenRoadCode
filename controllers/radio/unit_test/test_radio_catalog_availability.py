@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Catalog availability tests without radio hardware."""
 
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -9,7 +10,9 @@ import pytest
 from controllers.radio.radio_profiles import RadioProfileCatalog
 
 
-def test_catalog_survives_disconnect_and_recovers(monkeypatch, tmp_path):
+def test_catalog_survives_disconnect_and_recovers(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     monkeypatch.setenv("ORC_SDRFORGE_RADIO_CATALOG", "1")
     path = tmp_path / "presets.json"
     profile = SimpleNamespace(
@@ -42,7 +45,9 @@ def test_catalog_survives_disconnect_and_recovers(monkeypatch, tmp_path):
         assert catalog.profiles == snapshot
 
 
-def test_explicit_local_catalog_is_read_only(monkeypatch, tmp_path):
+def test_explicit_local_catalog_is_read_only(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     monkeypatch.setenv("ORC_SDRFORGE_RADIO_CATALOG", "0")
     path = tmp_path / "presets.json"
     path.write_text("{}", encoding="utf-8")

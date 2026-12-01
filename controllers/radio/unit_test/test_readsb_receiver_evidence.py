@@ -4,10 +4,14 @@
 from pathlib import Path
 from unittest.mock import Mock
 
+import pytest
+
 from hardware_io.rf.readsb_systemd_service import ReadsbSystemdService
 
 
-def test_readsb_verifies_the_open_usb_device(tmp_path: Path) -> None:
+def test_readsb_verifies_the_open_usb_device(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     usb = tmp_path / "usb"
     proc = tmp_path / "proc"
     device = usb / "1-1"
@@ -25,7 +29,9 @@ def test_readsb_verifies_the_open_usb_device(tmp_path: Path) -> None:
     fd = descriptors / "4"
     fd.symlink_to("/dev/bus/usb/001/006")
     service = ReadsbSystemdService("orbital", usb_root=usb, proc_root=proc)
-    service._state = Mock(return_value={"ActiveState": "active", "MainPID": "42"})
+    monkeypatch.setattr(
+        service, "_state", Mock(return_value={"ActiveState": "active", "MainPID": "42"})
+    )
     assert not service.active()
     fd.unlink()
     fd.symlink_to("/dev/bus/usb/001/005")
@@ -35,9 +41,11 @@ def test_readsb_verifies_the_open_usb_device(tmp_path: Path) -> None:
     assert not service.active()
 
 
-def test_readsb_retains_ownership_while_control_group_exists() -> None:
+def test_readsb_retains_ownership_while_control_group_exists(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     service = ReadsbSystemdService("orbital")
-    service._run = Mock(return_value=Mock(returncode=0))
+    monkeypatch.setattr(service, "_run", Mock(return_value=Mock(returncode=0)))
     state = {
         "ActiveState": "inactive",
         "SubState": "dead",
@@ -45,7 +53,7 @@ def test_readsb_retains_ownership_while_control_group_exists() -> None:
         "ControlPID": "0",
         "ControlGroup": "/user.slice/readsb.service",
     }
-    service._state = Mock(return_value=state)
+    monkeypatch.setattr(service, "_state", Mock(return_value=state))
     assert not service.stop()
     state["ControlGroup"] = ""
     assert service.stop()

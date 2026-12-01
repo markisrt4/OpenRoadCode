@@ -15,7 +15,9 @@ from controllers.radio.streaming_radio_filters import (
 from ui.radio.streaming_radio_types import StreamingRadioStation
 
 
-def station(name: str, *, tags=(), bitrate=None) -> StreamingRadioStation:
+def station(
+    name: str, *, tags: tuple[str, ...] = (), bitrate: int | None = None
+) -> StreamingRadioStation:
     return StreamingRadioStation(
         station_id=name,
         name=name,
@@ -75,8 +77,7 @@ class StationFiltersTest(unittest.TestCase):
         self.assertEqual(filters.active_count, 2)
         self.assertTrue(filters.internet_only)
         self.assertEqual(StationFilters().active_count, 0)
-        with self.assertRaises(AttributeError):
-            filters.genre = "Rock"
+        self.assertRaises(AttributeError, setattr, filters, "genre", "Rock")
 
 
 if __name__ == "__main__":
