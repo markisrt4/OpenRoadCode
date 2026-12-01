@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     except PackageNotFoundError:
         installed = None
     interpreter = sys.executable
-    if installed != "0.8.2":
+    if installed != "0.9.0":
         result = subprocess.run(
             ["bash", "scripts/install_forge_ci.sh"], cwd=PROJECT_ROOT, check=False
         )
