@@ -23,7 +23,9 @@ def test_standard_torque_decoding_including_engine_braking() -> None:
     assert ReferenceEngineTorquePid().decode(b"\x01") is None
 
 
-def test_supported_torque_polls_round_trip_and_derive_power(monkeypatch):
+def test_supported_torque_polls_round_trip_and_derive_power(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     now = [0.0]
     monkeypatch.setattr("controllers.automotive.obd2.obd2_manager.time.monotonic", lambda: now[0])
     responses = SimulatedObd2Adapter.default_responses()
@@ -41,7 +43,13 @@ def test_supported_torque_polls_round_trip_and_derive_power(monkeypatch):
         state = manager.read_state()
         assert len(adapter.requests) - before <= 1
     decoded = decode_vehicle_state(encode_vehicle_state(state)).data
-    analysis = EngineAnalyzer(VehicleConfiguration()).analyze(decoded)
+    decoded_state = VehicleState(
+        timestamp=state.timestamp,
+        engine_speed_rad_s=decoded.engine_speed_rad_s,
+        actual_engine_torque_ratio=decoded.actual_engine_torque_ratio,
+        reference_engine_torque_nm=decoded.reference_engine_torque_nm,
+    )
+    analysis = EngineAnalyzer(VehicleConfiguration()).analyze(decoded_state)
     assert analysis.reported_torque_nm == 300
     assert analysis.reported_power_w == pytest.approx(300 * 3000 * math.tau / 60)
     now[0] = 11
@@ -73,7 +81,13 @@ def test_unsupported_torque_is_not_requested_or_guessed() -> None:
         (0.5, 400, None, 200, None),
     ],
 )
-def test_output_requires_reported_values(ratio, reference, rpm, torque, power):
+def test_output_requires_reported_values(
+    ratio: float | None,
+    reference: float,
+    rpm: float | None,
+    torque: float | None,
+    power: float | None,
+) -> None:
     state = VehicleState(
         timestamp=datetime.now(),
         actual_engine_torque_ratio=ratio,

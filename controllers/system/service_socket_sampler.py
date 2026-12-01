@@ -9,9 +9,11 @@ import os
 import re
 import subprocess
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from controllers.system.service_socket_parser import (
+    SocketRecord,
     counter_rate,
     parse_socket_table,
     parse_ss_sockets,
@@ -45,8 +47,8 @@ class ServiceSocketSampler:
         self,
         proc_root: Path | str = "/proc",
         *,
-        monotonic=time.monotonic,
-        tcp_reader=None,
+        monotonic: Callable[[], float] = time.monotonic,
+        tcp_reader: Callable[[], str] | None = None,
         max_rows: int = 256,
     ) -> None:
         if max_rows <= 0:
@@ -55,7 +57,9 @@ class ServiceSocketSampler:
         self._clock = monotonic
         self._tcp_reader = tcp_reader or _tcp_counters
         self._max_rows = max_rows
-        self._previous = {}
+        self._previous: dict[
+            tuple[str, int, str, str, str, str], tuple[float, int | None, int | None, int | None]
+        ] = {}
         self.status = "not_started"
 
     def sample(self, workload: OrcWorkloadSnapshot) -> tuple[ServiceSocketSnapshot, ...]:
@@ -121,7 +125,7 @@ class ServiceSocketSampler:
                 failures.append(f"FD directory: {error.strerror or type(error).__name__}")
                 inaccessible = True
             if namespace not in tables:
-                records = []
+                records: list[SocketRecord] = []
                 denied = False
                 readable = 0
                 table_failures = []

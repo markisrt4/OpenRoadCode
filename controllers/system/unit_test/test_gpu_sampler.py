@@ -13,6 +13,7 @@ class GpuSamplerTests(unittest.TestCase):
             path = Path(directory) / "gpubusy"
             path.write_text("135032 1003426\n")
             usage, source = GpuSampler(path).sample()
+            assert usage is not None
             self.assertAlmostEqual(usage, 13.46, places=2)
             self.assertIn("KGSL", source)
 

@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Never
 
 from controllers.system.service_socket_parser import (
     counter_rate,
@@ -14,12 +15,21 @@ from controllers.system.service_socket_parser import (
     parse_tcp_counters,
 )
 from controllers.system.service_socket_sampler import ServiceSocketSampler
-from ui.system_diagnostics import OrcProcessSnapshot, OrcWorkloadSnapshot
+from ui.system_diagnostics import OrcProcessSnapshot, OrcWorkloadSnapshot, ServiceSocketSnapshot
 
 HEADER = "sl local_address rem_address st tx_queue:rx_queue tr tm retrnsmt uid timeout inode\n"
 
 
-def table(protocol="TCP", *, inode=500, state="01", tx=0, rx=0, drops=0, ipv6=False):
+def table(
+    protocol: str = "TCP",
+    *,
+    inode: int = 500,
+    state: str = "01",
+    tx: int = 0,
+    rx: int = 0,
+    drops: int = 0,
+    ipv6: bool = False,
+) -> str:
     local = "00000000000000000000000001000000" if ipv6 else "0100007F"
     remote = "00000000000000000000000000000000" if ipv6 else "0200007F"
     return (
@@ -56,7 +66,7 @@ class ParserTests(unittest.TestCase):
 
 
 class SamplerTests(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
@@ -82,7 +92,7 @@ class SamplerTests(unittest.TestCase):
             processes=(OrcProcessSnapshot(10, "messaging.zeromq.broker_cli", "workload", "S"),),
         )
 
-    def live(self, rows):
+    def live(self, rows: tuple[ServiceSocketSnapshot, ...]) -> list[ServiceSocketSnapshot]:
         return [row for row in rows if row.pid is not None]
 
     def test_tcp_delta_rates_and_duplicate_fd(self) -> None:
@@ -169,7 +179,7 @@ class SamplerTests(unittest.TestCase):
         self.assertIn("FD directory:", row.detail)
 
     def test_ss_failure_preserves_socket_states_and_missing_rates(self) -> None:
-        def fail() -> None:
+        def fail() -> Never:
             raise subprocess.TimeoutExpired("ss", 0.5)
 
         sampler = ServiceSocketSampler(self.root, tcp_reader=fail)
@@ -215,7 +225,7 @@ class SamplerTests(unittest.TestCase):
         self.assertIsNone(row.udp_drops)
         self.assertIsNone(row.receive_bytes_per_second)
 
-    def test_endpoint_limit_and_stopped_process(self):
+    def test_endpoint_limit_and_stopped_process(self) -> None:
         sampler = ServiceSocketSampler(self.root, tcp_reader=lambda: "", max_rows=1)
         self.assertEqual(len(sampler.sample(self.work)), 1)
         self.assertIn("Showing 1", sampler.status)
