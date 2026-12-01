@@ -5,6 +5,8 @@
 import ctypes as c
 import json
 import os
+import select
+import shutil
 import subprocess
 import sys
 import time
@@ -27,9 +29,39 @@ def test_pan_directions_move_view_not_finger_and_keep_points_inside_letterboxed_
             assert 0 < x < 400 and 38 < y < 262
 
 
-@pytest.mark.skipif(
-    not os.environ.get("DISPLAY") or not find_library("SDL2-2.0"), reason="SDL2 and X11 required"
-)
+@pytest.fixture
+def isolated_x11_display(monkeypatch):
+    """Keep real desktop input from racing the pointer/focus assertions."""
+    xvfb = shutil.which("Xvfb")
+    if xvfb is None:
+        pytest.skip("Xvfb required for isolated X11 input validation")
+    read_fd, write_fd = os.pipe()
+    server = None
+    try:
+        try:
+            server = subprocess.Popen(
+                [xvfb, "-displayfd", str(write_fd), "-screen", "0", "1280x720x24", "-nolisten", "tcp"],
+                pass_fds=(write_fd,),
+            )
+        finally:
+            os.close(write_fd)
+        assert select.select([read_fd], [], [], 10)[0], "Xvfb startup timed out"
+        number = os.read(read_fd, 64).strip()
+        assert number.isdigit(), "Xvfb did not allocate a display"
+        monkeypatch.setenv("DISPLAY", f":{number.decode()}")
+        yield
+    finally:
+        os.close(read_fd)
+        if server is not None:
+            server.terminate()
+            try:
+                server.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                server.kill()
+                server.wait()
+
+
+@pytest.mark.skipif(not find_library("SDL2-2.0"), reason="SDL2 required")
 @pytest.mark.parametrize(
     "gesture,mode",
     [
@@ -40,7 +72,7 @@ def test_pan_directions_move_view_not_finger_and_keep_points_inside_letterboxed_
     ],
 )
 def test_real_sdl_receives_drag_and_pinch_without_global_pointer_or_focus_change(
-    monkeypatch, gesture, mode
+    monkeypatch, isolated_x11_display, gesture, mode
 ):
     monkeypatch.setenv("SDL_MOUSE_AUTO_CAPTURE", "0")
     monkeypatch.setenv("SDL_VIDEODRIVER", "x11")
