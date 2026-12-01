@@ -123,7 +123,7 @@ def test_camera_profile_failure_and_recovery_do_not_log_control_output(caplog):
 
 def test_model_loading_is_correlated_and_cached_without_logging_paths(caplog, tmp_path):
     caplog.set_level(logging.DEBUG)
-    valid_model = Mock()  # The runtime YoloModel protocol requires predict().
+    valid_model = SimpleNamespace(predict=Mock(return_value=[]))
     yolo = Mock(side_effect=[OSError(PRIVATE), OSError(PRIVATE), valid_model])
     weights = tmp_path / "model.pt"
     weights.touch()
