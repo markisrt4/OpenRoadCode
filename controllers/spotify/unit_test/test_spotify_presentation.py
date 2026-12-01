@@ -2,6 +2,7 @@
 
 """Presentation lifetime, track ordering, and request behavior without a GUI."""
 
+from collections.abc import Callable
 from dataclasses import replace
 from unittest.mock import Mock
 
@@ -11,9 +12,20 @@ from controllers.lyrics.lrclib_lyrics_client import LyricLine, LyricsResult
 from controllers.spotify.spotify_presentation import SpotifyPresentation
 from ui.media import MediaAvailability, MediaState
 
+PresentationFixture = tuple[
+    SpotifyPresentation,
+    Mock,
+    list[MediaState],
+    list[bool],
+    list[Callable[[], None]],
+    list[Callable[[], None]],
+    Mock,
+    Mock,
+]
+
 
 @pytest.fixture
-def session_setup():
+def session_setup() -> PresentationFixture:
     media = [
         MediaState(
             availability=MediaAvailability.AVAILABLE,
@@ -27,7 +39,8 @@ def session_setup():
         )
     ]
     online = [True]
-    work, ui = [], []
+    work: list[Callable[[], None]] = []
+    ui: list[Callable[[], None]] = []
     dispatcher = Mock()
     dispatcher.dispatch_ui.side_effect = ui.append
     view = Mock()
@@ -50,14 +63,16 @@ def session_setup():
     return session, view, media, online, work, ui, dispatcher, volume
 
 
-def drain(work, ui):
+def drain(work: list[Callable[[], None]], ui: list[Callable[[], None]]) -> None:
     while work:
         work.pop(0)()
     while ui:
         ui.pop(0)()
 
 
-def test_track_change_discards_completed_old_artwork_and_lyrics(session_setup):
+def test_track_change_discards_completed_old_artwork_and_lyrics(
+    session_setup: PresentationFixture,
+) -> None:
     session, view, media, _, work, ui, _, _ = session_setup
     while work:
         work.pop(0)()
@@ -71,7 +86,9 @@ def test_track_change_discards_completed_old_artwork_and_lyrics(session_setup):
 
 
 @pytest.mark.parametrize("retire", ["deactivate", "close"])
-def test_retirement_discards_queued_completions_and_cancels_timer(session_setup, retire):
+def test_retirement_discards_queued_completions_and_cancels_timer(
+    session_setup: PresentationFixture, retire: str
+) -> None:
     session, view, _, _, work, ui, dispatcher, _ = session_setup
     while work:
         work.pop(0)()
@@ -83,7 +100,9 @@ def test_retirement_discards_queued_completions_and_cancels_timer(session_setup,
     view.set_video_request_handler.assert_called_with(None)
 
 
-def test_offline_discards_pending_artwork_and_clears_state(session_setup):
+def test_offline_discards_pending_artwork_and_clears_state(
+    session_setup: PresentationFixture,
+) -> None:
     session, view, _, online, work, ui, _, _ = session_setup
     while work:
         work.pop(0)()
@@ -97,7 +116,7 @@ def test_offline_discards_pending_artwork_and_clears_state(session_setup):
     assert state.video_available is False
 
 
-def test_lyrics_follow_latest_position(session_setup):
+def test_lyrics_follow_latest_position(session_setup: PresentationFixture) -> None:
     session, view, media, _, work, ui, _, _ = session_setup
     drain(work, ui)
     media[0] = replace(media[0], position_s=12)
@@ -108,7 +127,9 @@ def test_lyrics_follow_latest_position(session_setup):
     assert not work
 
 
-def test_closed_session_cannot_reactivate_or_submit_video(session_setup):
+def test_closed_session_cannot_reactivate_or_submit_video(
+    session_setup: PresentationFixture,
+) -> None:
     session, view, _, _, work, _, _, _ = session_setup
     session.close()
     work.clear()
@@ -119,7 +140,9 @@ def test_closed_session_cannot_reactivate_or_submit_video(session_setup):
         session.activate(view)
 
 
-def test_rapid_volume_intent_is_rendered_until_backend_confirms(session_setup):
+def test_rapid_volume_intent_is_rendered_until_backend_confirms(
+    session_setup: PresentationFixture,
+) -> None:
     session, view, media, _, _, _, _, volume = session_setup
     session.request_volume(35)
     session.request_volume(40)
@@ -131,7 +154,9 @@ def test_rapid_volume_intent_is_rendered_until_backend_confirms(session_setup):
     assert session._pending_volume is None
 
 
-def test_video_requests_are_asynchronous_and_retired_before_start(session_setup):
+def test_video_requests_are_asynchronous_and_retired_before_start(
+    session_setup: PresentationFixture,
+) -> None:
     session, view, _, _, work, ui, _, _ = session_setup
     drain(work, ui)
     watch = Mock(return_value=True)
@@ -144,7 +169,7 @@ def test_video_requests_are_asynchronous_and_retired_before_start(session_setup)
     watch.assert_not_called()
 
 
-def test_retirement_blocks_all_playback_commands(session_setup):
+def test_retirement_blocks_all_playback_commands(session_setup: PresentationFixture) -> None:
     session, view, _, _, _, _, _, volume = session_setup
     controls = Mock()
     session._playback = controls
@@ -167,7 +192,9 @@ def test_retirement_blocks_all_playback_commands(session_setup):
     view.set_spotify_request_handler.assert_called_with(None)
 
 
-def test_returning_to_spotify_keeps_overlay_inactive_until_worker_finishes(session_setup):
+def test_returning_to_spotify_keeps_overlay_inactive_until_worker_finishes(
+    session_setup: PresentationFixture,
+) -> None:
     session, view, _, _, work, ui, _, _ = session_setup
     drain(work, ui)
     session._video_active = lambda: True

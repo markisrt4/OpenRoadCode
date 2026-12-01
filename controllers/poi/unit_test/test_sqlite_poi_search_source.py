@@ -11,7 +11,7 @@ from controllers.poi.poi_enricher import enrich_poi
 from controllers.poi.sqlite_poi_search_source import SqlitePoiSearchSource
 
 
-def _database(tmp_path):
+def _database(tmp_path: pathlib.Path) -> pathlib.Path:
     path = tmp_path / "openroadcode-search.sqlite"
     connection = sqlite3.connect(path)
     connection.execute(
@@ -121,7 +121,9 @@ def test_structured_brand_survives_index_read_and_resolves_android_app(
     assert poi.name == "Lunch"
     assert poi.operator == "Franchise LLC"
     assert poi.brand == "Panera Bread"
-    assert get_business_provider(poi.actions[0].provider_id).android_package == "com.panera.bread"
+    provider = get_business_provider(poi.actions[0].provider_id)
+    assert provider is not None
+    assert provider.android_package == "com.panera.bread"
 
 
 def test_public_transit_matches_bus_stop_schema(tmp_path: pathlib.Path) -> None:

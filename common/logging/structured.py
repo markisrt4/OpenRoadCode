@@ -63,7 +63,7 @@ def event(logger: logging.Logger, level: int, name: str, message: str, **fields:
 
 
 class JsonFormatter(logging.Formatter):
-    def format(self, record):
+    def format(self, record: logging.LogRecord) -> str:
         result = {
             "timestamp": datetime.fromtimestamp(record.created, timezone.utc)
             .isoformat(timespec="milliseconds")
