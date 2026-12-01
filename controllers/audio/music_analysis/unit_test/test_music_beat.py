@@ -10,7 +10,7 @@ from controllers.audio.music_analysis.music_analyzer import MusicAnalyzer
 from controllers.audio.music_analysis.music_visualizer_session import MusicVisualizerSession
 
 
-def test_beat_attacks_decays_and_retriggers_without_silence_pulses():
+def test_beat_attacks_decays_and_retriggers_without_silence_pulses() -> None:
     analyzer = MusicAnalyzer()
     quiet = np.zeros(2048)
     tone = 0.5 * np.sin(np.arange(2048) * 2 * np.pi * 70 / 48000)
@@ -27,7 +27,7 @@ def test_beat_attacks_decays_and_retriggers_without_silence_pulses():
     assert analyzer.analyze(quiet, 48000).beat == 0
 
 
-def test_native_presentation_preserves_onsets_and_percussion():
+def test_native_presentation_preserves_onsets_and_percussion() -> None:
     analyzer = MusicAnalyzer()
     analyzer.analyze(np.zeros(2048), 48000)
     state = analyzer.analyze(0.5 * np.sin(np.arange(2048) * 2 * np.pi * 70 / 48000), 48000)

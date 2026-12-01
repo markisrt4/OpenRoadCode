@@ -9,7 +9,7 @@ from controllers.audio.linux_audio_settings import LinuxAudioSettings
 from ui.system.audio_settings_if import AudioAction
 
 
-def test_receivers_exclude_non_audio_devices_and_report_connections():
+def test_receivers_exclude_non_audio_devices_and_report_connections() -> None:
     settings = LinuxAudioSettings(Mock())
     settings._run = Mock(
         side_effect=[
@@ -26,7 +26,7 @@ def test_receivers_exclude_non_audio_devices_and_report_connections():
         settings.close()
 
 
-def test_setting_output_refuses_unavailable_sink():
+def test_setting_output_refuses_unavailable_sink() -> None:
     settings = LinuxAudioSettings(Mock())
     settings._run = Mock(return_value="[]")
     try:

@@ -29,7 +29,7 @@ def session():
     return controller, search, favorites, actions
 
 
-def test_contract_search_and_favorites_preserve_semantics():
+def test_contract_search_and_favorites_preserve_semantics() -> None:
     controller, search, favorites, _ = session()
     assert isinstance(controller, NavigationPlacesRequestHandlerIf)
     favorites.home = MapFavorite("home", "Home", GeoPoint(0.5, -1.0))
@@ -44,7 +44,7 @@ def test_contract_search_and_favorites_preserve_semantics():
         controller.favorite("unexpected")
 
 
-def test_closed_session_does_not_emit_late_results_or_requests():
+def test_closed_session_does_not_emit_late_results_or_requests() -> None:
     controller, search, _, _ = session()
     controller.close()
     controller.close()
@@ -60,7 +60,7 @@ def test_closed_session_does_not_emit_late_results_or_requests():
     assert search.mock_calls == []
 
 
-def test_close_releases_source_without_clearing_retained_markers():
+def test_close_releases_source_without_clearing_retained_markers() -> None:
     controller, search, _, _ = session()
     search.clear.side_effect = RuntimeError("failed to clear")
     controller.close()
@@ -69,7 +69,7 @@ def test_close_releases_source_without_clearing_retained_markers():
     assert controller.poll_selected() is None
 
 
-def test_actions_return_status_and_wrap_platform_errors():
+def test_actions_return_status_and_wrap_platform_errors() -> None:
     controller, _, _, actions = session()
     poi = PointOfInterest("place", "Place", PoiCategory.FOOD, GeoPoint(0.5, -1.0))
     action = PoiAction(PoiActionKind.OPEN_WEBSITE, "Website", uri="https://example.com")
@@ -87,7 +87,7 @@ def test_actions_return_status_and_wrap_platform_errors():
     actions.execute.assert_not_called()
 
 
-def test_camera_feedback_is_normalized_and_shared_with_backend_observer():
+def test_camera_feedback_is_normalized_and_shared_with_backend_observer() -> None:
     import math
 
     from protocols.map_renderer.map_poi_source import RawMapCamera
@@ -159,7 +159,7 @@ def test_async_offline_handoff_does_not_call_platform():
     controller.close()
 
 
-def test_selected_place_gets_one_earth_link_in_degrees_preserving_actions():
+def test_selected_place_gets_one_earth_link_in_degrees_preserving_actions() -> None:
     import math
 
     controller, search, _, _ = session()
@@ -184,7 +184,7 @@ def test_selected_place_gets_one_earth_link_in_degrees_preserving_actions():
     assert poi.actions == (website,)
 
 
-def test_local_3d_action_is_selected_and_allowed_offline():
+def test_local_3d_action_is_selected_and_allowed_offline() -> None:
     selected = PointOfInterest("poi", "Offline place", PoiCategory.OTHER, GeoPoint(0.7, -1.4))
     search, executor = Mock(), Mock()
     search.poll_selected.return_value = selected
@@ -280,7 +280,7 @@ def test_app_status_coalesces_requests_and_rejects_stale_completion():
         controller.close()
 
 
-def test_app_status_failure_is_unknown_and_closed_session_drops_completion():
+def test_app_status_failure_is_unknown_and_closed_session_drops_completion() -> None:
     from unittest.mock import patch
 
     from ui.navigation.poi_models import PoiAppAvailability

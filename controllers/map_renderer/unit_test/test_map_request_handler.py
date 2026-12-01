@@ -56,7 +56,7 @@ class FakeRenderer:
 
 
 class MapRequestHandlerTest(unittest.TestCase):
-    def test_business_icon_is_attached_only_to_explicit_search_results_and_replayed(self):
+    def test_business_icon_is_attached_only_to_explicit_search_results_and_replayed(self) -> None:
         renderer = FakeRenderer()
         handler = MapRequestHandler(renderer, center=GeoPoint(0, 0))
         handler.request_poi_results(

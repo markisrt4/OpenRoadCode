@@ -35,7 +35,7 @@ class RouteOverlayController:
     def _point(point):
         return GeoPoint(math.radians(point.latitude), math.radians(point.longitude))
 
-    def _publish(self):
+    def _publish(self) -> None:
         route = self._route
         if route is None or len(route.shape) < 2:
             self._update(RouteOverlayState())

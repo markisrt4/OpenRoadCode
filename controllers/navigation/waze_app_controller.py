@@ -63,7 +63,7 @@ class WazeAppController(WazeRequestHandlerIf):
         with self._lock:
             return self._state
 
-    def request_open_waze(self):
+    def request_open_waze(self) -> None:
         self._request_launch()
 
     def request_navigate_waze(self, destination: GeoPoint):
@@ -156,7 +156,7 @@ class WazeAppController(WazeRequestHandlerIf):
         else:
             self._fallback()
 
-    def request_close_waze(self):
+    def request_close_waze(self) -> None:
         with self._lock:
             if self._closed or self._state.closing:
                 return
@@ -193,7 +193,7 @@ class WazeAppController(WazeRequestHandlerIf):
         self._session_changed(self.state)
         self._session_closed()
 
-    def cancel(self):
+    def cancel(self) -> None:
         with self._lock:
             if self._state.closing:
                 return
@@ -201,7 +201,7 @@ class WazeAppController(WazeRequestHandlerIf):
             self._pending = False
             self._state = WazeSessionState(self._state.active)
 
-    def close(self):
+    def close(self) -> None:
         with self._lock:
             self._closed = True
             self._generation += 1

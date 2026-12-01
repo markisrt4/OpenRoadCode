@@ -18,7 +18,7 @@ class _Subscriber:
     def subscribe(self, topic: str) -> None:
         self.topics.append(topic)
 
-    def receive(self):
+    def receive(self) -> None:
         raise RuntimeError("not used by this unit test")
 
     def close(self) -> None:

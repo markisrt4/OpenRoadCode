@@ -10,7 +10,7 @@ from protocols.map_renderer.map_renderer_client import MapRendererClient
 
 
 class MultipartPublisher:
-    def __init__(self):
+    def __init__(self) -> None:
         self.parts = []
         self.position_started = Event()
         self.release_position = Event()
@@ -26,7 +26,7 @@ class MultipartPublisher:
         self.parts.append(dict(payload))
 
 
-def test_radar_cannot_interleave_with_position_multipart_message():
+def test_radar_cannot_interleave_with_position_multipart_message() -> None:
     publisher = MultipartPublisher()
     client = MapRendererClient(publisher)
     with ThreadPoolExecutor(max_workers=2) as workers:

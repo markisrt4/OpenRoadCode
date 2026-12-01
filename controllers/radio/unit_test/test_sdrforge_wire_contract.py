@@ -7,7 +7,7 @@ from controllers.radio.adapters.sdrforge_zmq_spectrum_adapter import (
 )
 
 
-def test_native_receiver_running_and_stopped_payloads():
+def test_native_receiver_running_and_stopped_payloads() -> None:
     base = {
         "channel_frequency_hz": 104_300_000,
         "mode": "WFM",
@@ -22,7 +22,7 @@ def test_native_receiver_running_and_stopped_payloads():
     assert running.frequency_hz == 104_300_000
 
 
-def test_native_spectrum_accepts_json_null_for_nonfinite_fft_bin():
+def test_native_spectrum_accepts_json_null_for_nonfinite_fft_bin() -> None:
     payload = {
         "center_frequency_hz": 104_300_000,
         "sample_rate_hz": 2_400_000,

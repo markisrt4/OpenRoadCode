@@ -24,7 +24,7 @@ def _view():
     return view
 
 
-def test_waterfall_and_peak_hold_preferences():
+def test_waterfall_and_peak_hold_preferences() -> None:
     view = _view()
     view.set_display_controls(waterfall=False, peak_hold=True)
     assert not view._waterfall_enabled
@@ -33,7 +33,7 @@ def test_waterfall_and_peak_hold_preferences():
     view._schedule_render.assert_called_once()
 
 
-def test_auto_range_clears_scaling_only():
+def test_auto_range_clears_scaling_only() -> None:
     view = _view()
     view.auto_range()
     assert view._db_floor is None
@@ -42,7 +42,7 @@ def test_auto_range_clears_scaling_only():
     assert len(view._history) == 1
 
 
-def test_stop_clears_cached_spectrum_and_history():
+def test_stop_clears_cached_spectrum_and_history() -> None:
     view = _view()
     view.clear_spectrum()
     assert view._bins == ()

@@ -47,7 +47,7 @@ def test_order_reports_web_fallback_from_launcher() -> None:
     assert status == "Opening order in uri"
 
 
-def test_android_app_action_uses_only_the_verified_mapping():
+def test_android_app_action_uses_only_the_verified_mapping() -> None:
     launcher = Mock()
     launcher.open_android_app.return_value = "Google Play"
     executor = AndroidPoiActionExecutor(launcher)
@@ -59,7 +59,7 @@ def test_android_app_action_uses_only_the_verified_mapping():
     assert status == "Opening Google Play"
 
 
-def test_app_status_uses_curated_ordering_package_without_launching():
+def test_app_status_uses_curated_ordering_package_without_launching() -> None:
     from dataclasses import replace
 
     from ui.navigation.poi_models import PoiAppAvailability
@@ -80,7 +80,7 @@ def test_app_status_uses_curated_ordering_package_without_launching():
     launcher.open_package_or_uri.assert_not_called()
 
 
-def test_burger_king_order_uses_official_us_package_and_web_fallback():
+def test_burger_king_order_uses_official_us_package_and_web_fallback() -> None:
     from controllers.poi.poi_enricher import enrich_poi
 
     launcher = Mock()
@@ -93,7 +93,7 @@ def test_burger_king_order_uses_official_us_package_and_web_fallback():
     )
 
 
-def test_starbucks_order_uses_official_app_and_menu_fallback():
+def test_starbucks_order_uses_official_app_and_menu_fallback() -> None:
     from controllers.poi.poi_enricher import enrich_poi
 
     launcher = Mock()

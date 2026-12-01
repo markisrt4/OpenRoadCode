@@ -24,7 +24,7 @@ class _ShortReadStream(io.BytesIO):
     def read(self, size=-1):
         return super().read(min(size, 3) if size >= 0 else 3)
 
-    def close(self):
+    def close(self) -> None:
         self.closed_event.set()
         super().close()
 
@@ -36,7 +36,7 @@ def _stream(samples, rate=48000, channels=1, magic=b"ORCA"):
 
 
 class AndroidPlaybackAudioCaptureTest(unittest.TestCase):
-    def test_accumulates_short_reads_and_preserves_pcm_values(self):
+    def test_accumulates_short_reads_and_preserves_pcm_values(self) -> None:
         stream = _stream([0, -32768, 16384, 32767, 100, -100, 200, -200])
         frames = []
         done = threading.Event()
@@ -60,7 +60,7 @@ class AndroidPlaybackAudioCaptureTest(unittest.TestCase):
         self.assertFalse(capture.is_running)
         self.assertTrue(stream.closed_event.is_set())
 
-    def test_rejects_invalid_headers_and_closes_connection(self):
+    def test_rejects_invalid_headers_and_closes_connection(self) -> None:
         for stream in (
             _stream([], magic=b"FAIL"),
             _stream([], channels=2),
@@ -78,7 +78,7 @@ class AndroidPlaybackAudioCaptureTest(unittest.TestCase):
                 self.assertTrue(stream.closed_event.is_set())
                 self.assertFalse(capture.is_running)
 
-    def test_restricts_transport_to_loopback(self):
+    def test_restricts_transport_to_loopback(self) -> None:
         for url in (
             "http://192.168.1.5:8768/stream",
             "https://127.0.0.1:8768/stream",
@@ -111,7 +111,7 @@ if __name__ == "__main__":
     unittest.main()
 
 
-def test_connection_failure_explains_bridge_capture_and_consent():
+def test_connection_failure_explains_bridge_capture_and_consent() -> None:
     from urllib.error import URLError
 
     import pytest
@@ -124,7 +124,7 @@ def test_connection_failure_explains_bridge_capture_and_consent():
             AndroidPlaybackAudioCapture().start(lambda *_: None)
 
 
-def test_busy_bridge_reports_other_stream_client():
+def test_busy_bridge_reports_other_stream_client() -> None:
     from urllib.error import HTTPError
 
     import pytest

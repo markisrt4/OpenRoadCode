@@ -48,7 +48,7 @@ def state(view):
     return view.set_spotify_account_state.call_args.args[0]
 
 
-def test_state_is_immutable():
+def test_state_is_immutable() -> None:
     with pytest.raises(FrozenInstanceError):
         SpotifyAccountState().connected = True
 

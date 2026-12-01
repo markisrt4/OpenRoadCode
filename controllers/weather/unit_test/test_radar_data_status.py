@@ -28,7 +28,7 @@ def replay(tiles=None, *, forecast=False):
     return controller
 
 
-def test_empty_tiles_are_not_reported_as_missing_or_dry_weather():
+def test_empty_tiles_are_not_reported_as_missing_or_dry_weather() -> None:
     controller = replay(RadarTileStatus(loaded=2, has_echoes=False))
     controller._emit()
     assert controller._ui.state.data_status == "Loaded tiles have no visible echoes"
@@ -38,7 +38,7 @@ def test_empty_tiles_are_not_reported_as_missing_or_dry_weather():
     assert controller._ui.state.data_status == "Waiting for map imagery…"
 
 
-def test_partial_failure_is_not_masked_by_successful_tiles():
+def test_partial_failure_is_not_masked_by_successful_tiles() -> None:
     controller = replay(RadarTileStatus(loaded=2, failed=1, has_echoes=True))
     controller._emit()
     assert controller._ui.state.data_status == "Some map imagery unavailable"
@@ -47,7 +47,7 @@ def test_partial_failure_is_not_masked_by_successful_tiles():
     assert controller._ui.state.data_status == "Map imagery unavailable"
 
 
-def test_old_history_selection_does_not_make_fresh_source_stale():
+def test_old_history_selection_does_not_make_fresh_source_stale() -> None:
     controller = replay(RadarTileStatus(loaded=1, has_echoes=True))
     controller._radar_controller.frame_time = 1
     controller._emit()
@@ -57,13 +57,13 @@ def test_old_history_selection_does_not_make_fresh_source_stale():
     assert "over 30 minutes old" in controller._ui.state.data_status
 
 
-def test_expired_forecast_is_labelled_separately_from_observed_radar():
+def test_expired_forecast_is_labelled_separately_from_observed_radar() -> None:
     controller = replay(RadarTileStatus(loaded=1, has_echoes=True), forecast=True)
     controller._emit()
     assert controller._ui.state.data_status.startswith("Forecast period has ended")
 
 
-def test_refresh_and_loading_states_are_distinct_and_failure_is_preserved():
+def test_refresh_and_loading_states_are_distinct_and_failure_is_preserved() -> None:
     controller = replay(RadarTileStatus(pending=1))
     controller._emit()
     assert controller._ui.state.data_status == "Loading map imagery…"
@@ -76,7 +76,7 @@ def test_refresh_and_loading_states_are_distinct_and_failure_is_preserved():
     assert controller._ui.state.status == "Radar unavailable: offline"
 
 
-def test_hidden_and_closed_health_callbacks_cannot_update_or_reschedule():
+def test_hidden_and_closed_health_callbacks_cannot_update_or_reschedule() -> None:
     controller = replay()
     controller.request_navigation_visible(True)
     old = controller._host.schedule_ui_callback.call_args.args[1]

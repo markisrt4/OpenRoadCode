@@ -52,7 +52,7 @@ class FakeSocket:
         self.closed = True
 
 
-def test_decode_topics_and_reject_invalid_envelope():
+def test_decode_topics_and_reject_invalid_envelope() -> None:
     assert decode_spectrum_message(b"other {}") is None
     assert decode_receiver_message(_spectrum(1)) is None
     frame = decode_spectrum_message(_spectrum(2))
@@ -62,7 +62,7 @@ def test_decode_topics_and_reject_invalid_envelope():
         decode_spectrum_message(b'spectrum {"schema_version":2,"payload":{}}')
 
 
-def test_subscriber_retune_resets_waterfall_and_stops():
+def test_subscriber_retune_resets_waterfall_and_stops() -> None:
     socket = FakeSocket()
     subscriber = SdrForgeSpectrumSubscriber(max_rows=3, socket_factory=lambda: socket)
     subscriber.start()
@@ -88,7 +88,7 @@ def test_subscriber_retune_resets_waterfall_and_stops():
     assert socket.closed
 
 
-def test_receiver_status_message():
+def test_receiver_status_message() -> None:
     status = decode_receiver_message(
         _message(
             "receiver",

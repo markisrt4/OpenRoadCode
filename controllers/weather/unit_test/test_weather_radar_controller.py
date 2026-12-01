@@ -17,7 +17,7 @@ class _Provider:
 
 
 class _Renderer:
-    def __init__(self):
+    def __init__(self) -> None:
         self.commands = []
 
     def set_weather_radar(
@@ -105,7 +105,7 @@ def test_palette_change_republishes_same_frame_through_tile_service() -> None:
     ]
 
 
-def test_loading_frames_does_not_publish_or_change_visibility():
+def test_loading_frames_does_not_publish_or_change_visibility() -> None:
     renderer = _Renderer()
     controller = WeatherRadarController(_Provider(), renderer)
     frames = controller.load_frames()

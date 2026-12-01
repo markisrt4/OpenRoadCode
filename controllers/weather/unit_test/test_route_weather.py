@@ -21,7 +21,7 @@ def route(maneuvers=()):
     )
 
 
-def test_sampling_includes_origin_destination_and_bounds_requests():
+def test_sampling_includes_origin_destination_and_bounds_requests() -> None:
     points = sample_route(route(), NOW)
     assert 2 <= len(points) <= 6
     assert points[0].point == route().shape[0]
@@ -31,7 +31,7 @@ def test_sampling_includes_origin_destination_and_bounds_requests():
     assert all(a.distance_m < b.distance_m for a, b in pairwise(points))
 
 
-def test_maneuver_time_changes_midpoint_eta():
+def test_maneuver_time_changes_midpoint_eta() -> None:
     maneuvers = (
         RouteManeuver("First", None, 50, 5400, 0, 1),
         RouteManeuver("Second", None, 50, 1800, 1, 2),
@@ -41,24 +41,24 @@ def test_maneuver_time_changes_midpoint_eta():
     assert points[-1].arrival == NOW + timedelta(minutes=30)
 
 
-def test_remaining_route_uses_current_time_not_original_departure():
+def test_remaining_route_uses_current_time_not_original_departure() -> None:
     points = sample_route(route(), NOW, progress=0.5)
     assert points[0].point.longitude == pytest.approx(-83)
     assert points[0].arrival == NOW
     assert points[-1].arrival == NOW + timedelta(hours=1)
 
 
-def test_invalid_maneuver_coverage_falls_back_to_route_duration():
+def test_invalid_maneuver_coverage_falls_back_to_route_duration() -> None:
     points = sample_route(route((RouteManeuver("Bad", None, 50, 99999, 1, 2),)), NOW)
     assert points[-1].arrival == NOW + timedelta(hours=2)
 
 
-def test_zero_length_route_is_one_checkpoint():
+def test_zero_length_route_is_one_checkpoint() -> None:
     point = GeoPoint(42, -83)
     assert len(sample_route(RouteResult(0, 0, (point, point), ()), NOW)) == 1
 
 
-def test_dateline_interpolation_stays_near_dateline():
+def test_dateline_interpolation_stays_near_dateline() -> None:
     points = sample_route(RouteResult(100, 3600, (GeoPoint(40, 179), GeoPoint(40, -179)), ()), NOW)
     assert all(abs(p.point.longitude) >= 179 for p in points)
 
@@ -81,7 +81,7 @@ def hourly(temperature=10):
     }
 
 
-def test_batch_uses_utc_and_selects_arrival_hour():
+def test_batch_uses_utc_and_selects_arrival_hour() -> None:
     session = Mock()
     points = sample_route(route(), NOW)
     session.get.return_value.json.return_value = [hourly(i) for i in range(len(points))]
@@ -96,7 +96,7 @@ def test_batch_uses_utc_and_selects_arrival_hour():
     assert result[-1].temperature_c == len(points) - 1
 
 
-def test_null_and_nonfinite_values_remain_unavailable_not_zero():
+def test_null_and_nonfinite_values_remain_unavailable_not_zero() -> None:
     session = Mock()
     payload = hourly()
     payload["hourly"]["temperature_2m"] = [None] * 4

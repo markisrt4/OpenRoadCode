@@ -19,7 +19,7 @@ def _session():
     return TooltipController(view, dispatcher), view, dispatcher
 
 
-def test_delayed_show_and_replacement_reject_obsolete_completion():
+def test_delayed_show_and_replacement_reject_obsolete_completion() -> None:
     controller, view, dispatcher = _session()
     controller.request_show("Zoom in")
     dispatcher.schedule_ui_callback.assert_called_once()
@@ -52,7 +52,7 @@ def test_dismissal_invalidates_timers_even_if_cancellation_loses_a_race(action):
         view.set_tooltip_state.assert_not_called()
 
 
-def test_visible_tip_hides_and_blank_descriptions_do_not_schedule():
+def test_visible_tip_hides_and_blank_descriptions_do_not_schedule() -> None:
     controller, view, dispatcher = _session()
     controller.request_show("North up")
     dispatcher.schedule_ui_callback.call_args.args[1]()
@@ -63,7 +63,7 @@ def test_visible_tip_hides_and_blank_descriptions_do_not_schedule():
     dispatcher.schedule_ui_callback.assert_not_called()
 
 
-def test_tooltip_contracts_reject_unrelated_views_and_state_is_immutable():
+def test_tooltip_contracts_reject_unrelated_views_and_state_is_immutable() -> None:
     with pytest.raises(TypeError, match="TooltipUiIf"):
         TooltipController(object(), Mock())
     with pytest.raises(ValueError, match="nonnegative"):

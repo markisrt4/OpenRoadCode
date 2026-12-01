@@ -64,7 +64,7 @@ class MapPositionAdapterTest(unittest.TestCase):
         now = [0.0]
         adapter = MapPositionAdapter(
             renderer, correction_time_s=0.5, snap_distance_m=1000.0, clock=lambda: now[0]
-        )  # type: ignore[arg-type]
+        )
         adapter.update(PositionState(latitude_deg=42.0, longitude_deg=-83.0, fix_mode=2))
         now[0] = 1.0
         adapter.update(PositionState(latitude_deg=42.001, longitude_deg=-83.0, fix_mode=2))
@@ -79,7 +79,7 @@ class MapPositionAdapterTest(unittest.TestCase):
         now = [0.0]
         adapter = MapPositionAdapter(
             renderer, correction_time_s=0.01, maximum_prediction_age_s=1.5, clock=lambda: now[0]
-        )  # type: ignore[arg-type]
+        )
         adapter.update_ground_motion(GroundMotionState(speed_mps=10.0, course_deg=0.0))
         adapter.update(PositionState(latitude_deg=42.0, longitude_deg=-83.0, fix_mode=3))
         now[0] = 1.0

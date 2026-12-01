@@ -3,6 +3,8 @@
 
 """Public navigation message contracts with lazy runtime helpers."""
 
+from typing import Any
+
 from .attitude_state_message import AttitudeStateData, AttitudeStateMessage
 from .imu_state_message import ImuStateData, ImuStateMessage, Vector3Data
 from .motion_state_message import MotionStateData, MotionStateMessage
@@ -15,7 +17,7 @@ from .topics import (
 )
 
 
-def __getattr__(name: str):
+def __getattr__(name: str) -> Any:
     """Load codecs/publishers only when an application actually asks for them."""
     if name in {"encode_attitude_state", "decode_attitude_state", "validate_attitude_state"}:
         from .attitude_state_codec import decode_attitude_state, encode_attitude_state

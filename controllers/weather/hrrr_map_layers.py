@@ -66,7 +66,7 @@ class HrrrMapLayerProvider:
         self._session = session or requests.Session()
         self._clock = clock
 
-    def close(self):
+    def close(self) -> None:
         """Release connections after pending work completes."""
         self._session.close()
 

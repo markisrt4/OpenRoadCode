@@ -29,7 +29,7 @@ def test_wmo_codes_are_normalized(code, condition):
     assert OpenMeteoWeatherProvider._condition(code) is condition
 
 
-def test_current_weather_is_normalized_to_si():
+def test_current_weather_is_normalized_to_si() -> None:
     current = OpenMeteoWeatherProvider._current_weather(
         {
             "temperature_2m": 19.3,
@@ -90,7 +90,7 @@ class _Session:
         return _Response()
 
 
-def test_refresh_returns_typed_forecasts():
+def test_refresh_returns_typed_forecasts() -> None:
     session = _Session()
     provider = OpenMeteoWeatherProvider(session=session, clock=lambda: 123.0)
     state = provider.refresh(WeatherLocation(42.8028, -83.0127, "Romeo", "test"))

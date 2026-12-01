@@ -31,7 +31,7 @@ class _Session:
         return _Response()
 
 
-def test_frames_are_normalized_and_sorted():
+def test_frames_are_normalized_and_sorted() -> None:
     session = _Session()
     frames = RainViewerRadarProvider(session=session).get_frames()
 
@@ -44,7 +44,7 @@ def test_frames_are_normalized_and_sorted():
     assert session.kwargs == {"timeout": 10.0}
 
 
-def test_invalid_tile_size_is_rejected():
+def test_invalid_tile_size_is_rejected() -> None:
     with pytest.raises(ValueError, match="tile size"):
         RainViewerRadarProvider(tile_size=128)
 

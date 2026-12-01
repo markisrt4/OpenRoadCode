@@ -97,7 +97,7 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
             self.assertIsNotNone(second.disk_free_gb)
             self.assertIsNotNone(second.disk_total_gb)
 
-    def test_cpu_guest_time_is_not_double_counted_and_cores_sort_numerically(self):
+    def test_cpu_guest_time_is_not_double_counted_and_cores_sort_numerically(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             controller = SystemDiagnosticsController(proc_root=root)
@@ -112,7 +112,7 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
             self.assertEqual(total, 50)
             self.assertEqual(cores, (100, 50))
 
-    def test_io_rates_ignore_counter_resets_and_new_interfaces(self):
+    def test_io_rates_ignore_counter_resets_and_new_interfaces(self) -> None:
         controller = SystemDiagnosticsController()
         self.assertEqual(controller._rates("network", {"eth0": (100, 200)}, 10), (None, None))
         self.assertEqual(
@@ -123,7 +123,7 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
         self.assertEqual(controller._rates("network", None, 14), (None, None))
         self.assertEqual(controller._rates("network", {"eth0": (100, 100)}, 15), (None, None))
 
-    def test_network_loopback_and_disk_partitions_do_not_inflate_activity(self):
+    def test_network_loopback_and_disk_partitions_do_not_inflate_activity(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "net").mkdir()
@@ -145,7 +145,7 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
             self.assertEqual(controller._read_network(), {"eth0": (100, 200)})
             self.assertEqual(controller._read_disk_counters(), {"sda": (51200, 102400)})
 
-    def test_missing_sources_stay_unavailable_and_non_pi_has_no_assumed_limit(self):
+    def test_missing_sources_stay_unavailable_and_non_pi_has_no_assumed_limit(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             controller = SystemDiagnosticsController(proc_root=root, sys_root=root)
@@ -154,7 +154,7 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
             self.assertIsNone(controller._read_disk_counters())
             self.assertIsNone(controller._read_thermal_limit_c())
 
-    def test_pi_thermal_limit_fallback_and_firmware_unavailability(self):
+    def test_pi_thermal_limit_fallback_and_firmware_unavailability(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             model = root / "firmware/devicetree/base/model"
@@ -168,7 +168,7 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
             ):
                 self.assertIsNone(controller._read_throttled_flags())
 
-    def test_blocked_host_cpu_is_explained_and_does_not_replace_process_cpu(self):
+    def test_blocked_host_cpu_is_explained_and_does_not_replace_process_cpu(self) -> None:
         controller = SystemDiagnosticsController(process_time=iter((10.0, 10.5)).__next__)
         with patch.object(Path, "read_text", side_effect=PermissionError):
             self.assertEqual(controller._read_cpu_percentages(), (None, ()))
@@ -176,14 +176,14 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
         self.assertIsNone(controller._read_process_cpu_percent(1))
         self.assertEqual(controller._read_process_cpu_percent(2), 50)
 
-    def test_process_cpu_accounts_for_multiple_threads_and_invalid_intervals(self):
+    def test_process_cpu_accounts_for_multiple_threads_and_invalid_intervals(self) -> None:
         controller = SystemDiagnosticsController(process_time=iter((10, 12, 12, 1)).__next__)
         self.assertIsNone(controller._read_process_cpu_percent(10))
         self.assertEqual(controller._read_process_cpu_percent(11), 200)
         self.assertIsNone(controller._read_process_cpu_percent(11))
         self.assertIsNone(controller._read_process_cpu_percent(12))
 
-    def test_termux_storage_defaults_to_data_filesystem_and_explicit_override_wins(self):
+    def test_termux_storage_defaults_to_data_filesystem_and_explicit_override_wins(self) -> None:
         with patch.dict(
             "os.environ", {"TERMUX_VERSION": "0.118", "PREFIX": "/data/data/com.termux/files/usr"}
         ):
@@ -195,7 +195,7 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
         with patch.dict("os.environ", {"TERMUX_VERSION": "", "PREFIX": "/usr"}):
             self.assertEqual(SystemDiagnosticsController()._disk_path, Path("/"))
 
-    def test_storage_usage_excludes_reserved_free_blocks(self):
+    def test_storage_usage_excludes_reserved_free_blocks(self) -> None:
         usage = namedtuple("Usage", "total used free")(1000, 700, 250)
         controller = SystemDiagnosticsController()
         with patch(
@@ -205,7 +205,7 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
             sample = controller.snapshot()
         self.assertEqual(sample.disk_used_percent, 70)
 
-    def test_thermal_headroom_uses_hottest_sensors_own_trip_points(self):
+    def test_thermal_headroom_uses_hottest_sensors_own_trip_points(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for name, temperature, limit in (
@@ -223,7 +223,7 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
             self.assertEqual((temperature, limit, zone), (90, 110, "thermal_zone0"))
             self.assertEqual(controller.snapshot().thermal_headroom_c, 20)
 
-    def test_thermal_units_are_always_kernel_millidegrees(self):
+    def test_thermal_units_are_always_kernel_millidegrees(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             zone = root / "class/thermal/thermal_zone0"
@@ -233,7 +233,7 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
             controller = SystemDiagnosticsController(sys_root=root)
             self.assertEqual(controller._read_thermal_state(), (0.5, None, "thermal_zone0"))
 
-    def test_android_ignores_anonymous_and_virtual_hot_zones(self):
+    def test_android_ignores_anonymous_and_virtual_hot_zones(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for name, kind, temperature in (
@@ -252,7 +252,7 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
             self.assertEqual(controller._read_thermal_state(), (None, None, None))
             self.assertIn("No identified", controller._thermal_detail)
 
-    def test_android_battery_zone_is_separate_from_cpu_summary(self):
+    def test_android_battery_zone_is_separate_from_cpu_summary(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             zone = root / "class/thermal/thermal_zone0"

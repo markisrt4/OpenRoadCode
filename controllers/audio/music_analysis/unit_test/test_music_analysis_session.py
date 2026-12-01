@@ -30,7 +30,7 @@ class FakeAnalyzer:
     band_count = 3
     fft_size = 2048
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.frames = []
         self.is_zeroized = False
         self.collecting = False
@@ -43,17 +43,17 @@ class FakeAnalyzer:
             self.collected += 1
         return FakeState(level=abs(float(samples[0])), sample_rate_hz=rate)
 
-    def start_zeroize(self):
+    def start_zeroize(self) -> None:
         self.collecting = True
         self.collected = 0
 
-    def finish_zeroize(self):
+    def finish_zeroize(self) -> None:
         self.collecting = False
         if not self.collected:
             raise RuntimeError("zeroize requires at least one analyzed audio block")
         self.is_zeroized = True
 
-    def clear_zeroize(self):
+    def clear_zeroize(self) -> None:
         self.collecting = False
         self.collected = 0
         self.is_zeroized = False
@@ -79,7 +79,7 @@ class FakeCapture:
             raise RuntimeError("backend unavailable")
         self.running = True
 
-    def stop(self):
+    def stop(self) -> None:
         self.events.append((self.name, "stop"))
         self.running = False
 
@@ -118,7 +118,7 @@ def test_source_selection_is_lazy_idempotent_and_exclusive():
     assert session.state()["source"] == "two"
 
 
-def test_unknown_source_does_not_interrupt_current_capture():
+def test_unknown_source_does_not_interrupt_current_capture() -> None:
     session = MusicAnalysisSession({"browser": PushAudioCapture}, analyzer=FakeAnalyzer())
     session.start("browser")
     with pytest.raises(ValueError, match="Unknown audio source"):
@@ -127,7 +127,7 @@ def test_unknown_source_does_not_interrupt_current_capture():
     assert session.state()["source"] == "browser"
 
 
-def test_push_pcm16_uses_same_analyzer_and_rejects_other_sources():
+def test_push_pcm16_uses_same_analyzer_and_rejects_other_sources() -> None:
     analyzer = FakeAnalyzer()
     session = MusicAnalysisSession(
         {"browser": PushAudioCapture, "other": PushAudioCapture}, analyzer=analyzer
@@ -148,7 +148,7 @@ def test_push_pcm16_uses_same_analyzer_and_rejects_other_sources():
         session.push_pcm16(b"\0\0", 48000)
 
 
-def test_calibration_is_shared_and_source_switch_resets_profile():
+def test_calibration_is_shared_and_source_switch_resets_profile() -> None:
     analyzer = FakeAnalyzer()
     session = MusicAnalysisSession(
         {"browser": PushAudioCapture, "other": PushAudioCapture}, analyzer=analyzer
@@ -169,7 +169,7 @@ def test_calibration_is_shared_and_source_switch_resets_profile():
     assert analyzer.clears == 2
 
 
-def test_stopping_during_calibration_discards_unfinished_collection():
+def test_stopping_during_calibration_discards_unfinished_collection() -> None:
     analyzer = FakeAnalyzer()
     session = MusicAnalysisSession({"browser": PushAudioCapture}, analyzer=analyzer)
     session.start("browser")
@@ -212,7 +212,7 @@ def test_stale_capture_callback_cannot_update_new_source():
     assert len(published) == count + 1
 
 
-def test_failed_backend_start_can_be_retried_without_false_running_state():
+def test_failed_backend_start_can_be_retried_without_false_running_state() -> None:
     events = []
     capture = FakeCapture(events, "broken", fail=True)
     session = MusicAnalysisSession({"broken": lambda: capture}, analyzer=FakeAnalyzer())
@@ -227,7 +227,7 @@ def test_failed_backend_start_can_be_retried_without_false_running_state():
     assert not session.state()["running"]
 
 
-def test_push_source_requires_running_capture_and_valid_pcm():
+def test_push_source_requires_running_capture_and_valid_pcm() -> None:
     capture = PushAudioCapture()
     with pytest.raises(RuntimeError, match="not running"):
         capture.push((0.1,), 48000)

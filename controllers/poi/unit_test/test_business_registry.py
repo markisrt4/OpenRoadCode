@@ -13,13 +13,13 @@ from ui.navigation import GeoPoint
 from ui.navigation.poi_models import PoiActionKind, PoiCategory, PointOfInterest
 
 
-def test_committed_registry_is_reproducible_offline_from_pinned_snapshot():
+def test_committed_registry_is_reproducible_offline_from_pinned_snapshot() -> None:
     snapshot = json.loads((CATALOG / "nsi_snapshot.json").read_text())
     overrides = json.loads((CATALOG / "overrides.json").read_text())
     assert serialized(generate(snapshot, overrides)) == (CATALOG / "brands.json").read_text()
 
 
-def test_unknown_schema_or_unpinned_source_is_rejected():
+def test_unknown_schema_or_unpinned_source_is_rejected() -> None:
     snapshot = json.loads((CATALOG / "nsi_snapshot.json").read_text())
     overrides = json.loads((CATALOG / "overrides.json").read_text())
     with pytest.raises(ValueError, match="schema"):
@@ -42,7 +42,7 @@ def test_refresh_stops_on_upstream_identity_change_without_mutating_snapshot(mon
     assert serialized(snapshot) == original
 
 
-def test_verified_domain_resolves_a_store_with_an_unhelpful_name():
+def test_verified_domain_resolves_a_store_with_an_unhelpful_name() -> None:
     assert (
         resolve_business(
             name="Village Square", website="https://www.panerabread.com/store/123"
@@ -53,14 +53,14 @@ def test_verified_domain_resolves_a_store_with_an_unhelpful_name():
     assert resolve_business(website="https://panerabread.com@evil.example") is None
 
 
-def test_conflicting_known_identifiers_or_aliases_remain_unresolved():
+def test_conflicting_known_identifiers_or_aliases_remain_unresolved() -> None:
     assert resolve_business(brand_wikidata="Q7130852;Q38076") is None
     panera = resolve_business(name="Panera")
     conflicting = replace(panera, provider_id="other-panera")
     assert resolve_business(name="Panera", businesses=(panera, conflicting)) is None
 
 
-def test_category_collision_never_assigns_a_restaurant_app_to_another_kind_of_poi():
+def test_category_collision_never_assigns_a_restaurant_app_to_another_kind_of_poi() -> None:
     poi = PointOfInterest("grocery", "Panera", PoiCategory.GROCERY, GeoPoint(0, 0))
     enriched = enrich_poi(poi)
     assert enriched.business_id is None
@@ -68,7 +68,7 @@ def test_category_collision_never_assigns_a_restaurant_app_to_another_kind_of_po
     assert enriched.actions == ()
 
 
-def test_branded_search_results_have_one_shared_identity_for_logo_and_actions():
+def test_branded_search_results_have_one_shared_identity_for_logo_and_actions() -> None:
     poi = PointOfInterest(
         "store", "Unhelpful display name", PoiCategory.FOOD, GeoPoint(0, 0), brand_wikidata="Q38076"
     )
@@ -80,7 +80,7 @@ def test_branded_search_results_have_one_shared_identity_for_logo_and_actions():
     assert enrich_poi(enriched) == enriched
 
 
-def test_ordering_is_one_intent_even_when_the_poi_also_has_a_website():
+def test_ordering_is_one_intent_even_when_the_poi_also_has_a_website() -> None:
     poi = enrich_poi(
         PointOfInterest(
             "panera",
@@ -94,7 +94,7 @@ def test_ordering_is_one_intent_even_when_the_poi_also_has_a_website():
     assert poi.website == "https://www.panerabread.com"
 
 
-def test_independent_business_still_has_its_website_action():
+def test_independent_business_still_has_its_website_action() -> None:
     poi = enrich_poi(
         PointOfInterest(
             "cafe",
@@ -107,7 +107,7 @@ def test_independent_business_still_has_its_website_action():
     assert [action.kind for action in poi.actions] == [PoiActionKind.OPEN_WEBSITE]
 
 
-def test_starbucks_has_an_explicit_ordering_integration():
+def test_starbucks_has_an_explicit_ordering_integration() -> None:
     poi = PointOfInterest("coffee", "Starbucks", PoiCategory.FOOD, GeoPoint(0, 0))
     enriched = enrich_poi(poi)
     assert enriched.business_id == enriched.icon_id == "starbucks"
@@ -116,20 +116,20 @@ def test_starbucks_has_an_explicit_ordering_integration():
     ]
 
 
-def test_missing_or_invalid_icon_keeps_category_fallback_without_reading_arbitrary_files():
+def test_missing_or_invalid_icon_keeps_category_fallback_without_reading_arbitrary_files() -> None:
     assert icon_properties("unknown-brand") == {}
     assert icon_properties("../../etc/passwd") == {}
     assert icon_properties(None) == {}
     assert icon_properties("mcdonalds")["brand_icon"] == "business:mcdonalds"
 
 
-def test_all_generated_icon_references_are_approved_checksummed_assets():
+def test_all_generated_icon_references_are_approved_checksummed_assets() -> None:
     for business in BUSINESSES:
         if business.icon_id:
             assert icon_properties(business.icon_id)
 
 
-def test_title_branding_survives_legacy_overrides_and_unknown_brands_use_theme():
+def test_title_branding_survives_legacy_overrides_and_unknown_brands_use_theme() -> None:
     branded = enrich_poi(PointOfInterest("store", "McDonald's", PoiCategory.FOOD, GeoPoint(0, 0)))
     assert branded.title_style.color == "#FBC817"
     assert branded.title_style.font_families[0] == "Speedee"
@@ -158,7 +158,7 @@ def test_burger_king_has_one_order_intent_and_keeps_its_logo(metadata):
     assert enrich_poi(poi) == poi
 
 
-def test_panera_supplies_the_same_bundled_logo_to_map_and_card():
+def test_panera_supplies_the_same_bundled_logo_to_map_and_card() -> None:
     import base64
 
     from controllers.poi.business_icons import icon_bytes
@@ -186,7 +186,7 @@ def test_exact_ordering_brand_survives_an_uncategorized_map_selection(name, prov
     assert [(a.kind, a.provider_id) for a in poi.actions] == [(PoiActionKind.ORDER, provider)]
 
 
-def test_unknown_uncategorized_place_does_not_gain_an_order_action():
+def test_unknown_uncategorized_place_does_not_gain_an_order_action() -> None:
     poi = enrich_poi(
         PointOfInterest("map-place", "Independent store", PoiCategory.OTHER, GeoPoint(0, 0))
     )

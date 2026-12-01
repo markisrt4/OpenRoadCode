@@ -15,7 +15,7 @@ def route(point_count=3):
     )
 
 
-def test_route_result_becomes_bounded_si_overlay_and_cancel_clears_it():
+def test_route_result_becomes_bounded_si_overlay_and_cancel_clears_it() -> None:
     update = Mock()
     controller = RouteOverlayController(update, point_limit=4)
     controller.update_route(route(10))
@@ -27,7 +27,7 @@ def test_route_result_becomes_bounded_si_overlay_and_cancel_clears_it():
     assert not update.call_args.args[0].geometry.points
 
 
-def test_guidance_marks_current_maneuver_and_off_route_status():
+def test_guidance_marks_current_maneuver_and_off_route_status() -> None:
     update = Mock()
     controller = RouteOverlayController(update)
     controller.update_route(route())

@@ -17,7 +17,7 @@ from controllers.weather.radar_palette import RadarPalette
 from controllers.weather.radar_tile_service import RadarTileService
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kind", choices=("temperature", "wind"), required=True)
     parser.add_argument("--location", nargs=2, type=float, required=True, metavar=("LAT", "LON"))

@@ -4,7 +4,7 @@
 from controllers.radio.native_radio_control import NativeRadioControl
 
 
-def test_native_controls_are_local_and_toggle_independently():
+def test_native_controls_are_local_and_toggle_independently() -> None:
     control = NativeRadioControl()
     assert control.waterfall_visible()
     assert not control.bandplan_visible()
@@ -18,7 +18,7 @@ def test_native_controls_are_local_and_toggle_independently():
     assert control.fft_hold_enabled()
 
 
-def test_native_theme_selection():
+def test_native_theme_selection() -> None:
     control = NativeRadioControl()
     assert control.themes() == ("Light", "Dark")
     assert control.set_theme("Light")

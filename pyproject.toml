@@ -28,6 +28,7 @@ show_error_codes = true
 pretty = false
 files = [
     "ui/",
+    "messaging/",
     "adapters/radio/json_radio_visualization_settings.py",
     "adapters/radio/sdrforge_rf_hardware_config.py",
     "apps/orcUi/frontend/tk/rf_settings_mixin.py",

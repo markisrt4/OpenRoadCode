@@ -145,7 +145,7 @@ def _wait(event: threading.Event) -> None:
     assert event.wait(1.0)
 
 
-def test_camera_only_mode_delivers_frames_and_rejects_ai_enable_without_a_worker():
+def test_camera_only_mode_delivers_frames_and_rejects_ai_enable_without_a_worker() -> None:
     camera = _Camera(CameraFrame(np.zeros((1, 2, 3), dtype=np.uint8), 4.0, 9))
     dispatcher, ui, controls = _Dispatcher(), _Ui(), _Controls()
     controller = VisionController(
@@ -174,11 +174,11 @@ def test_camera_only_mode_delivers_frames_and_rejects_ai_enable_without_a_worker
     assert not camera.is_open
 
 
-def test_failed_model_preparation_falls_back_to_live_video():
+def test_failed_model_preparation_falls_back_to_live_video() -> None:
     camera = _Camera(CameraFrame(np.zeros((1, 2, 3), dtype=np.uint8), 4.0, 9))
     worker = _Worker()
 
-    def unavailable():
+    def unavailable() -> None:
         raise RuntimeError("Model dependencies missing")
 
     controller, dispatcher, ui, _ = _controller(camera, worker, prepare_model=unavailable)
@@ -194,10 +194,10 @@ def test_failed_model_preparation_falls_back_to_live_video():
     controller.request_deactivate()
 
 
-def test_model_failure_after_hide_cannot_enable_camera_or_publish_a_fallback():
+def test_model_failure_after_hide_cannot_enable_camera_or_publish_a_fallback() -> None:
     loading, release = threading.Event(), threading.Event()
 
-    def unavailable():
+    def unavailable() -> None:
         loading.set()
         release.wait(2)
         raise RuntimeError("Late model failure")
@@ -304,7 +304,7 @@ def test_worker_delivery_is_queued_and_coalesces_until_ui_drains() -> None:
     latest = controller._state(VisionLifecycle.RUNNING)
     initial_count = len(ui.states)
 
-    def publish():
+    def publish() -> None:
         controller._publish(0, first)
         controller._publish(0, latest)
 
@@ -365,7 +365,7 @@ def test_camera_close_runs_on_capture_thread_after_read_returns() -> None:
         release_read = threading.Event()
         close_threads: list[str] = []
 
-        def read(self):
+        def read(self) -> None:
             self.read_once.set()
             self.release_read.wait(timeout=2)
             raise RuntimeError("read ended")

@@ -118,7 +118,7 @@ def test_low_sample_rate_returns_empty_spectrum_safely() -> None:
     assert state.spectrum == tuple(0.0 for _ in range(24))
 
 
-def test_precise_spectrum_keeps_actual_hz_and_absolute_amplitude():
+def test_precise_spectrum_keeps_actual_hz_and_absolute_amplitude() -> None:
     analyzer = MusicAnalyzer()
     hz = 43 * _SAMPLE_RATE_HZ / _FFT_SIZE
     loud = analyzer.analyze(_tone(hz, 0.5), _SAMPLE_RATE_HZ)

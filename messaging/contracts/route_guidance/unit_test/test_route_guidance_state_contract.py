@@ -56,8 +56,9 @@ def test_decode_returns_typed_message() -> None:
     assert not message.data.route_complete
 
 
-def test_turn_and_road_name_round_trip_and_old_messages_still_decode():
+def test_turn_and_road_name_round_trip_and_old_messages_still_decode() -> None:
     original = _state()
+    assert original.current_maneuver is not None
     state = replace(
         original,
         current_maneuver=replace(
@@ -74,7 +75,7 @@ def test_turn_and_road_name_round_trip_and_old_messages_still_decode():
 
 
 @pytest.mark.parametrize("turn", ["unsupported", [], None, True])
-def test_invalid_turn_metadata_is_rejected(turn):
+def test_invalid_turn_metadata_is_rejected(turn: object) -> None:
     payload = encode_route_guidance_state(_state())
     payload["data"]["turn"] = turn
     with pytest.raises(ValueError):

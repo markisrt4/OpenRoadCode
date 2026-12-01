@@ -112,7 +112,7 @@ class RadarReplayController(RadarRequestHandlerIf):
     def request_replay(self) -> None:
         self._replay_requested_radar()
 
-    def close(self):
+    def close(self) -> None:
         """Invalidate outstanding callbacks without taking ownership of provider resources."""
         if self._closed:
             return
@@ -126,7 +126,7 @@ class RadarReplayController(RadarRequestHandlerIf):
         self._status = status
         self._emit()
 
-    def _emit(self):
+    def _emit(self) -> None:
         if self._closed:
             return
         controller = self._radar_controller

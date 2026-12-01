@@ -14,14 +14,14 @@ from ui.navigation.map_ui_if import GeoPoint
 
 
 class SavedDestinationFavoritesTest(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.directory = Path(directory.name)
         self.storage = PersistentCache(self.directory / "legacy", suffix=".json")
         self.config = SavedDestinationsConfig(self.directory / "destinations.toml")
 
-    def test_toml_overlays_home_without_losing_legacy_work_or_other_favorites(self):
+    def test_toml_overlays_home_without_losing_legacy_work_or_other_favorites(self) -> None:
         legacy = MapFavorites(self.storage)
         legacy.set_home(GeoPoint(0.5, -1))
         legacy.set_work(GeoPoint(0.6, -1))
@@ -36,7 +36,7 @@ class SavedDestinationFavoritesTest(unittest.TestCase):
         favorites.load()
         self.assertEqual(favorites.home.address, "New address")
 
-    def test_invalid_toml_falls_back_to_legacy_without_modifying_it(self):
+    def test_invalid_toml_falls_back_to_legacy_without_modifying_it(self) -> None:
         legacy = MapFavorites(self.storage)
         legacy.set_home(GeoPoint(0.5, -1))
         self.config.path.write_text("version = 2")
@@ -45,7 +45,7 @@ class SavedDestinationFavoritesTest(unittest.TestCase):
         self.assertEqual(favorites.home, legacy.home)
         self.assertEqual(self.config.path.read_text(), "version = 2")
 
-    def test_default_favorites_use_user_config(self):
+    def test_default_favorites_use_user_config(self) -> None:
         with patch.dict(
             "os.environ",
             {
@@ -60,7 +60,7 @@ class SavedDestinationFavoritesTest(unittest.TestCase):
             favorites.set_home(GeoPoint(0.7, -1.2))
             self.assertEqual([item.key for item in config.load()], ["home", "work"])
 
-    def test_failed_save_keeps_observed_home_unchanged(self):
+    def test_failed_save_keeps_observed_home_unchanged(self) -> None:
         self.config.save(SavedDestination("home", "Home", "123 Main St", GeoPoint(0.7, -1)))
         favorites = MapFavorites(self.storage, destinations=self.config)
         before = favorites.home

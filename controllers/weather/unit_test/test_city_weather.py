@@ -30,7 +30,7 @@ def series(missing=None, times=None):
     )
 
 
-def test_temperature_and_wind_use_selected_hour_not_daily_summary():
+def test_temperature_and_wind_use_selected_hour_not_daily_summary() -> None:
     weather = series()
     assert city_value(weather, "temperature", 1, "past", ANCHOR) == 23
     assert city_value(weather, "temperature", 24, "past", ANCHOR) == 0
@@ -38,7 +38,7 @@ def test_temperature_and_wind_use_selected_hour_not_daily_summary():
     assert city_label(city_value(weather, "wind", 1, "future", ANCHOR), "wind", True) == "10 mph"
 
 
-def test_accumulation_counts_preceding_hours_and_never_crosses_window_boundary():
+def test_accumulation_counts_preceding_hours_and_never_crosses_window_boundary() -> None:
     weather = series()
     assert city_value(weather, "precipitation", 1, "past", ANCHOR) == 1
     assert city_value(weather, "precipitation", 24, "past", ANCHOR) == 24
@@ -49,7 +49,7 @@ def test_accumulation_counts_preceding_hours_and_never_crosses_window_boundary()
     assert city_value(weather, "precipitation", 24, "future", ANCHOR) == 24
 
 
-def test_missing_hour_is_unavailable_not_zero_or_partial_accumulation():
+def test_missing_hour_is_unavailable_not_zero_or_partial_accumulation() -> None:
     weather = series(missing=ANCHOR - 3600)
     assert city_value(weather, "precipitation", 24, "past", ANCHOR) is None
     assert city_value(weather, "precipitation", 1, "past", ANCHOR) == 1
@@ -81,7 +81,7 @@ def payload():
     }
 
 
-def test_provider_batches_locations_with_history_and_forecasts_in_utc():
+def test_provider_batches_locations_with_history_and_forecasts_in_utc() -> None:
     session = Mock()
     session.get.return_value.json.return_value = [payload(), payload()]
     provider = CityWeatherProvider(session)

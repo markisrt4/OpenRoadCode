@@ -58,7 +58,7 @@ class WazeGestureController:
                 if not self._closed and generation == self._generation:
                     self._status = status
 
-    def close(self):
+    def close(self) -> None:
         with self._lock:
             self._closed = True
             self._visible = False

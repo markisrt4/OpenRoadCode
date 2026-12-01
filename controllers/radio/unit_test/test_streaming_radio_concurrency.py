@@ -14,7 +14,7 @@ from ui.radio.streaming_radio_types import StreamingRadioStation
 STATION = StreamingRadioStation("one", "One", "https://radio.test/one")
 
 
-def test_snapshot_does_not_wait_for_playback_and_stop_is_serialized():
+def test_snapshot_does_not_wait_for_playback_and_stop_is_serialized() -> None:
     player = Mock(spec=StreamingAudioPlayerIf)
     player.is_playing = False
     entered, release, stop_requested = threading.Event(), threading.Event(), threading.Event()
@@ -26,7 +26,7 @@ def test_snapshot_does_not_wait_for_playback_and_stop_is_serialized():
         calls.append("play")
         player.is_playing = True
 
-    def stop():
+    def stop() -> None:
         calls.append("stop")
         player.is_playing = False
 
@@ -35,7 +35,7 @@ def test_snapshot_does_not_wait_for_playback_and_stop_is_serialized():
     controller = StreamingRadioController(player)
     errors = []
 
-    def start():
+    def start() -> None:
         try:
             controller.play(STATION)
         except Exception as error:
@@ -45,7 +45,7 @@ def test_snapshot_does_not_wait_for_playback_and_stop_is_serialized():
     play_thread.start()
     assert entered.wait(3)
 
-    def request_stop():
+    def request_stop() -> None:
         stop_requested.set()
         controller.stop()
 
@@ -65,7 +65,7 @@ def test_snapshot_does_not_wait_for_playback_and_stop_is_serialized():
     assert not controller.snapshot().is_playing
 
 
-def test_terminal_close_waits_for_startup_and_rejects_late_playback():
+def test_terminal_close_waits_for_startup_and_rejects_late_playback() -> None:
     player = Mock(spec=StreamingAudioPlayerIf)
     player.is_playing = False
     entered, release, closing = threading.Event(), threading.Event(), threading.Event()
@@ -82,7 +82,7 @@ def test_terminal_close_waits_for_startup_and_rejects_late_playback():
     start_thread.start()
     assert entered.wait(3)
 
-    def close():
+    def close() -> None:
         closing.set()
         controller.close()
 
@@ -101,7 +101,7 @@ def test_terminal_close_waits_for_startup_and_rejects_late_playback():
     player.play.assert_called_once()
 
 
-def test_failed_close_still_retires_future_playback():
+def test_failed_close_still_retires_future_playback() -> None:
     player = Mock(spec=StreamingAudioPlayerIf)
     controller = StreamingRadioController(player)
     player.stop.side_effect = OSError("native stop failed")
@@ -112,7 +112,7 @@ def test_failed_close_still_retires_future_playback():
     player.play.assert_not_called()
 
 
-def test_delayed_offline_stop_does_not_stop_playback_after_returning_online():
+def test_delayed_offline_stop_does_not_stop_playback_after_returning_online() -> None:
     player = Mock(spec=StreamingAudioPlayerIf)
     player.is_playing = True
     controller = StreamingRadioController(player)

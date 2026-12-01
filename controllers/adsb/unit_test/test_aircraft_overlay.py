@@ -3,7 +3,7 @@
 from controllers.adsb.aircraft_overlay import aircraft_geojson
 
 
-def test_geojson_coordinates_and_heading():
+def test_geojson_coordinates_and_heading() -> None:
     data = aircraft_geojson(
         [
             {
@@ -23,7 +23,7 @@ def test_geojson_coordinates_and_heading():
     assert feature["properties"]["icao"] == "A1B2C3"
 
 
-def test_omits_unknown_or_invalid_positions():
+def test_omits_unknown_or_invalid_positions() -> None:
     data = aircraft_geojson(
         [
             {"icao": "111111", "latitude": None, "longitude": -83},
@@ -35,5 +35,5 @@ def test_omits_unknown_or_invalid_positions():
     assert [f["id"] for f in data["features"]] == ["444444"]
 
 
-def test_empty_snapshot_clears_overlay():
+def test_empty_snapshot_clears_overlay() -> None:
     assert aircraft_geojson([]) == {"type": "FeatureCollection", "features": []}

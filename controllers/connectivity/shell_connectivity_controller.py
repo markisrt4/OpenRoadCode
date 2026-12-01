@@ -28,12 +28,12 @@ class ShellConnectivityController:
         self._network_results = SimpleQueue()
         self._network_monitor = NetworkMonitor(self._network_results.put)
 
-    def start(self):
+    def start(self) -> None:
         """Start bounded network monitoring and scheduled presentation."""
         self._network_monitor.start()
         self._poll_internet_status()
 
-    def close(self):
+    def close(self) -> None:
         """Stop network monitoring and reject all late probe completions."""
         self._closing = True
         self._network_monitor.close()
@@ -41,7 +41,7 @@ class ShellConnectivityController:
             self._dispatcher.cancel_ui_callback(self._callback_id)
             self._callback_id = None
 
-    def toggle(self):
+    def toggle(self) -> None:
         """Request the opposite saved internet preference."""
         self._toggle_online_mode()
 

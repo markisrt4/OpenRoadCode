@@ -92,7 +92,7 @@ class NavigationPlacesController(NavigationPlacesRequestHandlerIf):
                     )
         return request_id
 
-    def _check_app_status(self):
+    def _check_app_status(self) -> None:
         while True:
             with self._action_lock:
                 pending, self._app_status_pending = self._app_status_pending, None
@@ -218,11 +218,11 @@ class NavigationPlacesController(NavigationPlacesRequestHandlerIf):
         with operation(current_operation()) as operation_id:
             self._diagnostics.emit(logging.DEBUG, "action_requested")
 
-        def launch():
+        def launch() -> None:
             with operation(operation_id):
                 complete()
 
-        def complete():
+        def complete() -> None:
             try:
                 result = PlaceActionResult(request_id, self.execute(poi, action), True)
             except (RuntimeError, ValueError) as error:

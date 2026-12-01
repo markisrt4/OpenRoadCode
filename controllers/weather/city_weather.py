@@ -70,7 +70,7 @@ class CityWeatherProvider:
     def __init__(self, session=None):
         self._session = session or requests.Session()
 
-    def close(self):
+    def close(self) -> None:
         """Release the HTTP connection pool."""
         self._session.close()
 

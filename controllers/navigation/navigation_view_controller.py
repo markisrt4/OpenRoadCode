@@ -12,11 +12,11 @@ class NavigationViewController:
     def state(self):
         return self._state
 
-    def remember_map(self):
+    def remember_map(self) -> None:
         self._state = NavigationViewState("map")
 
-    def remember_waze(self):
+    def remember_waze(self) -> None:
         self._state = NavigationViewState("waze")
 
-    def request_resume_navigation(self):
+    def request_resume_navigation(self) -> None:
         (self._open_waze if self._state.selected == "waze" else self._open_map)()

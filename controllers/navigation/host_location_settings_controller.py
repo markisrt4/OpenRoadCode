@@ -134,7 +134,7 @@ class HostLocationSettingsController:
         self._ui.set_host_location_state(self._state)
 
     def update_location_status(self, location_status, android_status):
-        def apply():
+        def apply() -> None:
             if self._closed:
                 return
             self._state = replace(
@@ -146,7 +146,7 @@ class HostLocationSettingsController:
         self._dispatcher.dispatch_ui(apply)
 
     def update_host_sharing(self, sharing: bool):
-        def apply():
+        def apply() -> None:
             if self._closed:
                 return
             self._state = replace(
