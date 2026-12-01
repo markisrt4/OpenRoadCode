@@ -32,8 +32,8 @@ def main() -> None:
         url = service.tile_url(frame, RadarPalette.UNIVERSAL).format(z=z, x=x, y=y)
         response = requests.get(url, timeout=180)
         response.raise_for_status()
-        with Image.open(BytesIO(response.content)) as image:
-            image = image.convert("RGBA")
+        with Image.open(BytesIO(response.content)) as source:
+            image = source.convert("RGBA")
             covered = sum(image.getchannel("A").histogram()[1:])
             print(f"Model coverage: {covered / (image.width * image.height):.1%} of tile pixels")
         output = args.output or Path.home() / f".cache/openroadcode/hrrr-{args.kind}.png"

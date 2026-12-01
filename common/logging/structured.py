@@ -11,13 +11,14 @@ import os
 import sys
 import threading
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-_OPERATION = ContextVar("orc_log_operation", default=None)
+_OPERATION: ContextVar[str | None] = ContextVar("orc_log_operation", default=None)
 LEVELS = {
     name: getattr(logging, name) for name in ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
 }
@@ -45,7 +46,7 @@ def current_operation() -> str | None:
 
 
 @contextmanager
-def operation(operation_id: str | None = None):
+def operation(operation_id: str | None = None) -> Iterator[str]:
     value = operation_id or uuid4().hex
     token = _OPERATION.set(value)
     try:
@@ -54,7 +55,7 @@ def operation(operation_id: str | None = None):
         _OPERATION.reset(token)
 
 
-def event(logger: logging.Logger, level: int, name: str, message: str, **fields) -> None:
+def event(logger: logging.Logger, level: int, name: str, message: str, **fields: object) -> None:
     fields = dict(fields)
     if current_operation() and "operation_id" not in fields:
         fields["operation_id"] = current_operation()
@@ -62,7 +63,7 @@ def event(logger: logging.Logger, level: int, name: str, message: str, **fields)
 
 
 class JsonFormatter(logging.Formatter):
-    def format(self, record):
+    def format(self, record: logging.LogRecord) -> str:
         result = {
             "timestamp": datetime.fromtimestamp(record.created, timezone.utc)
             .isoformat(timespec="milliseconds")

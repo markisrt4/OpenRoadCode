@@ -8,10 +8,35 @@ from __future__ import annotations
 import logging
 import math
 from collections.abc import Callable
+from typing import Protocol
 
 from common.logging.structured import event
 from controllers.poi.business_icons import icon_properties
 from ui.navigation import GeoPoint, MapMarker, MapRequestHandlerIf
+
+
+class _MapCommands(Protocol):
+    def set_camera(
+        self,
+        latitude: float,
+        longitude: float,
+        zoom: float,
+        bearing: float = 0.0,
+        pitch: float = 0.0,
+        *,
+        follow_position: bool = False,
+    ) -> None: ...
+    def set_follow(self, enabled: bool) -> None: ...
+    def pan_screen(self, right_px: float, up_px: float) -> None: ...
+    def set_zoom(self, zoom: float) -> None: ...
+    def set_bearing(self, bearing: float) -> None: ...
+    def set_pitch(self, pitch: float) -> None: ...
+    def set_poi_focus(self, category: str | None, enabled: bool = True) -> None: ...
+    def set_poi_results(self, geojson: dict[str, object]) -> None: ...
+    def fit_bounds(
+        self, south: float, west: float, north: float, east: float, padding: float = 40.0
+    ) -> None: ...
+    def fit_dataset(self, padding: float = 24.0) -> None: ...
 
 
 class MapRequestHandler(MapRequestHandlerIf):
@@ -19,7 +44,7 @@ class MapRequestHandler(MapRequestHandlerIf):
 
     def __init__(
         self,
-        renderer,
+        renderer: _MapCommands,
         *,
         center: GeoPoint,
         zoom_level: float = 16.5,

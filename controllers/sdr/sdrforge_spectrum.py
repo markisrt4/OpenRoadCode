@@ -29,13 +29,20 @@ class SdrForgeSpectrumFrame:
         first = payload["first_bin_frequency_hz"]
         spacing = payload["bin_spacing_hz"]
         values = payload["power_db"]
-        if not all(type(value) is int for value in (timestamp, center, rate, count)):
+        if (
+            type(timestamp) is not int
+            or type(center) is not int
+            or type(rate) is not int
+            or type(count) is not int
+        ):
             raise TypeError("spectrum timestamp, frequency, rate and count must be integers")
         if timestamp < 0 or center <= 0 or rate <= 0 or count <= 0:
             raise ValueError("invalid spectrum metadata")
         if not isinstance(values, (list, tuple)) or len(values) != count:
             raise ValueError("spectrum bin count mismatch")
-        if type(first) not in (int, float) or type(spacing) not in (int, float):
+        if not (type(first) is int or type(first) is float) or not (
+            type(spacing) is int or type(spacing) is float
+        ):
             raise TypeError("spectrum frequency coordinates must be numeric")
         if not isfinite(first) or not isfinite(spacing) or spacing <= 0:
             raise ValueError("invalid spectrum frequency coordinates")

@@ -5,8 +5,10 @@ venv
 .venv
 .venv-*/
 build
+build-output
 **/build-termux/
 build-container
+.vscode
 
 # runit creates runtime supervision state beside service definitions.
 # Never track supervise directories, regardless of where a service tree lives.

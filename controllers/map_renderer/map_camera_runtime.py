@@ -8,8 +8,10 @@ from __future__ import annotations
 import logging
 import math
 import time
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from typing import TypedDict
 
 from common.logging.structured import event
 from controllers.cache import PersistentCache
@@ -43,6 +45,10 @@ _MAP_CAMERA_MANUAL_TOPIC = "map.camera.manual"
 _MAX_CACHED_POSITION_AGE_SECONDS = 86400.0
 
 
+class _PositionReplayOptions(TypedDict, total=False):
+    heading_deg: float
+
+
 class MapCameraRuntime:
     """Feed navigation position and motion into a renderer-backed map camera."""
 
@@ -56,9 +62,9 @@ class MapCameraRuntime:
         self._renderer_client = MapRendererClient()
         initial_position = self._load_cached_center(DEFAULT_POSITION_CACHE_DIRECTORY)
         self._current_position = initial_position
-        self._position_observers = []
-        self._location_observers = []
-        self._last_dispatch_error = None
+        self._position_observers: list[Callable[[GeoPoint | None], None]] = []
+        self._location_observers: list[Callable[[LocationSnapshot], None]] = []
+        self._last_dispatch_error: tuple[str, str, str] | None = None
         self._logged_live_fix = False
         set_current_position(initial_position)
         self._handler = MapRequestHandler(
@@ -121,7 +127,9 @@ class MapCameraRuntime:
         position = self._current_position
         if position is not None:
             heading = self._marker_heading_rad
-            kwargs = {} if heading is None else {"heading_deg": math.degrees(heading)}
+            kwargs: _PositionReplayOptions = (
+                {} if heading is None else {"heading_deg": math.degrees(heading)}
+            )
             self._renderer_client.set_position(
                 latitude=math.degrees(position.latitude_rad),
                 longitude=math.degrees(position.longitude_rad),
@@ -151,7 +159,7 @@ class MapCameraRuntime:
     def _load_cached_center(
         cache_directory: Path,
         *,
-        clock=datetime.now,
+        clock: Callable[[], datetime] = datetime.now,
         max_age_seconds: float = _MAX_CACHED_POSITION_AGE_SECONDS,
     ) -> GeoPoint | None:
         """Load the last valid position from the persistent position cache."""
@@ -192,9 +200,9 @@ class MapCameraRuntime:
                 message.source,
                 data.is_cached,
             )
-            for observer in tuple(self._location_observers):
+            for location_observer in tuple(self._location_observers):
                 try:
-                    observer(snapshot)
+                    location_observer(snapshot)
                 except Exception as error:
                     self._on_dispatch_error("location.observer", error)
         for observer in tuple(self._position_observers):
@@ -267,7 +275,7 @@ class MapCameraRuntime:
                 following=self._handler.follow_enabled,
             )
 
-    def _on_dispatch_error(self, topic, error):
+    def _on_dispatch_error(self, topic: str, error: Exception) -> None:
         key = (topic, type(error).__name__, str(error))
         if key == self._last_dispatch_error:
             return
@@ -282,20 +290,20 @@ class MapCameraRuntime:
             reason=str(error),
         )
 
-    def observe_position(self, observer):
+    def observe_position(self, observer: Callable[[GeoPoint | None], None]) -> None:
         """Subscribe to live SI positions; None indicates unavailable/cached data.
 
         Consumers receive future fixes only, not a cached startup position.
         """
         self._position_observers.append(observer)
 
-    def observe_location(self, observer):
+    def observe_location(self, observer: Callable[[LocationSnapshot], None]) -> None:
         """Supply timestamped location metadata for freshness and sharing policy."""
         self._location_observers.append(observer)
         if self._current_position is not None:
             observer(LocationSnapshot(self._current_position, source="cache", is_cached=True))
 
-    def _on_manual_camera_interaction(self, _payload) -> None:
+    def _on_manual_camera_interaction(self, _payload: object) -> None:
         """Suspend follow when the user directly manipulates the native map."""
         if self._closed:
             return

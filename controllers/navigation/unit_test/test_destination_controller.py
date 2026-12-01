@@ -3,8 +3,10 @@
 
 from controllers.navigation.destination_controller import DestinationController
 from controllers.navigation.geocoding import GeocodedLocation
+from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
 from controllers.route_planning.route_planning_types import (
     GeoPoint,
+    RouteRequest,
     RouteResult,
     TravelMode,
 )
@@ -20,12 +22,12 @@ class _Geocoder:
         return self.result
 
 
-class _RoutePlanner:
+class _RoutePlanner(RoutePlanningControllerIf):
     is_available = True
     status_message = None
 
     def __init__(self) -> None:
-        self.requests = []
+        self.requests: list[RouteRequest] = []
         self.result = RouteResult(
             distance_miles=1.0,
             duration_seconds=60.0,
@@ -33,7 +35,7 @@ class _RoutePlanner:
             maneuvers=(),
         )
 
-    def calculate_route(self, request):
+    def calculate_route(self, request: RouteRequest) -> RouteResult:
         self.requests.append(request)
         return self.result
 

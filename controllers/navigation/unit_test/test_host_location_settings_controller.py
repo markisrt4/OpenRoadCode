@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
+from collections.abc import Callable
 from unittest.mock import Mock
 
 import pytest
@@ -9,8 +10,13 @@ from controllers.navigation.host_location_permission_if import HostLocationServi
 from controllers.navigation.host_location_settings_controller import HostLocationSettingsController
 
 
-def setup_controller(monkeypatch):
-    jobs, callbacks = [], []
+def setup_controller(
+    monkeypatch: pytest.MonkeyPatch,
+) -> tuple[
+    HostLocationSettingsController, Mock, Mock, list[Callable[[], None]], list[Callable[[], None]]
+]:
+    jobs: list[Callable[[], None]] = []
+    callbacks: list[Callable[[], None]] = []
     monkeypatch.setattr(
         "controllers.navigation.host_location_settings_controller.threading.Thread",
         lambda **kwargs: Mock(start=lambda: jobs.append(kwargs["target"])),
@@ -22,7 +28,9 @@ def setup_controller(monkeypatch):
     return controller, ui, permission, jobs, callbacks
 
 
-def test_share_request_opens_permission_page_once_and_never_claims_consent(monkeypatch):
+def test_share_request_opens_permission_page_once_and_never_claims_consent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     controller, ui, permission, jobs, callbacks = setup_controller(monkeypatch)
     controller.share_host_location()
     controller.share_host_location()
@@ -36,7 +44,7 @@ def test_share_request_opens_permission_page_once_and_never_claims_consent(monke
     assert "Share host location" in state.status
 
 
-def test_service_failure_is_visible_and_allows_retry(monkeypatch):
+def test_service_failure_is_visible_and_allows_retry(monkeypatch: pytest.MonkeyPatch) -> None:
     controller, ui, permission, jobs, callbacks = setup_controller(monkeypatch)
     permission.open_permission_page.side_effect = RuntimeError("Location service unavailable")
     controller.share_host_location()
@@ -47,7 +55,9 @@ def test_service_failure_is_visible_and_allows_retry(monkeypatch):
     assert len(jobs) == 1
 
 
-def test_unavailable_service_offers_restart_then_opens_permission(monkeypatch):
+def test_unavailable_service_offers_restart_then_opens_permission(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     controller, ui, permission, jobs, callbacks = setup_controller(monkeypatch)
     permission.open_permission_page.side_effect = [HostLocationServiceUnavailable(), None]
 
@@ -70,8 +80,8 @@ def test_unavailable_service_offers_restart_then_opens_permission(monkeypatch):
 
 @pytest.mark.parametrize("lifecycle", ["hide", "close"])
 def test_late_worker_and_ui_callbacks_cannot_update_a_hidden_or_closed_screen(
-    monkeypatch, lifecycle
-):
+    monkeypatch: pytest.MonkeyPatch, lifecycle: str
+) -> None:
     controller, ui, permission, jobs, callbacks = setup_controller(monkeypatch)
     controller.share_host_location()
     jobs.pop()()
@@ -84,7 +94,9 @@ def test_late_worker_and_ui_callbacks_cannot_update_a_hidden_or_closed_screen(
     assert not jobs
 
 
-def test_hide_before_service_check_cancels_the_native_launch(monkeypatch):
+def test_hide_before_service_check_cancels_the_native_launch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     controller, ui, permission, jobs, callbacks = setup_controller(monkeypatch)
     permission.open_permission_page.side_effect = lambda cancelled: (
         None if cancelled() else pytest.fail("not cancelled")
@@ -107,7 +119,9 @@ def test_unavailable_platform_never_starts_permission_work() -> None:
     permission.open_permission_page.assert_not_called()
 
 
-def test_source_status_keeps_permission_message_and_is_safe_after_close(monkeypatch):
+def test_source_status_keeps_permission_message_and_is_safe_after_close(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     controller, ui, _, _, callbacks = setup_controller(monkeypatch)
     controller.update_location_status("Live location · Browser", "Android sharing paused.")
     callbacks.pop()()
@@ -121,7 +135,9 @@ def test_source_status_keeps_permission_message_and_is_safe_after_close(monkeypa
     ui.set_host_location_state.assert_not_called()
 
 
-def test_restart_preserves_live_and_android_delivery_status(monkeypatch):
+def test_restart_preserves_live_and_android_delivery_status(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     controller, ui, permission, jobs, callbacks = setup_controller(monkeypatch)
     controller.update_location_status("Live GPS fix", "Android delivery ready")
     callbacks.pop()()

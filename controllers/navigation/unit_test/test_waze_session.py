@@ -2,16 +2,19 @@
 # SPDX-License-Identifier: MIT
 """Persistent navigation lifetime is separate from the visible screen."""
 
+from collections.abc import Callable
 from unittest.mock import Mock, patch
 
 from controllers.navigation.waze_app_controller import WazeAppController
 from ui.navigation import GeoPoint
 
 
-def setup():
+def setup() -> tuple[
+    WazeAppController, Mock, Mock, Mock, Mock, Mock, Mock, list[Callable[[], None]]
+]:
     launcher, view, sharing, closed, status = Mock(), Mock(), Mock(), Mock(), Mock()
     online = Mock(return_value=True)
-    queue = []
+    queue: list[Callable[[], None]] = []
     controller = WazeAppController(
         launcher,
         view,
@@ -26,7 +29,7 @@ def setup():
     return controller, launcher, view, sharing, closed, status, online, queue
 
 
-def run(thread):
+def run(thread: Mock) -> None:
     thread.call_args.kwargs["target"](*thread.call_args.kwargs["args"])
 
 

@@ -1,12 +1,17 @@
 # SPDX-License-Identifier: MIT
 
+from collections.abc import Callable
 from concurrent.futures import Future
 from unittest.mock import Mock
+
+import pytest
 
 from controllers.audio.linux_audio_settings import LinuxAudioSettings
 
 
-def test_bluetooth_monitor_reports_connection_and_stops_scheduling_after_close(monkeypatch):
+def test_bluetooth_monitor_reports_connection_and_stops_scheduling_after_close(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     dispatcher = Mock()
     dispatcher.dispatch_ui.side_effect = lambda callback: callback()
     controller = LinuxAudioSettings(dispatcher)
@@ -14,8 +19,8 @@ def test_bluetooth_monitor_reports_connection_and_stops_scheduling_after_close(m
     on_status = Mock()
     run = Mock(side_effect=["Device AA:BB:CC:DD:EE:FF Speaker", ""])
 
-    def submit(probe):
-        result = Future()
+    def submit(probe: Callable[[], bool]) -> Future[bool]:
+        result: Future[bool] = Future()
         result.set_result(probe())
         return result
 

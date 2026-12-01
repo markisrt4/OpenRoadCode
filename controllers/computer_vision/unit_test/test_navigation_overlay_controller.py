@@ -16,7 +16,7 @@ from ui.vision.navigation_overlay import (
 )
 
 
-def setup_overlay():
+def setup_overlay() -> tuple[NavigationOverlayController, Mock, Mock, list[float]]:
     dispatcher, ui = Mock(), Mock()
     dispatcher.schedule_ui_callback.side_effect = lambda delay, callback: callback
     now = [10.0]
@@ -25,7 +25,7 @@ def setup_overlay():
     return controller, dispatcher, ui, now
 
 
-def seed(controller, timestamp=9.5):
+def seed(controller: NavigationOverlayController, timestamp: float = 9.5) -> None:
     controller.update_position(OverlayPosition(timestamp, True, accuracy_m=5))
     controller.update_motion(OverlayMotion(timestamp, 10))
     controller.update_guidance(
@@ -46,6 +46,8 @@ def test_frame_never_uses_navigation_received_after_capture() -> None:
     controller.set_frame(9.8)
     state = controller.snapshot()
     assert state.turn == RouteTurn.LEFT
+    assert state.guidance_timestamp_s is not None
+    assert state.frame_timestamp_s is not None
     assert state.guidance_timestamp_s <= state.frame_timestamp_s
     controller.set_frame(10)
     assert controller.snapshot().turn == RouteTurn.RIGHT
@@ -81,7 +83,9 @@ def test_fresh_frames_do_not_make_old_navigation_fresh() -> None:
         (True, 3, OverlayGpsStatus.CACHED),
     ],
 )
-def test_live_weak_and_cached_gps_are_distinct(cached, accuracy, status):
+def test_live_weak_and_cached_gps_are_distinct(
+    cached: bool, accuracy: float, status: OverlayGpsStatus
+) -> None:
     controller, _, _, _ = setup_overlay()
     controller.update_position(OverlayPosition(9.8, True, cached, accuracy))
     controller.update_motion(OverlayMotion(9.8, 10, cached))

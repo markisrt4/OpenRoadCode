@@ -4,6 +4,7 @@
 
 import math
 import time
+from collections.abc import Callable
 from threading import Event, Lock, Thread
 
 from ui.navigation.location_sharing_if import AndroidLocationProviderIf, LocationSnapshot
@@ -14,11 +15,11 @@ class LocationSharingController:
         self,
         provider: AndroidLocationProviderIf | None,
         *,
-        status,
-        clock=time.time,
-        android_requested=False,
-        sharing_changed=lambda _sharing: None,
-    ):
+        status: Callable[[str, str], None],
+        clock: Callable[[], float] = time.time,
+        android_requested: bool = False,
+        sharing_changed: Callable[[bool], None] = lambda _sharing: None,
+    ) -> None:
         self._provider, self._status, self._clock = provider, status, clock
         self._snapshot = LocationSnapshot()
         self._active = False
@@ -26,8 +27,8 @@ class LocationSharingController:
         self._generation = 0
         self._lock = Lock()
         self._stop = Event()
-        self._thread = None
-        self._last_status = None
+        self._thread: Thread | None = None
+        self._last_status: tuple[str, str] | None = None
         self._android_requested = android_requested
         self._sharing_changed = sharing_changed
         self._last_sharing = False
@@ -37,11 +38,11 @@ class LocationSharingController:
             self._thread = Thread(target=self._run, name="android-location-sharing", daemon=True)
             self._thread.start()
 
-    def update_snapshot(self, snapshot: LocationSnapshot):
+    def update_snapshot(self, snapshot: LocationSnapshot) -> None:
         with self._lock:
             self._snapshot = snapshot
 
-    def set_active(self, active: bool):
+    def set_active(self, active: bool) -> None:
         with self._lock:
             self._active = active
             self._generation += 1
@@ -53,7 +54,7 @@ class LocationSharingController:
         finally:
             self._clear()
 
-    def set_navigation_active(self, active: bool):
+    def set_navigation_active(self, active: bool) -> None:
         """A retained Waze session needs GPS even while another screen is shown."""
         with self._lock:
             self._navigation_active = active
@@ -124,7 +125,7 @@ class LocationSharingController:
         if self._provider is not None:
             with self._lock:
                 current = generation == self._generation and not self._stop.is_set()
-            if active and fresh and current:
+            if active and fresh and current and point is not None:
                 accuracy = snapshot.accuracy_m
                 accuracy = (
                     accuracy

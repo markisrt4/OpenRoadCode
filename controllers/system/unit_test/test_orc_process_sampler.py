@@ -5,6 +5,7 @@
 
 import tempfile
 import unittest
+from collections.abc import Sequence
 from pathlib import Path
 from unittest.mock import patch
 
@@ -12,7 +13,7 @@ from controllers.system.orc_process_sampler import OrcProcessSampler, _classify
 
 
 class OrcProcessSamplerTest(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         self.directory = tempfile.TemporaryDirectory()
         self.root = Path(self.directory.name)
         self.now = 0.0
@@ -23,7 +24,18 @@ class OrcProcessSamplerTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.directory.cleanup()
 
-    def process(self, pid, args, *, parent=1, start=100, ticks=100, rss=10, pss=20, io=100):
+    def process(
+        self,
+        pid: int,
+        args: Sequence[str],
+        *,
+        parent: int = 1,
+        start: int = 100,
+        ticks: int = 100,
+        rss: int = 10,
+        pss: int | None = 20,
+        io: int = 100,
+    ) -> Path:
         root = self.root / str(pid)
         root.mkdir(exist_ok=True)
         fields = ["0"] * 22
@@ -92,14 +104,14 @@ class OrcProcessSamplerTest(unittest.TestCase):
         self.assertEqual(self.sampler.sample().process_count, 0)
         self.assertEqual(self.sampler._tracked, {})
 
-    def test_denied_processes_and_metrics_are_not_reported_as_zero(self):
+    def test_denied_processes_and_metrics_are_not_reported_as_zero(self) -> None:
         args = ("python", "-m", "apps.orcUi")
         root = self.process(10, args, pss=None)
         (root / "io").unlink()
         self.process(11, ("python", "-m", "services.automotive.automotive_service_cli"))
         original = Path.read_bytes
 
-        def read(path):
+        def read(path: Path) -> bytes:
             if path.parent.name == "11":
                 raise PermissionError()
             return original(path)

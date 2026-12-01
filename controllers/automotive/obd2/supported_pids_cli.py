@@ -9,9 +9,10 @@ import argparse
 import os
 from pathlib import Path
 
-from config.service_runtime_config import ServiceRuntimeConfigParser
+from config.service_runtime_config import AutomotiveServiceRuntimeConfig, ServiceRuntimeConfigParser
 from controllers.automotive.obd2.elm327_obd_adapter import Elm327ObdAdapter
 from controllers.automotive.obd2.obd2_manager import Obd2Manager
+from controllers.automotive.vehicle_state_source_if import VehicleStateSourceIf
 from hardware_io.automotive.elm327.elm327_tcp_device import Elm327TcpDevice
 from services.automotive.automotive_service_cli import DEFAULT_RUNTIME_CONFIG, build_source
 
@@ -56,7 +57,7 @@ def _is_termux() -> bool:
     return "com.termux" in prefix or prefix.endswith("/com.termux/files/usr")
 
 
-def _build_scan_source(config):
+def _build_scan_source(config: AutomotiveServiceRuntimeConfig) -> tuple[VehicleStateSourceIf, str]:
     """Build the configured source, with the documented Termux TCP bridge fallback."""
     input_config = config.input
     if (

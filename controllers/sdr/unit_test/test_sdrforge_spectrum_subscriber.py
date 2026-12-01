@@ -16,7 +16,7 @@ from controllers.sdr.sdrforge_spectrum_subscriber import (
 )
 
 
-def _message(topic: str, payload: dict) -> bytes:
+def _message(topic: str, payload: dict[str, object]) -> bytes:
     return topic.encode() + b" " + json.dumps({"schema_version": 1, "payload": payload}).encode()
 
 

@@ -9,7 +9,7 @@ from controllers.sdr.sdrforge_spectrum_subscriber import decode_spectrum_message
 from controllers.sdr.sdrforge_waterfall import SdrForgeWaterfall
 
 
-def payload(center=104_300_000, timestamp=1):
+def payload(center: int = 104_300_000, timestamp: int = 1) -> dict[str, object]:
     return {
         "timestamp_ns": timestamp,
         "center_frequency_hz": center,
@@ -32,6 +32,7 @@ def test_wire_message_decodes_spectrum() -> None:
         ).encode()
     )
     frame = decode_spectrum_message(message)
+    assert frame is not None
     assert frame.center_frequency_hz == 104_300_000
     assert frame.power_db == (-30.0, None)
 
@@ -57,7 +58,9 @@ def test_retune_clears_previous_waterfall() -> None:
     history.append(SdrForgeSpectrumFrame.from_payload(payload()))
     history.append(SdrForgeSpectrumFrame.from_payload(payload(center=162_550_000, timestamp=2)))
     assert len(history.rows) == 1
-    assert history.latest.center_frequency_hz == 162_550_000
+    latest = history.latest
+    assert latest is not None
+    assert latest.center_frequency_hz == 162_550_000
 
 
 def test_timestamp_regression_resets_history() -> None:

@@ -71,7 +71,9 @@ def test_only_fresh_visible_location_is_forwarded_and_hide_removes_provider() ->
         LocationSnapshot(),
     ],
 )
-def test_cached_expired_future_simulated_and_missing_fixes_are_never_forwarded(snapshot):
+def test_cached_expired_future_simulated_and_missing_fixes_are_never_forwarded(
+    snapshot: LocationSnapshot,
+) -> None:
     provider = Mock()
     controller = LocationSharingController(provider, status=Mock(), clock=lambda: 100)
     controller.set_active(True)
@@ -111,6 +113,8 @@ def test_shutdown_releases_provider_on_its_worker() -> None:
     controller = LocationSharingController(provider, status=Mock())
     controller.close()
     controller.start()
-    controller._thread.join(timeout=2)
-    assert not controller._thread.is_alive()
+    worker = controller._thread
+    assert worker is not None
+    worker.join(timeout=2)
+    assert not worker.is_alive()
     provider.clear_location.assert_called_once()

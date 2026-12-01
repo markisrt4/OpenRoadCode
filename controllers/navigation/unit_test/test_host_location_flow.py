@@ -43,6 +43,7 @@ def test_browser_fix_reaches_navigation_and_only_then_android_sharing() -> None:
         with build_opener(ProxyHandler({})).open(request, timeout=3) as response:
             assert response.status == 204
         state = controller.read_state().position
+        assert state is not None
         assert state.source == "browser"
         message = decode_position_state(encode_position_state(state))
         camera._on_position_message(message)

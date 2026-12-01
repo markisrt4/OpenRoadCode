@@ -24,10 +24,10 @@ class WazeAppController(WazeRequestHandlerIf):
         online: Callable[[], bool],
         fallback: Callable[[], None],
         status: Callable[[str], None],
-        session_changed=lambda _state: None,
-        session_closed=lambda: None,
-        saved_destination=lambda _key: None,
-    ):
+        session_changed: Callable[[WazeSessionState], None] = lambda _state: None,
+        session_closed: Callable[[], None] = lambda: None,
+        saved_destination: Callable[[str], GeoPoint | None] = lambda _key: None,
+    ) -> None:
         self._launcher, self._view = launcher, view
         self._dispatch_ui, self._online = dispatch_ui, online
         self._fallback, self._status = fallback, status
@@ -36,13 +36,13 @@ class WazeAppController(WazeRequestHandlerIf):
         self._pending = False
         self._generation = 0
         self._operation_lock = Lock()
-        self._session_name = None
+        self._session_name: str | None = None
         self._state = WazeSessionState()
         self._session_changed = session_changed
         self._session_closed = session_closed
         self._saved_destination = saved_destination
 
-    def request_navigate_saved_destination(self, key: str):
+    def request_navigate_saved_destination(self, key: str) -> None:
         with self._lock:
             if self._closed:
                 return
@@ -59,14 +59,14 @@ class WazeAppController(WazeRequestHandlerIf):
         self.request_navigate_waze(position)
 
     @property
-    def state(self):
+    def state(self) -> WazeSessionState:
         with self._lock:
             return self._state
 
     def request_open_waze(self) -> None:
         self._request_launch()
 
-    def request_navigate_waze(self, destination: GeoPoint):
+    def request_navigate_waze(self, destination: GeoPoint) -> None:
         lat, lon = destination.latitude_rad, destination.longitude_rad
         if (
             not math.isfinite(lat)
@@ -80,7 +80,7 @@ class WazeAppController(WazeRequestHandlerIf):
             f"waze://?ll={math.degrees(lat):.7f},{math.degrees(lon):.7f}&navigate=yes"
         )
 
-    def _request_launch(self, uri=None):
+    def _request_launch(self, uri: str | None = None) -> None:
         with self._lock:
             if self._closed:
                 return
@@ -96,7 +96,7 @@ class WazeAppController(WazeRequestHandlerIf):
         self._status("Opening Waze…")
         Thread(target=self._launch, args=(generation, uri), daemon=True).start()
 
-    def _launch(self, generation, uri=None):
+    def _launch(self, generation: int, uri: str | None = None) -> None:
         failure = None
         with self._operation_lock:
             with self._lock:
@@ -121,7 +121,13 @@ class WazeAppController(WazeRequestHandlerIf):
                 return
         self._dispatch_ui(lambda: self._finish(generation, name, uri is not None, failure))
 
-    def _finish(self, generation, name, navigating=False, failure=None):
+    def _finish(
+        self,
+        generation: int,
+        name: str | None,
+        navigating: bool = False,
+        failure: str | None = None,
+    ) -> None:
         with self._lock:
             if self._closed or generation != self._generation:
                 return
@@ -167,7 +173,7 @@ class WazeAppController(WazeRequestHandlerIf):
         self._status("Closing Waze…")
         Thread(target=self._stop_session, args=(generation,), daemon=True).start()
 
-    def _stop_session(self, generation):
+    def _stop_session(self, generation: int) -> None:
         error = None
         with self._operation_lock:
             try:
@@ -176,7 +182,7 @@ class WazeAppController(WazeRequestHandlerIf):
                 error = caught
         self._dispatch_ui(lambda: self._finish_close(generation, error))
 
-    def _finish_close(self, generation, error):
+    def _finish_close(self, generation: int, error: OSError | RuntimeError | None) -> None:
         with self._lock:
             if self._closed or generation != self._generation:
                 return

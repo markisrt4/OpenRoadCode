@@ -7,13 +7,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from config.radio_config_manager import load_radio_config
+from config.radio_config_manager import RadioConfig, load_radio_config
 from controllers.radio.adapters.rigctl_radio_backend import RigctlRadioBackend
 from controllers.radio.radio_backend_if import RadioBackendIf
 from controllers.radio.radio_controller import RadioController, format_frequency
-from controllers.radio.radio_profiles import RadioProfileCatalog, RadioProfilePreset
+from controllers.radio.radio_profiles import RadioProfileCatalog
 from protocols.rigctl.rigctl_client import RigctlClient
 from ui.radio.radio_profile_state import RadioProfileState
+from ui.radio.radio_profiles import RadioProfilePreset
 from ui.radio.radio_types import RadioMode, RadioPreset, RadioRange
 
 
@@ -157,7 +158,7 @@ class RadioProfileController:
             mode = self._radio.current_mode
             self._radio.backend.set_mode(mode.name, mode.bandwidth)
 
-    def _build_controller(self, config) -> RadioController:
+    def _build_controller(self, config: RadioConfig) -> RadioController:
         presets = [
             RadioPreset(
                 item.label,

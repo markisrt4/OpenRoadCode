@@ -18,7 +18,7 @@ class MediaPreviewController(MediaPreviewIf):
         artwork: Callable[[str], bytes],
         *,
         online_allowed: Callable[[], bool] = lambda: True,
-    ):
+    ) -> None:
         self._state, self._artwork = state, artwork
         self._online_allowed = online_allowed
         self._lock = Lock()
@@ -29,14 +29,14 @@ class MediaPreviewController(MediaPreviewIf):
     def read_state(self) -> MediaState:
         return self._state()
 
-    def request_artwork(self, url, result):
+    def request_artwork(self, url: str, result: Callable[[bytes | None], None]) -> None:
         with self._lock:
             if self._closed:
                 return
             self._generation += 1
             self._executor.submit(self._load, url, result, self._generation)
 
-    def _load(self, url, result, generation):
+    def _load(self, url: str, result: Callable[[bytes | None], None], generation: int) -> None:
         with self._lock:
             if self._closed or generation != self._generation:
                 return

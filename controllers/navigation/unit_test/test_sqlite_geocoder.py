@@ -8,7 +8,7 @@ import sqlite3
 from controllers.navigation.sqlite_geocoder import SqliteGeocoder
 
 
-def _db(tmp_path):
+def _db(tmp_path: pathlib.Path) -> pathlib.Path:
     path = tmp_path / "search.sqlite"
     con = sqlite3.connect(path)
     con.executescript("""

@@ -28,13 +28,17 @@ class SavedDestinationFavoritesTest(unittest.TestCase):
         coffee = legacy.add("Coffee", GeoPoint(0.7, -1))
         self.config.save(SavedDestination("home", "Home", "123 Main St", GeoPoint(0.8, -1.2)))
         favorites = MapFavorites(self.storage, destinations=self.config)
-        self.assertEqual(favorites.home.position, GeoPoint(0.8, -1.2))
-        self.assertEqual(favorites.home.address, "123 Main St")
+        home = favorites.home
+        assert home is not None
+        self.assertEqual(home.position, GeoPoint(0.8, -1.2))
+        self.assertEqual(home.address, "123 Main St")
         self.assertEqual(favorites.work, legacy.work)
         self.assertEqual(favorites.favorites, (coffee,))
         self.config.save(SavedDestination("home", "Home", "New address", GeoPoint(0.9, -1.3)))
         favorites.load()
-        self.assertEqual(favorites.home.address, "New address")
+        refreshed_home = favorites.home
+        assert refreshed_home is not None
+        self.assertEqual(refreshed_home.address, "New address")
 
     def test_invalid_toml_falls_back_to_legacy_without_modifying_it(self) -> None:
         legacy = MapFavorites(self.storage)
@@ -56,7 +60,9 @@ class SavedDestinationFavoritesTest(unittest.TestCase):
             config = SavedDestinationsConfig()
             config.save(SavedDestination("work", "Work", "456 Main St", GeoPoint(0.6, -1.1)))
             favorites = MapFavorites()
-            self.assertEqual(favorites.work.address, "456 Main St")
+            work = favorites.work
+            assert work is not None
+            self.assertEqual(work.address, "456 Main St")
             favorites.set_home(GeoPoint(0.7, -1.2))
             self.assertEqual([item.key for item in config.load()], ["home", "work"])
 

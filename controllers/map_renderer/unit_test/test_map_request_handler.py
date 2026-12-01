@@ -54,6 +54,19 @@ class FakeRenderer:
     def set_poi_results(self, geojson: dict[str, object]) -> None:
         self.poi_results.append(geojson)
 
+    def fit_bounds(
+        self, south: float, west: float, north: float, east: float, padding: float = 40.0
+    ) -> None:
+        raise AssertionError("Unexpected bounds request")
+
+    def fit_dataset(self, padding: float = 24.0) -> None:
+        raise AssertionError("Unexpected dataset request")
+
+    def poi_features(self) -> list[object]:
+        features = self.poi_results[-1]["features"]
+        assert isinstance(features, list)
+        return features
+
 
 class MapRequestHandlerTest(unittest.TestCase):
     def test_business_icon_is_attached_only_to_explicit_search_results_and_replayed(self) -> None:
@@ -71,11 +84,15 @@ class MapRequestHandlerTest(unittest.TestCase):
             ),
             "food",
         )
-        properties = renderer.poi_results[-1]["features"][0]["properties"]
+        feature = renderer.poi_features()[0]
+        assert isinstance(feature, dict)
+        properties = feature["properties"]
         self.assertEqual(properties["brand_icon"], "business:mcdonalds")
         self.assertTrue(properties["brand_icon_png"])
         handler.refresh_renderer_state()
-        self.assertEqual(renderer.poi_results[-1]["features"][0]["properties"], properties)
+        replayed = renderer.poi_features()[0]
+        assert isinstance(replayed, dict)
+        self.assertEqual(replayed["properties"], properties)
         handler.request_poi_results((), "")
         self.assertEqual(renderer.poi_results[-1]["features"], [])
 
@@ -268,7 +285,8 @@ class MapRequestHandlerTest(unittest.TestCase):
         )
         self.handler.request_poi_results((marker,), "food")
         self.assertEqual(self.renderer.cameras, [])
-        feature = self.renderer.poi_results[-1]["features"][0]
+        feature = self.renderer.poi_features()[0]
+        assert isinstance(feature, dict)
         self.assertEqual(feature["properties"]["name"], "Lunch")
         self.assertEqual(feature["properties"]["category"], "food")
         self.assertAlmostEqual(feature["geometry"]["coordinates"][0], -83.0)

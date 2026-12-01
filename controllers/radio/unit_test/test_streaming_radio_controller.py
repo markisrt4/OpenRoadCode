@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import unittest
+from collections.abc import Callable
 from unittest.mock import patch
 
 from controllers.audio.streaming_audio_player_if import StreamingAudioPlayerIf
@@ -63,11 +64,12 @@ class StreamingRadioControllerTest(unittest.TestCase):
     def test_offline_directory_does_not_issue_http_requests(self) -> None:
         directory = RadioBrowserDirectory(network_allowed=lambda: False)
         with patch("controllers.radio.adapters.radio_browser_directory.urlopen") as request:
-            for action in (
+            actions: tuple[Callable[[], object], ...] = (
                 lambda: directory.search("Detroit"),
                 lambda: directory.stations_by_ids(("station-1",)),
                 lambda: directory.stations_by_region(state="Michigan"),
-            ):
+            )
+            for action in actions:
                 with self.assertRaisesRegex(RuntimeError, "offline"):
                     action()
             request.assert_not_called()

@@ -3,6 +3,7 @@
 """Fresh GPS, Waze-only targets and browser-session cancellation."""
 
 import math
+from collections.abc import Iterator
 from contextlib import contextmanager
 from threading import Event, Thread
 from types import SimpleNamespace
@@ -11,6 +12,7 @@ from unittest.mock import MagicMock, Mock
 import pytest
 
 from controllers.navigation.waze_location_player import WazeLocationPlayer
+from protocols.chromium.chromium_devtools_client import DevToolsTarget
 from ui.navigation import GeoPoint
 
 
@@ -46,7 +48,7 @@ def test_live_si_fix_conversion_expiry_and_invalidation() -> None:
     "point",
     [GeoPoint(float("nan"), 0), GeoPoint(0, float("inf")), GeoPoint(math.pi, 0), GeoPoint(0, 4)],
 )
-def test_invalid_fix_is_not_delivered(point):
+def test_invalid_fix_is_not_delivered(point: GeoPoint) -> None:
     player = WazeLocationPlayer(Mock())
     player.update_position(point)
     assert player._params() == {}
@@ -59,13 +61,13 @@ def test_invalid_fix_is_not_delivered(point):
         ("https://embed.waze.com", "/iframe"),
     ],
 )
-def test_retains_connection_until_stop_and_skips_unrelated_pages(origin, path):
+def test_retains_connection_until_stop_and_skips_unrelated_pages(origin: str, path: str) -> None:
     stop = Event()
-    commands = []
-    closed = []
+    commands: list[tuple[str, dict[str, object]]] = []
+    closed: list[bool] = []
     session = Mock()
 
-    def command(method, params):
+    def command(method: str, params: dict[str, object]) -> None:
         commands.append((method, params))
         if method == "Emulation.setGeolocationOverride":
             assert not closed
@@ -75,7 +77,7 @@ def test_retains_connection_until_stop_and_skips_unrelated_pages(origin, path):
     session.command.side_effect = command
 
     @contextmanager
-    def connect(target):
+    def connect(target: DevToolsTarget) -> Iterator[Mock]:
         assert target.url == origin + path
         try:
             yield session
@@ -113,7 +115,12 @@ def test_stop_waits_for_inflight_command_before_closing_browser() -> None:
     player._thread = Thread(target=worker)
     player._thread.start()
     assert entered.wait(1)
-    shutdown = Thread(target=lambda: (player.stop(), stopped.set()))
+
+    def shutdown_player() -> None:
+        player.stop()
+        stopped.set()
+
+    shutdown = Thread(target=shutdown_player)
     shutdown.start()
     try:
         assert player._stop.wait(1)
@@ -138,23 +145,14 @@ def test_cancelled_launch_does_not_start_worker_and_closed_player_ignores_update
     assert player._params() == {}
 
 
-class ImmediateStop:
+class ImmediateStop(Event):
     """Deterministic polling without sleeping in worker behavior tests."""
 
-    def __init__(self) -> None:
-        self.stopped = False
-
-    def is_set(self):
-        return self.stopped
-
-    def set(self) -> None:
-        self.stopped = True
-
-    def wait(self, _seconds):
-        return self.stopped
+    def wait(self, timeout: float | None = None) -> bool:
+        return self.is_set()
 
 
-def test_direct_start_installs_provider_and_permission_before_reload():
+def test_direct_start_installs_provider_and_permission_before_reload() -> None:
     stop, client, session = ImmediateStop(), Mock(), Mock()
     client.targets.side_effect = [
         [SimpleNamespace(id="owned", url="https://www.waze.com/live-map")],
@@ -165,9 +163,9 @@ def test_direct_start_installs_provider_and_permission_before_reload():
     client.session.return_value = MagicMock()
     client.session.return_value.__enter__.return_value = session
     session.command.return_value = {}
-    commands = []
+    commands: list[tuple[str, dict[str, object]]] = []
 
-    def command(method, params):
+    def command(method: str, params: dict[str, object]) -> dict[str, object]:
         commands.append((method, params))
         if len(commands) == 6:
             stop.set()
@@ -188,7 +186,7 @@ def test_direct_start_installs_provider_and_permission_before_reload():
     client.session.return_value.__exit__.assert_called_once()
 
 
-def test_same_origin_route_changes_retain_permission_session():
+def test_same_origin_route_changes_retain_permission_session() -> None:
     stop, client, session = ImmediateStop(), Mock(), Mock()
     urls = (
         "https://www.waze.com/live-map",
@@ -200,7 +198,7 @@ def test_same_origin_route_changes_retain_permission_session():
     client.session.return_value = MagicMock()
     client.session.return_value.__enter__.return_value = session
 
-    def command(method, params):
+    def command(method: str, params: dict[str, object]) -> dict[str, object]:
         if session.command.call_count == 5:
             stop.set()
         return {}
@@ -215,7 +213,7 @@ def test_same_origin_route_changes_retain_permission_session():
     assert session.command.call_count == 5
 
 
-def test_cross_origin_navigation_closes_permission_session():
+def test_cross_origin_navigation_closes_permission_session() -> None:
     stop, client, session = ImmediateStop(), Mock(), Mock()
     client.targets.side_effect = [
         [SimpleNamespace(id="owned", url="https://www.waze.com/live-map")],
@@ -223,7 +221,7 @@ def test_cross_origin_navigation_closes_permission_session():
     ]
 
     @contextmanager
-    def connect(target):
+    def connect(target: DevToolsTarget) -> Iterator[Mock]:
         try:
             yield session
         finally:
@@ -244,10 +242,12 @@ def test_play_opens_real_waze_and_waits_for_control_readiness() -> None:
     browser.play.return_value = True
     player = WazeLocationPlayer(browser)
     with patch("controllers.navigation.waze_location_player.Thread") as thread:
-        thread.return_value.start.side_effect = lambda: (
-            player._ready.set(),
-            player._startup_complete.set(),
-        )
+
+        def ready() -> None:
+            player._ready.set()
+            player._startup_complete.set()
+
+        thread.return_value.start.side_effect = ready
         assert player.play("https://www.waze.com/live-map", display=":1")
         assert browser.play.call_args.args == ("https://www.waze.com/live-map",)
         assert thread.call_args.kwargs["args"][1] == "https://www.waze.com/live-map"
@@ -299,14 +299,14 @@ def test_theme_refresh_switches_both_preferences_without_navigation_or_duplicate
     assert not any(call.args[0] == "Page.navigate" for call in session.command.call_args_list)
 
 
-def test_unsupported_auto_dark_does_not_interrupt_location_permission_or_updates():
+def test_unsupported_auto_dark_does_not_interrupt_location_permission_or_updates() -> None:
     stop, client, session = ImmediateStop(), Mock(), Mock()
     client.targets.return_value = [SimpleNamespace(id="owned", url="https://www.waze.com/live-map")]
     client.session.return_value = MagicMock()
     client.session.return_value.__enter__.return_value = session
-    commands = []
+    commands: list[str] = []
 
-    def command(method, params):
+    def command(method: str, params: dict[str, object]) -> dict[str, object]:
         commands.append(method)
         if method == "Emulation.setAutoDarkModeOverride":
             raise RuntimeError("Method not found")
@@ -345,9 +345,9 @@ def test_control_startup_timeout_stops_browser_instead_of_claiming_ready() -> No
     assert browser.stop.call_count == 2
 
 
-def test_new_tab_page_is_not_accepted_as_a_ready_waze_target():
+def test_new_tab_page_is_not_accepted_as_a_ready_waze_target() -> None:
     class StopAfterPoll(ImmediateStop):
-        def wait(self, _seconds):
+        def wait(self, timeout: float | None = None) -> bool:
             self.set()
             return True
 

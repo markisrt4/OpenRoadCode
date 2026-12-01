@@ -12,7 +12,7 @@ from controllers.sdr.sdrforge_spectrum_subscriber import (
 )
 
 
-def wire(topic: str, payload: dict) -> bytes:
+def wire(topic: str, payload: dict[str, object]) -> bytes:
     return (
         topic
         + " "

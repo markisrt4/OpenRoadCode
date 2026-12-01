@@ -15,14 +15,15 @@ from controllers.navigation import (
     PositionSnapshotCache,
     PositionState,
 )
+from controllers.navigation.position_source_if import PositionSourceIf, PositionStateCallback
 
 
-class FakePositionSource:
+class FakePositionSource(PositionSourceIf):
     def __init__(self) -> None:
-        self.callback = None
+        self.callback: PositionStateCallback | None = None
         self.stopped = False
 
-    def start(self, callback) -> None:
+    def start(self, callback: PositionStateCallback) -> None:
         self.callback = callback
 
     def stop(self) -> None:

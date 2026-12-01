@@ -7,11 +7,17 @@ import logging
 import math
 import threading
 from collections.abc import Callable
+from functools import partial
 from time import monotonic, time
 
 from common.logging.structured import operation
+from controllers.weather.environmental_radar_injection_controller import (
+    EnvironmentalRadarInjectionController,
+)
+from controllers.weather.radar_provider_if import RadarFrame
 from controllers.weather.radar_replay_health import radar_imagery_status
 from controllers.weather.weather_logging import WeatherLog
+from controllers.weather.weather_radar_controller import WeatherRadarController
 from ui.ui_dispatcher_if import UiDispatcherIf
 from ui.weather.radar_request_handler_if import RadarRequestHandlerIf
 from ui.weather.radar_ui_if import RadarPalette, RadarUiIf, RadarUiState
@@ -24,14 +30,14 @@ class RadarReplayController(RadarRequestHandlerIf):
         self,
         dispatcher: UiDispatcherIf,
         ui: RadarUiIf,
-        controller,
+        controller: WeatherRadarController,
         *,
-        injection=None,
-        on_palette=None,
-        on_source=None,
-        on_visibility=None,
-        refresh_renderer=None,
-    ):
+        injection: EnvironmentalRadarInjectionController | None = None,
+        on_palette: Callable[[RadarPalette], None] | None = None,
+        on_source: Callable[[bool], None] | None = None,
+        on_visibility: Callable[[], None] | None = None,
+        refresh_renderer: Callable[[], None] | None = None,
+    ) -> None:
         self._host, self._ui, self._radar_controller = dispatcher, ui, controller
         self._radar_injection_controller = injection
         self._on_radar_palette_changed, self._on_radar_source_changed = on_palette, on_source
@@ -42,11 +48,11 @@ class RadarReplayController(RadarRequestHandlerIf):
         self._radar_playback_speed = 1.0
         self._status = ""
         self._refreshing = False
-        self._refreshed_at = None
+        self._refreshed_at: float | None = None
         self._health_generation = 0
         self._clock = time
         self._log = WeatherLog("weather.radar.replay")
-        self._play_operation_id = None
+        self._play_operation_id: str | None = None
         self._emit()
 
     def request_enabled(self, enabled: bool) -> None:
@@ -122,7 +128,7 @@ class RadarReplayController(RadarRequestHandlerIf):
         self._radar_load_generation += 1
         self._health_generation += 1
 
-    def _set_status(self, status):
+    def _set_status(self, status: str) -> None:
         self._status = status
         self._emit()
 
@@ -147,7 +153,7 @@ class RadarReplayController(RadarRequestHandlerIf):
             )
         )
 
-    def _data_status(self):
+    def _data_status(self) -> str:
         if self._status:
             return (
                 "Radar unavailable"
@@ -160,7 +166,7 @@ class RadarReplayController(RadarRequestHandlerIf):
             return "Refreshing radar data…"
         return radar_imagery_status(self._radar_controller, self._clock)
 
-    def _poll_radar_health(self, generation):
+    def _poll_radar_health(self, generation: int) -> None:
         if self._closed or not self._visible or generation != self._health_generation:
             return
         self._emit()
@@ -197,9 +203,7 @@ class RadarReplayController(RadarRequestHandlerIf):
             except Exception as error:
                 detail = str(error)
                 self._host.dispatch_ui(
-                    lambda failure=error: self._radar_load_failed(
-                        detail, generation, operation_id, error=failure
-                    )
+                    partial(self._radar_load_failed, detail, generation, operation_id, error=error)
                 )
 
         self._log.start(
@@ -207,7 +211,11 @@ class RadarReplayController(RadarRequestHandlerIf):
         )
 
     def _complete_radar_selection(
-        self, selector, frames, generation=None, operation_id=None
+        self,
+        selector: Callable[[], object],
+        frames: tuple[RadarFrame, ...] | None,
+        generation: int | None = None,
+        operation_id: str | None = None,
     ) -> None:
         if (
             self._closed
@@ -417,9 +425,7 @@ class RadarReplayController(RadarRequestHandlerIf):
             except Exception as error:
                 detail = str(error)
                 self._host.dispatch_ui(
-                    lambda failure=error: self._radar_load_failed(
-                        detail, generation, operation_id, error=failure
-                    )
+                    partial(self._radar_load_failed, detail, generation, operation_id, error=error)
                 )
 
         self._log.start(
@@ -427,7 +433,12 @@ class RadarReplayController(RadarRequestHandlerIf):
             operation_id,
         )
 
-    def _show_radar_frames(self, frames, generation=None, operation_id=None) -> None:
+    def _show_radar_frames(
+        self,
+        frames: tuple[RadarFrame, ...],
+        generation: int | None = None,
+        operation_id: str | None = None,
+    ) -> None:
         # A completed download must not re-enable radar after the user turned it off.
         if (
             self._closed
@@ -458,7 +469,12 @@ class RadarReplayController(RadarRequestHandlerIf):
                 self._radar_controller.refresh_renderer_state()
 
     def _radar_load_failed(
-        self, detail: str, generation=None, operation_id=None, *, error=None
+        self,
+        detail: str,
+        generation: int | None = None,
+        operation_id: str | None = None,
+        *,
+        error: BaseException | None = None,
     ) -> None:
         if self._closed or (generation is not None and generation != self._radar_load_generation):
             self._log.stale(operation_id)

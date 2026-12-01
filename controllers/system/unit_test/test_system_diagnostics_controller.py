@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import tempfile
 import unittest
-from collections import namedtuple
 from pathlib import Path
+from typing import NamedTuple
 from unittest.mock import patch
 
 from controllers.system.system_diagnostics_controller import SystemDiagnosticsController
@@ -196,7 +196,12 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
             self.assertEqual(SystemDiagnosticsController()._disk_path, Path("/"))
 
     def test_storage_usage_excludes_reserved_free_blocks(self) -> None:
-        usage = namedtuple("Usage", "total used free")(1000, 700, 250)
+        class Usage(NamedTuple):
+            total: int
+            used: int
+            free: int
+
+        usage = Usage(1000, 700, 250)
         controller = SystemDiagnosticsController()
         with patch(
             "controllers.system.system_diagnostics_controller.shutil.disk_usage", return_value=usage
@@ -219,8 +224,8 @@ class SystemDiagnosticsControllerTest(unittest.TestCase):
                 (zone / "trip_point_0_temp").write_text(str(limit))
                 (zone / "trip_point_0_type").write_text("critical")
             controller = SystemDiagnosticsController(sys_root=root)
-            temperature, limit, zone = controller._read_thermal_state()
-            self.assertEqual((temperature, limit, zone), (90, 110, "thermal_zone0"))
+            reading = controller._read_thermal_state()
+            self.assertEqual(reading, (90, 110, "thermal_zone0"))
             self.assertEqual(controller.snapshot().thermal_headroom_c, 20)
 
     def test_thermal_units_are_always_kernel_millidegrees(self) -> None:

@@ -15,7 +15,7 @@ from controllers.weather.city_weather import (
 )
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--location", type=float, nargs=2, default=(42.3314, -83.0458), metavar=("LAT", "LON")

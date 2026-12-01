@@ -6,7 +6,7 @@ from controllers.route_planning.route_planning_types import GeoPoint, RouteManeu
 from messaging.contracts.route_guidance import RouteGuidanceStateData, RouteGuidanceStateMessage
 
 
-def route(point_count=3):
+def route(point_count: int = 3) -> RouteResult:
     return RouteResult(
         1,
         60,

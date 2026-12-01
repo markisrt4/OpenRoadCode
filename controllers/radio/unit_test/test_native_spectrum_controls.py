@@ -4,10 +4,12 @@
 from collections import deque
 from unittest.mock import Mock
 
+import pytest
+
 from apps.orcUi.frontend.tk.sdrforge_receiver_view import SdrForgeReceiverView
 
 
-def _view():
+def _view(monkeypatch: pytest.MonkeyPatch) -> tuple[SdrForgeReceiverView, Mock]:
     view = object.__new__(SdrForgeReceiverView)
     view._waterfall_enabled = True
     view._peak_hold_enabled = False
@@ -20,21 +22,22 @@ def _view():
     view._sample_rate_hz = 2_400_000
     view._viewport = None
     view._gl_surface = None
-    view._schedule_render = Mock()
-    return view
+    render = Mock()
+    monkeypatch.setattr(view, "_schedule_render", render)
+    return view, render
 
 
-def test_waterfall_and_peak_hold_preferences() -> None:
-    view = _view()
+def test_waterfall_and_peak_hold_preferences(monkeypatch: pytest.MonkeyPatch) -> None:
+    view, render = _view(monkeypatch)
     view.set_display_controls(waterfall=False, peak_hold=True)
     assert not view._waterfall_enabled
     assert view._peak_hold_enabled
     assert view._peak_bins == view._bins
-    view._schedule_render.assert_called_once()
+    render.assert_called_once()
 
 
-def test_auto_range_clears_scaling_only() -> None:
-    view = _view()
+def test_auto_range_clears_scaling_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    view, _ = _view(monkeypatch)
     view.auto_range()
     assert view._db_floor is None
     assert view._db_ceiling is None
@@ -42,8 +45,8 @@ def test_auto_range_clears_scaling_only() -> None:
     assert len(view._history) == 1
 
 
-def test_stop_clears_cached_spectrum_and_history() -> None:
-    view = _view()
+def test_stop_clears_cached_spectrum_and_history(monkeypatch: pytest.MonkeyPatch) -> None:
+    view, _ = _view(monkeypatch)
     view.clear_spectrum()
     assert view._bins == ()
     assert view._peak_bins == ()

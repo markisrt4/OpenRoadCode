@@ -20,6 +20,7 @@ def test_shortcuts_refresh_when_navigation_changes_saved_destinations(
     assert waze.shortcut_position("home") == first
     navigation.set_home(second)
     refreshed = waze.shortcut_position("home")
+    assert refreshed is not None
     assert math.isclose(refreshed.latitude_rad, second.latitude_rad)
     assert math.isclose(refreshed.longitude_rad, second.longitude_rad)
     assert waze.shortcut_position("unknown") is None

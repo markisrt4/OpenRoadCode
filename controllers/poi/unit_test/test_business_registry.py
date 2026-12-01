@@ -2,36 +2,39 @@
 # SPDX-License-Identifier: MIT
 import json
 from dataclasses import replace
+from typing import NotRequired, TypedDict
 
 import pytest
 
 from controllers.poi.business_catalog import BUSINESSES, resolve_business
 from controllers.poi.business_icons import icon_properties
 from controllers.poi.poi_enricher import enrich_poi
-from scripts.generate_business_registry import CATALOG, generate, refresh, serialized
+from scripts.generate_business_registry import CATALOG, NsiSnapshot, generate, refresh, serialized
 from ui.navigation import GeoPoint
 from ui.navigation.poi_models import PoiActionKind, PoiCategory, PointOfInterest
 
 
 def test_committed_registry_is_reproducible_offline_from_pinned_snapshot() -> None:
-    snapshot = json.loads((CATALOG / "nsi_snapshot.json").read_text())
+    snapshot: NsiSnapshot = json.loads((CATALOG / "nsi_snapshot.json").read_text())
     overrides = json.loads((CATALOG / "overrides.json").read_text())
     assert serialized(generate(snapshot, overrides)) == (CATALOG / "brands.json").read_text()
 
 
 def test_unknown_schema_or_unpinned_source_is_rejected() -> None:
-    snapshot = json.loads((CATALOG / "nsi_snapshot.json").read_text())
+    snapshot: NsiSnapshot = json.loads((CATALOG / "nsi_snapshot.json").read_text())
     overrides = json.loads((CATALOG / "overrides.json").read_text())
     with pytest.raises(ValueError, match="schema"):
-        generate(dict(snapshot, schema_version=2), overrides)
+        generate({**snapshot, "schema_version": 2}, overrides)
     with pytest.raises(ValueError, match="commit SHA"):
-        generate(dict(snapshot, revision="main"), overrides)
+        generate({**snapshot, "revision": "main"}, overrides)
 
 
-def test_refresh_stops_on_upstream_identity_change_without_mutating_snapshot(monkeypatch):
+def test_refresh_stops_on_upstream_identity_change_without_mutating_snapshot(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from io import BytesIO
 
-    snapshot = json.loads((CATALOG / "nsi_snapshot.json").read_text())
+    snapshot: NsiSnapshot = json.loads((CATALOG / "nsi_snapshot.json").read_text())
     original = serialized(snapshot)
     monkeypatch.setattr(
         "scripts.generate_business_registry.urlopen",
@@ -43,12 +46,11 @@ def test_refresh_stops_on_upstream_identity_change_without_mutating_snapshot(mon
 
 
 def test_verified_domain_resolves_a_store_with_an_unhelpful_name() -> None:
-    assert (
-        resolve_business(
-            name="Village Square", website="https://www.panerabread.com/store/123"
-        ).provider_id
-        == "panera"
+    business = resolve_business(
+        name="Village Square", website="https://www.panerabread.com/store/123"
     )
+    assert business is not None
+    assert business.provider_id == "panera"
     assert resolve_business(website="https://panerabread.com.evil.example") is None
     assert resolve_business(website="https://panerabread.com@evil.example") is None
 
@@ -56,6 +58,7 @@ def test_verified_domain_resolves_a_store_with_an_unhelpful_name() -> None:
 def test_conflicting_known_identifiers_or_aliases_remain_unresolved() -> None:
     assert resolve_business(brand_wikidata="Q7130852;Q38076") is None
     panera = resolve_business(name="Panera")
+    assert panera is not None
     conflicting = replace(panera, provider_id="other-panera")
     assert resolve_business(name="Panera", businesses=(panera, conflicting)) is None
 
@@ -131,6 +134,7 @@ def test_all_generated_icon_references_are_approved_checksummed_assets() -> None
 
 def test_title_branding_survives_legacy_overrides_and_unknown_brands_use_theme() -> None:
     branded = enrich_poi(PointOfInterest("store", "McDonald's", PoiCategory.FOOD, GeoPoint(0, 0)))
+    assert branded.title_style is not None
     assert branded.title_style.color == "#FBC817"
     assert branded.title_style.font_families[0] == "Speedee"
     assert enrich_poi(branded) == branded
@@ -138,6 +142,12 @@ def test_title_branding_survives_legacy_overrides_and_unknown_brands_use_theme()
         PointOfInterest("cafe", "Independent Cafe", PoiCategory.FOOD, GeoPoint(0, 0))
     )
     assert unknown.title_style is None
+
+
+class _BrandMetadata(TypedDict):
+    name: str
+    brand_wikidata: NotRequired[str]
+    website: NotRequired[str]
 
 
 @pytest.mark.parametrize(
@@ -148,7 +158,7 @@ def test_title_branding_survives_legacy_overrides_and_unknown_brands_use_theme()
         {"name": "Local restaurant", "website": "https://www.bk.com/menu"},
     ],
 )
-def test_burger_king_has_one_order_intent_and_keeps_its_logo(metadata):
+def test_burger_king_has_one_order_intent_and_keeps_its_logo(metadata: _BrandMetadata) -> None:
     poi = enrich_poi(
         PointOfInterest("bk", category=PoiCategory.FOOD, position=GeoPoint(0, 0), **metadata)
     )
@@ -167,6 +177,7 @@ def test_panera_supplies_the_same_bundled_logo_to_map_and_card() -> None:
     marker = icon_properties("panera")
     assert poi.business_id == poi.icon_id == "panera"
     assert marker["brand_icon"] == "business:panera"
+    assert poi.icon is not None
     assert poi.icon.data == icon_bytes("panera") == base64.b64decode(marker["brand_icon_png"])
     assert [a.kind for a in poi.actions] == [PoiActionKind.ORDER]
 
@@ -180,7 +191,9 @@ def test_panera_supplies_the_same_bundled_logo_to_map_and_card() -> None:
         ("Starbucks", "starbucks"),
     ],
 )
-def test_exact_ordering_brand_survives_an_uncategorized_map_selection(name, provider):
+def test_exact_ordering_brand_survives_an_uncategorized_map_selection(
+    name: str, provider: str
+) -> None:
     poi = enrich_poi(PointOfInterest("map-place", name, PoiCategory.OTHER, GeoPoint(0, 0)))
     assert poi.business_id == provider
     assert [(a.kind, a.provider_id) for a in poi.actions] == [(PoiActionKind.ORDER, provider)]

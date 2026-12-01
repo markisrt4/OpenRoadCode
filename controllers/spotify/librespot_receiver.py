@@ -40,7 +40,7 @@ class LibrespotReceiver:
         )
         self._network_allowed = network_allowed
         self._lock = threading.RLock()
-        self._process: subprocess.Popen | None = None
+        self._process: subprocess.Popen[bytes] | None = None
 
     @property
     def available(self) -> bool:

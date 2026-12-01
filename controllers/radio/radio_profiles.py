@@ -159,7 +159,7 @@ class RadioProfileCatalog:
         if self._remote_available:
             remote = SdrforgeRadioCatalogClient()
             default = self.config_for(profile_key).default_mode
-            mode = {
+            mode: dict[str, str | int] = {
                 "name": mode_name or default.name,
                 "bandwidth_hz": bandwidth if bandwidth is not None else default.bandwidth,
                 "step_hz": step_hz if step_hz is not None else default.step_hz,
@@ -169,12 +169,27 @@ class RadioProfileCatalog:
             )
             self.reload()
             selected = created["mode"]
+            if not isinstance(selected, dict):
+                raise ValueError("SDRForge created preset has an invalid mode")
+            created_label = created["label"]
+            frequency = created["frequency_hz"]
+            name = selected["name"]
+            bandwidth = selected["bandwidth_hz"]
+            step_hz = selected["step_hz"]
+            if not (
+                isinstance(created_label, str)
+                and isinstance(name, str)
+                and isinstance(frequency, int)
+                and isinstance(bandwidth, int)
+                and isinstance(step_hz, int)
+            ):
+                raise ValueError("SDRForge created preset has invalid tuning metadata")
             return RadioProfilePreset(
-                created["label"],
-                created["frequency_hz"],
-                selected["name"],
-                selected["bandwidth_hz"],
-                selected["step_hz"],
+                created_label,
+                frequency,
+                name,
+                bandwidth,
+                step_hz,
                 True,
             )
         raise ValueError("SDRForge unavailable; preset storage is read-only")
@@ -223,7 +238,7 @@ class RadioProfileCatalog:
         return "SCANNER"
 
     @staticmethod
-    def _preset_from_config(item) -> RadioProfilePreset:
+    def _preset_from_config(item: RadioPresetConfig) -> RadioProfilePreset:
         return RadioProfilePreset(
             item.label,
             item.frequency_hz,
@@ -234,12 +249,17 @@ class RadioProfileCatalog:
         )
 
     @staticmethod
-    def _preset_from_user(item: dict, config: RadioConfig) -> RadioProfilePreset | None:
+    def _preset_from_user(
+        item: dict[str, object], config: RadioConfig
+    ) -> RadioProfilePreset | None:
         try:
             mode = item.get("mode") or {}
+            frequency = item["frequency_hz"]
+            if not isinstance(mode, dict) or not isinstance(frequency, (str, int, float)):
+                return None
             return RadioProfilePreset(
                 str(item["label"]),
-                int(item["frequency_hz"]),
+                int(frequency),
                 str(mode.get("name", config.default_mode.name)),
                 int(mode.get("bandwidth", config.default_mode.bandwidth)),
                 int(mode.get("step_hz", config.default_mode.step_hz)),
@@ -248,7 +268,7 @@ class RadioProfileCatalog:
         except (KeyError, TypeError, ValueError):
             return None
 
-    def _load_user_presets(self) -> dict[str, list[dict]]:
+    def _load_user_presets(self) -> dict[str, list[dict[str, object]]]:
         if not self._user_presets_path.exists():
             return {}
         try:

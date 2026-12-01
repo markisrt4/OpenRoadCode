@@ -1,4 +1,5 @@
 from dataclasses import replace
+from typing import Literal
 from unittest.mock import Mock
 
 from controllers.navigation.navigation_experience_controller import NavigationExperienceController
@@ -9,7 +10,13 @@ from ui.navigation.poi_models import PoiCategory, TransitMode
 from ui.navigation.waze_request_handler_if import WazeSessionState
 
 
-def controller(selected="map", *, terrain=True, session=None, gestures=None):
+def controller(
+    selected: Literal["map", "waze"] = "map",
+    *,
+    terrain: bool = True,
+    session: WazeSessionState | None = None,
+    gestures: Mock | None = None,
+) -> tuple[NavigationExperienceController, dict[str, Mock], Mock]:
     actions = {
         name: Mock()
         for name in (

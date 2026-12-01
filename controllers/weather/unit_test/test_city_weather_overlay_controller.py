@@ -18,20 +18,21 @@ ANCHOR = 1791028800
 CITY = WeatherCity("Detroit", 42.33, -83.05)
 
 
-def component():
-    source = Mock()
+def component() -> tuple[
+    CityWeatherOverlayController, Mock, WeatherOverlayUiStub, Mock, Mock, Mock
+]:
+    host, provider, source = Mock(), Mock(), Mock()
     source.poll.return_value = None
     native, sink = Mock(), WeatherOverlayUiStub()
     group = WeatherOverlayUiGroup(MapWeatherOverlayUi(native, lambda: UnitSystem.IMPERIAL), sink)
     ui = CityWeatherOverlayController(
-        Mock(), Mock(), source, native.search_weather_cities, group, clock=lambda: ANCHOR
+        host, provider, source, native.search_weather_cities, group, clock=lambda: ANCHOR
     )
-    ui.native, ui.sink = native, sink
     ui._visible = True
-    return ui
+    return ui, native, sink, host, provider, source
 
 
-def weather():
+def weather() -> tuple[CityWeatherHours, ...]:
     return (
         CityWeatherHours(
             CITY,
@@ -44,7 +45,7 @@ def weather():
 
 
 def test_city_query_timeout_reports_transport_failure_and_retries() -> None:
-    ui = component()
+    ui, native, _, host, _, _ = component()
     ui.enabled = True
     ui._pending_id = 1
     ui._last_query = 0
@@ -52,60 +53,57 @@ def test_city_query_timeout_reports_transport_failure_and_retries() -> None:
         ui._poll(ui._poll_generation)
     assert "check the map renderer and message bus" in ui.status
     assert "rebuild" not in ui.status
-    ui.native.search_weather_cities.assert_called_once()
-    ui._host.schedule_ui_callback.assert_called_once()
+    native.search_weather_cities.assert_called_once()
+    host.schedule_ui_callback.assert_called_once()
 
 
 def test_label_field_and_units_change_locally_without_resetting_radar_route_or_camera() -> None:
-    ui = component()
+    ui, native, _, _, provider, _ = component()
     ui.enabled = True
     ui._complete(0, weather(), None)
-    assert (
-        ui.native.set_city_weather.call_args.args[0]["features"][0]["properties"]["value"] == "32°F"
-    )
+    assert native.set_city_weather.call_args.args[0]["features"][0]["properties"]["value"] == "32°F"
     ui.select(kind="wind", hours=24, period="future")
     assert (
-        ui.native.set_city_weather.call_args.args[0]["features"][0]["properties"]["value"]
-        == "10 mph"
+        native.set_city_weather.call_args.args[0]["features"][0]["properties"]["value"] == "10 mph"
     )
     ui.select(kind="precipitation", hours=2)
-    feature = ui.native.set_city_weather.call_args.args[0]["features"][0]
+    feature = native.set_city_weather.call_args.args[0]["features"][0]
     assert feature["properties"]["value"] == '2.00"'
     assert feature["properties"]["name"] == "Detroit"
     assert feature["geometry"]["coordinates"] == [-83.05, 42.33]
-    ui._provider.hourly.assert_not_called()
-    ui.native.set_camera.assert_not_called()
-    ui.native.set_weather_field.assert_not_called()
-    ui.native.set_weather_radar.assert_not_called()
-    ui.native.set_route_weather.assert_not_called()
+    provider.hourly.assert_not_called()
+    native.set_camera.assert_not_called()
+    native.set_weather_field.assert_not_called()
+    native.set_weather_radar.assert_not_called()
+    native.set_route_weather.assert_not_called()
 
 
 def test_late_previous_viewport_weather_cannot_replace_current_labels() -> None:
-    ui = component()
+    ui, native, _, _, _, _ = component()
     ui.enabled = True
     ui._visible = True
     ui._generation = 2
-    ui.refresh = Mock()
-    ui._complete(1, weather(), None)
-    assert ui._weather == ()
-    ui.refresh.assert_called_once()
-    ui.native.set_city_weather.assert_not_called()
+    with patch.object(ui, "refresh") as refresh:
+        ui._complete(1, weather(), None)
+        assert ui._weather == ()
+    refresh.assert_called_once()
+    native.set_city_weather.assert_not_called()
 
 
 def test_off_and_closed_reject_late_weather_and_clear_labels() -> None:
-    ui = component()
+    ui, native, _, _, provider, source = component()
     ui.set_enabled(False)
     ui._complete(0, weather(), None)
     assert ui._weather == ()
-    assert ui.native.set_city_weather.call_args.args[0]["features"] == []
+    assert native.set_city_weather.call_args.args[0]["features"] == []
     ui.close()
     ui._complete(ui._generation, weather(), None)
-    ui._provider.close.assert_called_once()
-    ui._source.close.assert_called_once()
+    provider.close.assert_called_once()
+    source.close.assert_called_once()
 
 
 def test_failed_refresh_clears_stale_numbers_and_stops_playback() -> None:
-    ui = component()
+    ui, native, _, _, _, _ = component()
     ui.enabled = True
     ui._visible = True
     ui._complete(0, weather(), None)
@@ -113,11 +111,11 @@ def test_failed_refresh_clears_stale_numbers_and_stops_playback() -> None:
     ui._complete(0, (), "no connection")
     assert not ui.playing and ui._weather == ()
     assert "unavailable" in ui.status
-    assert ui.native.set_city_weather.call_args.args[0]["features"] == []
+    assert native.set_city_weather.call_args.args[0]["features"] == []
 
 
 def test_history_plays_toward_now_but_precipitation_accumulations_grow() -> None:
-    ui = component()
+    ui, _, _, _, _, _ = component()
     ui.enabled = True
     ui._visible = True
     ui._complete(0, weather(), None)
@@ -135,12 +133,12 @@ def test_history_plays_toward_now_but_precipitation_accumulations_grow() -> None
 
 
 def test_queued_old_playback_tick_does_not_run_after_play_pause_play() -> None:
-    ui = component()
+    ui, _, _, host, _, _ = component()
     ui.enabled = True
     ui._visible = True
     ui._complete(0, weather(), None)
     ui.set_playing(True)
-    old_tick = ui._host.schedule_ui_callback.call_args.args[1]
+    old_tick = host.schedule_ui_callback.call_args.args[1]
     ui.set_playing(False)
     ui.set_playing(True)
     old_tick()
@@ -148,36 +146,35 @@ def test_queued_old_playback_tick_does_not_run_after_play_pause_play() -> None:
 
 
 def test_cached_viewport_does_not_make_another_api_request_and_ignores_old_reply_ids() -> None:
-    ui = component()
+    ui, _, _, _, _, source = component()
     ui.enabled = True
     ui._complete(0, weather(), None)
-    ui._cities = ()
     ui._pending_id = 3
-    ui._source.poll.side_effect = [(2, (WeatherCity("Old", 1, 2),)), (3, (CITY,)), None]
-    ui.refresh = Mock()
-    ui._drain_cities()
-    assert ui._cities == (CITY,)
-    assert ui._weather == weather()
-    ui.refresh.assert_not_called()
+    source.poll.side_effect = [(2, (WeatherCity("Old", 1, 2),)), (3, (CITY,)), None]
+    with patch.object(ui, "refresh") as refresh:
+        ui._drain_cities()
+        assert ui._cities == (CITY,)
+        assert ui._weather == weather()
+    refresh.assert_not_called()
 
 
 def test_missing_city_names_provide_zoom_hint_and_clear_overlay() -> None:
-    ui = component()
+    ui, _, _, _, _, source = component()
     ui.enabled = True
     ui._pending_id = 1
-    ui._source.poll.side_effect = [(1, ()), None]
+    source.poll.side_effect = [(1, ()), None]
     ui._drain_cities()
     assert "zoom out" in ui.status
 
 
 def test_hourly_caption_includes_selected_period_and_precipitation_window() -> None:
-    ui = component()
+    ui, _, sink, _, _, _ = component()
     ui._anchor = ANCHOR
     ui.publish()
-    assert "1h ago" in city_time_label(ui.sink.city_state)
+    assert "1h ago" in city_time_label(sink.city_state)
     ui.select(hours=24, period="future", kind="precipitation")
-    assert "24h total" in city_time_label(ui.sink.city_state) and "→" in city_time_label(
-        ui.sink.city_state
+    assert "24h total" in city_time_label(sink.city_state) and "→" in city_time_label(
+        sink.city_state
     )
 
 
@@ -200,27 +197,27 @@ def test_city_reply_validation_drops_invalid_coordinates_and_duplicates() -> Non
 
 
 def test_hidden_navigation_cannot_publish_city_numbers_over_the_home_map() -> None:
-    ui = component()
+    ui, native, _, _, _, _ = component()
     ui.enabled = True
     ui._complete(0, weather(), None)
     ui.hide()
-    assert ui.native.set_city_weather.call_args.args[0]["features"] == []
+    assert native.set_city_weather.call_args.args[0]["features"] == []
     ui._complete(0, weather(), None)
-    assert ui.native.set_city_weather.call_args.args[0]["features"] == []
+    assert native.set_city_weather.call_args.args[0]["features"] == []
     ui.show()
-    assert ui.native.set_city_weather.call_args.args[0]["features"]
+    assert native.set_city_weather.call_args.args[0]["features"]
 
 
 def test_controller_publishes_si_values_and_radian_coordinates_to_any_ui() -> None:
     from math import radians
 
-    ui = component()
+    ui, _, sink, _, _, _ = component()
     ui.enabled = True
     ui._complete(0, weather(), None)
-    point = ui.sink.city_state.points[0]
+    point = sink.city_state.points[0]
     assert point.value_si == 273.15
     assert point.position.latitude_rad == radians(CITY.latitude)
     ui.select(kind="wind", hours=1)
-    assert ui.sink.city_state.points[0].value_si == 16.09344 / 3.6
+    assert sink.city_state.points[0].value_si == 16.09344 / 3.6
     ui.select(kind="precipitation", hours=2)
-    assert ui.sink.city_state.points[0].value_si == 0.0508
+    assert sink.city_state.points[0].value_si == 0.0508

@@ -40,8 +40,8 @@ class SystemDiagnosticsController:
             "/data/data/com.termux/files/usr"
         )
         self._android = termux or platform.system() == "Android"
-        self._thermal_sources = ()
-        self._thermal_source_type = None
+        self._thermal_sources: tuple[ThermalSourceSnapshot, ...] = ()
+        self._thermal_source_type: str | None = None
         self._thermal_detail = ""
         self._disk_path = (
             Path(disk_path) if disk_path is not None else (Path.home() if termux else Path("/"))

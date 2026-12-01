@@ -20,7 +20,7 @@ def test_snapshot_does_not_wait_for_playback_and_stop_is_serialized() -> None:
     entered, release, stop_requested = threading.Event(), threading.Event(), threading.Event()
     calls = []
 
-    def play(url):
+    def play(url: str) -> None:
         entered.set()
         assert release.wait(3)
         calls.append("play")
@@ -70,7 +70,7 @@ def test_terminal_close_waits_for_startup_and_rejects_late_playback() -> None:
     player.is_playing = False
     entered, release, closing = threading.Event(), threading.Event(), threading.Event()
 
-    def play(url):
+    def play(url: str) -> None:
         entered.set()
         assert release.wait(3)
         player.is_playing = True

@@ -11,6 +11,8 @@ import math
 import sqlite3
 
 from config.saved_destinations import SavedDestinationsConfig, normalize_destination
+from controllers.navigation.geocoder_if import GeocoderIf
+from protocols.geocoding.census_geocoder import CensusGeocoder
 from ui.navigation.destination_setup_request_handler_if import (
     DestinationSetupRequestHandlerIf,
     SavedDestination,
@@ -19,13 +21,17 @@ from ui.navigation.destination_setup_request_handler_if import (
 
 class DestinationSetupController(DestinationSetupRequestHandlerIf):
     def __init__(
-        self, config: SavedDestinationsConfig, geocoder=None, *, online_geocoder=None
+        self,
+        config: SavedDestinationsConfig,
+        geocoder: GeocoderIf | None = None,
+        *,
+        online_geocoder: CensusGeocoder | None = None,
     ) -> None:
         self._config = config
         self._geocoder = geocoder
         self._online_geocoder = online_geocoder
 
-    def search_online(self, key, address):
+    def search_online(self, key: str, address: str) -> tuple[SavedDestination, ...]:
         self._validate_key(key)
         address = " ".join(address.split())
         if not address:

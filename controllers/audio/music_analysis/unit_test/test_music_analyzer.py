@@ -34,7 +34,7 @@ def test_constructor_rejects_too_few_bands() -> None:
 def test_analyze_rejects_invalid_sample_rate() -> None:
     analyzer = MusicAnalyzer(fft_size=_FFT_SIZE)
     with pytest.raises(ValueError):
-        analyzer.analyze(_tone(60.0), 0)
+        analyzer.analyze(_tone(60.0).tolist(), 0)
 
 
 @pytest.mark.parametrize(
@@ -46,7 +46,7 @@ def test_clean_tone_has_expected_dominant_summary_band(
     dominant: str,
 ) -> None:
     analyzer = MusicAnalyzer(fft_size=_FFT_SIZE)
-    state = analyzer.analyze(_tone(frequency_hz), _SAMPLE_RATE_HZ)
+    state = analyzer.analyze(_tone(frequency_hz).tolist(), _SAMPLE_RATE_HZ)
     values = {"bass": state.bass, "mid": state.mid, "treble": state.treble}
 
     assert values[dominant] > 0.9
@@ -57,7 +57,7 @@ def test_clean_tone_has_expected_dominant_summary_band(
 
 def test_sixty_hertz_tone_does_not_trigger_snare_or_cymbal() -> None:
     analyzer = MusicAnalyzer(fft_size=_FFT_SIZE)
-    state = analyzer.analyze(_tone(60.0), _SAMPLE_RATE_HZ)
+    state = analyzer.analyze(_tone(60.0).tolist(), _SAMPLE_RATE_HZ)
 
     assert state.percussion.kick > 0.9
     assert state.percussion.snare < 0.1
@@ -66,7 +66,7 @@ def test_sixty_hertz_tone_does_not_trigger_snare_or_cymbal() -> None:
 
 def test_silence_is_zero() -> None:
     analyzer = MusicAnalyzer(fft_size=_FFT_SIZE)
-    state = analyzer.analyze(np.zeros(_FFT_SIZE, dtype=np.float32), _SAMPLE_RATE_HZ)
+    state = analyzer.analyze(np.zeros(_FFT_SIZE, dtype=np.float32).tolist(), _SAMPLE_RATE_HZ)
 
     assert state.level == 0.0
     assert state.bass == 0.0
@@ -89,7 +89,7 @@ def test_silence_is_zero() -> None:
 
 def test_spectrum_has_requested_shape_and_range() -> None:
     analyzer = MusicAnalyzer(fft_size=_FFT_SIZE, band_count=24)
-    state = analyzer.analyze(_tone(1000.0), _SAMPLE_RATE_HZ)
+    state = analyzer.analyze(_tone(1000.0).tolist(), _SAMPLE_RATE_HZ)
 
     assert len(state.spectrum) == 24
     assert all(0.0 <= value <= 1.0 for value in state.spectrum)
@@ -103,7 +103,7 @@ def test_zeroize_requires_samples_and_can_be_cleared() -> None:
 
     analyzer.start_zeroize()
     for _ in range(4):
-        analyzer.analyze(np.zeros(_FFT_SIZE, dtype=np.float32), _SAMPLE_RATE_HZ)
+        analyzer.analyze(np.zeros(_FFT_SIZE, dtype=np.float32).tolist(), _SAMPLE_RATE_HZ)
     analyzer.finish_zeroize()
 
     assert analyzer.is_zeroized
@@ -113,7 +113,7 @@ def test_zeroize_requires_samples_and_can_be_cleared() -> None:
 
 def test_low_sample_rate_returns_empty_spectrum_safely() -> None:
     analyzer = MusicAnalyzer(fft_size=_FFT_SIZE, band_count=24)
-    state = analyzer.analyze(np.zeros(_FFT_SIZE, dtype=np.float32), 60)
+    state = analyzer.analyze(np.zeros(_FFT_SIZE, dtype=np.float32).tolist(), 60)
 
     assert state.spectrum == tuple(0.0 for _ in range(24))
 
@@ -121,13 +121,13 @@ def test_low_sample_rate_returns_empty_spectrum_safely() -> None:
 def test_precise_spectrum_keeps_actual_hz_and_absolute_amplitude() -> None:
     analyzer = MusicAnalyzer()
     hz = 43 * _SAMPLE_RATE_HZ / _FFT_SIZE
-    loud = analyzer.analyze(_tone(hz, 0.5), _SAMPLE_RATE_HZ)
-    quiet = analyzer.analyze(_tone(hz, 0.25), _SAMPLE_RATE_HZ)
+    loud = analyzer.analyze(_tone(hz, 0.5).tolist(), _SAMPLE_RATE_HZ)
+    quiet = analyzer.analyze(_tone(hz, 0.25).tolist(), _SAMPLE_RATE_HZ)
     peak = int(np.argmax(loud.spectrum_dbfs))
     assert loud.spectrum_hz[peak] == pytest.approx(hz)
     assert loud.spectrum_dbfs[peak] == pytest.approx(-6.0206, abs=0.02)
     assert quiet.spectrum_dbfs[peak] == pytest.approx(-12.0412, abs=0.02)
-    silence = analyzer.analyze(np.zeros(_FFT_SIZE), _SAMPLE_RATE_HZ)
+    silence = analyzer.analyze(np.zeros(_FFT_SIZE).tolist(), _SAMPLE_RATE_HZ)
     assert max(silence.spectrum_dbfs) == pytest.approx(-120, abs=0.001)
-    slower = analyzer.analyze(_tone(hz), 24000)
+    slower = analyzer.analyze(_tone(hz).tolist(), 24000)
     assert slower.spectrum_hz[1] == 24000 / _FFT_SIZE

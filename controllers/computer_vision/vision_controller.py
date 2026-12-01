@@ -48,7 +48,7 @@ class VisionController(VisionRequestHandlerIf):
         ai_unavailable_reason: str = "",
     ) -> None:
         self._diagnostics = ComponentLog("vision.session", "vision")
-        self._operation_id = None
+        self._operation_id: str | None = None
         self._dispatcher = dispatcher
         self._ui = ui
         self._camera = camera

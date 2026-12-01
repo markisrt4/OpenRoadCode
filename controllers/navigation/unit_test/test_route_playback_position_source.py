@@ -14,14 +14,14 @@ from controllers.navigation.simulated_position_source import SimulatedPositionSo
 from controllers.route_planning.route_planning_types import GeoPoint, RouteResult
 
 
-def _route():
+def _route() -> RouteResult:
     return RouteResult(1.0, 120.0, (GeoPoint(42.0, -83.0), GeoPoint(42.0, -82.99)), ())
 
 
-def _sources():
+def _sources() -> tuple[RoutePlaybackPositionSource, Mock, Mock, list[PositionState]]:
     live, simulator = Mock(), Mock(spec=SimulatedPositionSource)
     source = RoutePlaybackPositionSource(live, simulator)
-    received = []
+    received: list[PositionState] = []
     source.start(received.append)
     return source, live, simulator, received
 
@@ -74,7 +74,7 @@ def test_replacement_playback_and_restart_reject_old_callbacks() -> None:
 
 
 @pytest.mark.parametrize("failure", ["route", "start"])
-def test_failed_playback_restores_live_delivery(failure):
+def test_failed_playback_restores_live_delivery(failure: str) -> None:
     source, live, simulator, received = _sources()
     method = simulator.follow_route if failure == "route" else simulator.start
     method.side_effect = ValueError("invalid playback")
@@ -95,7 +95,7 @@ def test_playback_requires_started_source_and_failed_live_start_can_be_retried()
         source.start(Mock())
     stale = live.start.call_args.args[0]
     live.start.side_effect = None
-    received = []
+    received: list[PositionState] = []
     source.start(received.append)
     stale(PositionState())
     assert received == []
@@ -103,7 +103,7 @@ def test_playback_requires_started_source_and_failed_live_start_can_be_retried()
 
 
 @pytest.mark.parametrize("scale", [0.0, -1.0, float("nan"), float("inf")])
-def test_route_simulator_rejects_invalid_time_scales(scale):
+def test_route_simulator_rejects_invalid_time_scales(scale: float) -> None:
     simulator = SimulatedPositionSource()
     with pytest.raises(ValueError, match="greater than zero"):
         simulator.follow_route(_route(), time_scale=scale)
@@ -114,9 +114,9 @@ def test_real_playback_thread_delivers_route_positions_and_stops_cleanly() -> No
     simulator = SimulatedPositionSource(update_rate_hz=50.0)
     source = RoutePlaybackPositionSource(live, simulator)
     arrived = threading.Event()
-    received = []
+    received: list[PositionState] = []
 
-    def receive(state):
+    def receive(state: PositionState) -> None:
         received.append(state)
         if state.source == "route-simulation" and state.speed_mps == 0.0:
             arrived.set()
