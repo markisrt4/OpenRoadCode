@@ -28,7 +28,7 @@ def main() -> None:
         "action", choices=("list", "add", "enable", "disable", "password", "remove", "status")
     )
     parser.add_argument("--account-id")
-    parser.add_argument("--provider", choices=("caldav", "proton"))
+    parser.add_argument("--provider", choices=("caldav", "proton", "ics"))
     parser.add_argument("--endpoint-default", default="")
     args = parser.parse_args()
     accounts = load_accounts(args.accounts_file)
@@ -77,8 +77,8 @@ def main() -> None:
             return
         args.action = action
     if args.action == "add":
-        provider = args.provider or input("Provider (caldav/proton): ").strip().lower()
-        username = input("Calendar username: ").strip()
+        provider = args.provider or input("Provider (caldav/proton/ics): ").strip().lower()
+        username = input("Calendar name: " if provider == "ics" else "Calendar username: ").strip()
         if account_id is None:
             base = re.sub(r"[^a-z0-9_]+", "_", f"{provider}_{username.lower()}")[:55]
             account_id = base
@@ -92,6 +92,8 @@ def main() -> None:
         if provider == "proton":
             default = default or "http://127.0.0.1:8080/caldav/"
         prompt = f"CalDAV endpoint [{default}]: " if default else "CalDAV endpoint: "
+        if provider == "ics":
+            prompt = "Absolute ICS file path or HTTPS subscription URL: "
         url = input(prompt).strip() or default
         try:
             account = CalendarAccount(account_id, provider, username, url)
@@ -103,9 +105,11 @@ def main() -> None:
             stored = secrets.get_secret("CARBONATE_BRIDGE_PASSWORD")
             if stored and input("Reuse stored Carbonate bridge password? [Y/n] ").lower() != "n":
                 password = stored
-        if password is None:
+        if provider == "ics":
+            password = ""
+        elif password is None:
             password = getpass("Calendar password or app password: ")
-        if not password.strip():
+        if provider != "ics" and not password.strip():
             parser.error("Password cannot be empty")
         paths = CalendarAccountPaths(args.accounts_file.parent / "calendar-accounts", account)
         paths.catalog.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -118,7 +122,8 @@ def main() -> None:
         probe.list_events(now, now + timedelta(days=1))
         if not probe.last_sync_status or not any(status.ok for status in probe.last_sync_status):
             parser.error("No calendar could be read; account was not saved")
-        secrets.set_secret(account.password_secret, password)
+        if provider != "ics":
+            secrets.set_secret(account.password_secret, password)
         save_accounts(args.accounts_file, (*accounts, account))
     elif args.action in ("password", "remove"):
         existing = next((account for account in accounts if account.account_id == account_id), None)
@@ -133,6 +138,8 @@ def main() -> None:
             )
             print("Account removed from configuration; cached data and secret retained.")
         else:
+            if existing.provider == "ics":
+                parser.error("ICS accounts do not use passwords")
             password = getpass("New calendar password or app password: ")
             paths = CalendarAccountPaths(args.accounts_file.parent / "calendar-accounts", existing)
             paths.catalog.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
