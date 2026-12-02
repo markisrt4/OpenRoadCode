@@ -14,10 +14,10 @@ from .caldav_provider import CalDavCalendarProvider
 from .calendar_accounts import CalendarAccount
 from .calendar_selection import load_disabled_calendar_ids, save_calendar_catalog
 from .google_calendar_provider import GoogleCalendarProvider
-from .microsoft_calendar_provider import MicrosoftCalendarProvider
-from .oauth_accounts import create_oauth_client
 from .ics_provider import IcsCalendarProvider
 from .ics_source import read_ics_source
+from .microsoft_calendar_provider import MicrosoftCalendarProvider
+from .oauth_accounts import create_oauth_client
 
 
 @dataclass(frozen=True)
@@ -47,7 +47,12 @@ def create_calendar_provider(
     *,
     timeout_seconds: float = 30,
     save_secret: Callable[[str, str], None] | None = None,
-) -> CalDavCalendarProvider | IcsCalendarProvider | GoogleCalendarProvider | MicrosoftCalendarProvider:
+) -> (
+    CalDavCalendarProvider
+    | IcsCalendarProvider
+    | GoogleCalendarProvider
+    | MicrosoftCalendarProvider
+):
     """Build the read-only provider for a configured calendar account."""
     if paths.account != account:
         raise ValueError("Calendar metadata paths must belong to the account")
@@ -55,7 +60,9 @@ def create_calendar_provider(
         if save_secret is None:
             raise ValueError("OAuth accounts require writable secret storage")
         client = create_oauth_client(account.provider, account.account_id, secrets, save_secret)
-        provider_class = GoogleCalendarProvider if account.provider == "google" else MicrosoftCalendarProvider
+        provider_class = (
+            GoogleCalendarProvider if account.provider == "google" else MicrosoftCalendarProvider
+        )
         return provider_class(
             account.account_id,
             client,

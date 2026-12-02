@@ -47,7 +47,9 @@ def run_accounts(
                 interval_seconds=interval_seconds,
                 past_days=past_days,
                 future_days=future_days,
-                online_allowed=(lambda: True) if account.provider == "ics" and Path(account.url).is_absolute() else saved_online_mode,
+                online_allowed=(lambda: True)
+                if account.provider == "ics" and Path(account.url).is_absolute()
+                else saved_online_mode,
                 health=CalendarSyncHealth(paths.health),
             )
         )

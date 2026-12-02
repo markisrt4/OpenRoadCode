@@ -108,7 +108,9 @@ class MicrosoftCalendarProvider(CalendarProviderIf):
                             starts_at=_timestamp(item.get("start")),
                             ends_at=_timestamp(item.get("end")),
                             all_day=item.get("isAllDay") is True,
-                            location=str(location.get("displayName", "")) if isinstance(location, dict) else "",
+                            location=str(location.get("displayName", ""))
+                            if isinstance(location, dict)
+                            else "",
                         )
                     )
             except (RuntimeError, ValueError, KeyError, TypeError) as error:

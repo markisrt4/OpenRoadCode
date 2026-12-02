@@ -28,7 +28,9 @@ class AuthorizationRequest:
         actual = urlsplit(callback)
         expected = urlsplit(self.redirect_uri)
         if (actual.scheme, actual.netloc, actual.path) != (
-            expected.scheme, expected.netloc, expected.path
+            expected.scheme,
+            expected.netloc,
+            expected.path,
         ) or actual.fragment:
             raise ValueError("OAuth callback mismatch")
         values = parse_qs(actual.query)
