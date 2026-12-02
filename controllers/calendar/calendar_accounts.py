@@ -28,7 +28,7 @@ class CalendarAccount:
             raise ValueError("Unsupported calendar provider")
         if not self.username.strip() or not isinstance(self.enabled, bool):
             raise ValueError("Invalid calendar account configuration")
-        if self.provider == "ics" and Path(self.url).is_absolute():
+        if self.provider == "ics" and (self.url == "secret" or Path(self.url).is_absolute()):
             return
         endpoint = urlsplit(self.url)
         if (
@@ -48,6 +48,11 @@ class CalendarAccount:
             "::1",
         }:
             raise ValueError("Remote calendar endpoints require HTTPS")
+
+    @property
+    def subscription_secret(self) -> str:
+        """Return the secret name for a private subscription URL."""
+        return f"CALENDAR_{self.account_id.upper()}_SUBSCRIPTION_URL"
 
     @property
     def password_secret(self) -> str:
