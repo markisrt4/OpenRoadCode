@@ -254,3 +254,23 @@ def create_navigation_maps(
     if core.presentation.route_guidance is not None:
         route_overlay.update_guidance(core.presentation.route_guidance)
     return navigation_maps, navigation_map_requests
+
+
+def bind_screen_telemetry(
+    core: CoreComposition, home: HomeScreen, vehicle: VehicleScreen, offroad: OffRoadScreen
+) -> None:
+    """Bind retained telemetry and vehicle configuration to application screens."""
+    app = core.app
+    core.presentation.observe_vehicle(home.apply_vehicle_state)
+    core.presentation.observe_trip(home.apply_trip_state)
+    core.presentation.observe_position(home.apply_position_state)
+    core.presentation.observe_position(app.set_position_state)
+    core.presentation.observe_attitude(home.apply_attitude_state)
+    core.presentation.observe_vehicle(vehicle.apply_vehicle_state)
+    core.presentation.observe_trip(vehicle.apply_trip_state)
+    core.presentation.observe_engine_analysis(vehicle.apply_engine_analysis)
+    core.presentation.observe_position(vehicle.apply_position_state)
+    core.presentation.observe_attitude(vehicle.apply_attitude_state)
+    core.presentation.observe_position(offroad.apply_position_state)
+    core.presentation.observe_attitude(offroad.apply_attitude_state)
+    core.vehicle_configuration.observe(vehicle.set_vehicle_configuration)
