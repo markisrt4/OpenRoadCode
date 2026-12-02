@@ -11,7 +11,7 @@ or the producer implementation.
 
 ## Architecture
 
-<div class="orc-diagram-legend" aria-label="Architecture diagram legend">
+<div class="forge-diagram-legend orc-diagram-legend" aria-label="Architecture diagram legend">
   <strong>Diagram key</strong>
   <span><i class="orc-legend-swatch orc-legend-app"></i>App / UI</span>
   <span><i class="orc-legend-swatch orc-legend-service"></i>Service / runtime</span>
@@ -328,7 +328,7 @@ The bus carries domain data, not implementation details or presentation choices.
 Useful checks from the repository root include:
 
 ```bash
-python3 scripts/check_doxygen_contracts.py
+python3 ci/check_doxygen_contracts.py
 
 python3 -m pytest \
   messaging/contracts \

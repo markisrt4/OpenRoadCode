@@ -4,19 +4,24 @@
 """Tests for real navigation motion feeding partial vehicle state."""
 
 from datetime import datetime, timezone
-from types import SimpleNamespace
+from typing import Never
 
-from controllers.automotive.navigation_motion_vehicle_state_source import NavigationMotionVehicleStateSource
+from controllers.automotive.navigation_motion_vehicle_state_source import (
+    NavigationMotionVehicleStateSource,
+)
+from messaging.contracts.common.timestamp import Timestamp
+from messaging.contracts.navigation import MotionStateData, MotionStateMessage
+from messaging.subscriber_if import SubscriberIf
 
 
-class _Subscriber:
+class _Subscriber(SubscriberIf):
     def __init__(self) -> None:
         self.topics: list[str] = []
 
     def subscribe(self, topic: str) -> None:
         self.topics.append(topic)
 
-    def receive(self):
+    def receive(self) -> Never:
         raise RuntimeError("not used by this unit test")
 
     def close(self) -> None:
@@ -28,9 +33,11 @@ def test_navigation_motion_populates_only_real_ground_speed() -> None:
     source = NavigationMotionVehicleStateSource(subscriber)
 
     source._on_motion_state(  # noqa: SLF001 - isolate message-to-state behavior
-        SimpleNamespace(
-            timestamp=SimpleNamespace(seconds=1_780_000_000, nanoseconds=250_000_000),
-            data=SimpleNamespace(ground_speed_m_s=12.5),
+        MotionStateMessage(
+            1,
+            Timestamp(1_780_000_000, 250_000_000),
+            "test",
+            MotionStateData(None, 12.5, None, None, None, False),
         )
     )
     state = source.read_state()

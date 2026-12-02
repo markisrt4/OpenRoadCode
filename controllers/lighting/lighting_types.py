@@ -5,11 +5,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from enum import Enum
+from typing import TypedDict, Unpack
 
 
 @dataclass(frozen=True, slots=True)
 class RgbColor:
     """Represent an RGB color using channels in the range 0 through 255."""
+
     red: int
     green: int
     blue: int
@@ -28,6 +30,7 @@ class RgbColor:
 
 class CustomPatternMode(Enum):
     """Animation modes supported by LED-DMX custom patterns."""
+
     GRADUAL = 0
     FADE = 1
     FORWARD = 2
@@ -38,9 +41,22 @@ class CustomPatternMode(Enum):
     HOP = 7
 
 
+class LightingStateChanges(TypedDict, total=False):
+    connected: bool
+    power_enabled: bool
+    color: RgbColor
+    brightness_percent: int
+    color_temperature_percent: int
+    pattern_index: int
+    music_mode: int
+    custom_pattern_mode: CustomPatternMode
+    custom_pattern_forward: bool
+
+
 @dataclass(frozen=True, slots=True)
 class LightingState:
     """Immutable snapshot of lighting connection and output settings."""
+
     connected: bool = False
     power_enabled: bool = False
     color: RgbColor = RgbColor(255, 255, 255)
@@ -67,7 +83,7 @@ class LightingState:
         _validate_range("pattern_index", self.pattern_index, 0, 210)
         _validate_range("music_mode", self.music_mode, 0, 255)
 
-    def updated(self, **changes: object) -> "LightingState":
+    def updated(self, **changes: Unpack[LightingStateChanges]) -> "LightingState":
         """Return a copy with selected fields replaced.
 
         @param changes Field names and replacement values.
@@ -85,6 +101,4 @@ def _validate_range(
     if not isinstance(value, int) or isinstance(value, bool):
         raise TypeError(f"{name} must be an integer")
     if not minimum <= value <= maximum:
-        raise ValueError(
-            f"{name} must be in range {minimum}..{maximum}"
-        )
+        raise ValueError(f"{name} must be in range {minimum}..{maximum}")

@@ -2,9 +2,13 @@
 # SPDX-License-Identifier: MIT
 """Own asynchronous scan work and deliver immutable state through a UI dispatcher."""
 import threading
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime, timezone
-from ui.automotive.diagnostics_scan_if import DiagnosticFaultCard, DiagnosticsScanState
+from ui.automotive.diagnostics_scan_if import (
+    DiagnosticCodeData, DiagnosticFaultCard, DiagnosticsScanData, DiagnosticsScanState,
+)
+from ui.ui_dispatcher_if import UiDispatcherIf
 
 _FAULT_GUIDANCE = {
     "P0300": (
@@ -29,7 +33,7 @@ _REPORTING = {"stored": "Confirmed fault", "pending": "Possible problem · not y
               "permanent": "Retained emissions record"}
 
 
-def _fault_card(item):
+def _fault_card(item: DiagnosticCodeData) -> DiagnosticFaultCard:
     title, explanation, recommendation = _FAULT_GUIDANCE.get(item["code"], (
         "Vehicle-reported fault", "The vehicle reported a fault that needs vehicle-specific interpretation.",
         "Have the code checked against service information for your vehicle. Do not replace parts based on the code alone.",
@@ -44,7 +48,9 @@ def _fault_card(item):
     return DiagnosticFaultCard(title, _REPORTING.get(status, "Reporting status unavailable"),
                                explanation, recommendation, item["code"], item.get("ecu_id"))
 
-def present_diagnostics(data, *, completed_at=None):
+def present_diagnostics(
+    data: DiagnosticsScanData, *, completed_at: datetime | None = None,
+) -> DiagnosticsScanState:
     codes = data.get("trouble_codes", [])
     complete = set(data.get("completed_services", [])) == {"monitor", "stored", "pending", "permanent"}
     mil = data.get("mil_on")
@@ -105,54 +111,58 @@ def present_diagnostics(data, *, completed_at=None):
     )
 
 class DiagnosticsScanController:
-    def __init__(self, scan, dispatcher, *, availability=None):
+    def __init__(
+        self, scan: Callable[[], DiagnosticsScanData], dispatcher: UiDispatcherIf, *,
+        availability: Callable[[], bool] | None = None,
+    ) -> None:
         self._scan = scan
         self._dispatcher = dispatcher
         self._state = DiagnosticsScanState()
-        self._observers = []
+        self._observers: list[Callable[[DiagnosticsScanState], None]] = []
         self._closed = False
         self._busy = False
         self._generation = 0
         self._availability = availability
         self._available = False
-        self._connection_timer = None
+        self._connection_timer: object | None = None
         self._monitoring = False
 
-    def start(self):
+    def start(self) -> None:
         """Monitor the service connection without blocking the UI or adapter owner."""
         if self._closed or self._monitoring or self._availability is None:
             return
         self._monitoring = True
         self._poll_connection()
 
-    def _poll_connection(self):
+    def _poll_connection(self) -> None:
         self._connection_timer = None
-        if self._closed:
+        provider = self._availability
+        if self._closed or provider is None:
             return
         if self._busy:
             self._schedule_connection_check()
             return
         generation = self._generation
-        def check():
+        def check() -> None:
             try:
-                available = self._availability() is True
+                available = provider() is True
             except Exception:
                 available = False
             self._dispatcher.dispatch_ui(lambda: self._connection_checked(generation, available))
         threading.Thread(target=check, name="diagnostics-connection", daemon=True).start()
 
-    def _connection_checked(self, generation, available):
+    def _connection_checked(self, generation: int, available: bool) -> None:
         if self._closed:
             return
         if generation == self._generation and not self._busy:
             self.set_connection_available(available)
         self._schedule_connection_check()
 
-    def _schedule_connection_check(self):
+    def _schedule_connection_check(self) -> None:
         if not self._closed:
             self._connection_timer = self._dispatcher.schedule_ui_callback(1500, self._poll_connection)
 
-    def set_connection_available(self, available: bool):
+    def set_connection_available(self, available: bool) -> None:
         """Apply an observed connection state on the UI-dispatch thread."""
         if self._closed:
             return
@@ -161,20 +171,20 @@ class DiagnosticsScanController:
             connection_message="Vehicle connected — ready to scan." if available else
             "Vehicle diagnostics unavailable. Connect the automotive source to scan."))
 
-    def observe(self, callback):
+    def observe(self, callback: Callable[[DiagnosticsScanState], None]) -> Callable[[], None]:
         self._observers.append(callback)
         callback(self._state)
-        def remove():
+        def remove() -> None:
             if callback in self._observers:
                 self._observers.remove(callback)
         return remove
 
-    def _publish(self, state):
+    def _publish(self, state: DiagnosticsScanState) -> None:
         self._state = state
         for observer in tuple(self._observers):
             observer(state)
 
-    def request_scan(self):
+    def request_scan(self) -> None:
         if self._closed or self._busy or not self._available:
             return
         self._busy = True
@@ -189,7 +199,7 @@ class DiagnosticsScanController:
         threading.Thread(target=self._work, args=(generation,), daemon=True,
                          name="diagnostics-ui-worker").start()
 
-    def _work(self, generation):
+    def _work(self, generation: int) -> None:
         try:
             state = present_diagnostics(self._scan())
         except Exception as exc:
@@ -200,7 +210,7 @@ class DiagnosticsScanController:
             )
         self._dispatcher.dispatch_ui(lambda: self._complete(generation, state))
 
-    def _complete(self, generation, state):
+    def _complete(self, generation: int, state: DiagnosticsScanState) -> None:
         if self._closed or generation != self._generation:
             return
         self._busy = False
@@ -210,7 +220,7 @@ class DiagnosticsScanController:
             connection_message="Vehicle connected — ready to scan." if self._available else
             "Vehicle diagnostics unavailable. Check the connection and try again."))
 
-    def close(self):
+    def close(self) -> None:
         self._closed = True
         if self._connection_timer is not None:
             self._dispatcher.cancel_ui_callback(self._connection_timer)

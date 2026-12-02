@@ -2,41 +2,74 @@
 
 """Library contract tests with explicitly ordered work and frontend queues."""
 
+from collections.abc import Callable
 from unittest.mock import Mock
 
 import pytest
 
 from controllers.spotify.spotify_browser import SpotifyBrowser
-from ui.media.spotify_browse_if import SpotifyCollection, SpotifyLocalPlayerState, SpotifyPlaybackMode
+from ui.media.spotify_browse_if import (
+    SpotifyCollection,
+    SpotifyLocalPlayerState,
+    SpotifyPlaybackMode,
+)
 from ui.media.spotify_library import SpotifyLibraryTrack, SpotifyPlaylist
+
+BrowserFixture = tuple[
+    SpotifyBrowser,
+    Mock,
+    Mock,
+    Mock,
+    list[Callable[[], None]],
+    list[Callable[[], None]],
+    list[bool],
+    Mock,
+    Mock,
+]
 
 
 @pytest.fixture
-def setup_browser():
+def setup_browser() -> BrowserFixture:
     service = Mock()
     service.cached_saved_tracks.return_value = None
     service.cached_recently_played.return_value = None
     service.cached_playlists.return_value = None
-    service.load_saved_tracks.return_value = (SpotifyLibraryTrack("liked", "artist", None, "liked-uri", "liked-art"),)
-    service.load_recently_played.return_value = (SpotifyLibraryTrack("recent", "artist", None, "recent-uri", "recent-art"),)
-    service.load_playlists.return_value = (SpotifyPlaylist("playlist-id", "playlist", "playlist-uri", "playlist-art"),)
-    service.load_playlist_tracks.return_value = (SpotifyLibraryTrack("playlist-track", "artist", None, "playlist-track-uri"),)
+    service.load_saved_tracks.return_value = (
+        SpotifyLibraryTrack("liked", "artist", None, "liked-uri", "liked-art"),
+    )
+    service.load_recently_played.return_value = (
+        SpotifyLibraryTrack("recent", "artist", None, "recent-uri", "recent-art"),
+    )
+    service.load_playlists.return_value = (
+        SpotifyPlaylist("playlist-id", "playlist", "playlist-uri", "playlist-art"),
+    )
+    service.load_playlist_tracks.return_value = (
+        SpotifyLibraryTrack("playlist-track", "artist", None, "playlist-track-uri"),
+    )
     player = Mock()
     player.state.return_value = SpotifyLocalPlayerState(available=True)
     dispatcher = Mock()
-    work, ui = [], []
+    work: list[Callable[[], None]] = []
+    ui: list[Callable[[], None]] = []
     dispatcher.dispatch_ui.side_effect = ui.append
     online = [True]
     show_now = Mock()
     loader = Mock(side_effect=lambda uri: uri.encode())
-    session = SpotifyBrowser(service, player, run_work=work.append, dispatcher=dispatcher,
-        load_artwork=loader, online=lambda: online[0], show_now_playing=show_now)
+    session = SpotifyBrowser(
+        service,
+        player,
+        run_work=work.append,
+        dispatcher=dispatcher,
+        load_artwork=loader,
+        online=lambda: online[0],
+        show_now_playing=show_now,
+    )
     view = Mock()
     session.activate(view)
     return session, service, player, view, work, ui, online, show_now, dispatcher
 
 
-def drain(work, ui):
+def drain(work: list[Callable[[], None]], ui: list[Callable[[], None]]) -> None:
     while work or ui:
         while work:
             work.pop(0)()
@@ -44,7 +77,7 @@ def drain(work, ui):
             ui.pop(0)()
 
 
-def test_recent_selection_supersedes_queued_liked_results(setup_browser):
+def test_recent_selection_supersedes_queued_liked_results(setup_browser: BrowserFixture) -> None:
     session, service, _, view, work, ui, _, _, _ = setup_browser
     session.request_collection(SpotifyCollection.LIKED)
     work.pop(0)()
@@ -57,7 +90,9 @@ def test_recent_selection_supersedes_queued_liked_results(setup_browser):
 
 
 @pytest.mark.parametrize("retire", ["deactivate", "close"])
-def test_retired_browser_drops_completions_and_requests(setup_browser, retire):
+def test_retired_browser_drops_completions_and_requests(
+    setup_browser: BrowserFixture, retire: str
+) -> None:
     session, service, player, view, work, ui, _, show_now, dispatcher = setup_browser
     session.request_collection(SpotifyCollection.LIKED)
     work.pop(0)()
@@ -75,7 +110,7 @@ def test_retired_browser_drops_completions_and_requests(setup_browser, retire):
     view.set_browse_request_handler.assert_called_with(None)
 
 
-def test_cached_collection_avoids_library_worker(setup_browser):
+def test_cached_collection_avoids_library_worker(setup_browser: BrowserFixture) -> None:
     session, service, _, view, work, ui, _, _, _ = setup_browser
     service.cached_saved_tracks.return_value = service.load_saved_tracks.return_value
     session.request_collection(SpotifyCollection.LIKED)
@@ -84,7 +119,7 @@ def test_cached_collection_avoids_library_worker(setup_browser):
     service.load_saved_tracks.assert_not_called()
 
 
-def test_playlist_drilldown_and_back_to_playlists(setup_browser):
+def test_playlist_drilldown_and_back_to_playlists(setup_browser: BrowserFixture) -> None:
     session, service, _, view, work, ui, _, _, _ = setup_browser
     session.request_collection(SpotifyCollection.PLAYLISTS)
     drain(work, ui)
@@ -100,7 +135,7 @@ def test_playlist_drilldown_and_back_to_playlists(setup_browser):
     assert view.set_browse_state.call_args.args[0].collection is SpotifyCollection.PLAYLISTS
 
 
-def test_play_request_only_accepts_displayed_track(setup_browser):
+def test_play_request_only_accepts_displayed_track(setup_browser: BrowserFixture) -> None:
     session, service, _, _, work, ui, _, show_now, _ = setup_browser
     session.request_collection(SpotifyCollection.LIKED)
     drain(work, ui)
@@ -111,7 +146,9 @@ def test_play_request_only_accepts_displayed_track(setup_browser):
     show_now.assert_called_once_with()
 
 
-def test_playback_destination_guards_busy_and_unavailable_player(setup_browser):
+def test_playback_destination_guards_busy_and_unavailable_player(
+    setup_browser: BrowserFixture,
+) -> None:
     session, service, player, view, _, _, _, _, _ = setup_browser
     player.state.return_value = SpotifyLocalPlayerState(available=False)
     session.request_playback_mode(SpotifyPlaybackMode.PLAYER)
@@ -125,7 +162,7 @@ def test_playback_destination_guards_busy_and_unavailable_player(setup_browser):
     service.request_refresh.assert_called_once_with()
 
 
-def test_offline_discards_library_completion_and_actions(setup_browser):
+def test_offline_discards_library_completion_and_actions(setup_browser: BrowserFixture) -> None:
     session, service, _, view, work, ui, online, _, _ = setup_browser
     session.request_collection(SpotifyCollection.LIKED)
     work.pop(0)()
@@ -140,7 +177,9 @@ def test_offline_discards_library_completion_and_actions(setup_browser):
     service.request_play_track.assert_not_called()
 
 
-def test_library_failure_is_presented_and_superseded_error_is_ignored(setup_browser):
+def test_library_failure_is_presented_and_superseded_error_is_ignored(
+    setup_browser: BrowserFixture,
+) -> None:
     session, service, _, view, work, ui, _, _, _ = setup_browser
     service.load_saved_tracks.side_effect = RuntimeError("failed")
     session.request_collection(SpotifyCollection.LIKED)
@@ -154,7 +193,9 @@ def test_library_failure_is_presented_and_superseded_error_is_ignored(setup_brow
     assert not view.set_browse_state.call_args.args[0].message
 
 
-def test_artwork_for_previous_collection_cannot_reach_new_cards(setup_browser):
+def test_artwork_for_previous_collection_cannot_reach_new_cards(
+    setup_browser: BrowserFixture,
+) -> None:
     session, _, _, view, work, ui, _, _, _ = setup_browser
     session.request_collection(SpotifyCollection.LIKED)
     work.pop(0)()
@@ -165,7 +206,7 @@ def test_artwork_for_previous_collection_cannot_reach_new_cards(setup_browser):
     view.set_browse_artwork.assert_not_called()
 
 
-def test_closed_browser_cannot_reactivate(setup_browser):
+def test_closed_browser_cannot_reactivate(setup_browser: BrowserFixture) -> None:
     session, _, _, view, _, _, _, _, _ = setup_browser
     session.close()
     with pytest.raises(RuntimeError, match="closed"):

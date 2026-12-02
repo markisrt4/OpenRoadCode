@@ -9,7 +9,7 @@ construct, poll, calibrate, or stop controllers and hardware.
 Automotive presentation uses the shared OpenRoadCode theme pipeline rather than
 application-local color rewriting:
 
-<div class="orc-diagram-legend" aria-label="Architecture diagram legend">
+<div class="forge-diagram-legend orc-diagram-legend" aria-label="Architecture diagram legend">
   <strong>Diagram key</strong>
   <span><i class="orc-legend-swatch orc-legend-app"></i>App / UI</span>
   <span><i class="orc-legend-swatch orc-legend-service"></i>Service / runtime</span>

@@ -5,15 +5,16 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
-from concurrent.futures import Future
-from services.automotive.automotive_command_service import AutomotiveCommandService, SCAN_DIAGNOSTICS_COMMAND, DIAGNOSTICS_STATUS_COMMAND
 import logging
 import threading
 import time
+from dataclasses import replace
+from concurrent.futures import Future
+from services.automotive.automotive_command_service import (
+    AutomotiveCommandService, SCAN_DIAGNOSTICS_COMMAND, DIAGNOSTICS_STATUS_COMMAND,
+)
 
 from common.logging.structured import current_operation, event, operation
-
 from controllers.automotive.gear_estimator import GearEstimator
 from controllers.automotive.vehicle_state_source_if import VehicleStateSourceIf
 from messaging.contracts.automotive import VehicleStatePublisher

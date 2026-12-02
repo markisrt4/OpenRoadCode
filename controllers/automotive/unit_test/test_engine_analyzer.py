@@ -6,31 +6,47 @@ from datetime import datetime
 import pytest
 
 from controllers.automotive import EngineInductionType, VehicleConfiguration
-from ui.automotive.engine_analysis import (EngineLoadLevel, EngineOperatingMode, FuelControlMode, FuelCorrectionStatus, MixtureMode, TrackingQuality)
 from controllers.automotive.engine_analyzer import EngineAnalyzer
 from controllers.automotive.vehicle_state import VehicleState
+from ui.automotive.engine_analysis import (
+    EngineLoadLevel,
+    EngineOperatingMode,
+    FuelControlMode,
+    FuelCorrectionStatus,
+    MixtureMode,
+    TrackingQuality,
+)
 
 
-def _state(**overrides) -> VehicleState:
-    values = dict(
+def _state(
+    *,
+    engine_speed_rad_s: float = 200.0,
+    vehicle_speed_m_s: float = 20.0,
+    accelerator_pedal_position: float = 0.12,
+    throttle_position: float = 0.20,
+    absolute_engine_load: float = 0.45,
+    commanded_equivalence_ratio: float = 1.0,
+    measured_equivalence_ratio: float = 1.01,
+    fuel_system_status_1: int = 0x02,
+    boost_pressure_pa: float = 0.0,
+) -> VehicleState:
+    return VehicleState(
         timestamp=datetime(2026, 9, 12, 12, 0, 0),
-        engine_speed_rad_s=200.0,
-        vehicle_speed_m_s=20.0,
-        accelerator_pedal_position=0.12,
-        throttle_position=0.20,
+        engine_speed_rad_s=engine_speed_rad_s,
+        vehicle_speed_m_s=vehicle_speed_m_s,
+        accelerator_pedal_position=accelerator_pedal_position,
+        throttle_position=throttle_position,
         commanded_throttle_position=0.18,
         engine_load=0.40,
-        absolute_engine_load=0.45,
+        absolute_engine_load=absolute_engine_load,
         coolant_temperature_k=360.0,
-        commanded_equivalence_ratio=1.0,
-        measured_equivalence_ratio=1.01,
+        commanded_equivalence_ratio=commanded_equivalence_ratio,
+        measured_equivalence_ratio=measured_equivalence_ratio,
         short_term_fuel_trim_bank1=0.02,
         long_term_fuel_trim_bank1=-0.01,
-        fuel_system_status_1=0x02,
-        boost_pressure_pa=0.0,
+        fuel_system_status_1=fuel_system_status_1,
+        boost_pressure_pa=boost_pressure_pa,
     )
-    values.update(overrides)
-    return VehicleState(**values)
 
 
 def test_cruise_analysis_combines_reported_ecu_facts() -> None:
@@ -80,9 +96,7 @@ def test_high_load_and_enrichment_are_derived() -> None:
 
 def test_naturally_aspirated_configuration_never_reports_forced_induction() -> None:
     analysis = EngineAnalyzer(
-        VehicleConfiguration(
-            induction=EngineInductionType.NATURALLY_ASPIRATED
-        )
+        VehicleConfiguration(induction=EngineInductionType.NATURALLY_ASPIRATED)
     ).analyze(_state(boost_pressure_pa=80_000.0))
 
     assert analysis.forced_induction_active is False
@@ -141,8 +155,6 @@ def test_missing_telemetry_remains_unknown_instead_of_invented() -> None:
         (0x40, FuelControlMode.UNKNOWN),
     ],
 )
-def test_fuel_system_status_decoding(status, expected) -> None:
-    analysis = EngineAnalyzer(VehicleConfiguration()).analyze(
-        _state(fuel_system_status_1=status)
-    )
+def test_fuel_system_status_decoding(status: int, expected: FuelControlMode) -> None:
+    analysis = EngineAnalyzer(VehicleConfiguration()).analyze(_state(fuel_system_status_1=status))
     assert analysis.fuel_control_mode is expected

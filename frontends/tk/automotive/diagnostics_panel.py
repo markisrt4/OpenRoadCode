@@ -54,9 +54,6 @@ class VehicleDiagnosticsPanel(tk.Frame, UiWidget):
             tk.Button(rail, text=title, command=lambda d=direction: self._canvas.yview_scroll(d * 3, "units"),
                       bg=ui.control_background, fg=ui.control_text, relief=tk.FLAT,
                       padx=8, pady=8).pack(side=tk.TOP if direction < 0 else tk.BOTTOM)
-        scrollbar = tk.Scrollbar(rail, command=self._canvas.yview)
-        scrollbar.pack(fill=tk.Y, expand=True)
-        self._canvas.configure(yscrollcommand=scrollbar.set)
         self._canvas.pack(fill=tk.BOTH, expand=True)
         self._content = tk.Frame(self._canvas, bg=ui.surface_alt)
         self._window = self._canvas.create_window(0, 0, anchor="nw", window=self._content)

@@ -99,7 +99,7 @@ remain visible when coverage is partial, alongside a scan-incomplete warning.
 Unfinished emissions checks alone do not mean a fault; a missing response never
 becomes a fault-free result. Scan errors replace the old result and show connection
 and retry guidance. The scrollable result area supports a wheel, arrow keys when
-focused, a scrollbar, and touch-sized up/down buttons. The Scan Now control stays
+focused, touch-sized up/down buttons. The Scan Now control stays
 visible while browsing long results.
 
 Focused presentation validation (Tk tests need an X display and otherwise skip):
@@ -143,3 +143,17 @@ Start the Android simulated vehicle endpoint and the automotive service; it
 should enable after a successful connection check. Stop the source/service and
 verify it disables again. Repeat after reconnecting. A connection indication is
 not a claim that every ECU or diagnostic service will answer a scan.
+
+## Master integration baseline
+
+This branch incorporates master at `4d4c11a8` (December 2, 2026). Diagnostic
+configuration now extends `config/service_runtime_config_models.py`; the parser
+continues to accept `services.automotive.command_endpoint`. UI resource ownership
+lives in `application_resources.py`, with automotive dependencies constructed in
+the automotive composition helper. Master’s current OBD scheduler and cache
+updates remain in place; diagnostics still interleave within its request budget.
+The HEALTH layout and connection-aware scan controls remain available.
+
+Automated validation is delegated to GitHub Actions under the current repository
+policy. CI evidence must be checked for the exact merge commit. Full quality-gate
+and physical Android/ELM327 verification remain separate from the merge itself.

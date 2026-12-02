@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum, auto
 
+from ui.navigation.route_types import RouteTurn
+
 
 class TravelMode(Enum):
     """Supported route-planning travel modes."""
@@ -27,14 +29,10 @@ class GeoPoint:
 
     def __post_init__(self) -> None:
         if not -90.0 <= self.latitude <= 90.0:
-            raise ValueError(
-                "latitude must be between -90 and 90 degrees"
-            )
+            raise ValueError("latitude must be between -90 and 90 degrees")
 
         if not -180.0 <= self.longitude <= 180.0:
-            raise ValueError(
-                "longitude must be between -180 and 180 degrees"
-            )
+            raise ValueError("longitude must be between -180 and 180 degrees")
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +56,8 @@ class RouteManeuver:
 
     begin_shape_index: int
     end_shape_index: int
+    turn: RouteTurn = RouteTurn.UNKNOWN
+    road_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,4 +70,3 @@ class RouteResult:
     shape: tuple[GeoPoint, ...]
     maneuvers: tuple[RouteManeuver, ...]
     operation_id: str | None = None
-

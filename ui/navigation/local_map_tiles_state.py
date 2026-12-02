@@ -1,7 +1,10 @@
 """Immutable metadata for offline map tiles; geometry remains behind local URLs."""
+
 from dataclasses import dataclass
 
 from ui.navigation.local_imagery_state import LocalImageryState
+
+MAX_MAP_TILES = 1024
 
 
 @dataclass(frozen=True, slots=True)
@@ -11,11 +14,16 @@ class LocalMapTile:
     buildings_count: int
     imagery_available: bool = True
 
-    def document(self):
-        document = {**self.coverage.document(), 'id':self.tile_id,
-                'imagery_url':f'/data/tiles/{self.tile_id}/imagery.jpg' if self.imagery_available else None,
-                'buildings_url':f'/data/tiles/{self.tile_id}/buildings.json',
-                'buildings_count':self.buildings_count}
+    def document(self) -> dict[str, str | float | None]:
+        document: dict[str, str | float | None] = {
+            **self.coverage.document(),
+            "id": self.tile_id,
+            "imagery_url": f"/data/tiles/{self.tile_id}/imagery.jpg"
+            if self.imagery_available
+            else None,
+            "buildings_url": f"/data/tiles/{self.tile_id}/buildings.json",
+            "buildings_count": self.buildings_count,
+        }
         return document
 
 
@@ -24,5 +32,5 @@ class LocalMapTilesState:
     coverage: LocalImageryState
     tiles: tuple[LocalMapTile, ...]
 
-    def document(self):
-        return {'coverage':self.coverage.document(), 'tiles':[t.document() for t in self.tiles]}
+    def document(self) -> dict[str, object]:
+        return {"coverage": self.coverage.document(), "tiles": [t.document() for t in self.tiles]}

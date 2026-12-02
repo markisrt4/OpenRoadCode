@@ -8,10 +8,17 @@ from __future__ import annotations
 import tkinter as tk
 from collections.abc import Callable
 
+from apps.orcUi.frontend.tk.vision_navigation_overlay import draw_navigation_overlay
+from common.units import UnitSystem
 from frontends.tk.tk_screen import TkScreen
 from frontends.tk.tk_screen_host_if import TkScreenHostIf
 from ui.screen_ui_if import ScreenId
 from ui.theme import ThemeBundle, ThemeMode
+from ui.vision.navigation_overlay import (
+    NavigationOverlayRequestHandlerIf,
+    NavigationOverlayState,
+    NavigationOverlayUiIf,
+)
 from ui.vision.vision_request_handler_if import VisionRequestHandlerIf
 from ui.vision.vision_ui_if import VisionUiIf
 from ui.vision.vision_ui_state import (
@@ -23,7 +30,7 @@ from ui.vision.vision_ui_state import (
 )
 
 
-class CameraVisionScreen(TkScreen, VisionUiIf):
+class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
     """Render immutable vision state and emit semantic user requests."""
 
     def __init__(self, host: TkScreenHostIf, *, theme_bundle: Callable[[], ThemeBundle]) -> None:
@@ -38,6 +45,29 @@ class CameraVisionScreen(TkScreen, VisionUiIf):
         self._mode_label: tk.Label | None = None
         self._ai_button: tk.Button | None = None
         self._photo: object | None = None
+        self._render_callback: object = None
+        self._navigation = NavigationOverlayState()
+        self._navigation_handler: NavigationOverlayRequestHandlerIf | None = None
+        self._navigation_button: tk.Button | None = None
+        self._image_bounds: tuple[int, int, int, int] | None = None
+        self._unit_system: Callable[[], UnitSystem] = lambda: UnitSystem.IMPERIAL
+
+    def set_unit_system_supplier(self, supplier: Callable[[], UnitSystem]) -> None:
+        """Use the application's display preference without changing SI state."""
+        self._unit_system = supplier
+
+    def set_navigation_overlay_handler(
+        self, handler: NavigationOverlayRequestHandlerIf | None
+    ) -> None:
+        self._navigation_handler = handler
+
+    def set_navigation_overlay(self, state: NavigationOverlayState) -> None:
+        self._navigation = state
+        if self._navigation_button is not None:
+            self._navigation_button.configure(
+                text=f"NAV OVERLAY: {'ON' if state.enabled else 'OFF'}"
+            )
+        self._draw_navigation()
 
     def set_vision_request_handler(self, handler: VisionRequestHandlerIf | None) -> None:
         """Connect semantic controls to their request receiver.
@@ -52,6 +82,13 @@ class CameraVisionScreen(TkScreen, VisionUiIf):
         @param state Latest vision presentation state.
         """
         self._state = state
+        if self._panel is not None and self._render_callback is None:
+            # Coalesce camera frames so draining the worker queue does not
+            # continually resize images while Tk input events wait.
+            self._render_callback = self._host.schedule_ui_callback(33, self._render_pending)
+
+    def _render_pending(self) -> None:
+        self._render_callback = None
         if self._panel is not None and self._panel.winfo_exists():
             self._render_state()
 
@@ -62,10 +99,17 @@ class CameraVisionScreen(TkScreen, VisionUiIf):
         self._host.set_screen_title("VISION")
         self._build_panel()
         self._render_state()
+        if self._navigation_handler is not None:
+            self._navigation_handler.request_activate()
         if self._request_handler is not None:
             self._request_handler.request_activate()
 
     def hide(self) -> None:
+        if self._render_callback is not None:
+            self._host.cancel_ui_callback(self._render_callback)
+            self._render_callback = None
+        if self._navigation_handler is not None:
+            self._navigation_handler.request_deactivate()
         if self._request_handler is not None:
             self._request_handler.request_deactivate()
         self._panel = None
@@ -74,6 +118,8 @@ class CameraVisionScreen(TkScreen, VisionUiIf):
         self._mode_label = None
         self._ai_button = None
         self._photo = None
+        self._navigation_button = None
+        self._image_bounds = None
 
     def set_theme_mode(self, mode: ThemeMode) -> None:
         """Rebuild the active screen after a theme change.
@@ -91,19 +137,32 @@ class CameraVisionScreen(TkScreen, VisionUiIf):
         panel.grid_rowconfigure(0, weight=1)
         panel.grid_columnconfigure(0, weight=1)
         self._canvas = tk.Canvas(
-            panel, bg="#000000", highlightthickness=1, highlightcolor=theme.border, highlightbackground=theme.border
+            panel,
+            bg="#000000",
+            width=1,
+            height=1,
+            highlightthickness=1,
+            highlightcolor=theme.border,
+            highlightbackground=theme.border,
         )
         self._canvas.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
 
         controls = tk.Frame(panel, bg=theme.surface, width=180)
         controls.grid(row=0, column=1, sticky="ns")
-        controls.grid_propagate(False)
+        controls.pack_propagate(False)
         tk.Label(
-            controls, text="CAMERA / VISION", bg=theme.surface, fg=theme.text,
+            controls,
+            text="CAMERA",
+            wraplength=164,
+            bg=theme.surface,
+            fg=theme.text,
             font=("Sans", 12, "bold"),
         ).pack(fill=tk.X, padx=8, pady=(10, 8))
         self._mode_label = tk.Label(
-            controls, text="", bg=theme.surface, fg=theme.text_muted,
+            controls,
+            text="",
+            bg=theme.surface,
+            fg=theme.text_muted,
             font=("Sans", 9, "bold"),
         )
         self._mode_label.pack(fill=tk.X, padx=8, pady=(0, 6))
@@ -136,9 +195,29 @@ class CameraVisionScreen(TkScreen, VisionUiIf):
             pady=7,
         )
         self._ai_button.pack(fill=tk.X, padx=8, pady=(12, 2))
+        self._navigation_button = tk.Button(
+            controls,
+            text=f"NAV OVERLAY: {'ON' if self._navigation.enabled else 'OFF'}",
+            command=self._request_navigation_change,
+            bg=theme.control_background,
+            fg=theme.control_text,
+            activebackground=theme.control_active,
+            activeforeground="#ffffff",
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=0,
+            pady=7,
+        )
+        self._navigation_button.pack(fill=tk.X, padx=8, pady=(8, 2))
         self._status_label = tk.Label(
-            controls, text="", justify=tk.LEFT, anchor="nw",
-            bg=theme.surface, fg=theme.text_muted, font=("Monospace", 9),
+            controls,
+            text="",
+            justify=tk.LEFT,
+            anchor="nw",
+            bg=theme.surface,
+            fg=theme.text_muted,
+            font=("Monospace", 9),
+            wraplength=164,
         )
         self._status_label.pack(fill=tk.X, padx=8, pady=(12, 4))
         self._panel = panel
@@ -153,38 +232,58 @@ class CameraVisionScreen(TkScreen, VisionUiIf):
         if handler is not None:
             handler.request_ai_enabled(not self._state.ai_enabled)
 
+    def _request_navigation_change(self) -> None:
+        if self._navigation_handler is not None:
+            self._navigation_handler.request_enabled(not self._navigation.enabled)
+
+    def _draw_navigation(self) -> None:
+        if self._canvas is None or self._image_bounds is None:
+            return
+        x, y, width, height = self._image_bounds
+        draw_navigation_overlay(
+            self._canvas,
+            self._navigation,
+            x=x,
+            y=y,
+            width=width,
+            height=height,
+            unit_system=self._unit_system(),
+        )
+
     def _render_state(self) -> None:
         state = self._state
         requested = state.requested_mode.value.upper().replace("_", " ")
         effective = state.effective_mode.value.upper().replace("_", " ")
         if self._mode_label is not None:
-            text = requested if state.requested_mode is not VisionCameraMode.AUTO else f"AUTO → {effective}"
+            text = (
+                requested
+                if state.requested_mode is not VisionCameraMode.AUTO
+                else f"AUTO → {effective}"
+            )
             self._mode_label.configure(text=f"Mode: {text}")
         if self._ai_button is not None:
             self._ai_button.configure(
-                text="Disable AI" if state.ai_enabled else "Enable AI",
-                state=tk.NORMAL if state.lifecycle is not VisionLifecycle.STARTING else tk.DISABLED,
+                text=("Disable AI" if state.ai_enabled else "Enable AI")
+                if state.ai_available
+                else "AI unavailable",
+                state=tk.NORMAL
+                if state.ai_available and state.lifecycle is not VisionLifecycle.STARTING
+                else tk.DISABLED,
             )
         if self._status_label is not None:
-            oldest = max((item.track_age_s or 0.0 for item in state.objects), default=0.0)
-            metrics = (
-                f"CAM {state.camera_rate_hz:4.1f} Hz\n"
-                f"AI  {'ON ' if state.ai_enabled else 'OFF'} {state.inference_rate_hz:4.1f} Hz\n"
-                f"INF {state.inference_latency_s * 1000.0:4.0f} ms\n"
-                f"OBJ {len(state.objects)}\n"
-                f"AGE {oldest:4.1f} s\n"
-                f"LUM {state.luminance_ratio:4.0%}\n"
-                f"SRC {state.source_label}"
-            )
-            self._status_label.configure(
-                text=f"{state.status_message}\n{metrics}" if state.status_message else metrics
-            )
+            summary = ""
+            if state.lifecycle is VisionLifecycle.RUNNING and state.image is not None:
+                summary = f"Camera {state.camera_rate_hz:.1f} FPS"
+                if state.ai_enabled:
+                    summary += f"\nObjects {len(state.objects)}"
+            self._status_label.configure(text=summary)
         self._draw_image()
 
     def _draw_image(self) -> None:
         canvas = self._canvas
         image = self._state.image
         if canvas is None or image is None:
+            self._image_bounds = None
             if canvas is not None:
                 canvas.delete("all")
                 canvas.update_idletasks()
@@ -215,23 +314,25 @@ class CameraVisionScreen(TkScreen, VisionUiIf):
         draw_height = max(1, int(image.height * scale))
         offset_x = (width - draw_width) // 2
         offset_y = (height - draw_height) // 2
+        self._image_bounds = (offset_x, offset_y, draw_width, draw_height)
         source = Image.frombytes(
-            "RGB", (image.width, image.height), image.data,
-            "raw", "RGB", image.stride_bytes,
+            "RGB",
+            (image.width, image.height),
+            image.data,
+            "raw",
+            "RGB",
+            image.stride_bytes,
         )
         resized = source.resize((draw_width, draw_height), Image.Resampling.BILINEAR)
         photo = ImageTk.PhotoImage(resized)
         self._photo = photo
         canvas.delete("all")
         canvas.create_image(offset_x, offset_y, anchor=tk.NW, image=photo)
-        self._draw_objects(
-            canvas, self._state.objects, offset_x, offset_y, draw_width, draw_height
-        )
+        self._draw_objects(canvas, self._state.objects, offset_x, offset_y, draw_width, draw_height)
+        self._draw_navigation()
 
     @staticmethod
     def _empty_image_message(state: VisionUiState) -> str:
-        if state.status_message:
-            return state.status_message
         if state.lifecycle is VisionLifecycle.STARTING:
             return "Starting camera…"
         if state.lifecycle is VisionLifecycle.RUNNING:
@@ -258,6 +359,10 @@ class CameraVisionScreen(TkScreen, VisionUiIf):
             identity = "" if item.track_id is None else f" #{item.track_id}"
             label = f"{item.label.upper()}{identity} {item.confidence:.0%}"
             canvas.create_text(
-                x1 + 4, max(offset_y + 8, y1 - 4), text=label,
-                anchor=tk.SW, fill="#00ff77", font=("Sans", 9, "bold"),
+                x1 + 4,
+                max(offset_y + 8, y1 - 4),
+                text=label,
+                anchor=tk.SW,
+                fill="#00ff77",
+                font=("Sans", 9, "bold"),
             )

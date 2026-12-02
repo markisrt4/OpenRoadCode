@@ -10,10 +10,10 @@ from ui.automotive.diagnostics_scan_if import DiagnosticsScanHandlerIf, Diagnost
 from collections.abc import Callable
 
 from apps.orcUi.frontend.tk.presentation_state import OrcUiPresentationState
-from ui.automotive.automotive_telemetry_profile import (AutomotiveTelemetryProfile)
-from ui.automotive.vehicle_configuration import (VehicleConfiguration)
 from frontends.tk.tk_screen import TkScreen
 from frontends.tk.tk_screen_host_if import TkScreenHostIf
+from ui.automotive.automotive_telemetry_profile import AutomotiveTelemetryProfile
+from ui.automotive.vehicle_configuration import VehicleConfiguration
 from ui.screen_ui_if import ScreenId
 from ui.theme import ThemeBundle
 
@@ -32,9 +32,7 @@ class VehicleScreen(TkScreen):
         *,
         theme_bundle: Callable[[], ThemeBundle],
         presentation: OrcUiPresentationState,
-        telemetry_profile_request: (
-            Callable[[AutomotiveTelemetryProfile], None] | None
-        ),
+        telemetry_profile_request: (Callable[[AutomotiveTelemetryProfile], None] | None),
         vehicle_configuration: Callable[[], VehicleConfiguration],
         on_back: Callable[[], None],
         diagnostics_handler: DiagnosticsScanHandlerIf | None = None,

@@ -11,7 +11,7 @@ from controllers.radio.streaming_radio_favorites import StreamingRadioFavorites
 
 
 class StreamingRadioFavoritesTests(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name) / "data"
@@ -24,10 +24,10 @@ class StreamingRadioFavoritesTests(unittest.TestCase):
             legacy_path=self.legacy_path,
         )
 
-    def test_missing_storage_starts_empty(self):
+    def test_missing_storage_starts_empty(self) -> None:
         self.assertEqual(self._store().ordered_station_ids, ())
 
-    def test_round_trip_stores_only_station_ids(self):
+    def test_round_trip_stores_only_station_ids(self) -> None:
         store = self._store()
         self.assertTrue(store.toggle("station-uuid-1"))
         self.assertTrue(store.toggle("station-uuid-2"))
@@ -46,7 +46,7 @@ class StreamingRadioFavoritesTests(unittest.TestCase):
         self.assertNotIn("stream_url", text)
         self.assertNotIn("artwork", text)
 
-    def test_toggle_remove_preserves_other_favorite_order(self):
+    def test_toggle_remove_preserves_other_favorite_order(self) -> None:
         store = self._store()
         store.toggle("one")
         store.toggle("two")
@@ -54,7 +54,7 @@ class StreamingRadioFavoritesTests(unittest.TestCase):
         self.assertFalse(store.toggle("two"))
         self.assertEqual(store.ordered_station_ids, ("one", "three"))
 
-    def test_failed_write_does_not_change_memory_or_existing_data(self):
+    def test_failed_write_does_not_change_memory_or_existing_data(self) -> None:
         store = self._store()
         store.toggle("station-uuid-1")
         before = self.storage.get(StreamingRadioFavorites.CACHE_KEY)
@@ -67,7 +67,7 @@ class StreamingRadioFavoritesTests(unittest.TestCase):
             before,
         )
 
-    def test_invalid_persisted_data_is_not_silently_replaced(self):
+    def test_invalid_persisted_data_is_not_silently_replaced(self) -> None:
         self.storage.put(StreamingRadioFavorites.CACHE_KEY, b"not-json")
         with self.assertRaises(ValueError):
             self._store()
@@ -76,7 +76,7 @@ class StreamingRadioFavoritesTests(unittest.TestCase):
             b"not-json",
         )
 
-    def test_migrates_station_ids_from_previous_toml_format(self):
+    def test_migrates_station_ids_from_previous_toml_format(self) -> None:
         self.legacy_path.parent.mkdir(parents=True)
         self.legacy_path.write_text(
             """version = 1
@@ -100,9 +100,7 @@ stream_url = \"https://old.example/two\"
             ("legacy-one", "legacy-two"),
         )
         self.assertTrue(self.legacy_path.exists())
-        self.assertIsNotNone(
-            self.storage.get(StreamingRadioFavorites.CACHE_KEY)
-        )
+        self.assertIsNotNone(self.storage.get(StreamingRadioFavorites.CACHE_KEY))
 
 
 if __name__ == "__main__":

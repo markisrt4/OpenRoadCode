@@ -10,7 +10,9 @@ from ui.ui_dispatcher_if import UiDispatcherIf
 class TooltipController(TooltipRequestHandlerIf):
     """Own a tooltip session; all requests run on the UI dispatch thread."""
 
-    def __init__(self, view: TooltipUiIf, dispatcher: UiDispatcherIf, *, delay_ms: int = 500) -> None:
+    def __init__(
+        self, view: TooltipUiIf, dispatcher: UiDispatcherIf, *, delay_ms: int = 500
+    ) -> None:
         if not isinstance(view, TooltipUiIf):
             raise TypeError("Tooltip requires TooltipUiIf")
         if delay_ms < 0:
@@ -18,7 +20,7 @@ class TooltipController(TooltipRequestHandlerIf):
         self._view = view
         self._dispatcher = dispatcher
         self._delay_ms = delay_ms
-        self._pending = None
+        self._pending: object | None = None
         self._generation = 0
         self._closed = False
 
@@ -30,7 +32,7 @@ class TooltipController(TooltipRequestHandlerIf):
             return
         generation = self._generation
 
-        def show():
+        def show() -> None:
             if self._closed or generation != self._generation:
                 return
             self._pending = None

@@ -3,16 +3,22 @@
 
 """Share existing media state and artwork loading with a lightweight preview."""
 
-from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
+
 from ui.media.media_preview_if import MediaPreviewIf
 from ui.media.media_ui_if import MediaState
 
 
 class MediaPreviewController(MediaPreviewIf):
-    def __init__(self, state: Callable[[], MediaState], artwork: Callable[[str], bytes],
-                 *, online_allowed: Callable[[], bool] = lambda: True):
+    def __init__(
+        self,
+        state: Callable[[], MediaState],
+        artwork: Callable[[str], bytes],
+        *,
+        online_allowed: Callable[[], bool] = lambda: True,
+    ) -> None:
         self._state, self._artwork = state, artwork
         self._online_allowed = online_allowed
         self._lock = Lock()
@@ -23,14 +29,14 @@ class MediaPreviewController(MediaPreviewIf):
     def read_state(self) -> MediaState:
         return self._state()
 
-    def request_artwork(self, url, result):
+    def request_artwork(self, url: str, result: Callable[[bytes | None], None]) -> None:
         with self._lock:
             if self._closed:
                 return
             self._generation += 1
             self._executor.submit(self._load, url, result, self._generation)
 
-    def _load(self, url, result, generation):
+    def _load(self, url: str, result: Callable[[bytes | None], None], generation: int) -> None:
         with self._lock:
             if self._closed or generation != self._generation:
                 return
@@ -46,7 +52,7 @@ class MediaPreviewController(MediaPreviewIf):
         if current:
             result(data)
 
-    def close(self):
+    def close(self) -> None:
         """Release preview workers and discard completions after shutdown."""
         with self._lock:
             self._closed = True

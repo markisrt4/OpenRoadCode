@@ -53,20 +53,35 @@ def _scheduler() -> Obd2PollScheduler:
     )
 
 
+def _next_pid(scheduler: Obd2PollScheduler) -> int:
+    decoder = scheduler.next_decoder()
+    assert decoder is not None
+    return decoder.pid
+
+
 def test_background_profile_is_trip_biased() -> None:
     scheduler = _scheduler()
-    pids = [scheduler.next_decoder().pid for _ in range(12)]
+    pids = [_next_pid(scheduler) for _ in range(12)]
     assert pids == [
-        0x04, 0x11, 0x04, 0x0C, 0x04, 0x05,
-        0x04, 0x0B, 0x04, 0x04, 0x05, 0x04,
+        0x04,
+        0x11,
+        0x04,
+        0x0C,
+        0x04,
+        0x05,
+        0x04,
+        0x0B,
+        0x04,
+        0x04,
+        0x05,
+        0x04,
     ]
-
 
 
 def test_home_profile_keeps_glance_metrics_fresh() -> None:
     scheduler = _scheduler()
     scheduler.set_profile(Obd2PollingProfile.HOME)
-    pids = [scheduler.next_decoder().pid for _ in range(12)]
+    pids = [_next_pid(scheduler) for _ in range(12)]
 
     assert pids.count(0x0C) == 3
     assert pids.count(0x0B) == 2
@@ -77,7 +92,7 @@ def test_home_profile_keeps_glance_metrics_fresh() -> None:
 def test_ecu_profile_prioritizes_ecu_group() -> None:
     scheduler = _scheduler()
     scheduler.set_profile(Obd2PollingProfile.ECU)
-    pids = [scheduler.next_decoder().pid for _ in range(12)]
+    pids = [_next_pid(scheduler) for _ in range(12)]
 
     assert pids.count(0x06) >= 2
     assert pids.count(0x0E) >= 2
@@ -93,7 +108,7 @@ def test_profile_change_resets_schedule_position() -> None:
     scheduler.set_profile(Obd2PollingProfile.ECU)
 
     assert scheduler.profile is Obd2PollingProfile.ECU
-    assert scheduler.next_decoder().pid == 0x06
+    assert _next_pid(scheduler) == 0x06
 
 
 def test_unsupported_pids_are_never_returned() -> None:
@@ -107,4 +122,4 @@ def test_unsupported_pids_are_never_returned() -> None:
         supported_pids={rpm.pid},
     )
 
-    assert [scheduler.next_decoder().pid for _ in range(4)] == [rpm.pid] * 4
+    assert [_next_pid(scheduler) for _ in range(4)] == [rpm.pid] * 4

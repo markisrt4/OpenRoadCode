@@ -5,18 +5,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any
-from threading import Lock
 import logging
+import math
+from collections.abc import Mapping
+from threading import Lock
+from typing import Any
+
 from common.logging.structured import current_operation, event
-
-LOGGER = logging.getLogger("map_renderer.client")
-
 from messaging.publisher_if import PublisherIf
 from messaging.zeromq.publisher import ZeroMqPublisher
 
 from .map_renderer_protocol import MAP_RENDERER_COMMAND_TOPIC, MapRendererCommand
+
+LOGGER = logging.getLogger("map_renderer.client")
 
 
 class MapRendererUnavailableError(RuntimeError):
@@ -67,20 +68,27 @@ class MapRendererClient:
         zoom: float,
         bearing: float = 0.0,
         pitch: float = 0.0,
+        *,
+        follow_position: bool = False,
     ) -> None:
-        self._send_command(
-            {
-                "command": MapRendererCommand.SET_CAMERA,
-                "latitude": latitude,
-                "longitude": longitude,
-                "zoom": zoom,
-                "bearing": bearing,
-                "pitch": pitch,
-            }
-        )
+        command = {
+            "command": MapRendererCommand.SET_CAMERA,
+            "latitude": latitude,
+            "longitude": longitude,
+            "zoom": zoom,
+            "bearing": bearing,
+            "pitch": pitch,
+        }
+        if follow_position:
+            command["follow_position"] = True
+        self._send_command(command)
 
     def set_zoom(self, zoom: float) -> None:
         self._send_command({"command": MapRendererCommand.SET_ZOOM, "zoom": zoom})
+
+    def set_follow(self, enabled: bool) -> None:
+        """Suspend/resume frame-driven follow without moving a manual camera."""
+        self._send_command({"command": MapRendererCommand.SET_FOLLOW, "enabled": enabled})
 
     def set_bearing(self, bearing: float) -> None:
         self._send_command({"command": MapRendererCommand.SET_BEARING, "bearing": bearing})
@@ -100,6 +108,10 @@ class MapRendererClient:
     def set_route(self, geojson: dict[str, object]) -> None:
         self._send_command({"command": MapRendererCommand.SET_ROUTE, "geojson": geojson})
 
+    def set_aircraft(self, geojson: dict[str, object]) -> None:
+        """Replace the independent aircraft overlay snapshot."""
+        self._send_command({"command": MapRendererCommand.SET_AIRCRAFT, "geojson": geojson})
+
     def set_route_weather(self, geojson: dict[str, object]) -> None:
         """Update independent forecast markers without changing the route or camera."""
         self._send_command({"command": MapRendererCommand.SET_ROUTE_WEATHER, "geojson": geojson})
@@ -110,21 +122,41 @@ class MapRendererClient:
 
     def search_weather_cities(self, request_id: int) -> None:
         """Ask the native map for a spaced selection of cities in its current viewport."""
-        self._send_command({"command": MapRendererCommand.SEARCH_WEATHER_CITIES, "request_id": request_id})
+        self._send_command(
+            {"command": MapRendererCommand.SEARCH_WEATHER_CITIES, "request_id": request_id}
+        )
 
     def set_center(self, latitude: float, longitude: float) -> None:
         self._send_command(
             {"command": MapRendererCommand.SET_CENTER, "latitude": latitude, "longitude": longitude}
         )
 
-    def set_position(self, latitude: float, longitude: float) -> None:
-        self._send_command(
-            {
-                "command": MapRendererCommand.SET_POSITION,
-                "latitude": latitude,
-                "longitude": longitude,
-            }
-        )
+    def set_position(
+        self,
+        latitude: float,
+        longitude: float,
+        *,
+        heading_deg: float | None = None,
+        course_deg: float | None = None,
+        speed_m_s: float | None = None,
+        smooth: bool = False,
+    ) -> None:
+        """Set a fix with optional true-north direction and bounded visual prediction."""
+        for value in (heading_deg, course_deg, speed_m_s):
+            if value is not None and not math.isfinite(value):
+                raise ValueError("vehicle motion must be finite")
+        if speed_m_s is not None and speed_m_s < 0.0:
+            raise ValueError("vehicle speed must not be negative")
+        command = {
+            "command": MapRendererCommand.SET_POSITION,
+            "latitude": latitude,
+            "longitude": longitude,
+        }
+        if smooth or any(value is not None for value in (heading_deg, course_deg, speed_m_s)):
+            command.update(
+                heading=heading_deg, course=course_deg, speed_m_s=speed_m_s, smooth=smooth
+            )
+        self._send_command(command)
 
     def set_poi_focus(self, category: str | None, enabled: bool = True) -> None:
         self._send_command(
@@ -149,14 +181,17 @@ class MapRendererClient:
             raise ValueError("weather radar opacity must be between 0.0 and 1.0")
         if not 0 <= max_zoom <= 22:
             raise ValueError("weather radar max zoom must be between 0 and 22")
-        self._send_command({
-            "command": MapRendererCommand.SET_WEATHER_RADAR,
-            "tile_url": tile_url or "",
-            "enabled": enabled,
-            "frame_time": frame_time,
-            "opacity": opacity,
-            "max_zoom": max_zoom,
-        })
+        self._send_command(
+            {
+                "command": MapRendererCommand.SET_WEATHER_RADAR,
+                "tile_url": tile_url or "",
+                "enabled": enabled,
+                "frame_time": frame_time,
+                "opacity": opacity,
+                "max_zoom": max_zoom,
+            }
+        )
+
     def set_weather_field(
         self,
         tile_url: str | None,
@@ -171,14 +206,17 @@ class MapRendererClient:
             raise ValueError("weather field opacity must be between 0.0 and 1.0")
         if not 0 <= max_zoom <= 22:
             raise ValueError("weather field max zoom must be between 0 and 22")
-        self._send_command({
-            "command": MapRendererCommand.SET_WEATHER_FIELD,
-            "tile_url": tile_url or "",
-            "enabled": enabled,
-            "frame_time": frame_time,
-            "opacity": opacity,
-            "max_zoom": max_zoom,
-        })
+        self._send_command(
+            {
+                "command": MapRendererCommand.SET_WEATHER_FIELD,
+                "tile_url": tile_url or "",
+                "enabled": enabled,
+                "frame_time": frame_time,
+                "opacity": opacity,
+                "max_zoom": max_zoom,
+            }
+        )
+
     def set_poi_results(self, geojson: dict[str, object]) -> None:
         self._send_command({"command": MapRendererCommand.SET_POI_RESULTS, "geojson": geojson})
 

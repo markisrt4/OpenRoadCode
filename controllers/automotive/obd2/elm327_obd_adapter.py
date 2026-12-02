@@ -4,9 +4,9 @@
 from __future__ import annotations
 
 import logging
+from typing import Protocol
 
 from common.logging.structured import current_operation, event, operation
-
 from hardware_io.automotive.elm327 import (
     Elm327CommandError,
     Elm327ConnectionError,
@@ -18,13 +18,22 @@ from protocols.obd2 import (
     Obd2AdapterIf,
     Obd2CommandError,
     Obd2ConnectionError,
+    Obd2Error,
     Obd2ProtocolError,
     Obd2Request,
     Obd2Response,
-    Obd2Error,
 )
 
 LOGGER = logging.getLogger("automotive.elm327")
+
+
+class _Elm327Transport(Protocol):
+    @property
+    def is_connected(self) -> bool: ...
+
+    def connect(self) -> None: ...
+    def disconnect(self) -> None: ...
+    def send_command(self, command: str) -> Elm327Response: ...
 
 
 class Elm327ObdAdapter(Obd2AdapterIf):
@@ -40,7 +49,7 @@ class Elm327ObdAdapter(Obd2AdapterIf):
         "UNABLE TO CONNECT",
     }
 
-    def __init__(self, device: Elm327Device | None = None) -> None:
+    def __init__(self, device: _Elm327Transport | None = None) -> None:
         self._device = device or Elm327Device()
 
     @property

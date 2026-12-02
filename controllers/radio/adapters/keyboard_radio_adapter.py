@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from controllers.radio.radio_controller_if import RadioControllerIf
 from controllers.radio.radio_input_adapter_if import RadioInputAdapterIf
 from hardware_io.keyboard import KeyboardReader
@@ -27,7 +29,7 @@ class KeyboardRadioAdapter(RadioInputAdapterIf):
 
     def _key_pressed(self, key: str) -> None:
         normalized_key = key.strip().upper()
-        actions = {
+        actions: dict[str, Callable[[], object]] = {
             "KEY_RIGHT": self._radio.frequency_up,
             "KEY_UP": self._radio.frequency_up,
             "KEY_LEFT": self._radio.frequency_down,

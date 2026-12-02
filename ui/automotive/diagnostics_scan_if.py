@@ -4,7 +4,24 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from typing import Protocol, TypedDict
+
+
+class DiagnosticCodeData(TypedDict):
+    """One code returned by the read-only diagnostic command."""
+    code: str
+    status: str
+    ecu_id: int | None
+
+
+class DiagnosticsScanData(TypedDict, total=False):
+    """Transport-independent data consumed by the presentation controller."""
+    mil_on: bool | None
+    stored_dtc_count: int | None
+    emissions_ready: bool | None
+    responding_ecus: list[int] | tuple[int, ...]
+    trouble_codes: list[DiagnosticCodeData]
+    completed_services: list[str] | tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)

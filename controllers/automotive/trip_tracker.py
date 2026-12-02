@@ -5,13 +5,12 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 from datetime import datetime
-import logging
 from uuid import uuid4
 
 from common.logging.structured import event
-
 from controllers.automotive.fuel_model import FuelModel
 from controllers.automotive.trip_if import TripIf
 from controllers.automotive.trip_state import TripState, TripStatus
@@ -46,6 +45,8 @@ class TripTracker(TripIf):
         self._fuel_model = fuel_model or FuelModel()
         self._boost_threshold_pa = boost_threshold_pa
         self._high_load_threshold = high_load_threshold
+        self._state: TripState
+        self._pending_position: tuple[float, float] | None
         self.reset()
 
     def observe_vehicle_state(self, state: VehicleState) -> None:
@@ -133,7 +134,7 @@ class TripTracker(TripIf):
         self._state = TripState()
         self._last_sample_at: datetime | None = None
         self._last_speed_m_s: float | None = None
-        self._pending_position: tuple[float, float] | None = None
+        self._pending_position = None
         self._stationary_since: datetime | None = None
         self._last_fuel_sample_at: datetime | None = None
         self._last_fuel_flow_m3_s: float | None = None

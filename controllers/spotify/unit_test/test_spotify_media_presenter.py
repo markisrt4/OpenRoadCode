@@ -4,7 +4,7 @@
 """Tests for adapting Spotify behavior to generic media UI contracts."""
 
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from controllers.spotify import MockSpotifyController, SpotifyMediaPresenter
 from ui.media import MediaAvailability, MediaState, MediaUiStub, PlaybackState
@@ -59,13 +59,12 @@ class SpotifyMediaPresenterTest(unittest.TestCase):
             self.media_ui,
             fallback_volume_handler=fallback,
         )
-        self.backend.set_volume_percent = Mock(
-            side_effect=RuntimeError(
-                "Spotify HTTP 403: VOLUME_CONTROL_DISALLOW"
-            )
-        )
-
-        presenter.request_volume(65)
+        with patch.object(
+            self.backend,
+            "set_volume_percent",
+            side_effect=RuntimeError("Spotify HTTP 403: VOLUME_CONTROL_DISALLOW"),
+        ):
+            presenter.request_volume(65)
 
         fallback.request_volume.assert_called_once_with(65)
 

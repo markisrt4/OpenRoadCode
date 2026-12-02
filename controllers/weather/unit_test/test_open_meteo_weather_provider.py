@@ -3,6 +3,8 @@
 
 """Tests for Open-Meteo normalization into the ORC weather domain."""
 
+from unittest.mock import Mock
+
 import pytest
 
 from controllers.weather.providers import OpenMeteoWeatherProvider
@@ -25,11 +27,11 @@ from controllers.weather.weather_state import WeatherCondition, WeatherLocation
         (12345, WeatherCondition.UNKNOWN),
     ],
 )
-def test_wmo_codes_are_normalized(code, condition):
+def test_wmo_codes_are_normalized(code: int | None, condition: WeatherCondition) -> None:
     assert OpenMeteoWeatherProvider._condition(code) is condition
 
 
-def test_current_weather_is_normalized_to_si():
+def test_current_weather_is_normalized_to_si() -> None:
     current = OpenMeteoWeatherProvider._current_weather(
         {
             "temperature_2m": 19.3,
@@ -60,10 +62,10 @@ def test_current_weather_is_normalized_to_si():
 
 
 class _Response:
-    def raise_for_status(self):
+    def raise_for_status(self) -> None:
         pass
 
-    def json(self):
+    def json(self) -> dict[str, object]:
         return {
             "current": {
                 "temperature_2m": 10.0,
@@ -83,19 +85,11 @@ class _Response:
         }
 
 
-class _Session:
-    def get(self, *args, **kwargs):
-        self.args = args
-        self.kwargs = kwargs
-        return _Response()
-
-
-def test_refresh_returns_typed_forecasts():
-    session = _Session()
+def test_refresh_returns_typed_forecasts() -> None:
+    session = Mock()
+    session.get.return_value = _Response()
     provider = OpenMeteoWeatherProvider(session=session, clock=lambda: 123.0)
-    state = provider.refresh(
-        WeatherLocation(42.8028, -83.0127, "Romeo", "test")
-    )
+    state = provider.refresh(WeatherLocation(42.8028, -83.0127, "Romeo", "test"))
 
     assert state.fetched_at == 123.0
     assert state.current.condition is WeatherCondition.CLEAR

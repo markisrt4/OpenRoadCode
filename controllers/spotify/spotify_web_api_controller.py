@@ -4,15 +4,17 @@
 """Spotify application controller backed by the Spotify Web API."""
 
 from __future__ import annotations
+
 import logging
 from typing import Any
 from urllib.parse import quote, urlencode
+
+from common.logging.structured import event
 from controllers.spotify.spotify_controller_if import SpotifyControllerIf
-from ui.media.spotify_library import (SpotifyLibraryTrack, SpotifyPlaylist)
 from controllers.spotify.spotify_state import SpotifyState
 from protocols.spotify import SpotifyWebApiClient
 from protocols.spotify.spotify_web_api_client import SpotifyWebApiError
-from common.logging.structured import event
+from ui.media.spotify_library import SpotifyLibraryTrack, SpotifyPlaylist
 
 LOGGER = logging.getLogger("media.spotify.api")
 
@@ -53,6 +55,74 @@ class SpotifyWebApiController(SpotifyControllerIf):
                 is_available=False, status_message=f"Spotify error: {exc}"
             )
             return self._last_state
+
+    def search_track(self, artist: str, title: str) -> str | None:
+        """Resolve a MusicForge track, tolerating Spotify edition suffixes."""
+        import re
+        import unicodedata
+
+        def normalize(value: str) -> str:
+            value = unicodedata.normalize("NFKD", str(value)).casefold()
+            value = "".join(char for char in value if not unicodedata.combining(char))
+            return " ".join(re.findall(r"[a-z0-9]+", value))
+
+        def base_title(value: str) -> str:
+            # Ignore edition annotations, not meaningful words in the song title.
+            value = re.sub(
+                r"\s*[-–—]\s*(?:\d{4}\s*)?(?:remaster(?:ed)?|"
+                r"radio edit|mono|stereo|live|version)\b.*$",
+                "",
+                value,
+                flags=re.IGNORECASE,
+            )
+            value = re.sub(
+                r"\s*[([](?:\d{4}\s*)?(?:remaster(?:ed)?|"
+                r"radio edit|mono|stereo|live|version)\b[^)\]]*[)\]]",
+                "",
+                value,
+                flags=re.IGNORECASE,
+            )
+            return normalize(value)
+
+        primary_artist = re.split(r"\s+(?:feat\.?|ft\.?)\s+", artist, maxsplit=1, flags=re.I)[
+            0
+        ].strip()
+        query = urlencode(
+            {"q": f"track:{title} artist:{primary_artist}", "type": "track", "limit": 10}
+        )
+        response = self._client.request_json("GET", f"/search?{query}") or {}
+        items = (response.get("tracks") or {}).get("items") or []
+        target_artist, target_title = normalize(primary_artist), base_title(title)
+        LOGGER.info(
+            "Spotify search artist=%r title=%r candidates=%r",
+            artist,
+            title,
+            [
+                (
+                    item.get("name"),
+                    [
+                        entry.get("name")
+                        for entry in item.get("artists") or []
+                        if isinstance(entry, dict)
+                    ],
+                )
+                for item in items
+                if isinstance(item, dict)
+            ],
+        )
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            names = [
+                normalize(entry.get("name", ""))
+                for entry in item.get("artists") or []
+                if isinstance(entry, dict)
+            ]
+            if target_artist in names and base_title(item.get("name", "")) == target_title:
+                uri = item.get("uri")
+                if isinstance(uri, str) and uri.startswith("spotify:track:"):
+                    return uri
+        return None
 
     def play(self) -> None:
         self._client.request("PUT", "/me/player/play")
@@ -128,35 +198,37 @@ class SpotifyWebApiController(SpotifyControllerIf):
             playlist_id = item.get("id")
             name = item.get("name")
             uri = item.get("uri")
-            if not all(isinstance(value, str) and value for value in (playlist_id, name, uri)):
+            if (
+                not isinstance(playlist_id, str)
+                or not playlist_id
+                or not isinstance(name, str)
+                or not name
+                or not isinstance(uri, str)
+                or not uri
+            ):
                 continue
-            images = item.get("images") if isinstance(item.get("images"), list) else []
-            image_url = next(
-                (
-                    image.get("url")
-                    for image in images
-                    if isinstance(image, dict) and isinstance(image.get("url"), str)
-                ),
-                None,
-            )
-            items = (
-                item.get("items")
-                if isinstance(item.get("items"), dict)
-                else item.get("tracks")
-                if isinstance(item.get("tracks"), dict)
-                else {}
-            )
-            owner = item.get("owner") if isinstance(item.get("owner"), dict) else {}
+            image_url = None
+            images = item.get("images")
+            if isinstance(images, list):
+                for image in images:
+                    url = image.get("url") if isinstance(image, dict) else None
+                    if isinstance(url, str):
+                        image_url = url
+                        break
+            items = item.get("items")
+            if not isinstance(items, dict):
+                items = item.get("tracks")
+            count = items.get("total") if isinstance(items, dict) else None
+            owner = item.get("owner")
+            owner_name = owner.get("display_name") if isinstance(owner, dict) else None
             playlists.append(
                 SpotifyPlaylist(
                     playlist_id=playlist_id,
                     name=name,
                     uri=uri,
                     image_url=image_url,
-                    item_count=items.get("total") if isinstance(items.get("total"), int) else None,
-                    owner_name=owner.get("display_name")
-                    if isinstance(owner.get("display_name"), str)
-                    else None,
+                    item_count=count if isinstance(count, int) else None,
+                    owner_name=owner_name if isinstance(owner_name, str) else None,
                 )
             )
         return tuple(playlists)
@@ -184,11 +256,37 @@ class SpotifyWebApiController(SpotifyControllerIf):
                 tracks.append(track)
         return tuple(tracks)
 
-    def play_track(self, track_uri: str) -> None:
+    def available_devices(self) -> tuple[dict[str, Any], ...]:
+        """Return currently visible Spotify Connect devices."""
+        response = self._client.request_json("GET", "/me/player/devices") or {}
+        return tuple(
+            d
+            for d in response.get("devices", [])
+            if isinstance(d, dict) and isinstance(d.get("id"), str) and d["id"]
+        )
+
+    def select_playback_device(self) -> dict[str, Any]:
+        devices = self.available_devices()
+        if not devices:
+            raise RuntimeError(
+                "No Spotify Connect devices available. Open Spotify on your phone and start a track, then retry."
+            )
+        active = next((d for d in devices if d.get("is_active")), None)
+        if active:
+            return active
+        if len(devices) == 1:
+            return devices[0]
+        names = ", ".join(str(d.get("name", "Unnamed")) for d in devices)
+        raise RuntimeError(f"No active Spotify Connect device. Available: {names}")
+
+    def play_track(self, track_uri: str, *, device_id: str | None = None) -> None:
         track_uri = track_uri.strip()
         if not track_uri.startswith("spotify:track:"):
             raise ValueError("track_uri must be a Spotify track URI")
-        self._client.request("PUT", "/me/player/play", body={"uris": [track_uri]})
+        path = "/me/player/play"
+        if device_id:
+            path += "?" + urlencode({"device_id": device_id})
+        self._client.request("PUT", path, body={"uris": [track_uri]})
 
     def _create_state(self, response: dict[str, Any]) -> SpotifyState:
         item = response.get("item") or {}
@@ -227,12 +325,16 @@ class SpotifyWebApiController(SpotifyControllerIf):
         uri = track.get("uri")
         if not isinstance(name, str) or not name or not isinstance(uri, str) or not uri:
             return None
-        album = track.get("album") if isinstance(track.get("album"), dict) else {}
-        artists = track.get("artists") if isinstance(track.get("artists"), list) else []
+        album = track.get("album")
+        if not isinstance(album, dict):
+            album = {}
+        artists = track.get("artists")
+        album_name = album.get("name")
         return SpotifyLibraryTrack(
             name=name,
-            artist_name=cls._extract_artist_name(artists) or "Unknown artist",
-            album_name=album.get("name") if isinstance(album.get("name"), str) else None,
+            artist_name=cls._extract_artist_name(artists if isinstance(artists, list) else [])
+            or "Unknown artist",
+            album_name=album_name if isinstance(album_name, str) else None,
             uri=uri,
             album_art_url=cls._extract_album_art_url(album),
             played_at=played_at if isinstance(played_at, str) else None,
@@ -252,6 +354,7 @@ class SpotifyWebApiController(SpotifyControllerIf):
     @staticmethod
     def _extract_album_art_url(album: dict[str, Any]) -> str | None:
         for image in album.get("images") or []:
-            if isinstance(image, dict) and isinstance(image.get("url"), str) and image["url"]:
-                return image["url"]
+            url = image.get("url") if isinstance(image, dict) else None
+            if isinstance(url, str) and url:
+                return url
         return None

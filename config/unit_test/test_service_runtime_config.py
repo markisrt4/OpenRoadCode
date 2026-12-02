@@ -124,6 +124,26 @@ def test_defaults_build_a_device_navigation_pipeline(tmp_path: Path) -> None:
     assert config.navigation.gps.device == "gpsd"
     assert config.navigation.solution.algorithm == "complementary_filter"
     assert config.navigation.publish.enabled
+    assert config.position_cache.enabled
+    assert config.position_cache.max_age_seconds == 86400.0
+
+
+def test_position_cache_is_parsed_for_navigation_service(tmp_path: Path) -> None:
+    config = ServiceRuntimeConfigParser(
+        _write(
+            tmp_path,
+            """
+[position_cache]
+enabled = false
+directory = "var/position"
+max_age_seconds = 3600
+""",
+        )
+    ).load()
+
+    assert not config.position_cache.enabled
+    assert config.position_cache.directory == (tmp_path.parent / "var/position").resolve()
+    assert config.position_cache.max_age_seconds == 3600.0
 
 
 @pytest.mark.parametrize(
@@ -209,3 +229,15 @@ source = "navigation-service-android"
     assert config.navigation.gps.device == "android"
     assert config.navigation.gps.bridge_url == "http://127.0.0.1:8766"
     assert config.navigation.publish.source == "navigation-service-android"
+
+
+def test_diagnostics_endpoint_survives_runtime_model_extraction(tmp_path):
+    from config.service_runtime_config import ServiceRuntimeConfigParser
+    from config.service_runtime_config_models import AutomotiveServiceRuntimeConfig
+
+    path = tmp_path / "diagnostics.toml"
+    path.write_text('[services.automotive]\ncommand_endpoint = "tcp://127.0.0.1:15591"\n')
+    config = ServiceRuntimeConfigParser(path).load().automotive
+    assert isinstance(config, AutomotiveServiceRuntimeConfig)
+    assert config.command_endpoint == "tcp://127.0.0.1:15591"
+    assert AutomotiveServiceRuntimeConfig().command_endpoint == "tcp://127.0.0.1:5561"

@@ -10,11 +10,11 @@ portable Spotify behavior lives below the application package.
 from __future__ import annotations
 
 import logging
-
-from common.logging.structured import event
-from common.resource_cleanup import ResourceCleanup
+import os
 
 from apps.orcUi.adapters.spotify_local_player_factory import create_spotify_local_player
+from common.logging.structured import event
+from common.resource_cleanup import ResourceCleanup
 from controllers.spotify.spotify_controller_if import SpotifyControllerIf
 from controllers.spotify.spotify_local_player import SpotifyLocalPlayer
 from controllers.spotify.spotify_state_service import SpotifyStateService
@@ -46,6 +46,9 @@ class MediaApplicationService:
     def start(self) -> None:
         """Start background media services once."""
         if self._started:
+            return
+        if os.environ.get("ORC_NO_SPOTIFY") == "1":
+            LOGGER.info("Spotify background services intentionally disabled")
             return
         try:
             self._spotify.start()

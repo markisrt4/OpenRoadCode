@@ -6,7 +6,7 @@ display and request contracts live under `ui`.
 
 ## Architecture
 
-<div class="orc-diagram-legend" aria-label="Architecture diagram legend">
+<div class="forge-diagram-legend orc-diagram-legend" aria-label="Architecture diagram legend">
   <strong>Diagram key</strong>
   <span><i class="orc-legend-swatch orc-legend-app"></i>App / UI</span>
   <span><i class="orc-legend-swatch orc-legend-service"></i>Service / runtime</span>
@@ -165,8 +165,8 @@ is explicitly last-known data rather than live motion telemetry.
 ## Test
 
 ```bash
-venv/bin/python scripts/run_tests.py unit
-venv/bin/python scripts/run_tests.py integration
+venv/bin/python ci/run_tests.py unit
+venv/bin/python ci/run_tests.py integration
 ```
 
 Hardware-related suites may require optional platform packages such as `evdev`.

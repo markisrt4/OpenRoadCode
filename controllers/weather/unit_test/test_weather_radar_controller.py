@@ -1,24 +1,38 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-from controllers.weather import RadarFrame, RadarPalette, WeatherRadarController
+from unittest.mock import Mock
+
+from controllers.weather import RadarFrame, RadarPalette, RadarProviderIf, WeatherRadarController
 
 
-class _Provider:
-    provider_id = "test"
+class _Provider(RadarProviderIf):
+    @property
+    def provider_id(self) -> str:
+        return "test"
 
-    def get_frames(self):
+    def get_frames(self) -> tuple[RadarFrame, ...]:
         return (
             RadarFrame(timestamp=100, tile_url="https://example.test/100/{z}/{x}/{y}.png"),
-            RadarFrame(timestamp=200, tile_url="https://example.test/200/{z}/{x}/{y}.png", max_zoom=7),
+            RadarFrame(
+                timestamp=200, tile_url="https://example.test/200/{z}/{x}/{y}.png", max_zoom=7
+            ),
         )
 
 
 class _Renderer:
-    def __init__(self):
-        self.commands = []
+    def __init__(self) -> None:
+        self.commands: list[tuple[str | None, bool, int | None, float, int]] = []
 
-    def set_weather_radar(self, tile_url, *, enabled=True, frame_time=None, opacity=0.65, max_zoom=22):
+    def set_weather_radar(
+        self,
+        tile_url: str | None,
+        *,
+        enabled: bool = True,
+        frame_time: int | None = None,
+        opacity: float = 0.65,
+        max_zoom: int = 22,
+    ) -> None:
         self.commands.append((tile_url, enabled, frame_time, opacity, max_zoom))
 
 
@@ -59,9 +73,7 @@ def test_refresh_renderer_state_replays_visible_frame() -> None:
 
     controller.refresh_renderer_state()
 
-    assert renderer.commands == [
-        ("https://example.test/200/{z}/{x}/{y}.png", True, 200, 0.65, 7)
-    ]
+    assert renderer.commands == [("https://example.test/200/{z}/{x}/{y}.png", True, 200, 0.65, 7)]
 
 
 def test_opacity_update_does_not_refetch_frame() -> None:
@@ -75,17 +87,15 @@ def test_opacity_update_does_not_refetch_frame() -> None:
     assert renderer.commands == [(None, True, None, 0.4, 22)]
 
 
-class _TileService:
-    def retry_frame(self, frame):
-        self.retried = frame
-
-    def tile_url(self, frame, palette):
-        return f"http://127.0.0.1/radar/{frame.timestamp}/{palette.value}/{{z}}/{{x}}/{{y}}.png"
+def _tile_url(frame: RadarFrame, palette: RadarPalette) -> str:
+    return f"http://127.0.0.1/radar/{frame.timestamp}/{palette.value}/{{z}}/{{x}}/{{y}}.png"
 
 
 def test_palette_change_republishes_same_frame_through_tile_service() -> None:
     renderer = _Renderer()
-    controller = WeatherRadarController(_Provider(), renderer, tile_service=_TileService())
+    tiles = Mock()
+    tiles.tile_url.side_effect = _tile_url
+    controller = WeatherRadarController(_Provider(), renderer, tile_service=tiles)
     controller.show_latest()
     renderer.commands.clear()
 
@@ -103,7 +113,7 @@ def test_palette_change_republishes_same_frame_through_tile_service() -> None:
     ]
 
 
-def test_loading_frames_does_not_publish_or_change_visibility():
+def test_loading_frames_does_not_publish_or_change_visibility() -> None:
     renderer = _Renderer()
     controller = WeatherRadarController(_Provider(), renderer)
     frames = controller.load_frames()

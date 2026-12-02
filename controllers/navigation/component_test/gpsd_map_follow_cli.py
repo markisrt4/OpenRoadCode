@@ -17,8 +17,8 @@ import time
 
 from controllers.map_renderer.map_position_adapter import MapPositionAdapter
 from controllers.navigation.gpsd_position_source import GpsdPositionSource
+from messaging.zeromq.endpoints import LOCAL_PUBLISHER_ENDPOINT
 from protocols.map_renderer.map_renderer_client import (
-    DEFAULT_MAP_RENDERER_ENDPOINT,
     MapRendererClient,
     MapRendererUnavailableError,
 )
@@ -32,7 +32,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--gps-port", default="2947")
     parser.add_argument(
         "--endpoint",
-        default=DEFAULT_MAP_RENDERER_ENDPOINT,
+        default=LOCAL_PUBLISHER_ENDPOINT,
         help="Map renderer ZeroMQ endpoint.",
     )
     parser.add_argument("--zoom", type=float, default=16.5)

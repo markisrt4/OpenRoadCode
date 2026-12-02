@@ -12,6 +12,7 @@ from frontends.tk.tk_screen import TkScreen
 from frontends.tk.tk_screen_host_if import TkScreenHostIf
 from ui.screen_ui_if import ScreenId
 from ui.theme import ThemeBundle, ThemeMode
+from ui.ui_action import UiAction
 
 RadioPanelFactory = Callable[[tk.Misc, ThemeBundle], tk.Widget]
 ThemeBundleProvider = Callable[[], ThemeBundle]
@@ -84,6 +85,10 @@ class RadioScreen(TkScreen):
         self.show()
         self.open_streaming()
 
+    def handle_ui_action(self, action: UiAction) -> bool:
+        handler = getattr(self._panel, "handle_ui_action", None)
+        return bool(handler(action)) if callable(handler) else False
+
     def hide(self) -> None:
         """Detach any embedded SDR window before the host destroys content."""
         panel = self._panel
@@ -92,7 +97,7 @@ class RadioScreen(TkScreen):
             deactivate = getattr(panel, "deactivate", None)
             if callable(deactivate):
                 deactivate()
-            detach = getattr(panel, "detach_sdrpp", None)
+            detach = getattr(panel, "detach_native_client", None)
             if callable(detach):
                 try:
                     detach(panel.winfo_toplevel().winfo_id())

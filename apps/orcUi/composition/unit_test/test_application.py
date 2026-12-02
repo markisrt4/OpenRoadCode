@@ -4,21 +4,77 @@
 """Tests for top-level ORC UI composition ownership."""
 
 import unittest
-from unittest.mock import Mock, call, patch
+from unittest.mock import ANY, Mock, call, patch
 
 from apps.orcUi.composition.application import OrcUiComposition, create_orc_ui_composition
+from apps.orcUi.composition.application_resources import register_navigation_destinations
 
 
 class OrcUiCompositionTest(unittest.TestCase):
+    def test_shutdown_combines_updater_audio_and_android_resources_once(self) -> None:
+        resources = {
+            name: Mock()
+            for name in (
+                "core",
+                "runtime",
+                "radio",
+                "media",
+                "games",
+                "weather",
+                "software_update",
+                "audio_settings",
+                "waze",
+                "android_app_view",
+                "waze_app_view",
+                "waze_gestures",
+                "location_sharing",
+            )
+        }
+        events = Mock()
+        events.attach_mock(resources["software_update"].close, "stop_updates")
+        events.attach_mock(resources["core"].app.shutdown, "shutdown_ui")
+        composition = OrcUiComposition(**resources)
+
+        composition.close()
+        composition.close()
+
+        self.assertEqual(events.mock_calls, [call.stop_updates(), call.shutdown_ui()])
+        for name, resource in resources.items():
+            if name == "games":
+                resource.shutdown.assert_called_once_with()
+            else:
+                resource.close.assert_called_once_with()
+
+    def test_diagnostics_resources_follow_current_composition_cleanup(self) -> None:
+        resources = {name: Mock() for name in ("core", "runtime", "radio", "media", "games", "weather")}
+        diagnostics, vehicle = Mock(), Mock()
+        composition = OrcUiComposition(**resources, diagnostics_scan=diagnostics, vehicle=vehicle)
+        composition.close()
+        composition.close()
+        diagnostics.close.assert_called_once_with()
+        vehicle.close.assert_called_once_with()
+
     def test_shutdown_preserves_weather_and_performance_cleanup_after_failure(self) -> None:
         for failed in ("performance_status", "radar_replay"):
             with self.subTest(failed=failed):
-                resources = {name: Mock() for name in (
-                    "core", "runtime", "radio", "media", "games", "weather",
-                    "vision",
-                    "navigation", "navigation_places", "weather_overlays", "radar_replay",
-                    "performance", "performance_status",
-                )}
+                resources = {
+                    name: Mock()
+                    for name in (
+                        "core",
+                        "runtime",
+                        "radio",
+                        "media",
+                        "games",
+                        "weather",
+                        "vision",
+                        "navigation",
+                        "navigation_places",
+                        "weather_overlays",
+                        "radar_replay",
+                        "performance",
+                        "performance_status",
+                    )
+                }
                 resources[failed].close.side_effect = RuntimeError("cleanup failed")
                 composition = OrcUiComposition(**resources)
                 with self.assertRaisesRegex(RuntimeError, "cleanup failed"):
@@ -54,11 +110,15 @@ class OrcUiCompositionTest(unittest.TestCase):
             startup_progress=progress,
         )
 
-        composition.run()
+        on_ui_ready = Mock()
+        composition.run(on_ui_ready=on_ui_ready)
 
-        app.schedule_ui_callback.assert_called_once_with(1500, runtime.start_background_apps)
+        app.schedule_ui_callback.assert_any_call(1500, runtime.start_background_apps)
+        app.schedule_ui_callback.assert_any_call(100, composition._poll_route_start)
+        self.assertEqual(app.schedule_ui_callback.call_count, 2)
         core.start.assert_called_once_with()
-        app.run.assert_called_once_with()
+        vision.start.assert_called_once_with()
+        app.run.assert_called_once_with(on_ui_ready=on_ui_ready)
         self.assertEqual(
             progress.call_args_list,
             [
@@ -181,11 +241,18 @@ class OrcUiCompositionTest(unittest.TestCase):
                 runtime, games, media = Mock(), Mock(), Mock()
                 performance, status = Mock(), Mock()
                 composition = OrcUiComposition(
-                    core=core, runtime=runtime, radio=Mock(), media=media,
-                    games=games, weather=Mock(), performance=performance,
+                    core=core,
+                    runtime=runtime,
+                    radio=Mock(),
+                    media=media,
+                    games=games,
+                    weather=Mock(),
+                    performance=performance,
                     performance_status=status,
                 )
-                getattr(composition, failing_resource).close.side_effect = RuntimeError("cleanup failed")
+                getattr(composition, failing_resource).close.side_effect = RuntimeError(
+                    "cleanup failed"
+                )
                 with self.assertRaisesRegex(RuntimeError, "cleanup failed"):
                     composition.run()
                 status.close.assert_called_once_with()
@@ -198,7 +265,7 @@ class OrcUiCompositionTest(unittest.TestCase):
 
     @patch("apps.orcUi.composition.application.configure_weather")
     @patch("apps.orcUi.composition.application.configure_media")
-    @patch("apps.orcUi.composition.application.configure_vision")
+    @patch("apps.orcUi.composition.vision.configure_vision")
     @patch("apps.orcUi.composition.application.configure_games")
     @patch("apps.orcUi.composition.application.configure_radio")
     @patch("apps.orcUi.composition.application.create_core_composition")
@@ -215,6 +282,9 @@ class OrcUiCompositionTest(unittest.TestCase):
     ) -> None:
         runtime = create_runtime.return_value
         core = create_core.return_value
+        # Match the real startup state before the navigation service has a route.
+        core.route_request_handler.active_route = None
+        core.presentation.route_guidance = None
         app = core.app
         radio = configure_radio.return_value
         games = configure_games.return_value
@@ -222,8 +292,13 @@ class OrcUiCompositionTest(unittest.TestCase):
         media = configure_media.return_value
         weather = configure_weather.return_value
 
+        core.route_request_handler.active_route = None
+        core.presentation.route_guidance = None
         progress = Mock()
-        composition = create_orc_ui_composition(progress=progress)
+        with patch("apps.orcUi.composition.application.configure_diagnostics") as diagnostics:
+            composition = create_orc_ui_composition(progress=progress)
+        self.assertIs(composition.diagnostics_scan, diagnostics.return_value)
+        diagnostics.return_value.start.assert_called_once_with()
 
         self.assertIs(composition.runtime, runtime)
         self.assertIs(composition.core, core)
@@ -236,7 +311,7 @@ class OrcUiCompositionTest(unittest.TestCase):
         app.set_theme_change_handler.assert_called_once_with(core.map_runtime.set_theme)
         core.map_runtime.set_theme.assert_called_once_with(app.theme_mode)
         core.presentation.observe_weather_alert.assert_called_once_with(app.present_weather_alert)
-        configure_radio.assert_called_once_with(app, runtime)
+        configure_radio.assert_called_once_with(app, runtime, ANY)
         configure_games.assert_called_once_with(app)
         configure_vision.assert_called_once_with(app)
         configure_media.assert_called_once_with(app, runtime)
@@ -306,15 +381,39 @@ if __name__ == "__main__":
 
 def test_application_closes_places_factory_when_navigation_cleanup_fails():
     import pytest
+
     app, core, runtime, radio, media, games, weather = (Mock() for _ in range(7))
     core.app = app
     navigation, places = Mock(), Mock()
-    navigation.close.side_effect = RuntimeError('navigation cleanup failed')
-    composition = OrcUiComposition(core=core, runtime=runtime, radio=radio, media=media,
-                                   games=games, weather=weather, navigation=navigation,
-                                   navigation_places=places)
-    with pytest.raises(RuntimeError, match='navigation cleanup failed'):
+    navigation.close.side_effect = RuntimeError("navigation cleanup failed")
+    composition = OrcUiComposition(
+        core=core,
+        runtime=runtime,
+        radio=radio,
+        media=media,
+        games=games,
+        weather=weather,
+        navigation=navigation,
+        navigation_places=places,
+    )
+    with pytest.raises(RuntimeError, match="navigation cleanup failed"):
         composition.run()
     places.close.assert_called_once_with()
     core.close.assert_called_once_with()
     runtime.close.assert_called_once_with()
+
+
+class NavigationDestinationRegistrationTest(unittest.TestCase):
+    def test_menu_keeps_its_order_with_optional_camera_destination(self):
+        for disabled in ("0", "1"):
+            with self.subTest(disabled=disabled), patch.dict("os.environ", ORC_NO_CAMERA=disabled):
+                app = Mock()
+                register_navigation_destinations(app)
+                expected = ["HOME", "NAVIGATION", "RADIO", "VEHICLE"]
+                if disabled != "1":
+                    expected.append("VISION")
+                expected.extend(["MEDIA", "GAMES", "LIGHTING"])
+                self.assertEqual(
+                    app.register_navigation_destination.call_args_list,
+                    [call(destination) for destination in expected],
+                )

@@ -5,29 +5,40 @@
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from threading import Lock, RLock, Thread
-from typing import TypeVar
-import logging
+from typing import ParamSpec, TypeVar, overload
 
 from common.logging.lifecycle import logged_action
 from common.logging.structured import current_operation, event, operation
-
-from ui.system.app_launcher_if import (AppLauncherIf, BrowserDashboardLauncherIf, HideableAppLauncherIf, PreloadableAppLauncherIf, StatusCallback, WindowedAppLauncherIf)
 from config.application_config import ApplicationConfig, ApplicationsConfig, StartupPolicy
+from ui.system.app_launcher_if import (
+    AppLauncherIf,
+    BrowserDashboardLauncherIf,
+    HideableAppLauncherIf,
+    PreloadableAppLauncherIf,
+    StatusCallback,
+    WindowedAppLauncherIf,
+)
 
 LauncherT = TypeVar("LauncherT", bound=AppLauncherIf)
+_P = ParamSpec("_P")
+_Result = TypeVar("_Result")
 LOGGER = logging.getLogger("runtime.apps")
 
 
-def _app_context(manager, key, *args, **kwargs):
+def _app_context(
+    manager: AppRuntimeManager, key: str | ManagedApplication, *args: object, **kwargs: object
+) -> dict[str, object]:
     if isinstance(key, ManagedApplication):
         key = key.config.key
     with manager._lock:
         return {"app": key if key in manager._apps else None}
 
 
-def app_action(action: str):
+def app_action(action: str) -> Callable[[Callable[_P, _Result]], Callable[_P, _Result]]:
     return logged_action("runtime.apps", "app.action", action, context=_app_context)
 
 
@@ -79,11 +90,19 @@ class AppRuntimeManager:
             startup_policy=app.startup.value,
         )
 
+    @overload
+    def launcher(self, key: str, launcher_type: None = None) -> AppLauncherIf: ...
+
+    @overload
+    def launcher(self, key: str, launcher_type: type[LauncherT]) -> LauncherT: ...
+
     def launcher(
         self, key: str, launcher_type: type[LauncherT] | None = None
     ) -> AppLauncherIf | LauncherT:
         launcher = self._managed(key).launcher
-        if launcher_type is not None and not isinstance(launcher, launcher_type):
+        if launcher_type is None:
+            return launcher
+        if not isinstance(launcher, launcher_type):
             raise TypeError(
                 f"Application {key!r} launcher is {type(launcher).__name__}, not {launcher_type.__name__}"
             )

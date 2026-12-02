@@ -6,10 +6,13 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import cast
 
-from ui.automotive.automotive_telemetry_profile import (AutomotiveTelemetryProfile)
+from controllers.automotive.obd2.obd2_diagnostics import Obd2DiagnosticsSnapshot
+
 from controllers.automotive.vehicle_state import VehicleState
 from controllers.automotive.vehicle_state_source_if import VehicleStateSourceIf
+from ui.automotive.automotive_telemetry_profile import AutomotiveTelemetryProfile
 
 
 class CompositeVehicleStateSource(VehicleStateSourceIf):
@@ -43,12 +46,12 @@ class CompositeVehicleStateSource(VehicleStateSourceIf):
         if callable(setter):
             setter(profile)
 
-    def scan_diagnostics(self, *, timeout_s: float = 10.0):
+    def scan_diagnostics(self, *, timeout_s: float = 10.0) -> Obd2DiagnosticsSnapshot:
         """Forward a scheduled scan to the engine source, never the motion source."""
         scanner = getattr(self._engine_source, "scan_diagnostics", None)
         if not callable(scanner):
             raise RuntimeError("Diagnostics unavailable for this engine source")
-        return scanner(timeout_s=timeout_s)
+        return cast(Obd2DiagnosticsSnapshot, scanner(timeout_s=timeout_s))
 
     def read_state(self) -> VehicleState:
         engine = self._engine_source.read_state()

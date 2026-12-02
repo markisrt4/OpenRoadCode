@@ -1,14 +1,16 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-import io
+
+from collections.abc import Sequence
+from unittest.mock import Mock
 
 import numpy as np
 
 from controllers.audio.capture.pipewire_audio_capture import PipewireAudioCapture
 
 
-def test_pipewire_capture_uses_raw_float32_stdout():
+def test_pipewire_capture_uses_raw_float32_stdout() -> None:
     capture = PipewireAudioCapture(sample_rate_hz=48_000, block_size=2048)
 
     assert capture._build_command() == [
@@ -24,7 +26,7 @@ def test_pipewire_capture_uses_raw_float32_stdout():
     ]
 
 
-def test_pipewire_capture_includes_explicit_target():
+def test_pipewire_capture_includes_explicit_target() -> None:
     capture = PipewireAudioCapture(target="alsa_output.test")
 
     command = capture._build_command()
@@ -51,17 +53,12 @@ class _ShortReadStream:
         return chunk
 
 
-class _Process:
-    def __init__(self, stdout) -> None:
-        self.stdout = stdout
-
-
-def test_pipewire_capture_accumulates_short_reads_into_complete_blocks():
+def test_pipewire_capture_accumulates_short_reads_into_complete_blocks() -> None:
     samples = np.array([0.1, -0.2, 0.3, -0.4], dtype=np.float32)
     capture = PipewireAudioCapture(sample_rate_hz=48_000, block_size=4)
-    capture._process = _Process(_ShortReadStream(samples.tobytes(), (3, 2, 1, 5, 5)))
+    capture._process = Mock(stdout=_ShortReadStream(samples.tobytes(), (3, 2, 1, 5, 5)))
     capture._running = True
-    received: list[tuple[np.ndarray, int]] = []
+    received: list[tuple[Sequence[float], int]] = []
 
     capture._read_loop(lambda block, rate: received.append((block, rate)))
 

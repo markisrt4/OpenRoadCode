@@ -5,20 +5,23 @@
 
 from __future__ import annotations
 
-import time
 import threading
+import time
 from collections.abc import Callable
-from common.logging.diagnostics import ComponentLog
-from typing import Any, Iterable
+from typing import Iterable
 
-from controllers.computer_vision.model_readiness import YoloModelReadiness
+from common.logging.diagnostics import ComponentLog
+from controllers.computer_vision.model_readiness import (
+    YoloModel,
+    YoloModelReadiness,
+    load_yolo_model,
+)
 from controllers.computer_vision.object_detector_if import (
     Detection,
     DetectionFrame,
     ObjectDetectorIf,
 )
 from hardware_io.camera.camera_if import CameraFrame
-
 
 DEFAULT_ROAD_CLASSES = frozenset({"person", "bicycle", "motorcycle", "car", "bus", "truck"})
 
@@ -33,7 +36,7 @@ class YoloObjectDetector(ObjectDetectorIf):
         confidence: float = 0.35,
         image_size: int = 640,
         labels: Iterable[str] = DEFAULT_ROAD_CLASSES,
-        model: Any | None = None,
+        model: YoloModel | None = None,
     ) -> None:
         if not 0.0 <= confidence <= 1.0:
             raise ValueError("confidence must be between 0 and 1")
@@ -46,21 +49,20 @@ class YoloObjectDetector(ObjectDetectorIf):
                 model = self._load_model(model_name)
             self._diagnostics.changed("model", "ready")
 
-        self._model: Any = model
+        self._model = model
         self._confidence = confidence
         self._image_size = image_size
         self._labels = frozenset(labels)
 
     @staticmethod
-    def _load_model(model_name):
+    def _load_model(model_name: str) -> YoloModel:
         try:
-            from ultralytics import YOLO
+            return load_yolo_model(model_name)
         except ModuleNotFoundError as exc:
             raise RuntimeError(
                 "Ultralytics is required for YOLO detection; install it with "
                 "'python -m pip install ultralytics'"
             ) from exc
-        return YOLO(model_name)
 
     def detect(self, frame: CameraFrame) -> DetectionFrame:
         start = time.perf_counter()

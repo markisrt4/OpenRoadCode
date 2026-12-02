@@ -23,7 +23,7 @@ def _state(*, fetched_at: float, name: str = "Romeo") -> WeatherState:
     )
 
 
-def test_refresh_uses_location_provider():
+def test_refresh_uses_location_provider() -> None:
     provider = Mock()
     provider.provider_id = "test"
     provider.refresh.return_value = _state(fetched_at=100.0, name="GPS fix")
@@ -45,7 +45,7 @@ def test_refresh_uses_location_provider():
     assert controller.latest() is result
 
 
-def test_refresh_uses_fallback_when_location_provider_fails():
+def test_refresh_uses_fallback_when_location_provider_fails() -> None:
     provider = Mock()
     provider.provider_id = "test"
     provider.refresh.return_value = _state(fetched_at=100.0)
@@ -63,7 +63,7 @@ def test_refresh_uses_fallback_when_location_provider_fails():
     assert provider.refresh.call_args.args[0] == fallback
 
 
-def test_refresh_if_stale_reuses_fresh_state():
+def test_refresh_if_stale_reuses_fresh_state() -> None:
     provider = Mock()
     provider.provider_id = "test"
     provider.refresh.return_value = _state(fetched_at=100.0)
@@ -80,7 +80,7 @@ def test_refresh_if_stale_reuses_fresh_state():
     assert provider.refresh.call_count == 1
 
 
-def test_refresh_if_stale_returns_previous_state_when_refresh_fails():
+def test_refresh_if_stale_returns_previous_state_when_refresh_fails() -> None:
     provider = Mock()
     provider.provider_id = "test"
     provider.refresh.side_effect = [_state(fetched_at=1.0), RuntimeError("offline")]
@@ -96,7 +96,7 @@ def test_refresh_if_stale_returns_previous_state_when_refresh_fails():
     assert result is existing
 
 
-def test_refresh_requires_a_location():
+def test_refresh_requires_a_location() -> None:
     provider = Mock()
     provider.provider_id = "test"
     controller = WeatherController(provider)
@@ -105,7 +105,7 @@ def test_refresh_requires_a_location():
         controller.refresh()
 
 
-def test_negative_stale_age_is_rejected():
+def test_negative_stale_age_is_rejected() -> None:
     provider = Mock()
     provider.provider_id = "test"
     controller = WeatherController(provider)
@@ -114,13 +114,14 @@ def test_negative_stale_age_is_rejected():
         controller.refresh_if_stale(-1.0)
 
 
-def test_offline_returns_cached_weather_without_location_or_provider_requests():
+def test_offline_returns_cached_weather_without_location_or_provider_requests() -> None:
     online = True
     provider = Mock()
     provider.refresh.return_value = _state(fetched_at=100.0)
     location = Mock()
-    controller = WeatherController(provider, location_provider=location,
-                                   network_allowed=lambda: online, clock=lambda: 10000.0)
+    controller = WeatherController(
+        provider, location_provider=location, network_allowed=lambda: online, clock=lambda: 10000.0
+    )
     cached = controller.refresh()
     online = False
     assert controller.refresh() is cached
@@ -132,7 +133,7 @@ def test_offline_returns_cached_weather_without_location_or_provider_requests():
     assert provider.refresh.call_count == 2
 
 
-def test_offline_without_cache_never_requests_weather():
+def test_offline_without_cache_never_requests_weather() -> None:
     provider = Mock()
     controller = WeatherController(provider, network_allowed=lambda: False)
     with pytest.raises(RuntimeError, match="no cached weather"):
@@ -140,13 +141,16 @@ def test_offline_without_cache_never_requests_weather():
     provider.refresh.assert_not_called()
 
 
-def test_failed_gps_lookup_reuses_last_forecast_location():
+def test_failed_gps_lookup_reuses_last_forecast_location() -> None:
     provider = Mock()
     provider.refresh.return_value = _state(fetched_at=100.0)
     location = Mock()
     location.get_location.return_value = WeatherLocation(42.8, -83.0, "GPS", "GPSD")
-    controller = WeatherController(provider, location_provider=location,
-                                   fallback_location=WeatherLocation(0.0, 0.0, "fallback", "config"))
+    controller = WeatherController(
+        provider,
+        location_provider=location,
+        fallback_location=WeatherLocation(0.0, 0.0, "fallback", "config"),
+    )
     previous = controller.refresh()
     location.get_location.side_effect = TimeoutError("GPS timed out")
     controller.refresh()

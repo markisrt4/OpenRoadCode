@@ -6,11 +6,32 @@
 from __future__ import annotations
 
 import warnings
+from importlib import import_module
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from common.logging.diagnostics import ComponentLog, diagnostic_action
-
-from controllers.computer_vision.object_detector_if import DetectionFrame
+from controllers.computer_vision.object_detector_if import Detection, DetectionFrame
 from controllers.computer_vision.object_tracker_if import ObjectTrack, ObjectTrackerIf, TrackFrame
+
+if TYPE_CHECKING:
+    import numpy as np
+    from numpy.typing import NDArray
+
+
+class _TrackedDetections(Protocol):
+    @property
+    def tracker_id(self) -> NDArray[np.int_] | None: ...
+
+    @property
+    def xyxy(self) -> NDArray[np.float32]: ...
+
+    @property
+    def confidence(self) -> NDArray[np.float32] | None: ...
+
+
+@runtime_checkable
+class _ByteTrack(Protocol):
+    def update_with_detections(self, detections: object) -> _TrackedDetections: ...
 
 
 class ByteTrackObjectTracker(ObjectTrackerIf):
@@ -19,12 +40,17 @@ class ByteTrackObjectTracker(ObjectTrackerIf):
     def __init__(self, *, frame_rate: int = 30) -> None:
         self._diagnostics = ComponentLog("vision.tracker", "vision")
         try:
-            import supervision as sv
+            sv = import_module("supervision")
         except ModuleNotFoundError as exc:
             self._diagnostics.failed("tracker_load", exc)
             raise RuntimeError(
                 "supervision is required for ByteTrack; run the camera perception setup script"
             ) from exc
+        if not callable(getattr(sv, "ByteTrack", None)):
+            raise RuntimeError(
+                "Installed supervision does not provide ByteTrack. "
+                "Rerun the installer with --feature video-perception."
+            )
         self._sv = sv
         self._frame_rate = frame_rate
         with self._diagnostics.action("tracker_load"):
@@ -39,7 +65,7 @@ class ByteTrackObjectTracker(ObjectTrackerIf):
         self._first_seen.clear()
         self._labels.clear()
 
-    def _new_tracker(self):
+    def _new_tracker(self) -> _ByteTrack:
         # Supervision 0.28 deprecated this adapter in favor of ByteTrackTracker
         # from the separate `trackers` distribution. Keep the proven adapter
         # until that new dependency and API migration are explicitly adopted.
@@ -49,7 +75,10 @@ class ByteTrackObjectTracker(ObjectTrackerIf):
                 message=r"The `ByteTrack` was deprecated.*",
                 category=FutureWarning,
             )
-            return self._sv.ByteTrack(frame_rate=self._frame_rate)
+            tracker = self._sv.ByteTrack(frame_rate=self._frame_rate)
+        if not isinstance(tracker, _ByteTrack):
+            raise RuntimeError("Installed supervision does not provide a compatible ByteTrack")
+        return tracker
 
     def update(self, detections: DetectionFrame) -> TrackFrame:
         import numpy as np
@@ -60,7 +89,7 @@ class ByteTrackObjectTracker(ObjectTrackerIf):
                 [[d.x, d.y, d.x + d.width, d.y + d.height] for d in source],
                 dtype=np.float32,
             )
-            confidence = np.asarray([d.confidence for d in source], dtype=np.float32)
+            scores = np.asarray([d.confidence for d in source], dtype=np.float32)
             # ByteTrack requires a numeric class id. Stable per-frame label ids
             # are sufficient because ORC preserves the authoritative text label
             # separately and resolves it by overlap below.
@@ -69,7 +98,7 @@ class ByteTrackObjectTracker(ObjectTrackerIf):
             class_id = np.asarray([label_to_id[d.label] for d in source], dtype=int)
             sv_detections = self._sv.Detections(
                 xyxy=xyxy,
-                confidence=confidence,
+                confidence=scores,
                 class_id=class_id,
             )
         else:
@@ -84,11 +113,7 @@ class ByteTrackObjectTracker(ObjectTrackerIf):
         for index, raw_id in enumerate(tracker_ids):
             track_id = int(raw_id)
             x1, y1, x2, y2 = (float(v) for v in tracked.xyxy[index])
-            confidence = (
-                float(tracked.confidence[index])
-                if tracked.confidence is not None
-                else 0.0
-            )
+            confidence = float(tracked.confidence[index]) if tracked.confidence is not None else 0.0
             label = self._match_label(x1, y1, x2, y2, source)
             if label is not None:
                 self._labels[track_id] = label
@@ -112,7 +137,9 @@ class ByteTrackObjectTracker(ObjectTrackerIf):
         return TrackFrame(detections.timestamp_s, detections.sequence, tuple(result))
 
     @staticmethod
-    def _match_label(x1: float, y1: float, x2: float, y2: float, source) -> str | None:
+    def _match_label(
+        x1: float, y1: float, x2: float, y2: float, source: tuple[Detection, ...]
+    ) -> str | None:
         """Return the source label with greatest IoU for one tracked box."""
         best_label = None
         best_iou = 0.0

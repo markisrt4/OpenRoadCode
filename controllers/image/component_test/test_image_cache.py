@@ -4,18 +4,19 @@
 from __future__ import annotations
 
 import io
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
 from PIL import Image
 
 from controllers.image.image_cache import ImageCache
-from controllers.image.image_downloader import DownloadedImage
+from controllers.image.image_downloader import DownloadedImage, ImageDownloader
 
 
-class _Downloader:
+class _Downloader(ImageDownloader):
     def __init__(self, data: bytes) -> None:
+        super().__init__()
         self.data = data
         self.calls = 0
 

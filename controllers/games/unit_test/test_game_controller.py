@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from controllers.games.game_controller import GameController
+from controllers.games.game_installer_if import GameInstallerIf
 from controllers.games.game_inventory_cache import GameInventoryCache
 from controllers.games.game_types import GameDefinition
-from ui.games import GameStatus
+from ui.games import GameStatus, GamesUiIf
+from ui.games.game_ui_types import GameUiState
+from ui.games.games_request_handler_if import GamesRequestHandlerIf
 
 
-class FakeInstaller:
+class FakeInstaller(GameInstallerIf):
     def __init__(self, backend_id: str, *, installed: bool = False, available: bool = True) -> None:
         self._backend_id = backend_id
         self.installed = installed
@@ -30,26 +34,26 @@ class FakeInstaller:
             raise self.install_error
         self.installed = True
 
-    def launch_command(self, game: GameDefinition):
+    def launch_command(self, game: GameDefinition) -> tuple[str, ...]:
         return game.command
 
 
-class StubGamesUi:
+class StubGamesUi(GamesUiIf):
     def __init__(self) -> None:
-        self.games = ()
+        self.games: tuple[GameUiState, ...] = ()
         self.status = ""
-        self.handler = None
+        self.handler: GamesRequestHandlerIf | None = None
 
-    def set_games(self, games) -> None:
+    def set_games(self, games: Sequence[GameUiState]) -> None:
         self.games = tuple(games)
 
     def set_games_status(self, message: str) -> None:
         self.status = message
 
-    def set_games_request_handler(self, handler) -> None:
+    def set_games_request_handler(self, handler: GamesRequestHandlerIf | None) -> None:
         self.handler = handler
 
-    def state(self, game_id: str):
+    def state(self, game_id: str) -> GameUiState:
         return next(game for game in self.games if game.game_id == game_id)
 
 
@@ -74,7 +78,9 @@ def test_cached_game_is_ready_without_backend_probe(tmp_path: Path) -> None:
 def test_uncached_available_game_becomes_available(tmp_path: Path) -> None:
     installer = FakeInstaller("debian", installed=False, available=True)
     ui = StubGamesUi()
-    controller = GameController([_game()], [installer], cache=GameInventoryCache(tmp_path / "inventory.json"))
+    controller = GameController(
+        [_game()], [installer], cache=GameInventoryCache(tmp_path / "inventory.json")
+    )
     controller.set_games_ui(ui)
 
     controller.start()
@@ -87,7 +93,7 @@ def test_install_transitions_through_installing_to_ready_and_caches(tmp_path: Pa
     path = tmp_path / "inventory.json"
     installer = FakeInstaller("debian", installed=False, available=True)
     ui = StubGamesUi()
-    queued = []
+    queued: list[Callable[[], None]] = []
     controller = GameController(
         [_game()],
         [installer],
@@ -125,7 +131,9 @@ def test_failed_install_is_error_and_not_cached(tmp_path: Path) -> None:
 
 def test_ui_requests_are_wired_to_controller(tmp_path: Path) -> None:
     ui = StubGamesUi()
-    controller = GameController([_game()], [], cache=GameInventoryCache(tmp_path / "inventory.json"))
+    controller = GameController(
+        [_game()], [], cache=GameInventoryCache(tmp_path / "inventory.json")
+    )
 
     controller.set_games_ui(ui)
 

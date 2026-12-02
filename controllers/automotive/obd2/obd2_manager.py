@@ -3,54 +3,53 @@
 
 from __future__ import annotations
 
+import logging
 import math
 import threading
 import time
-import logging
 from datetime import datetime
 from typing import TypeVar
 
 from common.logging.structured import current_operation, event, operation
-from ui.automotive.automotive_telemetry_profile import (AutomotiveTelemetryProfile)
 from controllers.automotive.obd2.obd2_diagnostics import (
-    Obd2DiagnosticsScanner,
-    Obd2DiagnosticsScanSession,
-    Obd2DiagnosticsSnapshot,
+    Obd2DiagnosticsScanner, Obd2DiagnosticsScanSession, Obd2DiagnosticsSnapshot,
 )
-from controllers.automotive.vehicle_state import VehicleState
 from controllers.automotive.obd2.obd2_poll_scheduler import (
     Obd2PollingProfile,
     Obd2PollScheduler,
+    TelemetryDecoder,
 )
+from controllers.automotive.vehicle_state import VehicleState
 from controllers.automotive.vehicle_state_source_if import VehicleStateSourceIf
 from protocols.obd2 import Obd2AdapterIf, Obd2CommandError, Obd2Error, Obd2Request
 from protocols.obd2.obd_pid_decoder import ObdPidDecoder
 from protocols.obd2.obd_pids import (
     AbsoluteEngineLoadPid,
-    ActualEngineTorquePid,
-    ReferenceEngineTorquePid,
     AcceleratorPedalPositionPid,
+    ActualEngineTorquePid,
     BarometricPressurePid,
-    CommandedThrottleActuatorPid,
     CommandedEquivalenceRatioPid,
+    CommandedThrottleActuatorPid,
     ControlModuleVoltagePid,
     CoolantTempPid,
-    FuelRailGaugePressurePid,
-    FuelSystemStatusPid,
-    EngineLoadPid,
-    IgnitionTimingAdvancePid,
-    LongTermFuelTrimBank1Pid,
     EngineFuelRatePid,
+    EngineLoadPid,
     EngineRpmPid,
     FuelLevelPid,
+    FuelRailGaugePressurePid,
+    FuelSystemStatusPid,
+    IgnitionTimingAdvancePid,
     IntakeAirTempPid,
     IntakeManifoldPressurePid,
+    LongTermFuelTrimBank1Pid,
     MassAirFlowPid,
     OxygenSensor1EquivalenceRatioPid,
+    ReferenceEngineTorquePid,
     ShortTermFuelTrimBank1Pid,
     ThrottlePositionPid,
     VehicleSpeedPid,
 )
+from ui.automotive.automotive_telemetry_profile import AutomotiveTelemetryProfile
 
 T = TypeVar("T")
 LOGGER = logging.getLogger("automotive.obd")
@@ -73,10 +72,10 @@ class Obd2Manager(VehicleStateSourceIf):
 
         self._actual_torque_pid = ActualEngineTorquePid()
         self._reference_torque_pid = ReferenceEngineTorquePid()
-        self._actual_torque_pct = None
-        self._reference_torque_nm = None
-        self._torque_sample_time = None
-        self._rpm_sample_time = None
+        self._actual_torque_pct: float | None = None
+        self._reference_torque_nm: float | None = None
+        self._torque_sample_time: float | None = None
+        self._rpm_sample_time: float | None = None
         self._rpm_pid = EngineRpmPid()
         self._vehicle_speed_pid = VehicleSpeedPid()
         self._map_pid = IntakeManifoldPressurePid()
@@ -101,8 +100,8 @@ class Obd2Manager(VehicleStateSourceIf):
         self._voltage_pid = ControlModuleVoltagePid()
 
         self._rpm: float | None = None
-        self._vehicle_speed_kph: int | None = None
-        self._map_kpa: int | None = None
+        self._vehicle_speed_kph: float | None = None
+        self._map_kpa: float | None = None
         self._throttle_pct: float | None = None
         self._commanded_throttle_pct: float | None = None
         self._accelerator_pedal_pct: float | None = None
@@ -117,10 +116,10 @@ class Obd2Manager(VehicleStateSourceIf):
         self._measured_equivalence_ratio: float | None = None
         self._commanded_equivalence_ratio: float | None = None
         self._fuel_rate_lph: float | None = None
-        self._baro_kpa: int | None = None
+        self._baro_kpa: float | None = None
         self._maf_gps: float | None = None
-        self._coolant_temp_c: int | None = None
-        self._intake_temp_c: int | None = None
+        self._coolant_temp_c: float | None = None
+        self._intake_temp_c: float | None = None
         self._fuel_level_pct: float | None = None
         self._control_voltage: float | None = None
 
@@ -292,12 +291,15 @@ class Obd2Manager(VehicleStateSourceIf):
     def _current_torque_ratio(self) -> float | None:
         # Do not keep presenting an old instantaneous output after polling stalls.
         now = time.monotonic()
-        if (self._actual_torque_pct is None or self._torque_sample_time is None
-                or self._rpm_sample_time is None
-                or now-self._torque_sample_time > 10.0
-                or now-self._rpm_sample_time > 10.0):
+        if (
+            self._actual_torque_pct is None
+            or self._torque_sample_time is None
+            or self._rpm_sample_time is None
+            or now - self._torque_sample_time > 10.0
+            or now - self._rpm_sample_time > 10.0
+        ):
             return None
-        return self._actual_torque_pct/100.0
+        return self._actual_torque_pct / 100.0
 
     def _create_scheduler(self) -> Obd2PollScheduler:
         """Create the OBD scheduler using the currently requested profile."""
@@ -327,7 +329,8 @@ class Obd2Manager(VehicleStateSourceIf):
             ),
             ecu=(
                 self._actual_torque_pid,
-                self._reference_torque_pid,                self._fuel_system_status_pid,
+                self._reference_torque_pid,
+                self._fuel_system_status_pid,
                 self._short_term_fuel_trim_pid,
                 self._long_term_fuel_trim_pid,
                 self._ignition_timing_pid,
@@ -355,8 +358,14 @@ class Obd2Manager(VehicleStateSourceIf):
             profile=self._polling_profile,
         )
 
-    def _update_cached_value(self, decoder: ObdPidDecoder) -> None:
+    def _update_cached_value(self, decoder: TelemetryDecoder) -> None:
         value = self._read(decoder)
+        if decoder.pid == self._fuel_system_status_pid.pid:
+            if isinstance(value, tuple):
+                self._fuel_system_status_1, self._fuel_system_status_2 = value
+            return
+        if isinstance(value, tuple):
+            raise TypeError("Expected a numeric OBD-II response")
         if decoder.pid == self._actual_torque_pid.pid:
             self._actual_torque_pct = value
             self._torque_sample_time = time.monotonic() if value is not None else None
@@ -384,8 +393,6 @@ class Obd2Manager(VehicleStateSourceIf):
             self._engine_load_pct = value
         elif pid == self._absolute_engine_load_pid.pid:
             self._absolute_engine_load_pct = value
-        elif pid == self._fuel_system_status_pid.pid:
-            self._fuel_system_status_1, self._fuel_system_status_2 = value
         elif pid == self._short_term_fuel_trim_pid.pid:
             self._short_term_fuel_trim_pct = value
         elif pid == self._long_term_fuel_trim_pid.pid:
@@ -475,7 +482,7 @@ class Obd2Manager(VehicleStateSourceIf):
         return None if value is None else value * 2.0 * math.pi / 60.0
 
     @staticmethod
-    def _kph_to_mps(value: int | None) -> float | None:
+    def _kph_to_mps(value: float | None) -> float | None:
         return None if value is None else value / 3.6
 
     @staticmethod
@@ -483,7 +490,7 @@ class Obd2Manager(VehicleStateSourceIf):
         return None if value is None else value / 100.0
 
     @staticmethod
-    def _kpa_to_pa(value: int | None) -> float | None:
+    def _kpa_to_pa(value: float | None) -> float | None:
         return None if value is None else value * 1000.0
 
     @staticmethod
@@ -495,11 +502,11 @@ class Obd2Manager(VehicleStateSourceIf):
         return None if value is None else value / 1000.0 / 3600.0
 
     @staticmethod
-    def _celsius_to_kelvin(value: int | None) -> float | None:
+    def _celsius_to_kelvin(value: float | None) -> float | None:
         return None if value is None else value + 273.15
 
     @staticmethod
-    def _calculate_boost_pa(map_kpa: int | None, baro_kpa: int | None) -> float | None:
+    def _calculate_boost_pa(map_kpa: float | None, baro_kpa: float | None) -> float | None:
         if map_kpa is None or baro_kpa is None:
             return None
         return (map_kpa - baro_kpa) * 1000.0

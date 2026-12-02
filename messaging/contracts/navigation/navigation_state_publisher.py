@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 
 from controllers.navigation.navigation_state import NavigationState
+from hardware_io.imu import Vector3
 from messaging.contracts.common import encode_timestamp
 from messaging.publisher_if import PublisherIf
 
@@ -61,9 +62,7 @@ class NavigationStatePublisher:
                 timestamp=timestamp,
                 source=self._source,
                 heading_rad=math.radians(state.heading_deg),
-                ground_speed_m_s=(
-                    None if ground_motion is None else ground_motion.speed_mps
-                ),
+                ground_speed_m_s=(None if ground_motion is None else ground_motion.speed_mps),
                 course_rad=(
                     None
                     if ground_motion is None or ground_motion.course_deg is None
@@ -96,7 +95,7 @@ class NavigationStatePublisher:
         )
 
 
-def _vector(vector) -> dict[str, float]:
+def _vector(vector: Vector3) -> dict[str, float]:
     return {
         "x": float(vector.x),
         "y": float(vector.y),

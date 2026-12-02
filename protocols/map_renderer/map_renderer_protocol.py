@@ -5,7 +5,6 @@
 
 from common.str_enum import StrEnum
 
-
 MAP_RENDERER_COMMAND_TOPIC = "map.command"
 
 
@@ -14,12 +13,14 @@ class MapRendererCommand(StrEnum):
 
     SET_CENTER = "set_center"
     SET_CAMERA = "set_camera"
+    SET_FOLLOW = "set_follow"
     SET_ZOOM = "set_zoom"
     SET_BEARING = "set_bearing"
     SET_PITCH = "set_pitch"
     PAN_SCREEN = "pan_screen"
     SET_ROUTE = "set_route"
     SET_ROUTE_WEATHER = "set_route_weather"
+    SET_AIRCRAFT = "set_aircraft"
     SET_CITY_WEATHER = "set_city_weather"
     SEARCH_WEATHER_CITIES = "search_weather_cities"
     FIT_BOUNDS = "fit_bounds"

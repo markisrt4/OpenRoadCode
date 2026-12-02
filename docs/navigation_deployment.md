@@ -18,6 +18,7 @@ OpenRoadCode deliberately separates navigation software, vehicle-local configura
     maps/
         ├── search/openroadcode-search.sqlite
         ├── vector/openroadcode.mbtiles
+        ├── vector/us-freeways.mbtiles
         └── styles/openroadcode.json
     valhalla/
 ```
@@ -36,7 +37,7 @@ Map updates must not overwrite `/etc/openroadcode`.
 
 ## Architecture
 
-<div class="orc-diagram-legend" aria-label="Architecture diagram legend">
+<div class="forge-diagram-legend orc-diagram-legend" aria-label="Architecture diagram legend">
   <strong>Diagram key</strong>
   <span><i class="orc-legend-swatch orc-legend-app"></i>App / UI</span>
   <span><i class="orc-legend-swatch orc-legend-service"></i>Service / runtime</span>
@@ -269,6 +270,19 @@ does not update `/opt/openroadcode/navigation/bin/openroadcode-map-renderer`.
 
 ## Desktop host location fallback
 
+The Settings action checks the local consent page first. If it is unavailable,
+ORC attempts to start the installed navigation service through its existing
+restricted supervisor permissions, then retries the page briefly. It uses start,
+not restart, so an active guidance session is not deliberately interrupted.
+Ordinary users see permission/retry instructions, not supervisor commands. If the
+service or its permissions were never installed, an installer must finish that
+setup; the Settings action does not install services or grant new privileges.
+Completing the worker dispatches back through the UI queue, and leaving Settings
+discards obsolete permission-page completions.
+
+This action shares browser location with ORC. It does not inject a GPS provider
+into Waydroid or give Android applications location automatically.
+
 Desktop Linux navigation services offer browser geolocation alongside device
 GPS. Eligibility checks the actual runtime and Pi hardware model, rather than
 the saved install/build target: a desktop configured to build for `rpi5` still
@@ -286,6 +300,9 @@ Alternatively, open
 shows reported accuracy and must remain open. It does not request location until
 you click Share. Stop sharing or closing the page stops further browser updates;
 it does not erase the map's last known position.
+If the high-accuracy request fails, the page retries using approximate browser
+location. If the browser still cannot supply a fix, try the same local page in
+another browser such as Firefox.
 
 The service prefers valid, uncached bridge/GPS fixes received within the last
 ten seconds. When those stop, fresh browser reports can take over. A new bridge

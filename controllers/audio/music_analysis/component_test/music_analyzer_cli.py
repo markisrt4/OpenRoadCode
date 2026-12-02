@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 """Small deterministic smoke test for the shared music analyzer."""
+
 from __future__ import annotations
 
 import argparse
@@ -39,7 +40,7 @@ def main() -> int:
 
     analyzer = MusicAnalyzer(fft_size=args.fft_size)
     samples = tone(args.frequency, args.sample_rate, args.fft_size, args.amplitude)
-    state = analyzer.analyze(samples, args.sample_rate)
+    state = analyzer.analyze(samples.tolist(), args.sample_rate)
 
     print(f"input: {args.frequency:.1f} Hz @ amplitude {args.amplitude:.3f}")
     print(f"level:   {state.level:.3f}")
