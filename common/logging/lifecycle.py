@@ -3,13 +3,18 @@
 """Safe lifecycle events for operations that may contain sensitive arguments."""
 
 import logging
+from collections.abc import Callable, Mapping
 from functools import wraps
+from typing import ParamSpec, TypeVar
 
 from common.logging.structured import current_operation, event, operation
 
+_P = ParamSpec("_P")
+_Result = TypeVar("_Result")
 
-def failure_fields(error: Exception) -> dict:
-    fields = {"exception_type": type(error).__name__}
+
+def failure_fields(error: Exception) -> dict[str, object]:
+    fields: dict[str, object] = {"exception_type": type(error).__name__}
     for attribute in ("returncode", "errno"):
         value = getattr(error, attribute, None)
         if type(value) is int:
@@ -17,13 +22,19 @@ def failure_fields(error: Exception) -> dict:
     return fields
 
 
-def logged_action(component: str, prefix: str, action: str, *, context=None):
+def logged_action(
+    component: str,
+    prefix: str,
+    action: str,
+    *,
+    context: Callable[..., Mapping[str, object]] | None = None,
+) -> Callable[[Callable[_P, _Result]], Callable[_P, _Result]]:
     """Log a local operation without serializing its arguments or return value."""
     logger = logging.getLogger(component)
 
-    def decorate(function):
+    def decorate(function: Callable[_P, _Result]) -> Callable[_P, _Result]:
         @wraps(function)
-        def wrapped(*args, **kwargs):
+        def wrapped(*args: _P.args, **kwargs: _P.kwargs) -> _Result:
             fields = context(*args, **kwargs) if context else {}
             with operation(current_operation()):
                 event(

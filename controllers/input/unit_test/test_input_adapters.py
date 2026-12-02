@@ -2,33 +2,56 @@
 # SPDX-License-Identifier: MIT
 
 import unittest
+from collections.abc import Iterator
 
 from controllers.input.keyboard_input_adapter import KeyboardInputAdapter
 from controllers.input.push_button_input_adapter import PushButtonInputAdapter
+from hardware_io.buttons.push_button_callback_if import PushButtonCallbackIf
+from hardware_io.buttons.push_button_if import PushButtonIf
+from hardware_io.buttons.push_button_state import PushButtonState
 from hardware_io.keyboard import KeyboardReaderIf
-from input_events import InputDeviceId, InputDeviceType, InputEventType
+from hardware_io.keyboard.keyboard_reader_if import KeyCallback
+from input_events import InputDeviceId, InputDeviceType, InputEvent, InputEventType
+from input_events.input_handler_if import InputHandlerIf
 
 
-class RecordingHandler:
+class RecordingHandler(InputHandlerIf):
     def __init__(self) -> None:
-        self.events = []
+        self.events: list[InputEvent] = []
 
-    def handle_input_event(self, event) -> None:
+    def handle_input_event(self, event: InputEvent) -> None:
         self.events.append(event)
 
 
-class FakeKeyboard:
+class FakeKeyboard(KeyboardReaderIf):
     is_running = False
+    device_path = None
+    device_name = None
+    callback: KeyCallback | None = None
 
-    def start(self, callback) -> None:
+    def open(self) -> None:
+        pass
+
+    def close(self) -> None:
+        pass
+
+    def read_keys(self) -> Iterator[str]:
+        return iter(())
+
+    def start(self, callback: KeyCallback | None = None) -> None:
         self.callback = callback
 
     def stop(self) -> None:
         pass
 
 
-class FakeButton:
-    def set_callback(self, callback) -> None:
+class FakeButton(PushButtonIf):
+    callback: PushButtonCallbackIf | None = None
+
+    def get_state(self) -> PushButtonState:
+        return PushButtonState.RELEASED
+
+    def set_callback(self, callback: PushButtonCallbackIf | None) -> None:
         self.callback = callback
 
     def start(self) -> None:
@@ -49,6 +72,7 @@ class InputAdapterTest(unittest.TestCase):
         keyboard = FakeKeyboard()
         adapter = KeyboardInputAdapter(keyboard, InputDeviceId(InputDeviceType.KEYBOARD), handler)
         adapter.connect()
+        assert keyboard.callback is not None
         keyboard.callback("KEY_HOME")
 
         self.assertEqual(handler.events[0].event_type, InputEventType.BUTTON_PRESSED)
@@ -61,6 +85,7 @@ class InputAdapterTest(unittest.TestCase):
             button, InputDeviceId(InputDeviceType.PUSHBUTTON, 2), handler
         )
         adapter.connect()
+        assert button.callback is not None
         button.callback.pressed()
         button.callback.released()
 

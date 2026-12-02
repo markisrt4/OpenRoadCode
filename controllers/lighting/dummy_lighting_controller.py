@@ -5,11 +5,13 @@ from __future__ import annotations
 
 from concurrent.futures import Future
 from threading import Lock
+from typing import Unpack
 
 from controllers.lighting.lighting_controller_if import LightingControllerIf
 from controllers.lighting.lighting_types import (
     CustomPatternMode,
     LightingState,
+    LightingStateChanges,
     RgbColor,
 )
 
@@ -80,7 +82,7 @@ class DummyLightingController(LightingControllerIf):
     ) -> Future[None]:
         return self._update(custom_pattern_forward=bool(is_forward))
 
-    def _update(self, **changes: object) -> Future[None]:
+    def _update(self, **changes: Unpack[LightingStateChanges]) -> Future[None]:
         with self._lock:
             if self._closed:
                 return self._failed(RuntimeError("lighting controller is closed"))

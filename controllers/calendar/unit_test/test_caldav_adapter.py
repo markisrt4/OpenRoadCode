@@ -2,10 +2,15 @@
 # SPDX-License-Identifier: MIT
 """Mock CalDAV discovery chain and security tests."""
 
+from __future__ import annotations
+
 import unittest
 from datetime import datetime, timezone
+from http.client import HTTPMessage
+from typing import Literal
 from unittest.mock import patch
 from urllib.error import HTTPError
+from urllib.request import Request
 
 from controllers.calendar.caldav_adapter import (
     CalDavAdapter,
@@ -13,6 +18,7 @@ from controllers.calendar.caldav_adapter import (
     CalDavCalendar,
     CalDavHttpError,
 )
+from security.secret_manager_if import SecretManagerIf
 
 
 def multistatus(href: str, properties: str) -> bytes:
@@ -39,8 +45,8 @@ CALENDAR = multistatus(
 )
 
 
-class FakeSecrets:
-    def require_secret(self, name: str) -> str:
+class FakeSecrets(SecretManagerIf):
+    def get_secret(self, name: str) -> str:
         assert name == "CALDAV_BRIDGE_PASSWORD"
         return "example-only"
 
@@ -51,22 +57,22 @@ class FakeResponse:
     def __init__(self, data: bytes) -> None:
         self.data = data
 
-    def __enter__(self):
+    def __enter__(self) -> FakeResponse:
         return self
 
-    def __exit__(self, *_args):
+    def __exit__(self, *_args: object) -> Literal[False]:
         return False
 
-    def read(self, _size):
+    def read(self, _size: int) -> bytes:
         return self.data
 
 
 class FakeOpener:
     def __init__(self, responses: list[bytes]) -> None:
         self.responses = iter(responses)
-        self.requests = []
+        self.requests: list[Request] = []
 
-    def open(self, request, timeout):
+    def open(self, request: Request, timeout: float) -> FakeResponse:
         self.requests.append(request)
         return FakeResponse(next(self.responses))
 
@@ -124,7 +130,7 @@ class CalDavAdapterTests(unittest.TestCase):
                 opener,
                 "open",
                 side_effect=HTTPError(
-                    "http://127.0.0.1:8080/caldav/", 401, "Unauthorized", {}, None
+                    "http://127.0.0.1:8080/caldav/", 401, "Unauthorized", HTTPMessage(), None
                 ),
             ):
                 with self.assertRaisesRegex(CalDavAuthenticationError, "full account username"):
@@ -136,7 +142,9 @@ class CalDavAdapterTests(unittest.TestCase):
             with patch.object(
                 opener,
                 "open",
-                side_effect=HTTPError("http://127.0.0.1:8080/caldav/", 403, "Forbidden", {}, None),
+                side_effect=HTTPError(
+                    "http://127.0.0.1:8080/caldav/", 403, "Forbidden", HTTPMessage(), None
+                ),
             ):
                 with self.assertRaisesRegex(CalDavHttpError, "403"):
                     self.adapter.discover_calendars()
@@ -163,8 +171,10 @@ class CalDavAdapterTests(unittest.TestCase):
         request = opener.requests[0]
         self.assertEqual(request.get_method(), "REPORT")
         self.assertEqual(request.get_header("Depth"), "1")
-        self.assertIn(b"20261101T000000Z", request.data)
-        self.assertIn(b"20261201T000000Z", request.data)
+        payload = request.data
+        assert isinstance(payload, bytes)
+        self.assertIn(b"20261101T000000Z", payload)
+        self.assertIn(b"20261201T000000Z", payload)
 
     def test_calendar_query_rejects_invalid_range(self) -> None:
         calendar = CalDavCalendar("http://127.0.0.1:8080/caldav/personal/", "Personal")

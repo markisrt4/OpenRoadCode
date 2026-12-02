@@ -100,7 +100,9 @@ class LightingPresenter(LightingRequestHandlerIf):
             )
         )
 
-    def _complete(self, future: Future[None], success_message: str, operation_id=None) -> None:
+    def _complete(
+        self, future: Future[None], success_message: str, operation_id: str | None = None
+    ) -> None:
         try:
             future.result()
         except Exception as exc:

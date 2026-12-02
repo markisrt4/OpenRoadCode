@@ -15,6 +15,7 @@ from config.application_config import (
     StartupPolicy,
 )
 from controllers.application_runtime import AppRuntimeManager
+from ui.system.app_launcher_if import StatusCallback
 
 
 class FakeLauncher:
@@ -27,24 +28,24 @@ class FakeLauncher:
         self.stop_displays: list[str] = []
         self.prepare_displays: list[str] = []
 
-    def launch(self, remote_display: str, set_status=None) -> None:
+    def launch(self, remote_display: str, set_status: StatusCallback = None) -> None:
         self.launches += 1
         self.launch_displays.append(remote_display)
         self.running = True
 
-    def stop(self, remote_display: str, set_status=None) -> None:
+    def stop(self, remote_display: str, set_status: StatusCallback = None) -> None:
         self.stops += 1
         self.stop_displays.append(remote_display)
         self.running = False
 
-    def toggle(self, remote_display: str, set_status=None) -> bool:
+    def toggle(self, remote_display: str, set_status: StatusCallback = None) -> bool:
         self.running = not self.running
         return self.running
 
     def is_running(self) -> bool:
         return self.running
 
-    def prepare(self, remote_display: str, set_status=None) -> None:
+    def prepare(self, remote_display: str, set_status: StatusCallback = None) -> None:
         self.prepares += 1
         self.prepare_displays.append(remote_display)
         self.running = True
@@ -59,31 +60,31 @@ class FakeWindowedLauncher:
         self.running = False
         self.visible = False
 
-    def launch(self, remote_display: str, set_status=None) -> None:
+    def launch(self, remote_display: str, set_status: StatusCallback = None) -> None:
         self.launches += 1
         self.running = True
         self.visible = True
 
-    def show(self, remote_display: str, set_status=None) -> bool:
+    def show(self, remote_display: str, set_status: StatusCallback = None) -> bool:
         self.shows += 1
         if not self.running:
             return False
         self.visible = True
         return True
 
-    def hide(self, remote_display: str, set_status=None) -> bool:
+    def hide(self, remote_display: str, set_status: StatusCallback = None) -> bool:
         self.hides += 1
         if not self.running:
             return False
         self.visible = False
         return True
 
-    def stop(self, remote_display: str, set_status=None) -> None:
+    def stop(self, remote_display: str, set_status: StatusCallback = None) -> None:
         self.stops += 1
         self.running = False
         self.visible = False
 
-    def toggle(self, remote_display: str, set_status=None) -> bool:
+    def toggle(self, remote_display: str, set_status: StatusCallback = None) -> bool:
         self.visible = not self.visible
         return self.visible
 
@@ -96,7 +97,7 @@ class FakeBrowserDashboardLauncher(FakeLauncher):
         super().__init__()
         self.browser_closes = 0
 
-    def close_browser(self, remote_display: str, set_status=None) -> None:
+    def close_browser(self, remote_display: str, set_status: StatusCallback = None) -> None:
         self.browser_closes += 1
 
 
@@ -106,15 +107,15 @@ class NonPreloadableLauncher:
         self.stops = 0
         self.running = False
 
-    def launch(self, remote_display: str, set_status=None) -> None:
+    def launch(self, remote_display: str, set_status: StatusCallback = None) -> None:
         self.launches += 1
         self.running = True
 
-    def stop(self, remote_display: str, set_status=None) -> None:
+    def stop(self, remote_display: str, set_status: StatusCallback = None) -> None:
         self.stops += 1
         self.running = False
 
-    def toggle(self, remote_display: str, set_status=None) -> bool:
+    def toggle(self, remote_display: str, set_status: StatusCallback = None) -> bool:
         self.running = not self.running
         return self.running
 

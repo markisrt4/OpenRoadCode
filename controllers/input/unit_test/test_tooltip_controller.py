@@ -12,7 +12,7 @@ from controllers.input.tooltip_controller import TooltipController
 from ui.tooltip_if import TooltipState, TooltipUiIf
 
 
-def _session():
+def _session() -> tuple[TooltipController, Mock, Mock]:
     view = Mock(spec=TooltipUiIf)
     dispatcher = Mock()
     dispatcher.schedule_ui_callback.side_effect = lambda _delay, callback: callback
@@ -37,7 +37,7 @@ def test_delayed_show_and_replacement_reject_obsolete_completion() -> None:
 
 
 @pytest.mark.parametrize("action", ["request_hide", "close"])
-def test_dismissal_invalidates_timers_even_if_cancellation_loses_a_race(action):
+def test_dismissal_invalidates_timers_even_if_cancellation_loses_a_race(action: str) -> None:
     controller, view, dispatcher = _session()
     controller.request_show("Follow vehicle")
     late = dispatcher.schedule_ui_callback.call_args.args[1]
@@ -65,8 +65,8 @@ def test_visible_tip_hides_and_blank_descriptions_do_not_schedule() -> None:
 
 def test_tooltip_contracts_reject_unrelated_views_and_state_is_immutable() -> None:
     with pytest.raises(TypeError, match="TooltipUiIf"):
-        TooltipController(object(), Mock())
+        TooltipController(Mock(spec=object), Mock())
     with pytest.raises(ValueError, match="nonnegative"):
         TooltipController(Mock(spec=TooltipUiIf), Mock(), delay_ms=-1)
     with pytest.raises(FrozenInstanceError):
-        TooltipState().visible = True
+        TooltipState.__setattr__(TooltipState(), "visible", True)

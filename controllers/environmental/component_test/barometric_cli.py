@@ -91,23 +91,27 @@ def format_state(
     imperial: bool = False,
 ) -> str:
     """Format one environmental state for terminal output."""
+    temperature_c = state.temperature_c
     if imperial:
         pressure_inhg = state.pressure_pa / PASCALS_PER_INCH_OF_MERCURY
-        temperature_f = state.temperature_c * 9.0 / 5.0 + 32.0
+        temperature = (
+            "   n/a" if temperature_c is None else f"{temperature_c * 9.0 / 5.0 + 32.0:6.2f}"
+        )
         altitude_ft = state.altitude_m / METERS_PER_FOOT
         relative_altitude_ft = state.relative_altitude_m / METERS_PER_FOOT
         vertical_speed_ft_min = state.vertical_speed_mps / METERS_PER_FOOT * 60.0
         return (
             f"Pressure: {pressure_inhg:7.3f} inHg  "
-            f"Temperature: {temperature_f:6.2f} °F  "
+            f"Temperature: {temperature} °F  "
             f"Altitude: {altitude_ft:8.1f} ft  "
             f"Relative: {relative_altitude_ft:8.1f} ft  "
             f"Vertical speed: {vertical_speed_ft_min:8.1f} ft/min"
         )
 
+    temperature = "   n/a" if temperature_c is None else f"{temperature_c:6.2f}"
     return (
         f"Pressure: {state.pressure_pa:10.1f} Pa  "
-        f"Temperature: {state.temperature_c:6.2f} °C  "
+        f"Temperature: {temperature} °C  "
         f"Altitude: {state.altitude_m:8.1f} m  "
         f"Relative: {state.relative_altitude_m:8.1f} m  "
         f"Vertical speed: {state.vertical_speed_mps:7.2f} m/s"
