@@ -53,7 +53,7 @@ class IcsCalendarProvider(CalendarProviderIf):
             ):
                 raise ValueError("Incomplete calendar snapshot")
             events = parse_icalendar_events(raw, self._account_id, calendar_id, start, end)
-        except (OSError, ValueError, KeyError, OverflowError) as error:
+        except (OSError, ValueError, KeyError, OverflowError, RuntimeError) as error:
             self.last_sync_status.append(
                 CalendarSyncStatus(calendar_id, False, error=type(error).__name__)
             )
