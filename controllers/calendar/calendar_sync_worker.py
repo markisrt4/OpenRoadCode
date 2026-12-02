@@ -1,14 +1,37 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Synchronize CalDAV into the offline cache without deleting failed calendars."""
+"""Synchronize calendar providers into the offline cache without deleting failed calendars."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Protocol
 
-from .caldav_provider import CalDavCalendarProvider, CalendarSyncStatus
+from .caldav_provider import CalendarSyncStatus
+from .calendar_models import CalendarEvent
 from .calendar_event_cache import CalendarEventCache
+
+
+class CalendarSyncProvider(Protocol):
+    """Provider contract for independently cacheable calendar snapshots."""
+
+    @property
+    def last_sync_status(self) -> list[CalendarSyncStatus]:
+        """Return statuses from the most recent event query.
+
+        @return Per-calendar synchronization statuses.
+        """
+        ...
+
+    def list_events(self, start: datetime, end: datetime) -> list[CalendarEvent]:
+        """Retrieve events for a synchronization window.
+
+        @param start Inclusive window start.
+        @param end Exclusive window end.
+        @return Events from the requested window.
+        """
+        ...
 
 
 @dataclass(frozen=True)
@@ -23,7 +46,7 @@ class CalendarSyncWorker:
     def __init__(
         self,
         account_id: str,
-        provider: CalDavCalendarProvider,
+        provider: CalendarSyncProvider,
         cache: CalendarEventCache,
     ) -> None:
         self._account_id = account_id
