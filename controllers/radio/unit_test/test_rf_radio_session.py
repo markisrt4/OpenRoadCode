@@ -2,7 +2,6 @@
 """Receiver requests, UI dispatch, retirement, and native cleanup contracts."""
 
 from dataclasses import replace
-from threading import Event, Thread
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -111,51 +110,32 @@ def test_queued_launch_and_delivery_are_dropped_after_close(receiver):
         r.session.bind(Mock())
 
 
-def test_embedding_is_cancelled_and_detached_before_close_returns(receiver):
+def test_queued_legacy_adsb_request_is_retired_on_close(receiver):
     r = receiver
-    entered, retired = Event(), Event()
-
-    def embed(*args, cancelled, **kwargs):
-        entered.set()
-        from time import monotonic
-
-        deadline = monotonic() + 2
-        while not cancelled() and monotonic() < deadline:
-            retired.wait(0.001)
-        assert cancelled()
-        raise RuntimeError("cancelled")
-
-    r.surface.embed.side_effect = embed
     r.session.request(RadioRequest(RadioAction.ADSB, host=RadioHost(10, 20, 800, 400)))
-    worker = Thread(target=r.work.pop())
-    worker.start()
-    assert entered.wait(2)
-    closer = Thread(target=r.session.close)
-    closer.start()
-    worker.join(2)
-    closer.join(2)
-    assert not worker.is_alive() and not closer.is_alive()
-    r.surface.detach.assert_called_with(20)
-    r.surface.clear.assert_called()
+    r.session.close()
+    r.work.pop()()
     for deliver in r.ui:
         deliver()
+    r.aircraft.launch.assert_not_called()
+    r.surface.embed.assert_not_called()
+    r.application.relinquish_for_adsb.assert_not_called()
     assert r.view.set_radio_state.call_count == 1
+    r.closed.assert_called_once()
 
 
-def test_adsb_explicitly_releases_rf_and_stop_is_owned_by_session(receiver):
+def test_legacy_adsb_request_does_not_transfer_receiver_ownership(receiver):
     r = receiver
-    r.application.presented = False
     r.session.request(
         RadioRequest(RadioAction.ADSB, host=RadioHost(10, 20, 800, 400, 5, 6), color_scheme="light")
     )
     r.work.pop()()
-    r.application.relinquish_for_adsb.assert_called_once()
-    r.aircraft.configure_browser_window.assert_called_once_with(position=(5, 6), size=(800, 400))
-    r.aircraft.set_preferred_color_scheme.assert_called_once_with("light")
+    r.application.relinquish_for_adsb.assert_not_called()
+    r.aircraft.configure_browser_window.assert_not_called()
+    r.aircraft.set_preferred_color_scheme.assert_not_called()
     r.session.deactivate()
-    r.aircraft.stop.assert_called_once_with(":1")
     r.session.close()
-    r.aircraft.stop.assert_called_once()
+    r.aircraft.stop.assert_not_called()
 
 
 def test_cleanup_failure_still_releases_ownership(receiver):
@@ -650,13 +630,14 @@ def test_native_launch_never_starts_or_embeds_sdrpp(receiver):
     assert not r.session._state.loading
 
 
-def test_native_launch_preserves_adsb_embedding_path(receiver):
+def test_legacy_adsb_launch_directs_user_to_native_map(receiver):
     r = receiver
     r.session.request(RadioRequest(RadioAction.ADSB, host=RadioHost(10, 20, 800, 400)))
     r.work.pop(0)()
-    r.aircraft.launch.assert_called_once()
-    r.surface.embed.assert_called_once()
+    r.aircraft.launch.assert_not_called()
+    r.surface.embed.assert_not_called()
     r.application.present.assert_not_called()
+    assert r.session._state.error == "ADS-B is available on the native navigation map"
 
 
 def test_native_rest_outage_clears_running_state_and_stale_telemetry(receiver, monkeypatch):
