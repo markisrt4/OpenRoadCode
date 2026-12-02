@@ -184,9 +184,7 @@ def configure_radio(
         )
 
         aircraft_transport = (
-            SdrForgeAdsbTransport(
-                endpoint="tcp://127.0.0.1:5585", rest_url="http://127.0.0.1:5584"
-            )
+            SdrForgeAdsbTransport(endpoint="tcp://127.0.0.1:5585", rest_url="http://127.0.0.1:5584")
             if simulated
             else SdrForgeAdsbTransport()
         )
