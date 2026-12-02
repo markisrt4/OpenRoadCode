@@ -6,7 +6,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable
 from threading import Lock
-from typing import Any
+from typing import TYPE_CHECKING
 
 from hardware_io.bluetooth.ble_gatt_transport_if import (
     BleGattState,
@@ -14,13 +14,23 @@ from hardware_io.bluetooth.ble_gatt_transport_if import (
     BleGattTransportIf,
 )
 
-try:
-    from bleak import BleakClient, BleakScanner
+if TYPE_CHECKING:
+    from bleak import BleakClient as BleakClientType
+    from bleak import BleakScanner as BleakScannerType
     from bleak.backends.device import BLEDevice
+    from bleak.backends.scanner import AdvertisementData
+
+BleakClient: type[BleakClientType] | None
+BleakScanner: type[BleakScannerType] | None
+try:
+    from bleak import BleakClient as _BleakClient
+    from bleak import BleakScanner as _BleakScanner
 except ImportError:  # pragma: no cover
-    BleakClient = None  # type: ignore[assignment]
-    BleakScanner = None  # type: ignore[assignment]
-    BLEDevice = None  # type: ignore[assignment,misc]
+    BleakClient = None
+    BleakScanner = None
+else:
+    BleakClient = _BleakClient
+    BleakScanner = _BleakScanner
 
 
 class BleakUnavailableError(RuntimeError):
@@ -50,7 +60,7 @@ class BleakGattTransport(BleGattTransportIf):
             )
 
         self._characteristic_uuid = characteristic_uuid.lower()
-        self._address = address.strip() if address else None
+        self._address = address.strip() if address and address.strip() else None
         self._excluded_service_uuids = {value.lower() for value in excluded_service_uuids}
         self._excluded_name_fragments = tuple(value.lower() for value in excluded_name_fragments)
         self._write_with_response = write_with_response
@@ -59,7 +69,7 @@ class BleakGattTransport(BleGattTransportIf):
         self._scan_timeout_seconds = scan_timeout_seconds
         self._connect_timeout_seconds = connect_timeout_seconds
         self._state_callback = state_callback
-        self._client: BleakClient | None = None
+        self._client: BleakClientType | None = None
         self._lock: asyncio.Lock | None = None
         self._state = BleGattState(address=self._address)
         self._state_lock = Lock()
@@ -85,32 +95,34 @@ class BleakGattTransport(BleGattTransportIf):
         await self._ensure_lock()
         assert self._lock is not None
         async with self._lock:
-            self._intentional_disconnect = True
             try:
-                if self._client is not None and self._client.is_connected:
-                    await self._client.disconnect()
-            finally:
-                self._intentional_disconnect = False
-            self._client = None
-            self._set_state(BleGattStatus.DISCONNECTED)
+                await self._disconnect_client_unlocked()
+            except Exception as exc:
+                self._set_state(BleGattStatus.ERROR, error=str(exc))
+                raise
+            else:
+                self._set_state(BleGattStatus.DISCONNECTED)
 
     async def write(self, data: bytes) -> None:
         await self._ensure_lock()
         assert self._lock is not None
         async with self._lock:
-            await self._connect_unlocked()
             try:
+                await self._connect_unlocked()
                 await self._write_unlocked(data)
             except Exception:
-                await self._disconnect_client_unlocked()
                 self._set_state(BleGattStatus.RECONNECTING)
-                await asyncio.sleep(self._reconnect_delay_seconds)
                 try:
+                    await self._disconnect_client_unlocked()
+                    await asyncio.sleep(self._reconnect_delay_seconds)
                     await self._connect_unlocked()
                     await self._write_unlocked(data)
                 except Exception as exc:
                     self._set_state(BleGattStatus.ERROR, error=str(exc))
                     raise
+            if self._client is None or not self._client.is_connected:
+                self._set_state(BleGattStatus.RECONNECTING)
+                raise RuntimeError("BLE connection lost during write")
             self._set_state(BleGattStatus.CONNECTED)
             if self._command_delay_seconds > 0:
                 await asyncio.sleep(self._command_delay_seconds)
@@ -127,20 +139,24 @@ class BleakGattTransport(BleGattTransportIf):
         self._client = client
         self._set_state(BleGattStatus.CONNECTED)
 
-    async def _connect_address(self) -> BleakClient:
-        assert BleakScanner is not None
-        device = await BleakScanner.find_device_by_address(self._address, timeout=self._scan_timeout_seconds)
-        if device is None:
-            raise RuntimeError(f"BLE device {self._address} was not visible during a {self._scan_timeout_seconds:g}-second scan")
-        client = self._new_client(device)
-        await client.connect()
-        if not self._has_target_characteristic(client):
-            await client.disconnect()
-            raise RuntimeError(f"Device {self._address} does not expose characteristic {self._characteristic_uuid}")
-        self._resolved_address = device.address
+    async def _connect_address(self) -> BleakClientType:
+        assert self._address is not None
+        client = self._new_client(self._address)
+        try:
+            await client.connect()
+            if not self._has_target_characteristic(client):
+                raise RuntimeError(
+                    f"Device {self._address} does not expose characteristic "
+                    f"{self._characteristic_uuid}"
+                )
+        except BaseException:
+            if client.is_connected:
+                await client.disconnect()
+            raise
+        self._resolved_address = self._address
         return client
 
-    async def _discover_target(self) -> BleakClient:
+    async def _discover_target(self) -> BleakClientType:
         assert BleakScanner is not None
         discovered = await BleakScanner.discover(return_adv=True, timeout=self._scan_timeout_seconds)
         candidates = [(device, advertisement) for device, advertisement in discovered.values() if not self._is_excluded(device, advertisement)]
@@ -166,14 +182,14 @@ class BleakGattTransport(BleGattTransportIf):
         details = "; ".join(errors[:8]) or "no BLE candidates discovered"
         raise RuntimeError(f"No BLE device exposed characteristic {self._characteristic_uuid}. Tried: {details}")
 
-    def _new_client(self, device: BLEDevice) -> BleakClient:
+    def _new_client(self, device: BLEDevice | str) -> BleakClientType:
         assert BleakClient is not None
         return BleakClient(device, timeout=self._connect_timeout_seconds, disconnected_callback=self._on_disconnected)
 
-    def _has_target_characteristic(self, client: BleakClient) -> bool:
+    def _has_target_characteristic(self, client: BleakClientType) -> bool:
         return any(characteristic.uuid.lower() == self._characteristic_uuid for service in client.services for characteristic in service.characteristics)
 
-    def _is_excluded(self, device: BLEDevice, advertisement: Any) -> bool:
+    def _is_excluded(self, device: BLEDevice, advertisement: AdvertisementData) -> bool:
         name = (device.name or getattr(advertisement, "local_name", None) or "").lower()
         services = {value.lower() for value in getattr(advertisement, "service_uuids", ())}
         return any(fragment in name for fragment in self._excluded_name_fragments) or bool(services & self._excluded_service_uuids)
@@ -193,7 +209,7 @@ class BleakGattTransport(BleGattTransportIf):
             finally:
                 self._intentional_disconnect = False
 
-    def _on_disconnected(self, client: BleakClient) -> None:
+    def _on_disconnected(self, client: BleakClientType) -> None:
         if client is not self._client:
             return
         self._client = None
