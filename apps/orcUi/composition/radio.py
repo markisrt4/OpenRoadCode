@@ -183,7 +183,13 @@ def configure_radio(
             else OrcUiAdsbControl()
         )
 
-        aircraft_transport = SdrForgeAdsbTransport()
+        aircraft_transport = (
+            SdrForgeAdsbTransport(
+                endpoint="tcp://127.0.0.1:5585", rest_url="http://127.0.0.1:5584"
+            )
+            if simulated
+            else SdrForgeAdsbTransport()
+        )
         aircraft_count = 0
 
         def update_aircraft(points: tuple[AircraftPoint, ...]) -> None:
