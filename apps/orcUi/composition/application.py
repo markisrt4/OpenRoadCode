@@ -21,6 +21,7 @@ from apps.orcUi.composition.android_app_view import AndroidAppView
 from apps.orcUi.composition.application_resources import (
     OrcUiComposition,
     _report,
+    bind_screen_telemetry,
     bind_settings_navigation,
     create_audio_settings,
     create_navigation_maps,
@@ -445,19 +446,7 @@ def create_orc_ui_composition(
         home.set_radio_factory(radio.home_factory)
         home.set_media_factory(media.home_factory)
         home.set_visualizer_factory(media.home_visualizer_factory)
-        core.presentation.observe_vehicle(home.apply_vehicle_state)
-        core.presentation.observe_trip(home.apply_trip_state)
-        core.presentation.observe_position(home.apply_position_state)
-        core.presentation.observe_position(app.set_position_state)
-        core.presentation.observe_attitude(home.apply_attitude_state)
-        core.presentation.observe_vehicle(vehicle.apply_vehicle_state)
-        core.presentation.observe_trip(vehicle.apply_trip_state)
-        core.presentation.observe_engine_analysis(vehicle.apply_engine_analysis)
-        core.presentation.observe_position(vehicle.apply_position_state)
-        core.presentation.observe_attitude(vehicle.apply_attitude_state)
-        core.presentation.observe_position(offroad.apply_position_state)
-        core.presentation.observe_attitude(offroad.apply_attitude_state)
-        core.vehicle_configuration.observe(vehicle.set_vehicle_configuration)
+        bind_screen_telemetry(core, home, vehicle, offroad)
         app.register_screen("HOME", home)
         app.register_screen("NAVIGATION", navigation)
         app.register_screen("VEHICLE", vehicle)
