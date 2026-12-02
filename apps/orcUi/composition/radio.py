@@ -107,7 +107,8 @@ def configure_radio(
 
     with ResourceCleanup() as cleanup:
         rigctl_client = RigctlClient()
-        token = os.environ.get("SDRFORGE_ACQUISITION_TOKEN")
+        simulated = os.environ.get("ORC_ADSB_SIMULATION") == "1"
+        token = None if simulated else os.environ.get("SDRFORGE_ACQUISITION_TOKEN")
 
         def sync_theme(mode: ThemeMode) -> None:
             """Native radio widgets consume the ORC theme directly."""
@@ -171,7 +172,6 @@ def configure_radio(
         mode_changed(network_allowed())
         directory = RadioBrowserDirectory(timeout_s=10.0, network_allowed=network_allowed)
         favorites = StreamingRadioFavorites()
-        simulated = os.environ.get("ORC_ADSB_SIMULATION") == "1" and managed is None
         adsb_enabled = (managed is not None or simulated) and os.environ.get("ORC_NO_ADSB") != "1"
         simulation_tracking = adsb_enabled and simulated
         adsb = (
@@ -192,6 +192,8 @@ def configure_radio(
 
         def update_aircraft(points: tuple[AircraftPoint, ...]) -> None:
             nonlocal aircraft_count
+            if simulated and aircraft_count != len(points):
+                logging.getLogger(__name__).info("Simulated ADS-B aircraft: %d", len(points))
             aircraft_count = len(points)
             publish_aircraft(points)
 
@@ -203,6 +205,7 @@ def configure_radio(
 
         resources.stop_aircraft_transport = stop_aircraft_transport
         if adsb_enabled:
+            logging.getLogger(__name__).info("ADS-B subscriber starting (simulation=%s)", simulated)
             aircraft_transport.start()
 
         def load_artwork(url: str) -> bytes:
