@@ -461,7 +461,9 @@ def configure_radio(
                     enabled, error = adsb_results.get_nowait()
                 except Empty:
                     break
-                app.set_adsb_state(enabled=enabled, aircraft_count=aircraft_count, simulation=simulated)
+                app.set_adsb_state(
+                    enabled=enabled, aircraft_count=aircraft_count, simulation=simulated
+                )
                 if error is not None:
                     app.set_screen_status(error)
             observe_adsb_status()

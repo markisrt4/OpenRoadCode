@@ -64,8 +64,7 @@ def main() -> None:
             sequence += 1
             payload = snapshot(publisher, sequence, time.monotonic() - start, args.lat, args.lon)
             socket.send(
-                b"adsb.snapshot "
-                + json.dumps({"schema_version": 1, "payload": payload}).encode()
+                b"adsb.snapshot " + json.dumps({"schema_version": 1, "payload": payload}).encode()
             )
             time.sleep(0.25)
     except KeyboardInterrupt:
