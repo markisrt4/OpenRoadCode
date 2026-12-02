@@ -19,7 +19,7 @@ from messaging.contracts.navigation.position_state_codec import (
 from services.navigation.navigation_runtime import NavigationRuntime
 
 
-def test_browser_fix_reaches_navigation_and_only_then_android_sharing():
+def test_browser_fix_reaches_navigation_and_only_then_android_sharing() -> None:
     controller = NavigationController(SimulatedNavigationSensor("stationary"))
     controller.start()
     source = BrowserPositionSource(port=0)
@@ -43,6 +43,7 @@ def test_browser_fix_reaches_navigation_and_only_then_android_sharing():
         with build_opener(ProxyHandler({})).open(request, timeout=3) as response:
             assert response.status == 204
         state = controller.read_state().position
+        assert state is not None
         assert state.source == "browser"
         message = decode_position_state(encode_position_state(state))
         camera._on_position_message(message)

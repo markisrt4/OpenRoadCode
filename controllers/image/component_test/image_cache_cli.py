@@ -109,6 +109,7 @@ def image_to_terminal_art(
             top = resized.getpixel((x, y))
             bottom = resized.getpixel((x, y + 1))
 
+            assert isinstance(top, tuple) and isinstance(bottom, tuple)
             line.append(
                 "\033[38;2;"
                 f"{top[0]};{top[1]};{top[2]}m"
@@ -147,6 +148,7 @@ def image_to_ascii(
         for x in range(resized.width):
             value = resized.getpixel((x, y))
 
+            assert isinstance(value, int)
             index = round(value * (len(ASCII_CHARACTERS) - 1) / 255)
 
             line.append(ASCII_CHARACTERS[index])

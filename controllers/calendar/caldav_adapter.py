@@ -6,8 +6,11 @@ from __future__ import annotations
 
 import base64
 import socket
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from http.client import HTTPMessage
+from typing import IO
 from urllib.error import HTTPError
 from urllib.parse import urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -47,7 +50,9 @@ class CalDavHttpError(RuntimeError):
 
 
 class _NoRedirects(HTTPRedirectHandler):
-    def redirect_request(self, request, fp, code, msg, headers, newurl):
+    def redirect_request(
+        self, req: Request, fp: IO[bytes], code: int, msg: str, headers: HTTPMessage, newurl: str
+    ) -> None:
         """Never forward credentials to a redirected destination."""
         return None
 
@@ -178,7 +183,7 @@ class CalDavAdapter:
         return resources
 
     @staticmethod
-    def _properties(root: ElementTree.Element):
+    def _properties(root: ElementTree.Element) -> Iterator[tuple[str | None, ElementTree.Element]]:
         for response in root.findall(f"{DAV}response"):
             href = response.findtext(f"{DAV}href")
             for propstat in response.findall(f"{DAV}propstat"):

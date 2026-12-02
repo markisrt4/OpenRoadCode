@@ -11,15 +11,21 @@ from typing import Protocol
 class RgbColorValue(Protocol):
     """Structural RGB value accepted by the LEDDMX encoder."""
 
-    red: int
-    green: int
-    blue: int
+    @property
+    def red(self) -> int: ...
+
+    @property
+    def green(self) -> int: ...
+
+    @property
+    def blue(self) -> int: ...
 
 
 class PatternModeValue(Protocol):
     """Structural pattern mode exposing its protocol byte value."""
 
-    value: int
+    @property
+    def value(self) -> int: ...
 
 
 class LedDmxProtocol:

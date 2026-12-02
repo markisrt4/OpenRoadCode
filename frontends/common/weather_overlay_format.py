@@ -5,8 +5,14 @@
 
 from datetime import datetime, timedelta
 
+from ui.weather.weather_overlay_state import (
+    CityWeatherOverlayState,
+    ModelWeatherOverlayState,
+    RouteWeatherPoint,
+)
 
-def weather_value(value, kind, imperial):
+
+def weather_value(value: float | None, kind: str, imperial: bool) -> str:
     if value is None:
         return "—"
     if kind == "temperature":
@@ -17,11 +23,11 @@ def weather_value(value, kind, imperial):
     return f'{value / 0.0254:.2f}"' if imperial else f"{value * 1000:.1f} mm"
 
 
-def city_time_label(state):
+def city_time_label(state: CityWeatherOverlayState) -> str:
     anchor = state.anchor or datetime.now().astimezone().replace(minute=0, second=0, microsecond=0)
     target = anchor + timedelta(hours=state.hours * (-1 if state.period == "past" else 1))
 
-    def stamp(value):
+    def stamp(value: datetime) -> str:
         return value.astimezone().strftime("%a %I:%M %p %Z").replace(" 0", " ")
 
     if state.kind == "precipitation":
@@ -30,7 +36,7 @@ def city_time_label(state):
     return f"{state.hours}h {'ago' if state.period == 'past' else 'ahead'} · {stamp(target)}"
 
 
-def route_weather_label(point, layers, imperial):
+def route_weather_label(point: RouteWeatherPoint, layers: frozenset[str], imperial: bool) -> str:
     values = []
     if "temperature" in layers:
         values.append(weather_value(point.temperature_k, "temperature", imperial))
@@ -45,13 +51,15 @@ def route_weather_label(point, layers, imperial):
     return " · ".join(values)
 
 
-def model_legend(state, imperial):
+def model_legend(
+    state: ModelWeatherOverlayState, imperial: bool
+) -> tuple[tuple[str, tuple[int, int, int]], ...]:
     return tuple(
         (weather_value(stop.value_si, state.kind, imperial), stop.rgb) for stop in state.legend
     )
 
 
-def model_status(state):
+def model_status(state: ModelWeatherOverlayState) -> str:
     status = state.status
     if state.valid_at is not None and status == "Weather forecast":
         status += " · valid " + state.valid_at.astimezone().strftime("%I:%M %p").lstrip("0")

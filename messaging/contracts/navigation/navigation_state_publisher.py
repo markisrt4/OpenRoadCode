@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 
 from controllers.navigation.navigation_state import NavigationState
+from hardware_io.imu import Vector3
 from messaging.contracts.common import encode_timestamp
 from messaging.publisher_if import PublisherIf
 
@@ -94,7 +95,7 @@ class NavigationStatePublisher:
         )
 
 
-def _vector(vector) -> dict[str, float]:
+def _vector(vector: Vector3) -> dict[str, float]:
     return {
         "x": float(vector.x),
         "y": float(vector.y),

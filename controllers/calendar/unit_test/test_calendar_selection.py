@@ -13,14 +13,14 @@ from controllers.calendar.calendar_selection import (
 
 
 class CalendarSelectionTests(unittest.TestCase):
-    def test_round_trip(self):
+    def test_round_trip(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "selection.json"
             self.assertEqual(load_disabled_calendar_ids(path), frozenset())
             save_disabled_calendar_ids(path, {"caldav://b", "caldav://a"})
             self.assertEqual(load_disabled_calendar_ids(path), {"caldav://a", "caldav://b"})
 
-    def test_rejects_invalid_format(self):
+    def test_rejects_invalid_format(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "selection.json"
             path.write_text('{"disabled_calendar_ids": [42]}', encoding="utf-8")

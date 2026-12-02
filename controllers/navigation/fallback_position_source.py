@@ -9,6 +9,7 @@ import logging
 import math
 import threading
 from collections.abc import Callable
+from functools import partial
 from time import monotonic
 
 from controllers.navigation.navigation_state import PositionState
@@ -49,9 +50,7 @@ class FallbackPositionSource(PositionSourceIf):
             started = False
             for source, primary in ((self._primary, True), (self._fallback, False)):
                 try:
-                    source.start(
-                        lambda state, primary=primary: self._deliver(state, generation, primary)
-                    )
+                    source.start(partial(self._deliver, generation=generation, primary=primary))
                     started = True
                 except Exception as error:
                     logging.getLogger(__name__).warning(

@@ -3,7 +3,7 @@
 
 """Run the deterministic radio controller component test."""
 
-from .test_radio_component import main
+from .radio_controller_cli import main
 
 if __name__ == "__main__":
     main()

@@ -10,7 +10,7 @@ from controllers.automotive.obd2.obd2_manager import Obd2Manager
 from protocols.obd2.simulated_obd2_adapter import SimulatedObd2Adapter
 
 
-def test_simulated_obd_responses_produce_si_vehicle_state():
+def test_simulated_obd_responses_produce_si_vehicle_state() -> None:
     adapter = SimulatedObd2Adapter()
     manager = Obd2Manager(adapter)
     manager.connect()
@@ -40,7 +40,7 @@ def test_simulated_obd_responses_produce_si_vehicle_state():
     assert not adapter.is_connected
 
 
-def test_scheduler_updates_cached_values_over_multiple_reads():
+def test_scheduler_updates_cached_values_over_multiple_reads() -> None:
     adapter = SimulatedObd2Adapter()
     manager = Obd2Manager(adapter)
     manager.connect()
@@ -53,7 +53,7 @@ def test_scheduler_updates_cached_values_over_multiple_reads():
     assert all(state.vehicle_speed_m_s is None for state in states)
 
 
-def test_transient_missing_response_preserves_cached_value():
+def test_transient_missing_response_preserves_cached_value() -> None:
     adapter = SimulatedObd2Adapter()
     manager = Obd2Manager(adapter)
     manager.connect()
@@ -80,7 +80,7 @@ def test_transient_missing_response_preserves_cached_value():
         adapter._responses[0x06] = original
 
 
-def test_dynamic_simulator_stays_inside_vehicle_ranges():
+def test_dynamic_simulator_stays_inside_vehicle_ranges() -> None:
     adapter = SimulatedObd2Adapter()
     manager = Obd2Manager(adapter)
     manager.connect()
@@ -106,7 +106,7 @@ def test_dynamic_simulator_stays_inside_vehicle_ranges():
             assert state.control_voltage_v > 0.0
 
 
-def test_unsupported_pid_is_none():
+def test_unsupported_pid_is_none() -> None:
     responses = SimulatedObd2Adapter.default_responses()
     responses[0x00] = bytes.fromhex("001A8013")  # clear PID 04 support
     adapter = SimulatedObd2Adapter(responses)
@@ -118,7 +118,7 @@ def test_unsupported_pid_is_none():
     assert state.engine_load is None
 
 
-def test_adapter_requires_connection():
+def test_adapter_requires_connection() -> None:
     adapter = SimulatedObd2Adapter()
 
     with pytest.raises(RuntimeError):

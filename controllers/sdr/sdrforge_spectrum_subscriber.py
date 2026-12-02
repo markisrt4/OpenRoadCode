@@ -8,12 +8,18 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from threading import Event, Lock, Thread
-from typing import Any
+from typing import Protocol
 
 from .sdrforge_spectrum import SdrForgeSpectrumFrame
 from .sdrforge_waterfall import SdrForgeWaterfall
 
 _LOG = logging.getLogger(__name__)
+
+
+class _SpectrumSocket(Protocol):
+    def recv(self) -> bytes: ...
+
+    def close(self) -> None: ...
 
 
 def decode_spectrum_message(message: bytes) -> SdrForgeSpectrumFrame | None:
@@ -78,7 +84,7 @@ class SdrForgeSpectrumSubscriber:
         *,
         endpoint: str = "tcp://127.0.0.1:5571",
         max_rows: int = 180,
-        socket_factory: Callable[[], Any] | None = None,
+        socket_factory: Callable[[], _SpectrumSocket] | None = None,
     ) -> None:
         self._endpoint = endpoint
         self._factory = socket_factory
@@ -115,7 +121,7 @@ class SdrForgeSpectrumSubscriber:
         self._thread = None
 
     def _run(self) -> None:
-        socket = None
+        socket: _SpectrumSocket | None = None
         try:
             if self._factory is None:
                 try:
@@ -123,12 +129,13 @@ class SdrForgeSpectrumSubscriber:
                 except ImportError:
                     _LOG.warning("SDRForge spectrum requires pyzmq")
                     return
-                socket = zmq.Context.instance().socket(zmq.SUB)
-                socket.setsockopt(zmq.SUBSCRIBE, b"spectrum ")
-                socket.setsockopt(zmq.SUBSCRIBE, b"receiver ")
-                socket.setsockopt(zmq.RCVTIMEO, 200)
-                socket.setsockopt(zmq.LINGER, 0)
-                socket.connect(self._endpoint)
+                subscriber: zmq.Socket[bytes] = zmq.Context.instance().socket(zmq.SUB)
+                socket = subscriber
+                subscriber.setsockopt(zmq.SUBSCRIBE, b"spectrum ")
+                subscriber.setsockopt(zmq.SUBSCRIBE, b"receiver ")
+                subscriber.setsockopt(zmq.RCVTIMEO, 200)
+                subscriber.setsockopt(zmq.LINGER, 0)
+                subscriber.connect(self._endpoint)
             else:
                 socket = self._factory()
             while not self._stop.is_set():

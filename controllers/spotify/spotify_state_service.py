@@ -10,6 +10,7 @@ import queue
 import threading
 import time
 from collections.abc import Callable
+from typing import TypeVar
 
 from common.logging.structured import current_operation, event, operation
 from controllers.spotify.spotify_controller_if import SpotifyControllerIf
@@ -28,6 +29,7 @@ from ui.media.spotify_library import SpotifyLibraryTrack, SpotifyPlaylist
 
 LOGGER = logging.getLogger("media.spotify")
 LIBRARY_LOGGER = logging.getLogger("media.library")
+_LibraryItem = TypeVar("_LibraryItem", SpotifyLibraryTrack, SpotifyPlaylist)
 
 
 class _SynchronizedSpotifyController(SpotifyControllerIf):
@@ -128,7 +130,8 @@ class _SynchronizedSpotifyController(SpotifyControllerIf):
             lookup = getattr(self._backend, "search_track", None)
             if lookup is None:
                 raise RuntimeError("Spotify search unavailable")
-            return lookup(artist, title)
+            result = lookup(artist, title)
+            return result if isinstance(result, str) else None
 
     def select_playback_device(self) -> tuple[str, str]:
         with self._lock:
@@ -390,7 +393,9 @@ class SpotifyStateService(
             "playlist_tracks", lambda: self._controller.playlist_tracks(playlist_id, limit=limit)
         )
 
-    def _load_library(self, collection: str, loader: Callable):
+    def _load_library(
+        self, collection: str, loader: Callable[[], tuple[_LibraryItem, ...]]
+    ) -> tuple[_LibraryItem, ...]:
         with operation(current_operation()):
             event(
                 LIBRARY_LOGGER,

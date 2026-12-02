@@ -93,6 +93,7 @@ Generated from the canonical documentation files. Every component README and sta
 
 ### Docs
 
+- [Android Bridge Vision](android_bridge_vision.md)
 - [Android Sensor Pipeline](android_sensor_pipeline.md)
 - [Apps Architecture Audit](apps_architecture_audit.md)
 - [Architecture](architecture.md)
@@ -133,6 +134,7 @@ Generated from the canonical documentation files. Every component README and sta
 - [System Performance](system_performance.md)
 - [Termux Poi Download](termux_poi_download.md)
 - [Text Input](text_input.md)
+- [Vision Navigation Overlay](vision_navigation_overlay.md)
 - [Waydroid Services](waydroid_services.md)
 - [Waydroid Vm](waydroid_vm.md)
 - [Waze Android Investigation](waze_android_investigation.md)

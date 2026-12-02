@@ -8,6 +8,7 @@ from __future__ import annotations
 import threading
 import time
 
+from controllers.navigation.browser_position_source import BrowserPositionSource
 from controllers.navigation.geocoding import GeocoderIf
 from controllers.navigation.navigation_controller_if import NavigationControllerIf
 from controllers.navigation.route_simulation_if import RouteSimulationIf
@@ -42,7 +43,7 @@ class NavigationRuntime:
         guidance_controller: RouteGuidanceController | None = None,
         geocoder: GeocoderIf | None = None,
         route_simulator: RouteSimulationIf | None = None,
-        host_location_source=None,
+        host_location_source: BrowserPositionSource | None = None,
     ) -> None:
         if rate_hz <= 0.0:
             raise ValueError("rate_hz must be greater than zero")
@@ -93,7 +94,8 @@ class NavigationRuntime:
         self._command_server_error: BaseException | None = None
         self._stop_event = threading.Event()
 
-    def _prepare_host_location(self):
+    def _prepare_host_location(self) -> str:
+        assert self._host_location_source is not None
         self._host_location_source.start(self._controller.update_host_position_state)
         return self._host_location_source.url
 

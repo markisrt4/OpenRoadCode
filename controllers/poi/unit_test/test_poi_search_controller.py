@@ -4,6 +4,9 @@
 import json
 import logging
 import math
+import pathlib
+
+import pytest
 
 from common.logging.structured import JsonFormatter, validate_event
 from controllers.poi import (
@@ -14,6 +17,7 @@ from controllers.poi import (
     PoiSearchController,
     PoiSearchQuery,
 )
+from controllers.poi.poi_search_source_if import PoiSearchSourceIf
 from controllers.poi.poi_selection_cache import PoiSelectionCache
 from protocols.map_renderer.map_poi_source import (
     RawMapClick,
@@ -21,6 +25,8 @@ from protocols.map_renderer.map_poi_source import (
     RawPoiSearchResult,
 )
 from ui.navigation import GeoPoint
+from ui.navigation.map_marker_selection_source_if import MapMarkerSelectionSourceIf
+from ui.navigation.poi_models import PoiSearchResult
 
 
 class FakeMapPoiSource:
@@ -63,7 +69,7 @@ class FakeViewportMapPoiSource(FakeMapPoiSource):
         return result
 
 
-class FakeSearchSource:
+class FakeSearchSource(PoiSearchSourceIf):
     def __init__(self, results: tuple[PointOfInterest, ...] = ()) -> None:
         self.results = results
         self.queries: list[PoiSearchQuery] = []
@@ -77,7 +83,7 @@ class FakeSearchSource:
         self.closed = True
 
 
-def test_marker_selection_survives_navigation_session_remount():
+def test_marker_selection_survives_navigation_session_remount() -> None:
     cache = PoiSelectionCache()
     poi = PointOfInterest(
         poi_id="panera",
@@ -92,24 +98,28 @@ def test_marker_selection_survives_navigation_session_remount():
         selection_cache=cache,
     )
     first.search(PoiCategory.FOOD)
-    found = first.poll_search_result().pois
+    result = first.poll_search_result()
+    assert result is not None
+    found = result.pois
     assert len(found) == 1 and found[0].poi_id == poi.poi_id
     assert found[0].business_id == "panera"
     first.close()
     click = RawMapClick(poi.position, 50, marker_id="panera", marker_index=0)
+    second_source = FakeMapPoiSource(click=click)
     second = PoiSearchController(
-        FakeMapPoiSource(click=click), search_source=FakeSearchSource(), selection_cache=cache
+        second_source, search_source=FakeSearchSource(), selection_cache=cache
     )
     selected = second.poll_selected()
+    assert selected is not None
     assert selected.poi_id == "panera"
     assert any(action.kind is PoiActionKind.ORDER for action in selected.actions)
     second.clear()
-    second._source.click = click
+    second_source.click = click
     assert second.poll_selected() is None
     second.close()
 
 
-class FakeMarkerSelectionSource:
+class FakeMarkerSelectionSource(MapMarkerSelectionSourceIf):
     def __init__(self, marker_id: str | None) -> None:
         self.marker_id = marker_id
 
@@ -132,7 +142,7 @@ def test_search_uses_offline_source_near_current_position() -> None:
     map_source = FakeMapPoiSource()
     search_source = FakeSearchSource((result_poi,))
     controller = PoiSearchController(
-        map_source,  # type: ignore[arg-type]
+        map_source,
         search_source=search_source,
         position_provider=_position,
     )
@@ -157,7 +167,7 @@ def test_disabled_renderer_viewport_uses_nearby_offline_search() -> None:
     map_source = FakeViewportMapPoiSource()
     search_source = FakeSearchSource()
     controller = PoiSearchController(
-        map_source,  # type: ignore[arg-type]
+        map_source,
         search_source=search_source,
         position_provider=_position,
         viewport_search_enabled=lambda: False,
@@ -173,7 +183,7 @@ def test_disabled_renderer_viewport_uses_nearby_offline_search() -> None:
 def test_search_without_position_returns_empty_result() -> None:
     search_source = FakeSearchSource()
     controller = PoiSearchController(
-        FakeMapPoiSource(),  # type: ignore[arg-type]
+        FakeMapPoiSource(),
         search_source=search_source,
         position_provider=lambda: None,
     )
@@ -190,7 +200,7 @@ def test_search_without_position_returns_empty_result() -> None:
 def test_nearby_search_bounds_are_reasonably_local() -> None:
     search_source = FakeSearchSource()
     controller = PoiSearchController(
-        FakeMapPoiSource(),  # type: ignore[arg-type]
+        FakeMapPoiSource(),
         search_source=search_source,
         position_provider=_position,
     )
@@ -215,7 +225,7 @@ def test_selected_restaurant_is_enriched_with_order_action() -> None:
         )
     )
     controller = PoiSearchController(
-        source,  # type: ignore[arg-type]
+        source,
         search_source=FakeSearchSource(),
         position_provider=_position,
     )
@@ -250,7 +260,7 @@ def test_map_click_marker_index_selects_exact_visible_poi() -> None:
         )
     )
     controller = PoiSearchController(
-        source,  # type: ignore[arg-type]
+        source,
         search_source=FakeSearchSource((panera, other)),
         position_provider=_position,
     )
@@ -271,7 +281,7 @@ def test_semantic_marker_selection_selects_visible_cesium_poi_once() -> None:
         position=GeoPoint(math.radians(42.8000), math.radians(-83.0000)),
     )
     controller = PoiSearchController(
-        FakeMapPoiSource(),  # type: ignore[arg-type]
+        FakeMapPoiSource(),
         search_source=FakeSearchSource((panera,)),
         position_provider=_position,
         marker_selection_source=FakeMarkerSelectionSource("panera"),
@@ -305,7 +315,7 @@ def test_map_click_selects_nearest_visible_poi_and_enriches_business() -> None:
         )
     )
     controller = PoiSearchController(
-        source,  # type: ignore[arg-type]
+        source,
         search_source=FakeSearchSource((panera, other)),
         position_provider=_position,
     )
@@ -331,7 +341,7 @@ def test_fuel_subclass_is_classified_as_fuel() -> None:
         )
     )
     controller = PoiSearchController(
-        source,  # type: ignore[arg-type]
+        source,
         search_source=FakeSearchSource(),
         position_provider=_position,
     )
@@ -349,7 +359,7 @@ def test_search_excludes_pois_outside_true_nearby_radius() -> None:
     )
     search_source = FakeSearchSource((outside_circle,))
     controller = PoiSearchController(
-        FakeMapPoiSource(),  # type: ignore[arg-type]
+        FakeMapPoiSource(),
         search_source=search_source,
         position_provider=_position,
     )
@@ -361,7 +371,7 @@ def test_search_excludes_pois_outside_true_nearby_radius() -> None:
     assert result.count == 0
 
 
-def test_renderer_viewport_bounds_drive_offline_search(caplog) -> None:
+def test_renderer_viewport_bounds_drive_offline_search(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO, logger="navigation.poi")
     source = FakeViewportMapPoiSource()
     poi = PointOfInterest(
@@ -372,7 +382,7 @@ def test_renderer_viewport_bounds_drive_offline_search(caplog) -> None:
     )
     search_source = FakeSearchSource((poi,))
     controller = PoiSearchController(
-        source,  # type: ignore[arg-type]
+        source,
         search_source=search_source,
         position_provider=lambda: None,
     )
@@ -413,7 +423,7 @@ def test_clear_discards_late_renderer_viewport_reply() -> None:
     source = FakeViewportMapPoiSource()
     search_source = FakeSearchSource()
     controller = PoiSearchController(
-        source,  # type: ignore[arg-type]
+        source,
         search_source=search_source,
     )
 
@@ -432,7 +442,9 @@ def test_clear_discards_late_renderer_viewport_reply() -> None:
     assert search_source.queries == []
 
 
-def test_default_database_uses_termux_data_and_explicit_override(monkeypatch, tmp_path):
+def test_default_database_uses_termux_data_and_explicit_override(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
     from controllers.poi.poi_search_controller import _default_search_database
 
     monkeypatch.delenv("OPENROADCODE_DATA_ROOT", raising=False)
@@ -446,14 +458,16 @@ def test_default_database_uses_termux_data_and_explicit_override(monkeypatch, tm
     assert _default_search_database() == tmp_path / "custom/maps/search/openroadcode-search.sqlite"
 
 
-def test_missing_database_reports_unavailable_and_search_recovers(monkeypatch, tmp_path):
+def test_missing_database_reports_unavailable_and_search_recovers(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
     import sqlite3
 
     monkeypatch.setenv("OPENROADCODE_DATA_ROOT", str(tmp_path))
     source = FakeViewportMapPoiSource()
     controller = PoiSearchController(source, position_provider=lambda: None)
 
-    def reply():
+    def reply() -> PoiSearchResult | None:
         controller.search(PoiCategory.FOOD)
         source.search_result = RawPoiSearchResult("food", 0, 42.79, -83.03, 42.82, -82.99)
         return controller.poll_search_result()
@@ -476,7 +490,7 @@ def test_missing_database_reports_unavailable_and_search_recovers(monkeypatch, t
     controller.close()
 
 
-def test_renderer_selection_keeps_website_from_search_index():
+def test_renderer_selection_keeps_website_from_search_index() -> None:
     poi = PointOfInterest(
         "osm:node:1",
         "Independent Cafe",
@@ -488,5 +502,6 @@ def test_renderer_selection_keeps_website_from_search_index():
     controller = PoiSearchController(source=source, search_source=FakeSearchSource())
     controller._visible_pois = (poi,)
     selected = controller.poll_selected()
+    assert selected is not None
     assert selected.website == "https://cafe.example"
     assert selected.actions[0].kind is PoiActionKind.OPEN_WEBSITE

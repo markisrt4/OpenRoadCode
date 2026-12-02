@@ -198,35 +198,37 @@ class SpotifyWebApiController(SpotifyControllerIf):
             playlist_id = item.get("id")
             name = item.get("name")
             uri = item.get("uri")
-            if not all(isinstance(value, str) and value for value in (playlist_id, name, uri)):
+            if (
+                not isinstance(playlist_id, str)
+                or not playlist_id
+                or not isinstance(name, str)
+                or not name
+                or not isinstance(uri, str)
+                or not uri
+            ):
                 continue
-            images = item.get("images") if isinstance(item.get("images"), list) else []
-            image_url = next(
-                (
-                    image.get("url")
-                    for image in images
-                    if isinstance(image, dict) and isinstance(image.get("url"), str)
-                ),
-                None,
-            )
-            items = (
-                item.get("items")
-                if isinstance(item.get("items"), dict)
-                else item.get("tracks")
-                if isinstance(item.get("tracks"), dict)
-                else {}
-            )
-            owner = item.get("owner") if isinstance(item.get("owner"), dict) else {}
+            image_url = None
+            images = item.get("images")
+            if isinstance(images, list):
+                for image in images:
+                    url = image.get("url") if isinstance(image, dict) else None
+                    if isinstance(url, str):
+                        image_url = url
+                        break
+            items = item.get("items")
+            if not isinstance(items, dict):
+                items = item.get("tracks")
+            count = items.get("total") if isinstance(items, dict) else None
+            owner = item.get("owner")
+            owner_name = owner.get("display_name") if isinstance(owner, dict) else None
             playlists.append(
                 SpotifyPlaylist(
                     playlist_id=playlist_id,
                     name=name,
                     uri=uri,
                     image_url=image_url,
-                    item_count=items.get("total") if isinstance(items.get("total"), int) else None,
-                    owner_name=owner.get("display_name")
-                    if isinstance(owner.get("display_name"), str)
-                    else None,
+                    item_count=count if isinstance(count, int) else None,
+                    owner_name=owner_name if isinstance(owner_name, str) else None,
                 )
             )
         return tuple(playlists)
@@ -323,12 +325,16 @@ class SpotifyWebApiController(SpotifyControllerIf):
         uri = track.get("uri")
         if not isinstance(name, str) or not name or not isinstance(uri, str) or not uri:
             return None
-        album = track.get("album") if isinstance(track.get("album"), dict) else {}
-        artists = track.get("artists") if isinstance(track.get("artists"), list) else []
+        album = track.get("album")
+        if not isinstance(album, dict):
+            album = {}
+        artists = track.get("artists")
+        album_name = album.get("name")
         return SpotifyLibraryTrack(
             name=name,
-            artist_name=cls._extract_artist_name(artists) or "Unknown artist",
-            album_name=album.get("name") if isinstance(album.get("name"), str) else None,
+            artist_name=cls._extract_artist_name(artists if isinstance(artists, list) else [])
+            or "Unknown artist",
+            album_name=album_name if isinstance(album_name, str) else None,
             uri=uri,
             album_art_url=cls._extract_album_art_url(album),
             played_at=played_at if isinstance(played_at, str) else None,
@@ -348,6 +354,7 @@ class SpotifyWebApiController(SpotifyControllerIf):
     @staticmethod
     def _extract_album_art_url(album: dict[str, Any]) -> str | None:
         for image in album.get("images") or []:
-            if isinstance(image, dict) and isinstance(image.get("url"), str) and image["url"]:
-                return image["url"]
+            url = image.get("url") if isinstance(image, dict) else None
+            if isinstance(url, str) and url:
+                return url
         return None

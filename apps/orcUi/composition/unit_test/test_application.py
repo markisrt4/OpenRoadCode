@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import ANY, Mock, call, patch
 
 from apps.orcUi.composition.application import OrcUiComposition, create_orc_ui_composition
+from apps.orcUi.composition.application_resources import register_navigation_destinations
 
 
 class OrcUiCompositionTest(unittest.TestCase):
@@ -107,6 +108,7 @@ class OrcUiCompositionTest(unittest.TestCase):
         app.schedule_ui_callback.assert_any_call(100, composition._poll_route_start)
         self.assertEqual(app.schedule_ui_callback.call_count, 2)
         core.start.assert_called_once_with()
+        vision.start.assert_called_once_with()
         app.run.assert_called_once_with(on_ui_ready=on_ui_ready)
         self.assertEqual(
             progress.call_args_list,
@@ -393,3 +395,19 @@ def test_application_closes_places_factory_when_navigation_cleanup_fails():
     places.close.assert_called_once_with()
     core.close.assert_called_once_with()
     runtime.close.assert_called_once_with()
+
+
+class NavigationDestinationRegistrationTest(unittest.TestCase):
+    def test_menu_keeps_its_order_with_optional_camera_destination(self):
+        for disabled in ("0", "1"):
+            with self.subTest(disabled=disabled), patch.dict("os.environ", ORC_NO_CAMERA=disabled):
+                app = Mock()
+                register_navigation_destinations(app)
+                expected = ["HOME", "NAVIGATION", "RADIO", "VEHICLE"]
+                if disabled != "1":
+                    expected.append("VISION")
+                expected.extend(["MEDIA", "GAMES", "LIGHTING"])
+                self.assertEqual(
+                    app.register_navigation_destination.call_args_list,
+                    [call(destination) for destination in expected],
+                )

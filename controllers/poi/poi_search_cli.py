@@ -9,9 +9,11 @@ import argparse
 import math
 import sys
 import time
+from collections.abc import Callable
 
 from controllers.poi import PoiCategory, PoiSearchController
 from ui.navigation import GeoPoint
+from ui.navigation.poi_models import PointOfInterest, PoiSearchResult
 
 
 def _parse_category(value: str) -> PoiCategory:
@@ -36,7 +38,7 @@ def _wait_for_search_result(
     controller: PoiSearchController,
     *,
     timeout_seconds: float,
-):
+) -> PoiSearchResult | None:
     deadline = time.monotonic() + timeout_seconds
     while time.monotonic() < deadline:
         result = controller.poll_search_result()
@@ -50,7 +52,7 @@ def _wait_for_selected(
     controller: PoiSearchController,
     *,
     timeout_seconds: float,
-):
+) -> PointOfInterest | None:
     deadline = time.monotonic() + timeout_seconds
     while time.monotonic() < deadline:
         poi = controller.poll_selected()
@@ -116,15 +118,17 @@ def main(argv: list[str] | None = None) -> int:
         print("--lon must be between -180 and 180", file=sys.stderr)
         return 2
 
-    position_provider = None
+    position_provider: Callable[[], GeoPoint] | None = None
     if args.lat is not None and args.lon is not None:
         position = GeoPoint(
             latitude_rad=math.radians(args.lat),
             longitude_rad=math.radians(args.lon),
         )
 
-        def position_provider():
+        def requested_position() -> GeoPoint:
             return position
+
+        position_provider = requested_position
 
     controller = PoiSearchController(position_provider=position_provider)
     try:

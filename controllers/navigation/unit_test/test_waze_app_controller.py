@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 import math
+from collections.abc import Callable
 from unittest.mock import Mock, patch
 
 import pytest
@@ -9,9 +10,11 @@ from controllers.navigation.waze_app_controller import WazeAppController
 from ui.navigation import GeoPoint
 
 
-def controller():
+def controller() -> tuple[
+    WazeAppController, Mock, Mock, Mock, Mock, list[Callable[[], None]], Mock
+]:
     launcher, view, fallback, status = Mock(), Mock(), Mock(), Mock()
-    queued = []
+    queued: list[Callable[[], None]] = []
     online = Mock(return_value=True)
     instance = WazeAppController(
         launcher, view, dispatch_ui=queued.append, online=online, fallback=fallback, status=status
@@ -19,12 +22,12 @@ def controller():
     return instance, launcher, view, fallback, status, queued, online
 
 
-def run_worker(thread):
+def run_worker(thread: Mock) -> None:
     options = thread.call_args.kwargs
     options["target"](*options["args"])
 
 
-def test_native_launch_is_off_ui_thread_and_duplicate_requests_coalesce():
+def test_native_launch_is_off_ui_thread_and_duplicate_requests_coalesce() -> None:
     instance, launcher, view, fallback, _, queued, _ = controller()
     launcher.launch_installed_app.return_value = "Waze"
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
@@ -41,7 +44,7 @@ def test_native_launch_is_off_ui_thread_and_duplicate_requests_coalesce():
 
 
 @pytest.mark.parametrize("failure", [None, RuntimeError("launch failed")])
-def test_missing_or_failed_native_app_falls_back_on_ui_thread(failure):
+def test_missing_or_failed_native_app_falls_back_on_ui_thread(failure: RuntimeError | None) -> None:
     instance, launcher, view, fallback, status, queued, _ = controller()
     launcher.launch_installed_app.return_value = None
     launcher.launch_installed_app.side_effect = failure
@@ -59,7 +62,7 @@ def test_missing_or_failed_native_app_falls_back_on_ui_thread(failure):
 
 
 @pytest.mark.parametrize("action", ["close", "cancel"])
-def test_late_completion_cannot_reopen_after_close_or_offline_cancel(action):
+def test_late_completion_cannot_reopen_after_close_or_offline_cancel(action: str) -> None:
     instance, launcher, view, fallback, status, queued, online = controller()
     launcher.launch_installed_app.return_value = "Waze"
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
@@ -75,7 +78,7 @@ def test_late_completion_cannot_reopen_after_close_or_offline_cancel(action):
     fallback.assert_not_called()
 
 
-def test_offline_request_does_not_start_worker():
+def test_offline_request_does_not_start_worker() -> None:
     instance, launcher, _, _, status, _, online = controller()
     online.return_value = False
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
@@ -85,7 +88,7 @@ def test_offline_request_does_not_start_worker():
     status.assert_called_once_with("Waze requires online mode")
 
 
-def test_destination_uses_degrees_and_opens_the_same_embedded_panel():
+def test_destination_uses_degrees_and_opens_the_same_embedded_panel() -> None:
     instance, launcher, view, fallback, _, queued, _ = controller()
     launcher.launch_installed_app.return_value = "Waze"
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
@@ -102,7 +105,7 @@ def test_destination_uses_degrees_and_opens_the_same_embedded_panel():
 @pytest.mark.parametrize(
     "point", [GeoPoint(float("nan"), 0), GeoPoint(0, float("inf")), GeoPoint(2, 0)]
 )
-def test_invalid_destination_never_launches(point):
+def test_invalid_destination_never_launches(point: GeoPoint) -> None:
     instance, launcher, _, _, status, _, _ = controller()
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
         instance.request_navigate_waze(point)
@@ -111,7 +114,7 @@ def test_invalid_destination_never_launches(point):
     status.assert_called_once_with("Waze destination is invalid")
 
 
-def test_failed_destination_does_not_silently_drop_destination_into_browser():
+def test_failed_destination_does_not_silently_drop_destination_into_browser() -> None:
     instance, launcher, view, fallback, status, queued, _ = controller()
     launcher.launch_installed_app.return_value = None
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
@@ -124,7 +127,7 @@ def test_failed_destination_does_not_silently_drop_destination_into_browser():
 
 
 @pytest.mark.parametrize("action", ["close", "cancel"])
-def test_destination_completion_is_ignored_after_cancel(action):
+def test_destination_completion_is_ignored_after_cancel(action: str) -> None:
     instance, launcher, view, fallback, _, queued, _ = controller()
     launcher.launch_installed_app.return_value = "Waze"
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:

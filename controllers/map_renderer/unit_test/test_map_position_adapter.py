@@ -27,7 +27,7 @@ class RecordingMapRenderer:
 
 class MapPositionAdapterTest(unittest.TestCase):
     def test_starts_and_stops_render_loop(self) -> None:
-        adapter = MapPositionAdapter(RecordingMapRenderer(), frame_rate_hz=100.0)  # type: ignore[arg-type]
+        adapter = MapPositionAdapter(RecordingMapRenderer(), frame_rate_hz=100.0)
         adapter.start()
         self.assertTrue(adapter.is_running)
         time.sleep(0.02)
@@ -36,14 +36,14 @@ class MapPositionAdapterTest(unittest.TestCase):
 
     def test_ignores_report_without_fix(self) -> None:
         renderer = RecordingMapRenderer()
-        adapter = MapPositionAdapter(renderer)  # type: ignore[arg-type]
+        adapter = MapPositionAdapter(renderer)
         adapter.update(PositionState(fix_mode=1))
         self.assertEqual([], renderer.positions)
         self.assertEqual([], renderer.cameras)
 
     def test_updates_marker_and_follow_camera(self) -> None:
         renderer = RecordingMapRenderer()
-        adapter = MapPositionAdapter(renderer)  # type: ignore[arg-type]
+        adapter = MapPositionAdapter(renderer)
         adapter.update_ground_motion(
             GroundMotionState(speed_mps=12.0, course_deg=725.0, source="gpsd")
         )
@@ -64,7 +64,7 @@ class MapPositionAdapterTest(unittest.TestCase):
         now = [0.0]
         adapter = MapPositionAdapter(
             renderer, correction_time_s=0.5, snap_distance_m=1000.0, clock=lambda: now[0]
-        )  # type: ignore[arg-type]
+        )
         adapter.update(PositionState(latitude_deg=42.0, longitude_deg=-83.0, fix_mode=2))
         now[0] = 1.0
         adapter.update(PositionState(latitude_deg=42.001, longitude_deg=-83.0, fix_mode=2))
@@ -79,7 +79,7 @@ class MapPositionAdapterTest(unittest.TestCase):
         now = [0.0]
         adapter = MapPositionAdapter(
             renderer, correction_time_s=0.01, maximum_prediction_age_s=1.5, clock=lambda: now[0]
-        )  # type: ignore[arg-type]
+        )
         adapter.update_ground_motion(GroundMotionState(speed_mps=10.0, course_deg=0.0))
         adapter.update(PositionState(latitude_deg=42.0, longitude_deg=-83.0, fix_mode=3))
         now[0] = 1.0
@@ -97,7 +97,7 @@ class MapPositionAdapterTest(unittest.TestCase):
     def test_snaps_when_fix_is_far_away(self) -> None:
         renderer = RecordingMapRenderer()
         now = [0.0]
-        adapter = MapPositionAdapter(renderer, snap_distance_m=75.0, clock=lambda: now[0])  # type: ignore[arg-type]
+        adapter = MapPositionAdapter(renderer, snap_distance_m=75.0, clock=lambda: now[0])
         adapter.update(PositionState(latitude_deg=42.0, longitude_deg=-83.0, fix_mode=2))
         now[0] = 1.0
         adapter.update(PositionState(latitude_deg=42.01, longitude_deg=-83.0, fix_mode=2))
@@ -107,7 +107,7 @@ class MapPositionAdapterTest(unittest.TestCase):
     def test_keeps_bearing_when_below_course_speed(self) -> None:
         renderer = RecordingMapRenderer()
         now = [0.0]
-        adapter = MapPositionAdapter(renderer, minimum_camera_interval_s=0.0, clock=lambda: now[0])  # type: ignore[arg-type]
+        adapter = MapPositionAdapter(renderer, minimum_camera_interval_s=0.0, clock=lambda: now[0])
         adapter.update_ground_motion(GroundMotionState(speed_mps=5.0, course_deg=90.0))
         adapter.update(PositionState(latitude_deg=42.1, longitude_deg=-83.2, fix_mode=3))
         now[0] = 1.0
@@ -123,7 +123,7 @@ class MapPositionAdapterTest(unittest.TestCase):
             def set_position(self, latitude: float, longitude: float) -> None:
                 raise MapRendererUnavailableError("renderer stopped")
 
-        adapter = MapPositionAdapter(UnavailableRenderer())  # type: ignore[arg-type]
+        adapter = MapPositionAdapter(UnavailableRenderer())
         with self.assertLogs("controllers.map_renderer.map_position_adapter", level="WARNING"):
             adapter.update(PositionState(latitude_deg=42.1, longitude_deg=-83.2, fix_mode=2))
 

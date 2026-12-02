@@ -1,4 +1,5 @@
 from dataclasses import replace
+from typing import Literal
 from unittest.mock import Mock
 
 from controllers.navigation.navigation_experience_controller import NavigationExperienceController
@@ -9,7 +10,13 @@ from ui.navigation.poi_models import PoiCategory, TransitMode
 from ui.navigation.waze_request_handler_if import WazeSessionState
 
 
-def controller(selected="map", *, terrain=True, session=None, gestures=None):
+def controller(
+    selected: Literal["map", "waze"] = "map",
+    *,
+    terrain: bool = True,
+    session: WazeSessionState | None = None,
+    gestures: Mock | None = None,
+) -> tuple[NavigationExperienceController, dict[str, Mock], Mock]:
     actions = {
         name: Mock()
         for name in (
@@ -43,7 +50,7 @@ def controller(selected="map", *, terrain=True, session=None, gestures=None):
     return view, actions, platform
 
 
-def test_waze_resume_and_places_never_close_the_running_session():
+def test_waze_resume_and_places_never_close_the_running_session() -> None:
     view, actions, _ = controller("waze")
     view.request_places()
     actions["open_map"].assert_called_once_with()
@@ -54,7 +61,7 @@ def test_waze_resume_and_places_never_close_the_running_session():
     actions["open_waze"].assert_called_once_with()
 
 
-def test_launching_waze_has_its_own_loading_state_not_just_generic_busy():
+def test_launching_waze_has_its_own_loading_state_not_just_generic_busy() -> None:
     view, _, _ = controller(session=WazeSessionState(launching=True))
     assert view.state.waze_loading and view.state.busy
     view, _, platform = controller()
@@ -62,7 +69,7 @@ def test_launching_waze_has_its_own_loading_state_not_just_generic_busy():
     assert view.state.busy and not view.state.waze_loading
 
 
-def test_gesture_requests_are_scoped_to_active_waze_not_the_orc_camera():
+def test_gesture_requests_are_scoped_to_active_waze_not_the_orc_camera() -> None:
     from ui.navigation.waze_gesture_if import WazeGesture, WazeGestureState
 
     gestures = Mock(state=WazeGestureState(available=True))
@@ -76,7 +83,7 @@ def test_gesture_requests_are_scoped_to_active_waze_not_the_orc_camera():
     actions["open_waze"].assert_not_called()
 
 
-def test_terrain_from_waze_opens_map_before_selecting_platform():
+def test_terrain_from_waze_opens_map_before_selecting_platform() -> None:
     view, actions, _ = controller("waze")
     order = Mock()
     order.attach_mock(actions["open_map"], "map")
@@ -86,7 +93,7 @@ def test_terrain_from_waze_opens_map_before_selecting_platform():
     actions["select_platform"].assert_called_once_with(MapPlatform.CESIUM)
 
 
-def test_busy_and_unavailable_experiences_do_not_launch():
+def test_busy_and_unavailable_experiences_do_not_launch() -> None:
     view, actions, platform = controller(terrain=False)
     view.request_experience(NavigationExperience.TERRAIN)
     actions["select_platform"].assert_not_called()
@@ -95,7 +102,7 @@ def test_busy_and_unavailable_experiences_do_not_launch():
     actions["open_waze"].assert_not_called()
 
 
-def test_saved_destinations_use_active_experience_and_filters_are_preserved():
+def test_saved_destinations_use_active_experience_and_filters_are_preserved() -> None:
     view, actions, _ = controller("waze")
     view.request_saved_destination("home")
     actions["saved_waze"].assert_called_once_with("home")
@@ -106,7 +113,7 @@ def test_saved_destinations_use_active_experience_and_filters_are_preserved():
     assert actions["saved_waze"].call_count == 1
 
 
-def test_road_selection_changes_terrain_without_reopening_map_or_stopping_waze():
+def test_road_selection_changes_terrain_without_reopening_map_or_stopping_waze() -> None:
     view, actions, platform = controller()
     platform.state = replace(
         platform.state, active=MapPlatform.CESIUM, requested=MapPlatform.CESIUM

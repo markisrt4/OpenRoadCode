@@ -10,7 +10,7 @@ from controllers.navigation.sqlite_geocoder import SqliteGeocoder, _normalize_st
 
 
 class MileRoadGeocodingTest(unittest.TestCase):
-    def test_numbered_mile_aliases_keep_other_street_names_distinct(self):
+    def test_numbered_mile_aliases_keep_other_street_names_distinct(self) -> None:
         self.assertEqual(
             _normalize_street("E 11 Mile Rd"), _normalize_street("East Eleven Mile Road")
         )
@@ -18,7 +18,7 @@ class MileRoadGeocodingTest(unittest.TestCase):
             _normalize_street("Eleven Oaks Road"), _normalize_street("11 Oaks Road")
         )
 
-    def test_street_lookup_fetches_spelled_out_mile_name(self):
+    def test_street_lookup_fetches_spelled_out_mile_name(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "search.sqlite"
             connection = sqlite3.connect(path)
@@ -38,7 +38,7 @@ class MileRoadGeocodingTest(unittest.TestCase):
             finally:
                 geocoder.close()
 
-    def test_exact_address_accepts_numbered_mile_alias(self):
+    def test_exact_address_accepts_numbered_mile_alias(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "search.sqlite"
             connection = sqlite3.connect(path)

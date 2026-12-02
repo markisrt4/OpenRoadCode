@@ -7,18 +7,55 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from typing import TypedDict
 from urllib.request import urlopen
 
 CATALOG = Path(__file__).resolve().parents[1] / "controllers/poi/catalog"
 
 
-def generate(snapshot, overrides):
+class _NsiItem(TypedDict):
+    id: str
+    tags: dict[str, str]
+    locationSet: dict[str, object]
+
+
+class _SnapshotEntry(TypedDict):
+    provider_id: str
+    path: str
+    item: _NsiItem
+
+
+class NsiSnapshot(TypedDict):
+    schema_version: int
+    revision: str
+    license: str
+    items: list[_SnapshotEntry]
+
+
+class _TitleStyle(TypedDict, total=False):
+    color: str
+    font_families: list[str]
+
+
+class _BusinessOverride(TypedDict, total=False):
+    title_style: _TitleStyle
+    domains: list[str]
+    aliases: list[str]
+    icon_id: str
+
+
+class _Overrides(TypedDict):
+    schema_version: int
+    businesses: dict[str, _BusinessOverride]
+
+
+def generate(snapshot: NsiSnapshot, overrides: _Overrides) -> dict[str, object]:
     if snapshot.get("schema_version") != 1 or overrides.get("schema_version") != 1:
         raise ValueError("Unsupported business registry schema")
     revision = snapshot["revision"]
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("NSI revision must be a full commit SHA")
-    businesses = {}
+    businesses: dict[str, dict[str, object]] = {}
     for entry in snapshot["items"]:
         key, item = entry["provider_id"], entry["item"]
         if key in businesses or not re.fullmatch(r"[a-z0-9-]+", key):
@@ -69,11 +106,15 @@ def generate(snapshot, overrides):
     return {"schema_version": 1, "businesses": dict(sorted(businesses.items()))}
 
 
-def refresh(snapshot, revision):
+class _NsiDocument(TypedDict):
+    items: list[_NsiItem]
+
+
+def refresh(snapshot: NsiSnapshot, revision: str) -> NsiSnapshot:
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("Supply a full NSI commit SHA, not a moving branch")
-    documents = {}
-    updated = json.loads(json.dumps(snapshot))
+    documents: dict[str, _NsiDocument] = {}
+    updated: NsiSnapshot = json.loads(json.dumps(snapshot))
     for entry in updated["items"]:
         path = entry["path"]
         if not re.fullmatch(r"data/brands/amenity/[a-z_]+\.json", path):
@@ -100,7 +141,7 @@ def refresh(snapshot, revision):
     return updated
 
 
-def serialized(value):
+def serialized(value: object) -> str:
     return json.dumps(value, indent=2, ensure_ascii=False) + "\n"
 
 

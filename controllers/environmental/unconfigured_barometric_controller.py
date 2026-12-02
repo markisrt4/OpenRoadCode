@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from typing import Never
+
 from common.logging.diagnostics import ComponentLog
 
 from .barometric_controller_if import BarometricControllerIf
@@ -67,5 +69,5 @@ class UnconfiguredBarometricController(BarometricControllerIf):
     def reset_relative_altitude(self) -> None:
         self._raise_unavailable()
 
-    def _raise_unavailable(self) -> None:
+    def _raise_unavailable(self) -> Never:
         raise RuntimeError(self._reason)

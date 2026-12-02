@@ -130,7 +130,7 @@ class MusicReactiveLighting:
         self._last_state = derived
         return tuple(commands)
 
-    def _command_completed(self, future, operation_id):
+    def _command_completed(self, future: Future[None], operation_id: str | None) -> None:
         try:
             future.result()
         except Exception as error:

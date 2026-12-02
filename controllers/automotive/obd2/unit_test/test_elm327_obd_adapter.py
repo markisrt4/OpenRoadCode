@@ -15,6 +15,7 @@ from hardware_io.automotive.elm327 import (
     Elm327Response,
 )
 from protocols.obd2 import (
+    Obd2AdapterIf,
     Obd2CommandError,
     Obd2ProtocolError,
     Obd2Request,
@@ -48,7 +49,7 @@ class Elm327ObdAdapterTests(unittest.TestCase):
                 lines=("SEARCHING...", "7E804410C09D2"),
             )
         )
-        adapter = Elm327ObdAdapter(device)  # type: ignore[arg-type]
+        adapter = Elm327ObdAdapter(device)
         responses = adapter.request(Obd2Request(mode=0x01, pid=0x0C))
         self.assertEqual(device.commands, ["010C"])
         self.assertEqual(len(responses), 1)
@@ -125,13 +126,17 @@ class Elm327DeviceTests(unittest.TestCase):
         self.assertFalse(device.is_connected)
 
 
-class FakeObd2Adapter:
+class FakeObd2Adapter(Obd2AdapterIf):
     def __init__(self) -> None:
-        self.is_connected = True
+        self._is_connected = True
         self.requests: list[int | None] = []
 
+    @property
+    def is_connected(self) -> bool:
+        return self._is_connected
+
     def connect(self) -> None:
-        self.is_connected = True
+        self._is_connected = True
 
     def disconnect(self) -> None:
         pass

@@ -40,8 +40,8 @@ class HostLocationSettingsController:
             self._visible = True
             self._ui.set_host_location_state(self._state)
 
-    def restore_if_running(self):
-        def work():
+    def restore_if_running(self) -> None:
+        def work() -> None:
             try:
                 self._permission.restore_if_running(lambda: self._closed)
             except (OSError, RuntimeError):
@@ -133,8 +133,8 @@ class HostLocationSettingsController:
         )
         self._ui.set_host_location_state(self._state)
 
-    def update_location_status(self, location_status, android_status):
-        def apply():
+    def update_location_status(self, location_status: str, android_status: str) -> None:
+        def apply() -> None:
             if self._closed:
                 return
             self._state = replace(
@@ -145,8 +145,8 @@ class HostLocationSettingsController:
 
         self._dispatcher.dispatch_ui(apply)
 
-    def update_host_sharing(self, sharing: bool):
-        def apply():
+    def update_host_sharing(self, sharing: bool) -> None:
+        def apply() -> None:
             if self._closed:
                 return
             self._state = replace(

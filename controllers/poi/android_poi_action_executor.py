@@ -5,15 +5,24 @@
 
 from __future__ import annotations
 
+from typing import Protocol
+
 from controllers.poi.business_provider_catalog import get_business_provider
 from controllers.poi.poi_action_executor_if import PoiActionExecutorIf
 from ui.navigation.poi_models import PoiAction, PoiActionKind, PoiAppAvailability, PointOfInterest
 
 
+class _AndroidPoiLauncher(Protocol):
+    def package_installed(self, package: str) -> bool | None: ...
+    def open_uri(self, uri: str) -> None: ...
+    def open_package_or_uri(self, package: str | None, uri: str) -> str: ...
+    def open_android_app(self, package: str) -> str: ...
+
+
 class AndroidPoiActionExecutor(PoiActionExecutorIf):
     """Translate semantic POI actions into Android app or web launches."""
 
-    def __init__(self, launcher=None) -> None:
+    def __init__(self, launcher: _AndroidPoiLauncher | None = None) -> None:
         if launcher is None:
             raise ValueError("A platform launcher must be injected")
         self._launcher = launcher

@@ -14,11 +14,12 @@ from controllers.navigation import (
     NavigationController,
     Orientation,
 )
+from controllers.navigation.navigation_sensor_if import NavigationSensorIf
 from hardware_io.gps import GpsData
 from hardware_io.imu import Vector3
 
 
-class FakeNavigationSensor:
+class FakeNavigationSensor(NavigationSensorIf):
     def __init__(
         self,
         acceleration: Vector3 | None = None,
@@ -344,9 +345,7 @@ class Mpu6050NavigationAdapterTests(unittest.TestCase):
                 return Vector3(4.0, 5.0, 6.0)
 
         device = FakeMpu6050()
-        adapter = Mpu6050NavigationAdapter(
-            device  # type: ignore[arg-type]
-        )
+        adapter = Mpu6050NavigationAdapter(device)
 
         adapter.connect()
         sample = adapter.read_motion()
@@ -374,9 +373,7 @@ class GpsdNavigationAdapterTests(unittest.TestCase):
                 self.stopped = True
 
         reader = FakeGpsReader()
-        adapter = GpsdNavigationAdapter(
-            reader  # type: ignore[arg-type]
-        )
+        adapter = GpsdNavigationAdapter(reader)
         received: list[GpsState] = []
 
         adapter.start(received.append)

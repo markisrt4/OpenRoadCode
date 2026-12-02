@@ -21,7 +21,7 @@ class Track:
     last_seen: float = 3.0
 
 
-def test_tracker_dataclass_conversion():
+def test_tracker_dataclass_conversion() -> None:
     aircraft = aircraft_from_snapshot([Track()])[0]
     assert degrees(aircraft.position.latitude_rad) == pytest.approx(42.5)
     assert aircraft.position.altitude_m == pytest.approx(3048)
@@ -29,6 +29,6 @@ def test_tracker_dataclass_conversion():
     assert aircraft.vertical_speed_m_s == pytest.approx(600 * 0.3048 / 60)
 
 
-def test_unknown_position():
+def test_unknown_position() -> None:
     aircraft = aircraft_from_snapshot([{"icao": "ABCDEF", "latitude": None, "longitude": None}])[0]
     assert aircraft.position is None

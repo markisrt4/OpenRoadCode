@@ -14,6 +14,7 @@ from __future__ import annotations
 import ipaddress
 import struct
 import threading
+from typing import Protocol
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import urlopen
@@ -21,6 +22,12 @@ from urllib.request import urlopen
 import numpy as np
 
 from .audio_capture_if import AudioCaptureIf, AudioSamplesCallback
+
+
+class _PlaybackStream(Protocol):
+    def read(self, count: int, /) -> bytes: ...
+
+    def close(self) -> None: ...
 
 
 class AndroidPlaybackAudioCapture(AudioCaptureIf):
@@ -44,7 +51,7 @@ class AndroidPlaybackAudioCapture(AudioCaptureIf):
         self.block_size = block_size
         self._lock = threading.RLock()
         self._running = False
-        self._response = None
+        self._response: _PlaybackStream | None = None
         self._thread: threading.Thread | None = None
         self._generation = 0
         self.last_error: str | None = None
@@ -97,7 +104,7 @@ class AndroidPlaybackAudioCapture(AudioCaptureIf):
             self._thread.start()
 
     @staticmethod
-    def _read_exact(stream, count: int) -> bytes:
+    def _read_exact(stream: _PlaybackStream, count: int) -> bytes:
         pending = bytearray()
         while len(pending) < count:
             chunk = stream.read(count - len(pending))
@@ -107,7 +114,11 @@ class AndroidPlaybackAudioCapture(AudioCaptureIf):
         return bytes(pending)
 
     def _read_loop(
-        self, response, callback: AudioSamplesCallback, rate: int, generation: int
+        self,
+        response: _PlaybackStream,
+        callback: AudioSamplesCallback,
+        rate: int,
+        generation: int,
     ) -> None:
         pending = bytearray()
         byte_count = self.block_size * 2
@@ -124,7 +135,7 @@ class AndroidPlaybackAudioCapture(AudioCaptureIf):
                     continue
                 samples = np.frombuffer(pending, dtype="<i2").astype(np.float32) / 32768.0
                 pending.clear()
-                callback(samples, rate)
+                callback(samples.tolist(), rate)
         except Exception as exc:
             with self._lock:
                 if self._running and generation == self._generation:

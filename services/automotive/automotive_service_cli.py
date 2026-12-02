@@ -21,6 +21,7 @@ from controllers.automotive.navigation_motion_vehicle_state_source import (
 from controllers.automotive.obd2.elm327_obd_adapter import Elm327ObdAdapter
 from controllers.automotive.obd2.obd2_manager import Obd2Manager
 from controllers.automotive.simulated_vehicle_state_source import SimulatedVehicleStateSource
+from controllers.automotive.vehicle_state_source_if import VehicleStateSourceIf
 from hardware_io.automotive.elm327.elm327_tcp_device import Elm327TcpDevice
 from messaging.zeromq import ZeroMqPublisher, ZeroMqSubscriber
 from protocols.obd2.simulated_obd2_adapter import SimulatedObd2Adapter
@@ -87,7 +88,7 @@ def resolve_runtime_profile(requested: str | None = None) -> tuple[str, Path]:
     return profile, AUTOMOTIVE_PROFILE_DIR / f"{profile}.toml"
 
 
-def build_source(config: AutomotiveServiceRuntimeConfig):
+def build_source(config: AutomotiveServiceRuntimeConfig) -> VehicleStateSourceIf:
     """Build the configured complete vehicle-state source."""
     if config.input.source == "simulation":
         return SimulatedVehicleStateSource()

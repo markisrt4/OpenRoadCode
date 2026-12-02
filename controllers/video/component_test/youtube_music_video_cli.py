@@ -31,6 +31,7 @@ def main() -> int:
         raise ValueError("Provide --video-id, or both --artist and --title")
 
     with YouTubeMusicVideo(fullscreen=args.fullscreen, port=args.port) as service:
+        video: MusicVideo | None
         if args.video_id is not None:
             video = MusicVideo(
                 video_id=args.video_id,

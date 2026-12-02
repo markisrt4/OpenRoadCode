@@ -9,6 +9,8 @@ import logging
 import math
 import sqlite3
 from collections.abc import Callable
+from pathlib import Path
+from typing import Protocol
 
 from common.logging.diagnostics import ComponentLog, diagnostic_action
 from common.logging.structured import current_operation
@@ -24,8 +26,9 @@ from controllers.poi.poi_search_controller_if import PoiSearchControllerIf
 from controllers.poi.poi_search_source_if import PoiSearchBounds, PoiSearchQuery, PoiSearchSourceIf
 from controllers.poi.poi_selection_cache import PoiSelectionCache
 from controllers.poi.sqlite_poi_search_source import SqlitePoiSearchSource
-from protocols.map_renderer.map_poi_source import MapPoiSource, RawMapPoi
+from protocols.map_renderer.map_poi_source import MapPoiSource, RawMapCamera, RawMapPoi
 from ui.navigation import GeoPoint
+from ui.navigation.map_marker_selection_source_if import MapMarkerSelectionSourceIf
 from ui.navigation.poi_models import PoiCategory, PointOfInterest, PoiSearchResult, TransitMode
 
 _EARTH_RADIUS_M = 6_378_137.0
@@ -33,8 +36,14 @@ _NEARBY_RADIUS_M = 20_000.0
 _NEARBY_LIMIT = 50
 
 
-def _default_search_database():
+def _default_search_database() -> Path:
     return search_database_path()
+
+
+class _MapPoiSelection(Protocol):
+    def poll_selected(self) -> RawMapPoi | None: ...
+    def clear(self) -> None: ...
+    def close(self) -> None: ...
 
 
 class PoiSearchController(PoiSearchControllerIf):
@@ -42,16 +51,16 @@ class PoiSearchController(PoiSearchControllerIf):
 
     def __init__(
         self,
-        source: MapPoiSource | None = None,
+        source: _MapPoiSelection | None = None,
         *,
         search_source: PoiSearchSourceIf | None = None,
         position_provider: Callable[[], GeoPoint | None] | None = None,
         selection_cache: PoiSelectionCache | None = None,
         viewport_search_enabled: Callable[[], bool] = lambda: True,
-        marker_selection_source=None,
+        marker_selection_source: MapMarkerSelectionSourceIf | None = None,
     ) -> None:
         self._diagnostics = ComponentLog("navigation.poi", "poi")
-        self._search_operation_id = None
+        self._search_operation_id: str | None = None
         self._source = source or MapPoiSource()
         self._search_source = search_source
         self._owns_search_source = search_source is None
@@ -178,9 +187,10 @@ class PoiSearchController(PoiSearchControllerIf):
         )
         return enrich_poi(nearest)
 
-    def poll_camera_state(self):
+    def poll_camera_state(self) -> RawMapCamera | None:
         poll = getattr(self._source, "poll_camera_state", None)
-        return poll() if poll is not None else None
+        state = poll() if poll is not None else None
+        return state if isinstance(state, RawMapCamera) else None
 
     def poll_camera_interaction(self) -> bool:
         poll_camera = getattr(self._source, "poll_camera_interaction", None)

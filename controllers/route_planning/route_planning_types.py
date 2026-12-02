@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum, auto
 
+from ui.navigation.route_types import RouteTurn
+
 
 class TravelMode(Enum):
     """Supported route-planning travel modes."""
@@ -54,6 +56,8 @@ class RouteManeuver:
 
     begin_shape_index: int
     end_shape_index: int
+    turn: RouteTurn = RouteTurn.UNKNOWN
+    road_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

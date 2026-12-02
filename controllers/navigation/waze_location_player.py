@@ -11,7 +11,10 @@ from collections.abc import Callable
 from threading import Event, Lock, Thread
 from urllib.parse import urlsplit
 
-from protocols.chromium.chromium_devtools_client import ChromiumDevToolsClient
+from protocols.chromium.chromium_devtools_client import (
+    ChromiumDevToolsClient,
+    ChromiumDevToolsSession,
+)
 from ui.media.browser_player_if import BrowserMediaPlayerIf, BrowserThemeRequestHandlerIf
 from ui.navigation import GeoPoint
 
@@ -27,13 +30,13 @@ class WazeLocationPlayer(BrowserThemeRequestHandlerIf):
         self,
         player: BrowserMediaPlayerIf,
         *,
-        client=None,
-        clock=time.monotonic,
+        client: ChromiumDevToolsClient | None = None,
+        clock: Callable[[], float] = time.monotonic,
         preferred_color_scheme: Callable[[], str] | None = None,
         startup_timeout_seconds: float = 8.0,
-        retain_session=False,
+        retain_session: bool = False,
         session_active: Callable[[], bool] = lambda: False,
-    ):
+    ) -> None:
         if startup_timeout_seconds <= 0:
             raise ValueError("startup_timeout_seconds must be positive")
         self._startup_timeout = startup_timeout_seconds
@@ -61,7 +64,9 @@ class WazeLocationPlayer(BrowserThemeRequestHandlerIf):
     def session_active(self) -> bool:
         return bool(self._retain_session and self._ready.is_set() and self._session_alive())
 
-    def _apply_theme(self, session, previous: str | None, stop: Event) -> str | None:
+    def _apply_theme(
+        self, session: ChromiumDevToolsSession, previous: str | None, stop: Event
+    ) -> str | None:
         if self._preferred_color_scheme is None or stop.is_set():
             return previous
         scheme = self._preferred_color_scheme()
@@ -107,7 +112,14 @@ class WazeLocationPlayer(BrowserThemeRequestHandlerIf):
             self._position = point
             self._received_at = self._clock()
 
-    def play(self, target: str, *, display: str, window_position=None, window_size=None) -> bool:
+    def play(
+        self,
+        target: str,
+        *,
+        display: str,
+        window_position: tuple[int, int] | None = None,
+        window_size: tuple[int, int] | None = None,
+    ) -> bool:
         if self.session_active:
             return True
         self.stop()

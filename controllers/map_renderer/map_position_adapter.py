@@ -7,15 +7,26 @@ import math
 import threading
 import time
 from collections.abc import Callable
+from typing import Protocol
 
 from controllers.navigation.navigation_state import GroundMotionState, PositionState
-from protocols.map_renderer.map_renderer_client import (
-    MapRendererClient,
-    MapRendererUnavailableError,
-)
+from protocols.map_renderer.map_renderer_client import MapRendererUnavailableError
 
 LOGGER = logging.getLogger(__name__)
 EARTH_RADIUS_M = 6_371_000.0
+
+
+class _PositionRenderer(Protocol):
+    def set_position(self, latitude: float, longitude: float) -> None: ...
+
+    def set_camera(
+        self,
+        latitude: float,
+        longitude: float,
+        zoom: float,
+        bearing: float = 0.0,
+        pitch: float = 0.0,
+    ) -> None: ...
 
 
 class MapPositionAdapter:
@@ -23,7 +34,7 @@ class MapPositionAdapter:
 
     def __init__(
         self,
-        map_renderer: MapRendererClient,
+        map_renderer: _PositionRenderer,
         *,
         follow: bool = True,
         zoom: float = 16.5,
@@ -206,22 +217,23 @@ class MapPositionAdapter:
 
         elapsed = max(0.0, now - fix_time)
         prediction_age = min(elapsed, self._maximum_prediction_age_s)
-        target = (fix.latitude_deg, fix.longitude_deg)
-        assert target[0] is not None and target[1] is not None
+        latitude, longitude = fix.latitude_deg, fix.longitude_deg
+        assert latitude is not None and longitude is not None
+        target = (latitude, longitude)
 
         motion = self._ground_motion
-        moving = (
-            motion is not None
-            and motion.speed_mps is not None
-            and motion.speed_mps >= self._minimum_course_speed_mps
-            and motion.course_deg is not None
+        speed = motion.speed_mps if motion is not None else None
+        course = (
+            motion.course_deg
+            if motion is not None and speed is not None and speed >= self._minimum_course_speed_mps
+            else None
         )
-        if moving:
+        if speed is not None and course is not None:
             target = _project_position(
                 target[0],
                 target[1],
-                motion.speed_mps * prediction_age,
-                motion.course_deg,
+                speed * prediction_age,
+                course,
             )
 
         frame_delta = (
@@ -239,10 +251,10 @@ class MapPositionAdapter:
                 display[1] + alpha * (target[1] - display[1]),
             )
 
-        if moving:
+        if course is not None:
             self._bearing = _smooth_bearing(
                 self._bearing,
-                motion.course_deg,
+                course,
                 1.0 - math.exp(-frame_delta / self._correction_time_s),
             )
 

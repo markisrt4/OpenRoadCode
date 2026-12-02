@@ -49,5 +49,4 @@ def test_trip_state_preserves_complete_snapshot_values() -> None:
 
 
 def test_trip_if_is_abstract() -> None:
-    with pytest.raises(TypeError):
-        TripIf()
+    pytest.raises(TypeError, TripIf)

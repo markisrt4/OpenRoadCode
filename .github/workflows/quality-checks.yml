@@ -39,7 +39,8 @@ jobs:
       - name: Validate shared documentation contracts
         run: |
           bash scripts/install_forge_ci.sh
-          .venv-quality/bin/forge-ci docs
+          source .venv-quality/bin/activate
+          forge-ci docs
 
       - name: Cache pinned Doxygen
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5

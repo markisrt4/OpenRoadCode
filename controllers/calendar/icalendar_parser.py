@@ -4,8 +4,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
+from importlib import import_module
+from typing import Protocol
 from zoneinfo import ZoneInfo
 
 from .calendar_models import CalendarEvent
@@ -156,6 +159,7 @@ def parse_icalendar_events(
                     )
                 overrides[(uid, recurrence_id)] = event
             elif recurring:
+                assert window_start is not None and window_end is not None
                 result.extend(_expand(event, fields, window_start, window_end))
             else:
                 result.append(event)
@@ -174,6 +178,17 @@ def parse_icalendar_events(
     return sorted(result, key=lambda event: (event.starts_at, event.event_id))
 
 
+class _ParseRule(Protocol):
+    def __call__(self, value: str, *, dtstart: datetime) -> object: ...
+
+
+class _RecurrenceSet(Protocol):
+    def rdate(self, value: datetime) -> None: ...
+    def exdate(self, value: datetime) -> None: ...
+    def rrule(self, rule: object) -> None: ...
+    def xafter(self, after: datetime, *, inc: bool) -> Iterator[datetime]: ...
+
+
 def _expand(
     event: CalendarEvent,
     fields: dict[str, list[tuple[dict[str, str], str]]],
@@ -181,12 +196,14 @@ def _expand(
     end: datetime,
 ) -> list[CalendarEvent]:
     """Expand a recurrence set within a finite overlap window."""
-    from dateutil.rrule import rruleset, rrulestr
-    from dateutil.tz import datetime_exists
+    recurrence = import_module("dateutil.rrule")
+    make_rules: Callable[[], _RecurrenceSet] = recurrence.rruleset
+    parse_rule: _ParseRule = recurrence.rrulestr
+    datetime_exists: Callable[[datetime], bool] = import_module("dateutil.tz").datetime_exists
 
     if start.tzinfo is None or end.tzinfo is None or end <= start:
         raise ValueError("Invalid recurrence window")
-    rules = rruleset()
+    rules = make_rules()
     rules.rdate(event.starts_at)
     for _, value in fields.get("RRULE", []):
         if not value.startswith("FREQ=") and "FREQ=" not in value:
@@ -197,7 +214,7 @@ def _expand(
                 part + "T000000Z" if part.startswith("UNTIL=") and len(part) == 14 else part
                 for part in parts
             )
-        rules.rrule(rrulestr(value, dtstart=event.starts_at))
+        rules.rrule(parse_rule(value, dtstart=event.starts_at))
     for name, add in (("RDATE", rules.rdate), ("EXDATE", rules.exdate)):
         for params, values in fields.get(name, []):
             for value in values.split(","):
@@ -206,7 +223,7 @@ def _expand(
                     raise ValueError("Recurrence date type differs from DTSTART")
                 add(timestamp)
     duration = event.ends_at - event.starts_at
-    result = []
+    result: list[CalendarEvent] = []
     for occurrence in rules.xafter(start - duration, inc=True):
         if occurrence >= end:
             break

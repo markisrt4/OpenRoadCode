@@ -75,7 +75,7 @@ class OpenMeteoWeatherProvider(WeatherProviderIf):
         )
 
     @staticmethod
-    def _condition(code: int | None) -> WeatherCondition:
+    def _condition(code: float | None) -> WeatherCondition:
         if code == 0:
             return WeatherCondition.CLEAR
         if code in (1, 2):

@@ -12,8 +12,10 @@ from controllers.navigation.browser_position_source import _LOCATION_PAGE
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="JavaScript runtime unavailable")
-def test_relay_reconnects_after_restart_but_stop_and_denial_cancel_retries():
-    script = re.search(rb"<script>(.*?)</script>", _LOCATION_PAGE, re.S)[1].decode()
+def test_relay_reconnects_after_restart_but_stop_and_denial_cancel_retries() -> None:
+    match = re.search(rb"<script>(.*?)</script>", _LOCATION_PAGE, re.S)
+    assert match is not None
+    script = match[1].decode()
     harness = r"""
 const assert=require('node:assert/strict'), vm=require('node:vm'), fs=require('node:fs');
 const elements={status:{},start:{disabled:false},stop:{disabled:true},close:{}}, timers=new Map(), fixes=[];
