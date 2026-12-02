@@ -23,15 +23,37 @@ def test_remote_snapshot(google: bool, fail: bool) -> None:
         pages = [
             {"items": [{"id": "one", "summary": "Calendar"}], "nextPageToken": "next"},
             {"items": [{"id": "two", "summary": "Other"}]},
-            {"items": [{"id": "event", "summary": "Meeting", "start": {"date": "2026-01-01"}, "end": {"date": "2026-01-02"}}]},
+            {
+                "items": [
+                    {
+                        "id": "event",
+                        "summary": "Meeting",
+                        "start": {"date": "2026-01-01"},
+                        "end": {"date": "2026-01-02"},
+                    }
+                ]
+            },
         ]
         empty = {"items": []}
     else:
         provider = MicrosoftCalendarProvider("test", client, lambda: (), catalog)
         pages = [
-            {"value": [{"id": "one", "name": "Calendar"}], "@odata.nextLink": "https://graph.microsoft.com/v1.0/me/calendars?page=2"},
+            {
+                "value": [{"id": "one", "name": "Calendar"}],
+                "@odata.nextLink": "https://graph.microsoft.com/v1.0/me/calendars?page=2",
+            },
             {"value": [{"id": "two", "name": "Other"}]},
-            {"value": [{"id": "event", "subject": "Meeting", "isAllDay": True, "start": {"dateTime": "2026-01-01T00:00:00", "timeZone": "UTC"}, "end": {"dateTime": "2026-01-02T00:00:00", "timeZone": "UTC"}}]},
+            {
+                "value": [
+                    {
+                        "id": "event",
+                        "subject": "Meeting",
+                        "isAllDay": True,
+                        "start": {"dateTime": "2026-01-01T00:00:00", "timeZone": "UTC"},
+                        "end": {"dateTime": "2026-01-02T00:00:00", "timeZone": "UTC"},
+                    }
+                ]
+            },
         ]
         empty = {"value": []}
     client.get.side_effect = [*pages, RuntimeError("unavailable") if fail else empty]
