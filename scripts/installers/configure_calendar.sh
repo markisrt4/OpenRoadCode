@@ -25,7 +25,7 @@ if ! "$PYTHON_BIN" -c "import dateutil.rrule" >/dev/null 2>&1; then
 fi
 add_account() {
     printf '%s\n' '1. Proton Calendar' '2. Generic CalDAV' \
-        '3. Nextcloud (CalDAV)' '4. iCloud (CalDAV)' '5. Fastmail (CalDAV)' '0. Back'
+        '3. Nextcloud (CalDAV)' '4. iCloud (CalDAV)' '5. Fastmail (CalDAV)' '6. ICS file or subscription' '0. Back'
     read -r -p 'Calendar provider: ' provider || return 0
     case "$provider" in
         1)
@@ -87,6 +87,9 @@ add_account() {
             echo "Use your Fastmail username and an app password with calendar access."
             "$PYTHON_BIN" -m controllers.calendar.configure_accounts add --provider caldav \
                 --endpoint-default https://caldav.fastmail.com/dav/
+            ;;
+        6)
+            "$PYTHON_BIN" -m controllers.calendar.configure_accounts add --provider ics
             ;;
         0) return 0 ;;
         *) echo "Invalid provider"; return 1 ;;
