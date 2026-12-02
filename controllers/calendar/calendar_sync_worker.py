@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-from .calendar_models import CalendarEvent, CalendarSyncStatus
 from .calendar_event_cache import CalendarEventCache
+from .calendar_models import CalendarEvent, CalendarSyncStatus
 
 
 class CalendarSyncProvider(Protocol):
