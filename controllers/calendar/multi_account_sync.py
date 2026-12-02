@@ -39,7 +39,7 @@ def run_accounts(
         paths = CalendarAccountPaths(metadata_root, account)
         paths.health.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         provider = create_calendar_provider(
-            account, paths, secrets, timeout_seconds=timeout_seconds
+            account, paths, secrets, timeout_seconds=timeout_seconds, save_secret=secrets.set_secret
         )
         schedulers.append(
             CalendarSyncScheduler(
@@ -47,7 +47,9 @@ def run_accounts(
                 interval_seconds=interval_seconds,
                 past_days=past_days,
                 future_days=future_days,
-                online_allowed=saved_online_mode,
+                online_allowed=(lambda: True)
+                if account.provider == "ics" and Path(account.url).is_absolute()
+                else saved_online_mode,
                 health=CalendarSyncHealth(paths.health),
             )
         )

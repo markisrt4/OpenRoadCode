@@ -24,10 +24,16 @@ class CalendarAccount:
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", self.account_id):
             raise ValueError("Invalid calendar account ID")
-        if self.provider not in {"caldav", "proton"}:
+        if self.provider not in {"caldav", "proton", "ics", "google", "microsoft"}:
             raise ValueError("Unsupported calendar provider")
         if not self.username.strip() or not isinstance(self.enabled, bool):
             raise ValueError("Invalid calendar account configuration")
+        if self.provider == "ics" and (self.url == "secret" or Path(self.url).is_absolute()):
+            return
+        if self.provider in {"google", "microsoft"}:
+            if self.url != "oauth":
+                raise ValueError("Expected OAuth account marker")
+            return
         endpoint = urlsplit(self.url)
         if (
             endpoint.scheme not in {"http", "https"}
@@ -38,12 +44,19 @@ class CalendarAccount:
             or endpoint.fragment
         ):
             raise ValueError("Invalid calendar endpoint")
+        if self.provider == "ics" and endpoint.scheme != "https":
+            raise ValueError("Remote ICS subscriptions require HTTPS")
         if endpoint.scheme == "http" and endpoint.hostname not in {
             "localhost",
             "127.0.0.1",
             "::1",
         }:
             raise ValueError("Remote calendar endpoints require HTTPS")
+
+    @property
+    def subscription_secret(self) -> str:
+        """Return the secret name for a private subscription URL."""
+        return f"CALENDAR_{self.account_id.upper()}_SUBSCRIPTION_URL"
 
     @property
     def password_secret(self) -> str:

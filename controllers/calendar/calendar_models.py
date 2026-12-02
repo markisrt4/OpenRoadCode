@@ -37,3 +37,14 @@ class CalendarEvent:
             raise ValueError("Calendar event timestamps must be timezone-aware")
         if self.ends_at <= self.starts_at:
             raise ValueError("Calendar event end must follow start")
+
+
+@dataclass(frozen=True)
+class CalendarSyncStatus:
+    calendar_id: str
+    ok: bool
+    disabled: bool = False
+    resource_count: int = 0
+    event_count: int = 0
+    skipped_resources: int = 0
+    error: str | None = None
