@@ -56,8 +56,8 @@ def main() -> None:
     socket = context.socket(zmq.PUB)
     socket.setsockopt(zmq.LINGER, 0)
     try:
-        socket.bind("tcp://127.0.0.1:5575")
-        print("Synthetic ADS-B: tcp://127.0.0.1:5575 (Ctrl+C to stop)", flush=True)
+        socket.bind("tcp://127.0.0.1:5585")
+        print("Synthetic ADS-B: tcp://127.0.0.1:5585 (Ctrl+C to stop)", flush=True)
         start = time.monotonic()
         sequence = 0
         while True:
