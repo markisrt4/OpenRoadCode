@@ -9,11 +9,10 @@ import json
 import secrets
 from collections.abc import Callable, Mapping
 from urllib.parse import urlencode, urlsplit
-from urllib.request import Request
+from urllib.request import Request, build_opener
 
 from .ics_source import _NoRedirect
 from .oauth_tokens import OAuthToken
-from urllib.request import build_opener
 
 
 def create_pkce() -> tuple[str, str]:
