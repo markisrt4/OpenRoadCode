@@ -49,7 +49,12 @@ def create_calendar_provider(
     if account.provider == "ics":
         return IcsCalendarProvider(
             account.account_id,
-            lambda: read_ics_source(account.url, timeout_seconds),
+            lambda: read_ics_source(
+                secrets.require_secret(account.subscription_secret)
+                if account.url == "secret"
+                else account.url,
+                timeout_seconds,
+            ),
             lambda: load_disabled_calendar_ids(paths.selection),
             lambda calendars: save_calendar_catalog(paths.catalog, calendars),
             account.username,
