@@ -471,6 +471,7 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
                 media_screen.show()
         if getattr(app, "_active_screen", None) is media_screen:
             media_screen.show()
+
     unsubscribe_online = app.online_mode.subscribe(mode_changed)
     cleanup.callback(unsubscribe_online)
     mode_changed(app.online_mode.online)

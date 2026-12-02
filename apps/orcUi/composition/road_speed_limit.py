@@ -60,3 +60,4 @@ def configure_road_speed_limit(
         controller.start()
         cleanup.release()
         return RoadSpeedLimitComposition(controller, workers)
+    return None

@@ -3,7 +3,9 @@
 
 """GPS freshness, one in-flight lookup, and stale completion retirement."""
 
+from collections.abc import Callable
 from dataclasses import replace
+from typing import Any
 from unittest.mock import Mock
 
 import pytest
@@ -14,8 +16,21 @@ from ui.navigation.map_ui_if import GeoPoint
 from ui.navigation.road_speed_limit_ui_if import RoadSpeedLimitState
 
 
-def setup():
-    now, work, deliveries = [1000.0], [], []
+TestSetup = tuple[
+    RoadSpeedLimitController,
+    Mock,
+    Mock,
+    Mock,
+    list[float],
+    list[Callable[[], None]],
+    list[Callable[[], None]],
+]
+
+
+def setup() -> TestSetup:
+    now = [1000.0]
+    work: list[Callable[[], None]] = []
+    deliveries: list[Callable[[], None]] = []
     provider, ui, dispatcher = Mock(), Mock(), Mock()
     dispatcher.dispatch_ui.side_effect = deliveries.append
     provider.lookup.return_value = RoadSpeedLimitState(20)
@@ -25,18 +40,18 @@ def setup():
     return controller, provider, ui, dispatcher, now, work, deliveries
 
 
-def snapshot(now, latitude=0.7):
+def snapshot(now: list[float], latitude: float = 0.7) -> LocationSnapshot:
     return LocationSnapshot(GeoPoint(latitude, -1.4), now[0], 5, "gps", False)
 
 
-def trace(controller, now):
+def trace(controller: RoadSpeedLimitController, now: list[float]) -> None:
     controller.update_location(snapshot(now))
     now[0] += 0.1
     controller.update_location(snapshot(now, 0.700002))
 
 
-def test_lookup_is_deferred_and_only_one_is_in_flight():
-    controller, provider, ui, _, now, work, deliveries = setup()
+def test_lookup_is_deferred_and_only_one_is_in_flight() -> None:
+    controller, provider, ui, _dispatcher, now, work, deliveries = setup()
     trace(controller, now)
     now[0] += 0.1
     controller.update_location(snapshot(now, 0.700003))
@@ -49,8 +64,8 @@ def test_lookup_is_deferred_and_only_one_is_in_flight():
 
 
 @pytest.mark.parametrize("retire", ["close", "weak_gps", "teleport", "cached", "moved"])
-def test_old_completion_cannot_restore_limit(retire):
-    controller, _, ui, _, now, work, deliveries = setup()
+def test_old_completion_cannot_restore_limit(retire: str) -> None:
+    controller, _provider, ui, _dispatcher, now, work, deliveries = setup()
     trace(controller, now)
     work.pop()()
     now[0] += 0.1
@@ -70,8 +85,8 @@ def test_old_completion_cannot_restore_limit(retire):
     assert RoadSpeedLimitState(20) not in states
 
 
-def test_missing_fixes_expire_sign_and_shutdown_cancels_timer():
-    controller, _, ui, dispatcher, now, work, deliveries = setup()
+def test_missing_fixes_expire_sign_and_shutdown_cancels_timer() -> None:
+    controller, _provider, ui, dispatcher, now, work, deliveries = setup()
     controller.start()
     trace(controller, now)
     work.pop()()
@@ -84,8 +99,8 @@ def test_missing_fixes_expire_sign_and_shutdown_cancels_timer():
     dispatcher.cancel_ui_callback.assert_called_once()
 
 
-def test_closed_queue_does_not_call_provider():
-    controller, provider, _, _, now, work, deliveries = setup()
+def test_closed_queue_does_not_call_provider() -> None:
+    controller, provider, _ui, _dispatcher, now, work, deliveries = setup()
     trace(controller, now)
     controller.close()
     work.pop()()
@@ -93,8 +108,8 @@ def test_closed_queue_does_not_call_provider():
     assert not deliveries
 
 
-def test_provider_failure_clears_sign_without_propagating_to_ui():
-    controller, provider, ui, _, now, work, deliveries = setup()
+def test_provider_failure_clears_sign_without_propagating_to_ui() -> None:
+    controller, provider, ui, _dispatcher, now, work, deliveries = setup()
     provider.lookup.side_effect = RuntimeError("no tiles")
     trace(controller, now)
     work.pop()()
@@ -115,16 +130,16 @@ def test_provider_failure_clears_sign_without_propagating_to_ui():
         {"sampled_at_s": float("nan")},
     ],
 )
-def test_unusable_gps_never_starts_lookup(changes):
-    controller, provider, ui, _, now, work, _ = setup()
+def test_unusable_gps_never_starts_lookup(changes: dict[str, Any]) -> None:
+    controller, provider, ui, _dispatcher, now, work, _deliveries = setup()
     controller.update_location(replace(snapshot(now), **changes))
     assert not work
     provider.lookup.assert_not_called()
     ui.set_road_speed_limit.assert_called_with(RoadSpeedLimitState())
 
 
-def test_delayed_result_cannot_restore_expired_gps():
-    controller, _, ui, _, now, work, deliveries = setup()
+def test_delayed_result_cannot_restore_expired_gps() -> None:
+    controller, _provider, ui, _dispatcher, now, work, deliveries = setup()
     trace(controller, now)
     work.pop()()
     now[0] += 9
@@ -132,8 +147,8 @@ def test_delayed_result_cannot_restore_expired_gps():
     ui.set_road_speed_limit.assert_called_with(RoadSpeedLimitState())
 
 
-def test_duplicate_or_out_of_order_sample_does_not_extend_gps_freshness():
-    controller, _, ui, dispatcher, now, work, deliveries = setup()
+def test_duplicate_or_out_of_order_sample_does_not_extend_gps_freshness() -> None:
+    controller, _provider, ui, dispatcher, now, work, deliveries = setup()
     controller.start()
     trace(controller, now)
     old = snapshot(now)
@@ -146,16 +161,16 @@ def test_duplicate_or_out_of_order_sample_does_not_extend_gps_freshness():
     assert not work
 
 
-def test_submit_failure_does_not_leave_controller_stuck():
-    controller, _, ui, _, now, _, _ = setup()
+def test_submit_failure_does_not_leave_controller_stuck() -> None:
+    controller, _provider, ui, _dispatcher, now, _work, _deliveries = setup()
     controller._run_work = Mock(side_effect=RuntimeError("executor closed"))
     trace(controller, now)
     ui.set_road_speed_limit.assert_called_with(RoadSpeedLimitState())
     controller.close()
 
 
-def test_lookups_are_throttled_after_completion():
-    controller, provider, _, _, now, work, deliveries = setup()
+def test_lookups_are_throttled_after_completion() -> None:
+    controller, provider, _ui, _dispatcher, now, work, deliveries = setup()
     trace(controller, now)
     work.pop()()
     deliveries.pop()()

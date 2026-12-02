@@ -4,6 +4,7 @@
 """Only confidently matched legal limits become SI presentation state."""
 
 from copy import deepcopy
+from typing import Any
 from unittest.mock import Mock
 
 import pytest
@@ -12,7 +13,7 @@ from controllers.navigation.valhalla_speed_limit_provider import ValhallaSpeedLi
 from ui.navigation.map_ui_if import GeoPoint
 
 
-def response():
+def response() -> dict[str, Any]:
     return {
         "units": "kilometers",
         "confidence_score": 1,
@@ -24,7 +25,7 @@ def response():
     }
 
 
-def test_uses_current_matched_edge_and_converts_kph_to_si():
+def test_uses_current_matched_edge_and_converts_kph_to_si() -> None:
     client = Mock()
     client.trace_attributes.return_value = response()
     result = ValhallaSpeedLimitProvider(client).lookup((GeoPoint(0.7, -1.4), GeoPoint(0.71, -1.4)))
@@ -37,7 +38,7 @@ def test_uses_current_matched_edge_and_converts_kph_to_si():
 
 
 @pytest.mark.parametrize("speed", [None, 0, -1, 255, "unlimited", float("nan"), True])
-def test_missing_or_invalid_limit_never_uses_inferred_routing_speed(speed):
+def test_missing_or_invalid_limit_never_uses_inferred_routing_speed(speed: object) -> None:
     result = response()
     result["edges"][1].update(speed_limit=speed, speed=100)
     client = Mock()
@@ -49,7 +50,7 @@ def test_missing_or_invalid_limit_never_uses_inferred_routing_speed(speed):
     "change",
     ["unmatched", "far", "ambiguous", "weak", "bad_units", "bad_index", "discontinuity"],
 )
-def test_unusable_match_is_unknown(change):
+def test_unusable_match_is_unknown(change: str) -> None:
     result = response()
     if change == "unmatched":
         result["matched_points"][0]["type"] = "unmatched"
@@ -73,7 +74,7 @@ def test_unusable_match_is_unknown(change):
     assert ValhallaSpeedLimitProvider(client).lookup(()).limit_mps is None
 
 
-def test_high_confidence_alternative_without_a_usable_edge_is_unknown():
+def test_high_confidence_alternative_without_a_usable_edge_is_unknown() -> None:
     result = response()
     result["alternate_paths"] = [{"confidence_score": 0.95, "matched_points": []}]
     client = Mock()

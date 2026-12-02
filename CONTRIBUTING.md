@@ -510,3 +510,16 @@ Ubuntu CI for this gate. No system Doxygen installation is modified.
 ### Termux quality environment
 
 Use native Termux Python, NumPy, SciPy, Pillow, PyZMQ and Ruff. Run `bash ci/setup_quality_env.sh` to link the native packages into the isolated quality environment after checking Python ABI compatibility. Termux uses mypy 2.4.1 with the pure Python parser; Linux pins remain unchanged. If pip reports unsupported wheel tags for ABI-verified, linked Termux packages that import successfully, setup accepts those notices and still rejects dependency errors. Run `bash ci/dev_check.sh --all` and `bash ci/dev_check.sh --test`. Failed checks are copied to the Termux clipboard when available. Pinned Doxygen generation remains a Linux CI check.
+
+
+### Concise local check reports
+
+`bash ci/dev_check.sh --full` preserves full terminal output and Forge CI's
+retained diagnostic log. On failure, clipboard delivery contains the final
+validation summary and bounded error excerpts from failed stages, with the
+retained log path when available. Passing test progress and successful stage
+output are omitted. The wrapper reuses Forge CI's diagnostic sanitizer and
+clipboard transport on Linux, Termux and configured VPS relays. Clipboard failure
+does not change the check's exit status. Temporary capture files are removed;
+Termux captures require `$TMPDIR`. Set `FORGE_CLIPBOARD_DISABLED=1` to disable copying.
+
