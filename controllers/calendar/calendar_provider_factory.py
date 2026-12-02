@@ -12,6 +12,8 @@ from .caldav_adapter import CalDavAdapter
 from .caldav_provider import CalDavCalendarProvider
 from .calendar_accounts import CalendarAccount
 from .calendar_selection import load_disabled_calendar_ids, save_calendar_catalog
+from .ics_provider import IcsCalendarProvider
+from .ics_source import read_ics_source
 
 
 @dataclass(frozen=True)
@@ -40,10 +42,18 @@ def create_calendar_provider(
     secrets: SecretManagerIf,
     *,
     timeout_seconds: float = 30,
-) -> CalDavCalendarProvider:
-    """Build the read-only provider for a configured CalDAV or Proton account."""
+) -> CalDavCalendarProvider | IcsCalendarProvider:
+    """Build the read-only provider for a configured calendar account."""
     if paths.account != account:
         raise ValueError("Calendar metadata paths must belong to the account")
+    if account.provider == "ics":
+        return IcsCalendarProvider(
+            account.account_id,
+            lambda: read_ics_source(account.url, timeout_seconds),
+            lambda: load_disabled_calendar_ids(paths.selection),
+            lambda calendars: save_calendar_catalog(paths.catalog, calendars),
+            account.username,
+        )
     adapter = CalDavAdapter(
         account.url,
         account.username,
