@@ -105,7 +105,9 @@ def test_aircraft_requests_and_polling_retire_with_composition(monkeypatch):
     monkeypatch.delenv("ORC_NO_ADSB", raising=False)
     monkeypatch.setattr("apps.orcUi.composition.radio.ManagedReceiverServices", Mock())
     transport = Mock()
-    monkeypatch.setattr("apps.orcUi.composition.radio.SdrForgeAdsbTransport", Mock(return_value=transport))
+    monkeypatch.setattr(
+        "apps.orcUi.composition.radio.SdrForgeAdsbTransport", Mock(return_value=transport)
+    )
     adsb = Mock()
     adsb.simulation = False
     adsb.tracking = True

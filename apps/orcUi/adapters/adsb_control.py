@@ -24,11 +24,7 @@ class OrcUiAdsbControl:
 
     @property
     def tracking(self) -> bool:
-        return (
-            self._enabled
-            and self._managed_tracking is not None
-            and self._managed_tracking()
-        )
+        return self._enabled and self._managed_tracking is not None and self._managed_tracking()
 
     @property
     def running(self) -> bool:
@@ -54,9 +50,7 @@ class OrcUiAdsbControl:
     def set_preferred_color_scheme(self, scheme: str) -> None:
         """Native map theme is controlled by the map runtime."""
 
-    def configure_browser_window(
-        self, *, position: tuple[int, int], size: tuple[int, int]
-    ) -> None:
+    def configure_browser_window(self, *, position: tuple[int, int], size: tuple[int, int]) -> None:
         """Compatibility hook until the old radio surface is removed."""
 
     def launch(self, display: str) -> None:

@@ -106,12 +106,12 @@ class LiveAircraftSnapshots:
         if publisher == self._publisher and sequence <= self._sequence:
             return False
         try:
-            aircraft = tuple(
-                _aircraft(record) for record in records if isinstance(record, dict)
-            )
+            aircraft = tuple(_aircraft(record) for record in records if isinstance(record, dict))
         except (ValueError, OverflowError):
             return False
-        if len(aircraft) != len(records) or len({point.icao for point in aircraft}) != len(aircraft):
+        if len(aircraft) != len(records) or len({point.icao for point in aircraft}) != len(
+            aircraft
+        ):
             return False
         if self._publisher is not None and publisher != self._publisher:
             self._retired.add(self._publisher)

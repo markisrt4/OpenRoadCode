@@ -14,9 +14,7 @@ from controllers.adsb.sdrforge_transport import (
 
 def test_decode_adsb_wire_message():
     payload = {"schema_version": 1, "publisher_id": "test", "sequence": 1}
-    message = b"adsb.snapshot " + json.dumps(
-        {"schema_version": 1, "payload": payload}
-    ).encode()
+    message = b"adsb.snapshot " + json.dumps({"schema_version": 1, "payload": payload}).encode()
     assert decode_adsb_message(message) == payload
     assert decode_adsb_message(b"spectrum {}") is None
 
