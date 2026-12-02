@@ -24,11 +24,15 @@ class CalendarAccount:
     def __post_init__(self) -> None:
         if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", self.account_id):
             raise ValueError("Invalid calendar account ID")
-        if self.provider not in {"caldav", "proton", "ics"}:
+        if self.provider not in {"caldav", "proton", "ics", "google", "microsoft"}:
             raise ValueError("Unsupported calendar provider")
         if not self.username.strip() or not isinstance(self.enabled, bool):
             raise ValueError("Invalid calendar account configuration")
         if self.provider == "ics" and (self.url == "secret" or Path(self.url).is_absolute()):
+            return
+        if self.provider in {"google", "microsoft"}:
+            if self.url != "oauth":
+                raise ValueError("Expected OAuth account marker")
             return
         endpoint = urlsplit(self.url)
         if (
