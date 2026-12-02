@@ -92,9 +92,18 @@ def main() -> None:
         if provider == "proton":
             default = default or "http://127.0.0.1:8080/caldav/"
         prompt = f"CalDAV endpoint [{default}]: " if default else "CalDAV endpoint: "
+        subscription = None
         if provider == "ics":
-            prompt = "Absolute ICS file path or HTTPS subscription URL: "
-        url = input(prompt).strip() or default
+            source = getpass("Absolute ICS file path or HTTPS subscription URL: ").strip()
+            if source.startswith("https://"):
+                subscription = source
+                url = "secret"
+            elif Path(source).is_absolute():
+                url = source
+            else:
+                parser.error("Expected an absolute path or HTTPS subscription")
+        else:
+            url = input(prompt).strip() or default
         try:
             account = CalendarAccount(account_id, provider, username, url)
         except ValueError as exc:
@@ -113,10 +122,13 @@ def main() -> None:
             parser.error("Password cannot be empty")
         paths = CalendarAccountPaths(args.accounts_file.parent / "calendar-accounts", account)
         paths.catalog.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        credentials = {account.password_secret: password}
+        if subscription is not None:
+            credentials[account.subscription_secret] = subscription
         probe = create_calendar_provider(
             account,
             paths,
-            EnvironmentVariableSecretManager(environment={account.password_secret: password}),
+            EnvironmentVariableSecretManager(environment=credentials),
         )
         now = datetime.now(timezone.utc)
         probe.list_events(now, now + timedelta(days=1))
@@ -124,6 +136,8 @@ def main() -> None:
             parser.error("No calendar could be read; account was not saved")
         if provider != "ics":
             secrets.set_secret(account.password_secret, password)
+        if subscription is not None:
+            secrets.set_secret(account.subscription_secret, subscription)
         save_accounts(args.accounts_file, (*accounts, account))
     elif args.action in ("password", "remove"):
         existing = next((account for account in accounts if account.account_id == account_id), None)
