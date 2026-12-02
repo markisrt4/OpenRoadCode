@@ -4,8 +4,10 @@
 
 import unittest
 from datetime import datetime, timedelta, timezone
+from unittest.mock import Mock
 
 from controllers.calendar.caldav_adapter import (
+    CalDavAdapter,
     CalDavCalendar,
     CalDavEventResource,
     CalDavTimeoutError,
@@ -26,13 +28,15 @@ RECURRING = (
 
 
 class FakeAdapter:
-    def discover_calendars(self):
+    def discover_calendars(self) -> list[CalDavCalendar]:
         return [
             CalDavCalendar("http://localhost/one/", "One"),
             CalDavCalendar("http://localhost/two/", "Two"),
         ]
 
-    def query_event_resources(self, calendar, start, end):
+    def query_event_resources(
+        self, calendar: CalDavCalendar, start: datetime, end: datetime
+    ) -> list[CalDavEventResource]:
         if calendar.display_name == "Two":
             raise CalDavTimeoutError("Timed out")
         return [
@@ -43,7 +47,7 @@ class FakeAdapter:
 
 class CalDavProviderTests(unittest.TestCase):
     def test_recurring_and_standalone_results_survive_timeout(self) -> None:
-        provider = CalDavCalendarProvider("proton", FakeAdapter())
+        provider = CalDavCalendarProvider("proton", Mock(spec=CalDavAdapter, wraps=FakeAdapter()))
         events = provider.list_events(START, START + timedelta(days=1))
         self.assertEqual([event.title for event in events], ["Meeting", ""])
         self.assertEqual(events[1].recurrence_id, "2026-11-23T14:00:00+00:00")
@@ -54,7 +58,7 @@ class CalDavProviderTests(unittest.TestCase):
         self.assertEqual(provider.last_sync_status[1].error, "CalDavTimeoutError")
 
     def test_invalid_window_is_rejected(self) -> None:
-        provider = CalDavCalendarProvider("proton", FakeAdapter())
+        provider = CalDavCalendarProvider("proton", Mock(spec=CalDavAdapter, wraps=FakeAdapter()))
         with self.assertRaises(ValueError):
             provider.list_events(START, START)
 

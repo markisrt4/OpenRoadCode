@@ -10,7 +10,7 @@ from unittest.mock import Mock
 
 from controllers.spotify.spotify_state import SpotifyState
 from controllers.video.music_video_controller import MusicVideoController
-from controllers.video.music_video_types import MusicVideo
+from controllers.video.music_video_types import MusicVideo, MusicVideoQuery
 
 
 class MusicVideoControllerTest(unittest.TestCase):
@@ -62,7 +62,7 @@ class MusicVideoControllerTest(unittest.TestCase):
     def test_cancelled_video_lookup_does_not_pause_or_launch(self) -> None:
         current = [True]
 
-        def find(_query):
+        def find(_query: MusicVideoQuery) -> MusicVideo:
             current[0] = False
             return MusicVideo("id", "Road Song", "Open Band")
 
@@ -78,7 +78,7 @@ class MusicVideoControllerTest(unittest.TestCase):
         )
         self.video.find_video.return_value = MusicVideo("id", "Road Song", "Open Band")
 
-        def launch(*_args, **_kwargs):
+        def launch(*_args: object, **_kwargs: object) -> bool:
             current[0] = False
             return True
 
@@ -94,7 +94,7 @@ class MusicVideoControllerTest(unittest.TestCase):
         )
         self.video.find_video.return_value = MusicVideo("id", "Road Song", "Open Band")
 
-        def launch(*_args, **_kwargs):
+        def launch(*_args: object, **_kwargs: object) -> bool:
             current[0] = False
             return True
 
@@ -124,7 +124,7 @@ class MusicVideoControllerTest(unittest.TestCase):
         )
         self.video.find_video.return_value = MusicVideo("id", "Road Song", "Open Band")
 
-        def launch(*_args, **_kwargs):
+        def launch(*_args: object, **_kwargs: object) -> bool:
             if not entered.is_set():
                 events.append("start-old")
                 entered.set()

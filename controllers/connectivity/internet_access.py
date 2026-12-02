@@ -12,6 +12,7 @@ def internet_reachable() -> bool:
             method="HEAD",
         )
         with urllib.request.urlopen(request, timeout=3) as response:
-            return response.status == 204
+            status: object = response.status
+            return status == 204
     except (OSError, ValueError):
         return False

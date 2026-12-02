@@ -8,7 +8,7 @@ import logging
 import threading
 from collections.abc import Coroutine
 from concurrent.futures import Future
-from typing import Any
+from typing import TYPE_CHECKING, Unpack
 
 from common.logging.diagnostics import ComponentLog
 from common.logging.structured import current_operation, operation
@@ -16,6 +16,7 @@ from controllers.lighting.lighting_controller_if import LightingControllerIf
 from controllers.lighting.lighting_types import (
     CustomPatternMode,
     LightingState,
+    LightingStateChanges,
     RgbColor,
 )
 from controllers.lighting.parsers.leddmx_config_parser import (
@@ -24,13 +25,23 @@ from controllers.lighting.parsers.leddmx_config_parser import (
 )
 from protocols.leddmx.leddmx_protocol import LedDmxProtocol
 
-try:
-    from bleak import BleakClient, BleakScanner
+if TYPE_CHECKING:
+    from bleak import BleakClient as BleakClientType
+    from bleak import BleakScanner as BleakScannerType
     from bleak.backends.device import BLEDevice
+    from bleak.backends.scanner import AdvertisementData
+
+BleakClient: type[BleakClientType] | None
+BleakScanner: type[BleakScannerType] | None
+try:
+    from bleak import BleakClient as _BleakClient
+    from bleak import BleakScanner as _BleakScanner
 except ImportError:  # pragma: no cover - lets the package import without BLE deps installed
-    BleakClient = None  # type: ignore[assignment]
-    BleakScanner = None  # type: ignore[assignment]
-    BLEDevice = None  # type: ignore[assignment,misc]
+    BleakClient = None
+    BleakScanner = None
+else:
+    BleakClient = _BleakClient
+    BleakScanner = _BleakScanner
 
 
 class BleakUnavailableError(RuntimeError):
@@ -77,7 +88,7 @@ class LedDmxBluetoothController(LightingControllerIf):
         self._state = LightingState()
         self._state_lock = threading.Lock()
 
-        self._client: BleakClient | None = None
+        self._client: BleakClientType | None = None
         self._lock: asyncio.Lock | None = None
 
         self._thread = threading.Thread(
@@ -201,7 +212,7 @@ class LedDmxBluetoothController(LightingControllerIf):
             )
         )
 
-    def _submit(self, coroutine: Coroutine[Any, Any, None]) -> Future[None]:
+    def _submit(self, coroutine: Coroutine[object, object, None]) -> Future[None]:
         if self._closed:
             coroutine.close()
             self._diagnostics.failed("submit", reason="closed")
@@ -219,7 +230,9 @@ class LedDmxBluetoothController(LightingControllerIf):
                 self._diagnostics.failed("submit", error)
                 raise
 
-    async def _run_command(self, coroutine, operation_id):
+    async def _run_command(
+        self, coroutine: Coroutine[object, object, None], operation_id: str
+    ) -> None:
         with self._diagnostics.action("command", operation_id):
             await coroutine
 
@@ -271,6 +284,7 @@ class LedDmxBluetoothController(LightingControllerIf):
 
     async def _connect_configured_address_unlocked(self) -> None:
         assert BleakClient is not None
+        assert self._address is not None
 
         if self._client is None:
             self._client = BleakClient(
@@ -295,7 +309,7 @@ class LedDmxBluetoothController(LightingControllerIf):
         self._connected = bool(self._client.is_connected)
         self._update_state(connected=self._connected)
 
-    async def _find_and_connect_leddmx_client(self) -> BleakClient:
+    async def _find_and_connect_leddmx_client(self) -> BleakClientType:
         assert BleakClient is not None
         assert BleakScanner is not None
 
@@ -304,7 +318,7 @@ class LedDmxBluetoothController(LightingControllerIf):
             timeout=self._scan_timeout_seconds,
         )
 
-        candidates: list[tuple[BLEDevice, Any]] = []
+        candidates: list[tuple[BLEDevice, AdvertisementData]] = []
         for device, advertisement in discovered.values():
             if self._is_obvious_non_lighting_device(device, advertisement):
                 continue
@@ -341,7 +355,9 @@ class LedDmxBluetoothController(LightingControllerIf):
             f"{self._characteristic_uuid}. Tried: {details}"
         )
 
-    def _is_obvious_non_lighting_device(self, device: BLEDevice, advertisement: Any) -> bool:
+    def _is_obvious_non_lighting_device(
+        self, device: BLEDevice, advertisement: AdvertisementData
+    ) -> bool:
         name = (device.name or getattr(advertisement, "local_name", None) or "").lower()
         service_uuids = [uuid.lower() for uuid in getattr(advertisement, "service_uuids", [])]
 
@@ -351,7 +367,7 @@ class LedDmxBluetoothController(LightingControllerIf):
             return True
         return False
 
-    def _client_has_leddmx_characteristic(self, client: BleakClient) -> bool:
+    def _client_has_leddmx_characteristic(self, client: BleakClientType) -> bool:
         target = self._characteristic_uuid.lower()
         for service in client.services:
             for characteristic in service.characteristics:
@@ -373,12 +389,12 @@ class LedDmxBluetoothController(LightingControllerIf):
     async def _write_and_update(
         self,
         packet: bytes,
-        **state_changes: object,
+        **state_changes: Unpack[LightingStateChanges],
     ) -> None:
         await self._write(packet)
         self._update_state(**state_changes)
 
-    def _update_state(self, **changes: object) -> None:
+    def _update_state(self, **changes: Unpack[LightingStateChanges]) -> None:
         with self._state_lock:
             self._state = self._state.updated(**changes)
             connected = self._state.connected
