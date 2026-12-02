@@ -171,7 +171,9 @@ def configure_radio(
         mode_changed(network_allowed())
         directory = RadioBrowserDirectory(timeout_s=10.0, network_allowed=network_allowed)
         favorites = StreamingRadioFavorites()
-        adsb_enabled = managed is not None and os.environ.get("ORC_NO_ADSB") != "1"
+        simulated = os.environ.get("ORC_ADSB_SIMULATION") == "1" and managed is None
+        adsb_enabled = (managed is not None or simulated) and os.environ.get("ORC_NO_ADSB") != "1"
+        simulation_tracking = adsb_enabled and simulated
         adsb = (
             OrcUiAdsbControl(
                 set_managed_tracking=managed.set_adsb_tracking,
@@ -196,7 +198,7 @@ def configure_radio(
             aircraft_snapshots.disconnect()
 
         resources.stop_aircraft_transport = stop_aircraft_transport
-        if adsb_enabled and managed is not None:
+        if adsb_enabled:
             aircraft_transport.start()
 
         def load_artwork(url: str) -> bytes:
@@ -393,6 +395,10 @@ def configure_radio(
             )
 
         def toggle_adsb(enabled: bool) -> tuple[bool, str | None]:
+            nonlocal simulation_tracking
+            if simulated:
+                simulation_tracking = enabled
+                return enabled, None
             try:
                 return adsb.set_tracking(enabled), None
             except (OSError, RuntimeError, ValueError) as error:
@@ -427,7 +433,7 @@ def configure_radio(
                 open_airband=lambda: show_radio_source("airband"),
             )
         )
-        app.set_adsb_state(enabled=False, aircraft_count=0, simulation=adsb.simulation)
+        app.set_adsb_state(enabled=simulation_tracking, aircraft_count=0, simulation=simulated)
 
         def observe_adsb_status() -> None:
             if not adsb_io_lock.acquire(blocking=False):
@@ -435,7 +441,7 @@ def configure_radio(
 
             def observe() -> None:
                 try:
-                    adsb_results.put((adsb.tracking, None))
+                    adsb_results.put((simulation_tracking if simulated else adsb.tracking, None))
                 except (OSError, RuntimeError, ValueError) as error:
                     adsb_results.put((False, f"ADS-B: {error}"))
                 finally:
@@ -446,13 +452,16 @@ def configure_radio(
         def refresh_adsb_status() -> None:
             if resources.closed:
                 return
-            aircraft_transport.drain(aircraft_snapshots)
+            if not simulated or simulation_tracking:
+                aircraft_transport.drain(aircraft_snapshots)
+            else:
+                aircraft_snapshots.disconnect()
             while True:
                 try:
                     enabled, error = adsb_results.get_nowait()
                 except Empty:
                     break
-                app.set_adsb_state(enabled=enabled, aircraft_count=aircraft_count, simulation=False)
+                app.set_adsb_state(enabled=enabled, aircraft_count=aircraft_count, simulation=simulated)
                 if error is not None:
                     app.set_screen_status(error)
             observe_adsb_status()
