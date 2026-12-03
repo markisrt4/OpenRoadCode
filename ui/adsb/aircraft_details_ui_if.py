@@ -52,7 +52,7 @@ class AircraftDetailsRequestHandlerIf(ABC):
         ...
 
     @abstractmethod
-    def request_aircraft_follow(self, enabled: bool) -> None:
+    def request_selected_aircraft_follow(self, enabled: bool) -> None:
         """Request overhead following of the selected aircraft.
         @param enabled Whether aircraft following is requested.
         """
