@@ -66,3 +66,18 @@ target_link_libraries(openroadcode-map-renderer PRIVATE
     ${MAPLIBRE_BUILD}/libmbgl-vendor-sqlite.a
     EGL GLESv2 curl jpeg uv pthread dl rt webp icuuc icudata icui18n png z GLX OpenGL
 )
+
+# Fingerprint renderer inputs independently of unrelated application changes.
+file(GLOB_RECURSE RENDERER_INPUTS CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*")
+list(APPEND RENDERER_INPUTS CMakeLists.txt)
+list(SORT RENDERER_INPUTS)
+set(RENDERER_HASH_INPUT "")
+foreach(input IN LISTS RENDERER_INPUTS)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${input}")
+    file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/${input}" input_hash)
+    string(APPEND RENDERER_HASH_INPUT "${input_hash}  ${input}\n")
+endforeach()
+string(SHA256 RENDERER_SOURCE_HASH "${RENDERER_HASH_INPUT}")
+target_compile_definitions(openroadcode-map-renderer PRIVATE
+    ORC_RENDERER_SOURCE_HASH="${RENDERER_SOURCE_HASH}")
