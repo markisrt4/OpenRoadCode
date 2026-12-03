@@ -15,3 +15,7 @@ The mixed-language registry enrollment, native formatting and analysis
 baseline, sanitizer certification of ORC itself, and full MapLibre build
 remain separate follow-up steps. The baseline is not a substitute for
 those gates.
+
+## Quality baseline
+
+The compiler matrix includes unsanitized, address-sanitized and undefined-behavior-sanitized builds. Compiler warnings and sanitizer failures are visible in CI. Formatting and clang-tidy are initially diagnostic, not enforced, until the existing source baseline is corrected. Analysis uses only translation units in the headless compilation database.

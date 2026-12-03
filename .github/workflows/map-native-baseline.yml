@@ -17,6 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         compiler: [gcc, clang]
+        sanitizer: [none, address, undefined]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -24,10 +25,11 @@ jobs:
       - name: Install headless component dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc g++ clang libclang-rt-18-dev cmake pkg-config libzmq3-dev cppzmq-dev libspdlog-dev rapidjson-dev
+          sudo apt-get install -y gcc g++ clang clang-format clang-tidy libclang-rt-18-dev cmake pkg-config libzmq3-dev cppzmq-dev libspdlog-dev rapidjson-dev
       - name: Build and test
         env:
           COMPILER: ${{ matrix.compiler }}
+          SANITIZER: ${{ matrix.sanitizer }}
         run: |
           set -euo pipefail
           if [[ "$COMPILER" == clang ]]; then
@@ -35,12 +37,32 @@ jobs:
           else
             export CC=gcc CXX=g++
           fi
-          cmake -S apps/map_renderer/component_test -B "$RUNNER_TEMP/map-native" -DCMAKE_BUILD_TYPE=Debug
+          flags="-Wall -Wextra -Wpedantic"
+          if [[ "$SANITIZER" != none ]]; then
+            flags="$flags -fsanitize=$SANITIZER -fno-omit-frame-pointer -fno-sanitize-recover=all"
+          fi
+          cmake -S apps/map_renderer/component_test -B "$RUNNER_TEMP/map-native" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_CXX_FLAGS="$flags"
           cmake --build "$RUNNER_TEMP/map-native" --parallel 2
           ctest --test-dir "$RUNNER_TEMP/map-native" --output-on-failure --no-tests=error --output-junit "$RUNNER_TEMP/map-native/results.xml"
+      - name: Report formatting and static analysis baseline
+        if: matrix.compiler == 'clang' && matrix.sanitizer == 'none'
+        run: |
+          set -uo pipefail
+          git ls-files -z -- 'apps/map_renderer/*.cpp' 'apps/map_renderer/*.h' 'apps/map_renderer/*.hpp' |
+            xargs -0 -r clang-format --dry-run --Werror > "$RUNNER_TEMP/map-native/format.log" 2>&1
+          format_status=$?
+          python3 -c 'import json,sys; print("\\n".join(sorted({x["file"] for x in json.load(open(sys.argv[1]))})))' "$RUNNER_TEMP/map-native/compile_commands.json" |
+            while IFS= read -r file; do
+              clang-tidy -p "$RUNNER_TEMP/map-native" "$file" || exit $?
+            done > "$RUNNER_TEMP/map-native/tidy.log" 2>&1
+          tidy_status=$?
+          printf 'Formatting status: %s\\nStatic analysis status: %s\\n' "$format_status" "$tidy_status" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/map-native/format.log" "$RUNNER_TEMP/map-native/tidy.log"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: map-native-${{ matrix.compiler }}
-          path: ${{ runner.temp }}/map-native/results.xml
+          name: map-native-${{ matrix.compiler }}-${{ matrix.sanitizer }}
+          path: |
+            ${{ runner.temp }}/map-native/results.xml
+            ${{ runner.temp }}/map-native/*.log
           if-no-files-found: error
