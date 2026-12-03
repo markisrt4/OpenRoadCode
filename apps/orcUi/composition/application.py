@@ -106,6 +106,7 @@ def create_orc_ui_composition(
         aircraft_overlay = AircraftOverlayController(
             MapAircraftOverlayUi(core.map_camera.renderer_client)
         )
+        core.map_camera.observe_location(lambda snapshot: aircraft_overlay.update_vehicle_position(snapshot.point))
         radio = configure_radio(
             app,
             runtime,
