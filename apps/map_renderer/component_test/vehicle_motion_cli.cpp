@@ -7,6 +7,14 @@
 #include <fstream>
 #include <iostream>
 #include <exception>
+#include <optional>
+#include <stdexcept>
+
+template <typename T>
+T checkedValue(const std::optional<T>& value) {
+    if (!value) throw std::runtime_error("Expected vehicle motion sample");
+    return *value;
+}
 
 int main(int argc, char** argv) try {
     orc::VehicleFollow follow;
@@ -27,43 +35,43 @@ int main(int argc, char** argv) try {
     moving.update(0, 0, 90, 90, 10, true, 0);
     double previous = 0;
     for (int frame = 1; frame <= 60; ++frame) {
-        auto position = moving.sample(frame / 60.0).value();
+        auto position = checkedValue(moving.sample(frame / 60.0));
         assert(position.longitude > previous); // No one-second plateau.
         previous = position.longitude;
     }
-    const auto beforeFix = moving.sample(1).value();
+    const auto beforeFix = checkedValue(moving.sample(1));
     moving.update(0, 10.0 / 6378137.0 * 180 / orc::vehiclePi, 90, 90, 10, true, 1);
-    assert(moving.sample(1).value().longitude == beforeFix.longitude); // Retarget without jumping.
-    auto afterFix = moving.sample(1.1).value();
+    assert(checkedValue(moving.sample(1)).longitude == beforeFix.longitude); // Retarget without jumping.
+    auto afterFix = checkedValue(moving.sample(1.1));
     assert(afterFix.longitude > beforeFix.longitude);
-    const auto expired = moving.sample(2.5).value();
-    assert(moving.sample(100).value().longitude == expired.longitude);
+    const auto expired = checkedValue(moving.sample(2.5));
+    assert(checkedValue(moving.sample(100)).longitude == expired.longitude);
 
     moving.update(0, 0.01, 90, 90, 10, true, 101); // Teleport over 75 m.
-    assert(moving.sample(101).value().longitude == 0.01);
+    assert(checkedValue(moving.sample(101)).longitude == 0.01);
     moving.update(1, 2, std::nullopt, 90, 10, false, 102); // Cached state never predicts.
-    assert(moving.sample(103).value().latitude == 1);
-    assert(moving.sample(103).value().longitude == 2);
-    assert(!moving.sample(103).value().heading);
+    assert(checkedValue(moving.sample(103)).latitude == 1);
+    assert(checkedValue(moving.sample(103)).longitude == 2);
+    assert(!checkedValue(moving.sample(103)).heading);
 
     orc::VehicleMotion stopped;
     stopped.update(0, 0, std::nullopt, std::nullopt, std::nullopt, true, 0);
     stopped.update(0, 0.00001, std::nullopt, std::nullopt, std::nullopt, true, 1);
-    auto correcting = stopped.sample(1.1).value();
+    auto correcting = checkedValue(stopped.sample(1.1));
     assert(correcting.longitude > 0 && correcting.longitude < 0.00001);
     assert(!correcting.heading);
-    const auto held = stopped.sample(2.5).value();
-    assert(stopped.sample(10).value().longitude == held.longitude);
+    const auto held = checkedValue(stopped.sample(2.5));
+    assert(checkedValue(stopped.sample(10)).longitude == held.longitude);
 
     orc::VehicleMotion turning;
     turning.update(0, 0, 359, std::nullopt, std::nullopt, true, 0);
     turning.update(0, 0, 1, std::nullopt, std::nullopt, true, 1);
-    assert(std::abs(orc::angleDelta(359, turning.sample(1.1).value().heading.value())) < 2);
-    assert(turning.sample(1.1).value().heading.value() > 359); // Short path across north.
+    assert(std::abs(orc::angleDelta(359, checkedValue(checkedValue(turning.sample(1.1)).heading))) < 2);
+    assert(checkedValue(checkedValue(turning.sample(1.1)).heading) > 359); // Short path across north.
 
     orc::VehicleMotion dateline;
     dateline.update(0, 179.9999, 90, 90, 30, true, 0);
-    auto crossing = dateline.sample(1).value();
+    auto crossing = checkedValue(dateline.sample(1));
     assert(crossing.longitude < -179.999);
     assert(std::abs(orc::angleDelta(179.9999, crossing.longitude)) < 0.001);
 
