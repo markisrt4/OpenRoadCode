@@ -11,7 +11,9 @@ import pytest
 
 
 @pytest.mark.parametrize("status", [0, 7])
-def test_capture_preserves_check_status_when_report_delivery_fails(tmp_path: Path, status: int) -> None:
+def test_capture_preserves_check_status_when_report_delivery_fails(
+    tmp_path: Path, status: int
+) -> None:
     root = Path(__file__).resolve().parents[2]
     scripts = tmp_path / "ci"
     scripts.mkdir()

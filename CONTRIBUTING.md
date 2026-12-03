@@ -523,3 +523,9 @@ clipboard transport on Linux, Termux and configured VPS relays. Clipboard failur
 does not change the check's exit status. Temporary capture files are removed;
 Termux captures require `$TMPDIR`. Set `FORGE_CLIPBOARD_DISABLED=1` to disable copying.
 
+
+The concise report combines stages across all commands in a local run, so a later
+successful check cannot hide an earlier failure. Repeated stage names are grouped
+with their total elapsed time, preserving any failure. If mypy reports a missing
+MusicForge typing marker, repair the existing pinned installation rather than
+suppressing imports: the revision in ci/setup_quality_env.sh includes py.typed.

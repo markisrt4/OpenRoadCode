@@ -13,49 +13,77 @@ from pathlib import Path
 
 def concise_report(raw: str, status: int) -> str:
     """Keep failed-stage excerpts and the final outcome; omit successful chatter."""
+    import shlex
+
+    from forge_ci.aggregate import stage_name, validation_summary
     from forge_ci.run_report import failed_diagnostics, sanitize
 
     lines = sanitize(raw).splitlines()
-    summary_start = None
-    for index in range(len(lines) - 1, -1, -1):
-        if lines[index] == "Forge CI Validation Summary":
-            summary_start = index
-            break
-    if summary_start is None:
-        summary = [f"Quality check exit code: {status}"]
-    else:
-        summary = lines[summary_start:]
-    for index, line in enumerate(summary):
-        if line.startswith("Exit code:"):
-            summary = summary[:index + 1]
-            break
+    results: dict[str, tuple[str, str, float, int | None]] = {}
+
+    def record(name: str, outcome: str, elapsed: float, code: int | None) -> None:
+        previous = results.get(name)
+        if previous is not None:
+            elapsed += previous[2]
+            if previous[1] == "FAIL":
+                outcome, code = previous[1], previous[3]
+            elif outcome == "SKIP" and previous[1] == "PASS":
+                outcome, code = previous[1], previous[3]
+        results[name] = (name, outcome, elapsed, code)
+
+    def label(command: str) -> str:
+        try:
+            return stage_name(shlex.split(command))
+        except ValueError:
+            return command[:200]
+
     errors: list[str] = []
     command: str | None = None
     body: list[str] = []
-    stage_end = re.compile(r"^Stage completed: exit (-?\d+)\b")
-    for line in lines[:summary_start]:
+    current_log: str | None = None
+    logs: dict[str, None] = {}
+    stage_end = re.compile(r"^Stage completed: exit (-?\d+) \(([\d.]+)s\)")
+    skipped = re.compile(r"^SKIP\s+(.+?) \(([\d.]+)s; not executed\)$")
+    for line in lines:
+        if command is None and line.startswith("Diagnostic log: "):
+            current_log = line
+            continue
         if line.startswith("+ ") and command is None:
             command, body = line[2:], []
             continue
         finished = stage_end.match(line)
         if command is not None and finished is not None:
-            if int(finished[1]) != 0:
+            code = int(finished[1])
+            record(label(command), "FAIL" if code else "PASS", float(finished[2]), code)
+            if code:
+                if current_log is not None:
+                    logs[current_log] = None
                 errors.extend(
                     ["", f"Failed stage: {command[:200]}", *failed_diagnostics("\n".join(body))]
                 )
             command, body = None, []
         elif command is not None:
             body.append(line)
+        else:
+            match = skipped.match(line)
+            if match is not None and match[1] not in results:
+                record(match[1], "SKIP", float(match[2]), None)
     if status and command is not None:
+        if current_log is not None:
+            logs[current_log] = None
+        record(label(command), "FAIL", 0.0, status)
         errors.extend(
             ["", f"Interrupted stage: {command[:200]}", *failed_diagnostics("\n".join(body))]
         )
-    elif status and not errors:
-        errors.extend(
-            ["", "Error details:", *failed_diagnostics("\n".join(lines[:summary_start]))]
-        )
-    logs = list(dict.fromkeys(line for line in lines if line.startswith("Diagnostic log: ")))
-    return "\n".join([*summary, *errors, "", *logs]).rstrip() + "\n"
+    if not results or (status and not any(row[1] == "FAIL" for row in results.values())):
+        record("Check runner", "FAIL" if status else "PASS", 0.0, status)
+    if status and not errors:
+        errors.extend(["", "Error details:", *failed_diagnostics("\n".join(lines))])
+    overall_status = status or int(any(row[1] == "FAIL" for row in results.values()))
+    summary = validation_summary(list(results.values()), overall_status)
+    if not logs and current_log is not None:
+        logs[current_log] = None
+    return "\n".join([summary, *errors, "", *logs]).rstrip() + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:

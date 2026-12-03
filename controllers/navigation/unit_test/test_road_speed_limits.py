@@ -15,7 +15,6 @@ from ui.navigation.location_sharing_if import LocationSnapshot
 from ui.navigation.map_ui_if import GeoPoint
 from ui.navigation.road_speed_limit_ui_if import RoadSpeedLimitState
 
-
 TestSetup = tuple[
     RoadSpeedLimitController,
     Mock,

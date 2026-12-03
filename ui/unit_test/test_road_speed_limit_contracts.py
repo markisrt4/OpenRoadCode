@@ -16,7 +16,8 @@ def test_invalid_limit_cannot_enter_presentation(value: float) -> None:
         RoadSpeedLimitState(value)
 
 
-def test_limit_state_is_immutable() -> None:
+@pytest.mark.parametrize("attribute,value", [("limit_mps", 20), ("road_name", "Other")])
+def test_limit_state_is_immutable(attribute: str, value: object) -> None:
     state = RoadSpeedLimitState(15)
     with pytest.raises(FrozenInstanceError):
-        setattr(state, "limit_mps", 20)
+        setattr(state, attribute, value)
