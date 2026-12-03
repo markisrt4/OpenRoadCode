@@ -2,6 +2,9 @@
 """Toolkit-independent aircraft presentation controller."""
 
 from dataclasses import replace
+from math import asin, atan2, cos, isfinite, pi, sin, sqrt
+
+from ui.navigation import GeoPoint
 
 from ui.adsb.aircraft_details_ui_if import (
     AircraftDetailsRequestHandlerIf,
@@ -17,6 +20,7 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
         self._view = view
         self._details_ui: AircraftDetailsUiIf | None = None
         self._details_expanded = False
+        self._vehicle: GeoPoint | None = None
         self._state = AircraftOverlayState(enabled=visible)
         self._publish()
 
@@ -39,14 +43,22 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
             ),
             None,
         )
+        distance, bearing = relative_position(self._vehicle, selected.position if selected else None)
         self._details_ui.set_aircraft_details_state(
             AircraftDetailsState(
                 aircraft=selected,
                 expanded=self._details_expanded and selected is not None,
                 following=selected is not None and self._state.follow_icao == selected.icao.upper(),
+                distance_m=distance,
+                bearing_rad=bearing,
                 status=self._state.status,
             )
         )
+
+    def update_vehicle_position(self, point: GeoPoint | None) -> None:
+        """Update relative aircraft measurements from the live vehicle fix."""
+        self._vehicle = point
+        self._publish_details()
 
     def set_ui(self, ui: AircraftDetailsUiIf | None) -> None:
         self._details_ui = ui
@@ -100,3 +112,21 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
 
     def request_aircraft_replay(self):
         self._publish()
+
+
+def relative_position(
+    origin: GeoPoint | None, target: GeoPoint | None
+) -> tuple[float | None, float | None]:
+    """Return horizontal great-circle distance and initial true bearing."""
+    if origin is None or target is None:
+        return None, None
+    a, b = origin.latitude_rad, target.latitude_rad
+    delta = target.longitude_rad - origin.longitude_rad
+    if not all(isfinite(value) for value in (a, b, delta)):
+        return None, None
+    h = sin((b - a) / 2) ** 2 + cos(a) * cos(b) * sin(delta / 2) ** 2
+    distance = 2 * 6371008.8 * asin(sqrt(max(0.0, min(1.0, h))))
+    if distance < 0.001:
+        return distance, None
+    bearing = atan2(sin(delta) * cos(b), cos(a) * sin(b) - sin(a) * cos(b) * cos(delta))
+    return distance, bearing % (2 * pi)
