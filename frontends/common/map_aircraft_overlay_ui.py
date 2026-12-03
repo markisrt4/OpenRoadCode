@@ -26,7 +26,10 @@ class MapAircraftOverlayUi(AircraftOverlayUiIf):
                     and -180 <= longitude <= 180
                 ):
                     continue
-                props = {"icao": aircraft.icao.upper()}
+                props = {
+                    "icao": aircraft.icao.upper(),
+                    "selected": aircraft.icao.upper() == state.selected_icao,
+                }
                 if aircraft.callsign:
                     props["callsign"] = aircraft.callsign
                 if aircraft.heading_rad is not None and isfinite(aircraft.heading_rad):
