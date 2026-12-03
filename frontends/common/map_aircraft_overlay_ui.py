@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Native map presentation adapter for aircraft overlay snapshots."""
 
+from collections import deque
 from math import degrees, isfinite
 
 from ui.adsb.aircraft_overlay_ui_if import AircraftOverlayUiIf
@@ -9,9 +10,14 @@ from ui.adsb.aircraft_overlay_ui_if import AircraftOverlayUiIf
 class MapAircraftOverlayUi(AircraftOverlayUiIf):
     def __init__(self, renderer):
         self._renderer = renderer
+        self._trail = deque(maxlen=120)
+        self._trail_icao = None
 
     def set_aircraft_overlay_state(self, state):
         features = []
+        if self._trail_icao != state.selected_icao or not state.enabled:
+            self._trail.clear()
+            self._trail_icao = state.selected_icao
         if state.enabled:
             for aircraft in state.aircraft:
                 point = aircraft.position
@@ -26,6 +32,10 @@ class MapAircraftOverlayUi(AircraftOverlayUiIf):
                     and -180 <= longitude <= 180
                 ):
                     continue
+                if aircraft.icao.upper() == state.selected_icao:
+                    coordinate = [longitude, latitude]
+                    if not self._trail or self._trail[-1] != coordinate:
+                        self._trail.append(coordinate)
                 props = {
                     "icao": aircraft.icao.upper(),
                     "selected": aircraft.icao.upper() == state.selected_icao,
@@ -52,4 +62,11 @@ class MapAircraftOverlayUi(AircraftOverlayUiIf):
                         "properties": props,
                     }
                 )
+        if len(self._trail) >= 2:
+            features.insert(0, {
+                "type": "Feature",
+                "id": "selected-aircraft-trail",
+                "geometry": {"type": "LineString", "coordinates": list(self._trail)},
+                "properties": {},
+            })
         self._renderer.set_aircraft({"type": "FeatureCollection", "features": features})
