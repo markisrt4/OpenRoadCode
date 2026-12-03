@@ -144,6 +144,8 @@ class NavigationScreen(TkScreen, RadarControlsIf):
 
     def show(self) -> None:
         """Build NAVIGATION content and start its embedded map renderer."""
+        if self._panel is not None:
+            self.hide()
         self._on_show()
         self._host.activate_screen(self)
         self._host.clear_screen_content()
