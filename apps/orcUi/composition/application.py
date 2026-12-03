@@ -66,6 +66,7 @@ from controllers.navigation.waze_gesture_controller import WazeGestureController
 from controllers.weather.radar_palette import RadarPalette
 from controllers.weather.radar_replay_controller import RadarReplayController
 from frontends.common.map_aircraft_overlay_ui import MapAircraftOverlayUi
+from protocols.map_renderer.map_aircraft_selection_source import MapAircraftSelectionSource
 from frontends.tk.system.diagnostics_screen import DiagnosticsScreen
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from services.common.system_performance_monitor import SystemPerformanceMonitor
@@ -347,9 +348,13 @@ def create_orc_ui_composition(
         )
         if waze is not None:
             cleanup.callback(waze.close)
+        aircraft_source = MapAircraftSelectionSource()
+        cleanup.callback(aircraft_source.close)
         navigation = NavigationScreen(
             app,
             drawer_handler=MapControlsDrawerController(),
+            aircraft_handler=aircraft_overlay,
+            aircraft_source=aircraft_source,
             online_mode=app.online_mode,
             map_runtime=navigation_maps,
             map_platform=navigation_maps,
