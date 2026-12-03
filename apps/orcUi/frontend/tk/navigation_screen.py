@@ -211,7 +211,8 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             drawer_controller.set_ui(self._panel)
         if self._aircraft_handler is not None:
             self._aircraft_rail = AircraftDetailsRail(
-                self._host.screen_parent, self._panel, self._aircraft_handler
+                self._host.screen_parent, self._panel, self._aircraft_handler,
+                theme=self._theme_bundle().ui
             )
             self._aircraft_handler.set_ui(self._aircraft_rail)
             self._poll_aircraft_selection(self._platform_generation)
