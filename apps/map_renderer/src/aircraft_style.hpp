@@ -21,8 +21,8 @@ inline std::string withAircraftStyle(const std::string& style) {
       "source":{"type":"geojson","data":{"type":"FeatureCollection","features":[]}},
       "layers":[
         {"id":"aircraft-points","type":"circle","source":"aircraft",
-         "paint":{"circle-radius":["*",7,["interpolate",["linear"],["coalesce",["get","altitude_ft"],15000],0,1.4,5000,1.25,10000,1.1,15000,1,20000,0.9,30000,0.75,40000,0.6]],"circle-color":"#27d4ed",
-                  "circle-stroke-color":"#10202b","circle-stroke-width":2}},
+         "paint":{"circle-radius":["*",7,["interpolate",["linear"],["coalesce",["get","altitude_ft"],15000],0,1.4,5000,1.25,10000,1.1,15000,1,20000,0.9,30000,0.75,40000,0.6]],"circle-color":["case",["==",["get","selected"],true],"#ffca55","#27d4ed"],
+                  "circle-stroke-color":"#10202b","circle-stroke-width":["case",["==",["get","selected"],true],3,2]}},
         {"id":"aircraft-headings","type":"symbol","source":"aircraft",
          "layout":{"text-field":"▲","text-size":["*",16,["interpolate",["linear"],["coalesce",["get","altitude_ft"],15000],0,1.4,5000,1.25,10000,1.1,15000,1,20000,0.9,30000,0.75,40000,0.6]],
                    "text-font":["KlokanTech Noto Sans CJK Regular"],
