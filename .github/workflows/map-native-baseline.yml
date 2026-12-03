@@ -57,6 +57,10 @@ jobs:
           git ls-files -z -- 'apps/map_renderer/*.cpp' 'apps/map_renderer/*.h' 'apps/map_renderer/*.hpp' |
             xargs -0 -r clang-format-18 --dry-run --Werror > "$RUNNER_TEMP/map-native/format.log" 2>&1
           format_status=$?
+          git ls-files -z -- 'apps/map_renderer/*.cpp' 'apps/map_renderer/*.h' 'apps/map_renderer/*.hpp' |
+            xargs -0 -r clang-format-18 -i
+          git diff --binary -- apps/map_renderer > "$RUNNER_TEMP/map-native/format.patch"
+          git restore --worktree -- apps/map_renderer
           python3 -c 'import json,sys; print("\n".join(sorted({x["file"] for x in json.load(open(sys.argv[1]))})))' "$RUNNER_TEMP/map-native/compile_commands.json" |
             (status=0
             while IFS= read -r file; do
@@ -76,4 +80,5 @@ jobs:
           path: |
             ${{ runner.temp }}/map-native/results.xml
             ${{ runner.temp }}/map-native/*.log
+            ${{ runner.temp }}/map-native/*.patch
           if-no-files-found: error
