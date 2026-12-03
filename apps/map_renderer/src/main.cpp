@@ -494,7 +494,7 @@ int runRenderer() {
 
 int main(int argc, char** argv) {
     if (argc == 2 && std::string(argv[1]) == "--source-hash") {
-        std::cout << ORC_RENDERER_SOURCE_HASH << '\\n';
+        std::cout << ORC_RENDERER_SOURCE_HASH << '\n';
         return 0;
     }
     try {
