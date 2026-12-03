@@ -19,6 +19,7 @@ from controllers.navigation.earth_geolocation_bridge import EarthGeolocationBrid
 from controllers.navigation.earth_navigation_controller import EarthNavigationController
 from controllers.poi.navigation_places_controller import NavigationPlacesController
 from controllers.poi.poi_search_controller import PoiSearchController
+from hardware_io.bluetooth import bleak_gatt_transport as gatt
 from ui.navigation import GeoPoint
 from ui.navigation.poi_models import PoiAction, PoiActionKind, PoiCategory, PointOfInterest
 
@@ -64,10 +65,10 @@ def test_bluetooth_write_retry_and_recovery_never_log_device_or_packets(caplog):
     client.write_gatt_char = AsyncMock(side_effect=[OSError(PRIVATE), None])
     config = LedDmxBluetoothConfig("ffe0", "ffe1", (), (), False, 0, 0, 1, 1)
     with (
-        patch.object(ble, "BleakClient", return_value=client),
-        patch.object(ble, "BleakScanner", Mock()),
+        patch.object(gatt, "BleakClient", return_value=client),
+        patch.object(gatt, "BleakScanner", Mock()),
         patch.object(
-            ble.LedDmxBluetoothController, "_client_has_leddmx_characteristic", return_value=True
+            gatt.BleakGattTransport, "_has_target_characteristic", return_value=True
         ),
     ):
         # Drive the real coroutine on this thread: no socket wakeups/hardware needed.

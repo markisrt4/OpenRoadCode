@@ -22,13 +22,12 @@ from controllers.lighting.parsers.leddmx_config_parser import (
     LedDmxBluetoothConfig,
     load_leddmx_config,
 )
-from protocols.leddmx.leddmx_protocol import LedDmxProtocol
-
 from hardware_io.bluetooth.ble_gatt_transport_if import BleGattTransportIf
 from hardware_io.bluetooth.bleak_gatt_transport import (
     BleakGattTransport,
     BleakUnavailableError as BleakUnavailableError,
 )
+from protocols.leddmx.leddmx_protocol import LedDmxProtocol
 
 
 class LedDmxBluetoothController(LightingControllerIf):
@@ -59,6 +58,7 @@ class LedDmxBluetoothController(LightingControllerIf):
             reconnect_delay_seconds=adapter_config.reconnect_delay_seconds,
             scan_timeout_seconds=adapter_config.scan_timeout_seconds,
             connect_timeout_seconds=adapter_config.candidate_connect_timeout_seconds,
+            diagnostics=self._diagnostics,
         )
 
         self._loop = asyncio.new_event_loop()
@@ -89,7 +89,7 @@ class LedDmxBluetoothController(LightingControllerIf):
 
     def current_state(self) -> LightingState:
         with self._state_lock:
-            return self._state.updated(connected=self._transport.current_state().connected)
+            return self._state.updated(connected=not self._closed and self._transport.current_state().connected)
 
     def connect(self) -> Future[None]:
         return self._submit(self._connect())

@@ -4,10 +4,12 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Callable
 from threading import Lock
 from typing import TYPE_CHECKING
 
+from common.logging.diagnostics import ComponentLog
 from hardware_io.bluetooth.ble_gatt_transport_if import (
     BleGattState,
     BleGattStatus,
@@ -53,6 +55,7 @@ class BleakGattTransport(BleGattTransportIf):
         scan_timeout_seconds: float = 15.0,
         connect_timeout_seconds: float = 8.0,
         state_callback: Callable[[BleGattState], None] | None = None,
+        diagnostics: ComponentLog | None = None,
     ) -> None:
         if BleakClient is None or BleakScanner is None:
             raise BleakUnavailableError(
@@ -69,6 +72,7 @@ class BleakGattTransport(BleGattTransportIf):
         self._scan_timeout_seconds = scan_timeout_seconds
         self._connect_timeout_seconds = connect_timeout_seconds
         self._state_callback = state_callback
+        self._diagnostics = diagnostics
         self._client: BleakClientType | None = None
         self._lock: asyncio.Lock | None = None
         self._state = BleGattState(address=self._address)
@@ -110,7 +114,10 @@ class BleakGattTransport(BleGattTransportIf):
             try:
                 await self._connect_unlocked()
                 await self._write_unlocked(data)
-            except Exception:
+            except Exception as exc:
+                if self._diagnostics is not None:
+                    self._diagnostics.failed("write", exc)
+                    self._diagnostics.emit(logging.DEBUG, "reconnecting")
                 self._set_state(BleGattStatus.RECONNECTING)
                 try:
                     await self._disconnect_client_unlocked()
@@ -169,6 +176,8 @@ class BleakGattTransport(BleGattTransportIf):
                 await client.connect()
                 if self._has_target_characteristic(client):
                     self._resolved_address = device.address
+                    if self._diagnostics is not None:
+                        self._diagnostics.emit(logging.DEBUG, "device_found")
                     return client
                 await client.disconnect()
                 errors.append(f"{device.address} ({name}): characteristic absent")
@@ -201,13 +210,13 @@ class BleakGattTransport(BleGattTransportIf):
 
     async def _disconnect_client_unlocked(self) -> None:
         client = self._client
-        self._client = None
         if client is not None and client.is_connected:
             self._intentional_disconnect = True
             try:
                 await client.disconnect()
             finally:
                 self._intentional_disconnect = False
+        self._client = None
 
     def _on_disconnected(self, client: BleakClientType) -> None:
         if client is not self._client:
