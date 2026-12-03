@@ -19,3 +19,5 @@ those gates.
 ## Quality baseline
 
 The compiler matrix includes unsanitized, address-sanitized and undefined-behavior-sanitized builds. Compiler warnings and sanitizer failures are visible in CI. Formatting and clang-tidy are initially diagnostic, not enforced, until the existing source baseline is corrected. Analysis uses only translation units in the headless compilation database.
+
+The headless baseline and native image pin RapidJSON to `297637bc0a0f00dc504dbc1a47ebdaa577f8ae19` to avoid the null-pointer offset in Ubuntu's 1.1.0 stack implementation. The full MapLibre renderer retains its own vendor dependency until separately certified. UBSan remains enabled without exclusions.

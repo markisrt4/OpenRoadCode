@@ -3,5 +3,11 @@
 ARG NATIVE_BASE
 FROM ${NATIVE_BASE}
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libzmq3-dev cppzmq-dev libspdlog-dev rapidjson-dev \
+    libzmq3-dev cppzmq-dev libspdlog-dev \
     && rm -rf /var/lib/apt/lists/*
+
+RUN git init /opt/rapidjson \
+    && git -C /opt/rapidjson fetch --depth 1 https://github.com/Tencent/rapidjson.git 297637bc0a0f00dc504dbc1a47ebdaa577f8ae19 \
+    && git -C /opt/rapidjson checkout --detach FETCH_HEAD \
+    && cp -a /opt/rapidjson/include/rapidjson /usr/local/include/ \
+    && rm -rf /opt/rapidjson

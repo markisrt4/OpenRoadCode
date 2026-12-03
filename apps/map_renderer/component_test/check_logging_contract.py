@@ -20,9 +20,13 @@ def check(executable, level, overrides, expected):
         capture_output=True,
         text=True,
         encoding="utf-8",
-        check=True,
+        check=False,
         timeout=10,
     )
+    if result.returncode:
+        raise AssertionError(
+            f"Native logger exited with {result.returncode}:\n{result.stderr}"
+        )
     if result.stdout:
         raise AssertionError("Native logger must write to stderr")
     items = [json.loads(line) for line in result.stderr.splitlines()]
