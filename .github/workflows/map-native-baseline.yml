@@ -58,9 +58,11 @@ jobs:
             xargs -0 -r clang-format --dry-run --Werror > "$RUNNER_TEMP/map-native/format.log" 2>&1
           format_status=$?
           python3 -c 'import json,sys; print("\n".join(sorted({x["file"] for x in json.load(open(sys.argv[1]))})))' "$RUNNER_TEMP/map-native/compile_commands.json" |
+            (status=0
             while IFS= read -r file; do
-              clang-tidy --warnings-as-errors='*' -p "$RUNNER_TEMP/map-native" "$file" || exit $?
-            done > "$RUNNER_TEMP/map-native/tidy.log" 2>&1
+              clang-tidy --warnings-as-errors='*' -p "$RUNNER_TEMP/map-native" "$file" || status=1
+            done
+            exit "$status") > "$RUNNER_TEMP/map-native/tidy.log" 2>&1
           tidy_status=$?
           printf 'Formatting status: %s\\nStatic analysis status: %s\\n' "$format_status" "$tidy_status" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/map-native/format.log" "$RUNNER_TEMP/map-native/tidy.log"

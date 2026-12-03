@@ -14,7 +14,8 @@ int main() try {
     const EmbeddedSize expanded{900, 500};
     const EmbeddedSize contracted{690, 500};
     auto plan = planEmbeddedResize(expanded, expanded, contracted, contracted);
-    require(plan.has_value() && !plan.value().resizeWindow, "Native window already fits");
+    if (!plan) throw std::runtime_error("Missing initial resize plan");
+    require( !plan.value().resizeWindow, "Native window already fits");
     require(plan.value().resizeMap && plan.value().resizeFramebuffer,
             "Lost callbacks must not leave stale MapLibre viewports");
 
@@ -36,6 +37,7 @@ int main() try {
         plan = planEmbeddedResize(target, native, map, framebuffer);
         require(plan && !plan.value().resizeWindow && plan.value().resizeMap && plan.value().resizeFramebuffer,
                 "Every collapse/expand must repair stale caches");
+        if (!plan) throw std::runtime_error("Missing resize plan");
         map = plan.value().target;
         framebuffer = plan.value().target;
         const auto stable = planEmbeddedResize(target, native, map, framebuffer);
