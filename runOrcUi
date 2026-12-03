@@ -62,6 +62,17 @@ if [[ "${1:-}" == "--check-ecu-gl" ]]; then
 fi
 
 if ! "$is_termux"; then
+    renderer="${ORC_MAP_RENDERER_BINARY:-/opt/openroadcode/navigation/bin/openroadcode-map-renderer}"
+    if [[ -x "$renderer" && -d apps/map_renderer/src ]]; then
+        expected="$(cd apps/map_renderer && { printf '%s\\0' CMakeLists.txt; find src -type f -print0; } | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f1)"
+        # Older binaries do not recognize --source-hash and may try to open a window.
+        installed="$(DISPLAY= timeout 3 "$renderer" --source-hash 2>/dev/null || true)"
+        if [[ "$installed" != "$expected" ]]; then
+            echo "[!] Native map renderer is stale or unverified; rebuild/install navigation stack." >&2
+            echo "    Expected source hash: $expected" >&2
+            echo "    Installed source hash: ${installed:-unavailable}" >&2
+        fi
+    fi
     rf_config="${XDG_CONFIG_HOME:-$HOME/.config}/openroadcode/rf-acquisition.env"
     if [[ -f "$rf_config" ]]; then
         if [[ -L "$rf_config" || ! -O "$rf_config" || "$(stat -c %a "$rf_config")" != 600 ]]; then
