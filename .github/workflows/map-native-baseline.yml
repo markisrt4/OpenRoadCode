@@ -1,0 +1,46 @@
+name: Map renderer native baseline
+on:
+  push:
+    branches: [feature/cpp-validation]
+    paths:
+      - 'apps/map_renderer/**'
+      - '.github/workflows/map-native-baseline.yml'
+      - 'development/containers/native/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  component:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install headless component dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc g++ clang libclang-rt-18-dev cmake pkg-config libzmq3-dev cppzmq-dev libspdlog-dev rapidjson-dev
+      - name: Build and test
+        env:
+          COMPILER: ${{ matrix.compiler }}
+        run: |
+          set -euo pipefail
+          if [[ "$COMPILER" == clang ]]; then
+            export CC=clang CXX=clang++
+          else
+            export CC=gcc CXX=g++
+          fi
+          cmake -S apps/map_renderer/component_test -B "$RUNNER_TEMP/map-native" -DCMAKE_BUILD_TYPE=Debug
+          cmake --build "$RUNNER_TEMP/map-native" --parallel 2
+          ctest --test-dir "$RUNNER_TEMP/map-native" --output-on-failure --no-tests=error --output-junit "$RUNNER_TEMP/map-native/results.xml"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: map-native-${{ matrix.compiler }}
+          path: ${{ runner.temp }}/map-native/results.xml
+          if-no-files-found: error

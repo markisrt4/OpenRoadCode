@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Supply an approved digest-pinned Forge CI native base.
+ARG NATIVE_BASE
+FROM ${NATIVE_BASE}
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libzmq3-dev cppzmq-dev libspdlog-dev rapidjson-dev \
+    && rm -rf /var/lib/apt/lists/*
