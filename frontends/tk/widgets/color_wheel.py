@@ -10,6 +10,8 @@ import math
 import tkinter as tk
 from collections.abc import Callable
 
+from ui.ui_widget import UiWidget
+
 Rgb = tuple[int, int, int]
 
 
@@ -23,7 +25,7 @@ def color_at(dx: float, dy: float, radius: float) -> Rgb | None:
     return round(red * 255), round(green * 255), round(blue * 255)
 
 
-class ColorWheel(tk.Canvas):
+class ColorWheel(tk.Canvas, UiWidget):
     """Select RGB colors without knowledge of their consumer."""
 
     def __init__(
