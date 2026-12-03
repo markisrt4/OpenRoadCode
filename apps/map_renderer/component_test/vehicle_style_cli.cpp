@@ -4,9 +4,10 @@
 #include <cassert>
 #include <fstream>
 #include <iostream>
+#include <exception>
 #include <iterator>
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
     assert(argc == 2);
     std::ifstream input(argv[1]);
     assert(input);
@@ -45,4 +46,7 @@ int main(int argc, char** argv) {
     try { withVehicleStyle("{}"); } catch (const std::runtime_error&) { rejected = true; }
     assert(rejected);
     std::cout << "Vehicle style upgrade checks passed\n";
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 1;
 }

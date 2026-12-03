@@ -7,7 +7,7 @@
 #include <stdexcept>
 #include <thread>
 
-int main() {
+int main() try {
     const std::string endpoint = "ipc:///tmp/orc-vehicle-commands-" + std::to_string(
         std::chrono::steady_clock::now().time_since_epoch().count());
     zmq::context_t context;
@@ -65,4 +65,7 @@ int main() {
         assert(receive().command == "set_center");
     }
     std::cout << "Vehicle command parsing checks passed\n";
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 1;
 }

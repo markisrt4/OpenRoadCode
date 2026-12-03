@@ -50,6 +50,8 @@ inline spdlog::level::level_enum threshold(const std::string& component) {
     }
     return selected;
 }
+// The logging schema fixes the positional severity/component/event contract.
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 inline void log(const char* severity, const char* component, const char* event,
                 const std::string& message, const std::string& operationId = "",
                 const std::string& command = "", const std::string& endpoint = "") {

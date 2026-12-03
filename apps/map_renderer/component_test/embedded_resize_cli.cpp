@@ -10,22 +10,22 @@ void require(bool condition, const char* message) {
         throw std::runtime_error(message);
 }
 
-int main() {
+int main() try {
     const EmbeddedSize expanded{900, 500};
     const EmbeddedSize contracted{690, 500};
     auto plan = planEmbeddedResize(expanded, expanded, contracted, contracted);
-    require(plan.has_value() && !plan->resizeWindow, "Native window already fits");
-    require(plan->resizeMap && plan->resizeFramebuffer,
+    require(plan.has_value() && !plan.value().resizeWindow, "Native window already fits");
+    require(plan.value().resizeMap && plan.value().resizeFramebuffer,
             "Lost callbacks must not leave stale MapLibre viewports");
 
     plan = planEmbeddedResize(expanded, expanded, expanded, contracted);
-    require(plan && !plan->resizeMap && plan->resizeFramebuffer,
+    require(plan && !plan.value().resizeMap && plan.value().resizeFramebuffer,
             "Repair a missing framebuffer callback independently");
     plan = planEmbeddedResize(expanded, expanded, contracted, expanded);
-    require(plan && plan->resizeMap && !plan->resizeFramebuffer,
+    require(plan && plan.value().resizeMap && !plan.value().resizeFramebuffer,
             "Repair a missing map-size callback independently");
     plan = planEmbeddedResize(expanded, contracted, expanded, expanded);
-    require(plan && plan->resizeWindow && !plan->resizeMap && !plan->resizeFramebuffer,
+    require(plan && plan.value().resizeWindow && !plan.value().resizeMap && !plan.value().resizeFramebuffer,
             "Repair native geometry even when cached sizes already match");
 
     EmbeddedSize native = expanded, map = expanded, framebuffer = expanded;
@@ -34,20 +34,23 @@ int main() {
         // Simulate a native ConfigureNotify update with both callbacks missing.
         native = target;
         plan = planEmbeddedResize(target, native, map, framebuffer);
-        require(plan && !plan->resizeWindow && plan->resizeMap && plan->resizeFramebuffer,
+        require(plan && !plan.value().resizeWindow && plan.value().resizeMap && plan.value().resizeFramebuffer,
                 "Every collapse/expand must repair stale caches");
-        map = plan->target;
-        framebuffer = plan->target;
+        map = plan.value().target;
+        framebuffer = plan.value().target;
         const auto stable = planEmbeddedResize(target, native, map, framebuffer);
-        require(stable && !stable->resizeWindow && !stable->resizeMap && !stable->resizeFramebuffer,
+        require(stable && !stable.value().resizeWindow && !stable.value().resizeMap && !stable.value().resizeFramebuffer,
                 "Stable allocations must not trigger continuous redraws");
     }
 
     plan = planEmbeddedResize({900, 650}, expanded, expanded, expanded);
-    require(plan && plan->resizeWindow && plan->resizeMap && plan->resizeFramebuffer,
+    require(plan && plan.value().resizeWindow && plan.value().resizeMap && plan.value().resizeFramebuffer,
             "Height-only changes must update all dimensions");
     require(!planEmbeddedResize({0, 500}, expanded, expanded, expanded), "Ignore zero width");
     require(!planEmbeddedResize({900, 0}, expanded, expanded, expanded), "Ignore zero height");
     require(!planEmbeddedResize({-1, 500}, expanded, expanded, expanded), "Ignore invalid sizes");
     std::cout << "Embedded resize regression checks passed\n";
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 1;
 }

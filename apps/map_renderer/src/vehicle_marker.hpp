@@ -6,9 +6,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstddef>
 
 namespace orc {
-constexpr unsigned vehicleIconSize = 64;
+constexpr std::size_t vehicleIconSize = 64;
 /** Rasterize the ORC split-tail chevron at 2x resolution, without external sprites. */
 inline std::array<uint8_t, vehicleIconSize * vehicleIconSize * 4> vehicleIconPixels() {
     std::array<uint8_t, vehicleIconSize * vehicleIconSize * 4> pixels{};
