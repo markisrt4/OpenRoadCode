@@ -15,10 +15,14 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
     """Display selected aircraft without rebuilding widgets on telemetry updates."""
 
     def __init__(
-        self, parent: tk.Misc, panel: tk.Widget, handler: AircraftDetailsRequestHandlerIf
+        self, parent: tk.Misc, panel: tk.Widget, handler: AircraftDetailsRequestHandlerIf,
+        *, background: str = "#18232e", foreground: str = "white",
     ) -> None:
-        super().__init__(parent, width=300, bg="#18232e")
+        super().__init__(parent, width=300, bg=background)
         self._panel = panel
+        self._target_width = 0
+        self._width = 0
+        self._animation: str | None = None
         self.pack_propagate(False)
         self._title = tk.StringVar(master=self)
         self._details = tk.StringVar(master=self)
@@ -26,10 +30,10 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             self, text="Close", command=lambda: handler.request_aircraft_details_expanded(False)
         ).pack(side=tk.TOP, anchor=tk.E, padx=12, pady=8)
         tk.Label(
-            self, textvariable=self._title, bg="#18232e", fg="white", font=("TkDefaultFont", 18)
+            self, textvariable=self._title, bg=background, fg=foreground, font=("TkDefaultFont", 18)
         ).pack(anchor=tk.W, padx=16, pady=8)
         tk.Label(
-            self, textvariable=self._details, bg="#18232e", fg="white", justify=tk.LEFT,
+            self, textvariable=self._details, bg=background, fg=foreground, justify=tk.LEFT,
             anchor=tk.NW, font=("TkDefaultFont", 12),
         ).pack(fill=tk.BOTH, expand=True, padx=16, pady=8)
 
@@ -39,7 +43,7 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
         """
         aircraft = state.aircraft
         if not state.expanded or aircraft is None:
-            self.pack_forget()
+            self._resize_to(0)
             return
         self._title.set(aircraft.callsign or aircraft.icao)
         altitude = aircraft.position.altitude_m if aircraft.position is not None else None
@@ -53,8 +57,31 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             ("Bearing", _value(state.bearing_rad, 180 / math.pi, "°")),
         )
         self._details.set("\n\n".join(f"{label}: {value}" for label, value in values))
-        if not self.winfo_manager():
-            self.pack(side=tk.RIGHT, fill=tk.Y, before=self._panel)
+        self._resize_to(300)
+
+    def _resize_to(self, width: int) -> None:
+        self._target_width = width
+        if self._animation is None and self._width != width:
+            self._animate()
+
+    def _animate(self) -> None:
+        self._animation = None
+        delta = self._target_width - self._width
+        self._width += max(-30, min(30, delta))
+        if self._width == 0:
+            self.pack_forget()
+        else:
+            self.configure(width=self._width)
+            if not self.winfo_manager():
+                self.pack(side=tk.RIGHT, fill=tk.Y, before=self._panel)
+        if self._width != self._target_width:
+            self._animation = self.after(16, self._animate)
+
+    def destroy(self) -> None:
+        if self._animation is not None:
+            self.after_cancel(self._animation)
+            self._animation = None
+        super().destroy()
 
 
 def _value(value: float | None, factor: float, unit: str) -> str:
