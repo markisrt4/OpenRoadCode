@@ -32,7 +32,11 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
         if self._details_ui is None:
             return
         selected = next(
-            (item for item in self._state.aircraft if item.icao.upper() == self._state.selected_icao),
+            (
+                item
+                for item in self._state.aircraft
+                if item.icao.upper() == self._state.selected_icao
+            ),
             None,
         )
         self._details_ui.set_aircraft_details_state(
