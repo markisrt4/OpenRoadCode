@@ -35,8 +35,12 @@ class ColorWheel(tk.Canvas):
         background: str = "#111111",
     ) -> None:
         super().__init__(
-            parent, width=diameter, height=diameter, bg=background,
-            highlightthickness=0, bd=0,
+            parent,
+            width=diameter,
+            height=diameter,
+            bg=background,
+            highlightthickness=0,
+            bd=0,
         )
         self._on_color = on_color
         self._center = diameter / 2
@@ -67,7 +71,10 @@ class ColorWheel(tk.Canvas):
         if self._marker is not None:
             self.delete(self._marker)
         self._marker = self.create_oval(
-            x - 6, y - 6, x + 6, y + 6,
+            x - 6,
+            y - 6,
+            x + 6,
+            y + 6,
             outline="#000000" if sum(color) > 380 else "#ffffff",
             width=3,
         )

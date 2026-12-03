@@ -81,9 +81,7 @@ def main() -> int:
             state = manager.read_state()
             values = _telemetry_values(state)
             received_values.update(values)
-            rendered = ", ".join(
-                f"{name}={value:.3f}" for name, value in sorted(values.items())
-            )
+            rendered = ", ".join(f"{name}={value:.3f}" for name, value in sorted(values.items()))
             print(f"Sample {index + 1}/{args.samples}: {rendered or 'no supported PID values'}")
             if index + 1 < args.samples:
                 time.sleep(args.rate)

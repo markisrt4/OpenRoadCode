@@ -58,9 +58,7 @@ class BleakGattTransport(BleGattTransportIf):
         diagnostics: ComponentLog | None = None,
     ) -> None:
         if BleakClient is None or BleakScanner is None:
-            raise BleakUnavailableError(
-                "bleak is not installed. Install with: pip install bleak"
-            )
+            raise BleakUnavailableError("bleak is not installed. Install with: pip install bleak")
 
         self._characteristic_uuid = characteristic_uuid.lower()
         self._address = address.strip() if address and address.strip() else None
@@ -142,7 +140,11 @@ class BleakGattTransport(BleGattTransportIf):
         if self._client is not None and self._client.is_connected:
             self._set_state(BleGattStatus.CONNECTED)
             return
-        client = await self._connect_address() if self._address is not None else await self._discover_target()
+        client = (
+            await self._connect_address()
+            if self._address is not None
+            else await self._discover_target()
+        )
         self._client = client
         self._set_state(BleGattStatus.CONNECTED)
 
@@ -165,8 +167,14 @@ class BleakGattTransport(BleGattTransportIf):
 
     async def _discover_target(self) -> BleakClientType:
         assert BleakScanner is not None
-        discovered = await BleakScanner.discover(return_adv=True, timeout=self._scan_timeout_seconds)
-        candidates = [(device, advertisement) for device, advertisement in discovered.values() if not self._is_excluded(device, advertisement)]
+        discovered = await BleakScanner.discover(
+            return_adv=True, timeout=self._scan_timeout_seconds
+        )
+        candidates = [
+            (device, advertisement)
+            for device, advertisement in discovered.values()
+            if not self._is_excluded(device, advertisement)
+        ]
         candidates.sort(key=lambda item: getattr(item[1], "rssi", -999), reverse=True)
         errors: list[str] = []
         for device, advertisement in candidates:
@@ -189,24 +197,38 @@ class BleakGattTransport(BleGattTransportIf):
                     pass
                 errors.append(f"{device.address} ({name}): {exc}")
         details = "; ".join(errors[:8]) or "no BLE candidates discovered"
-        raise RuntimeError(f"No BLE device exposed characteristic {self._characteristic_uuid}. Tried: {details}")
+        raise RuntimeError(
+            f"No BLE device exposed characteristic {self._characteristic_uuid}. Tried: {details}"
+        )
 
     def _new_client(self, device: BLEDevice | str) -> BleakClientType:
         assert BleakClient is not None
-        return BleakClient(device, timeout=self._connect_timeout_seconds, disconnected_callback=self._on_disconnected)
+        return BleakClient(
+            device,
+            timeout=self._connect_timeout_seconds,
+            disconnected_callback=self._on_disconnected,
+        )
 
     def _has_target_characteristic(self, client: BleakClientType) -> bool:
-        return any(characteristic.uuid.lower() == self._characteristic_uuid for service in client.services for characteristic in service.characteristics)
+        return any(
+            characteristic.uuid.lower() == self._characteristic_uuid
+            for service in client.services
+            for characteristic in service.characteristics
+        )
 
     def _is_excluded(self, device: BLEDevice, advertisement: AdvertisementData) -> bool:
         name = (device.name or getattr(advertisement, "local_name", None) or "").lower()
         services = {value.lower() for value in getattr(advertisement, "service_uuids", ())}
-        return any(fragment in name for fragment in self._excluded_name_fragments) or bool(services & self._excluded_service_uuids)
+        return any(fragment in name for fragment in self._excluded_name_fragments) or bool(
+            services & self._excluded_service_uuids
+        )
 
     async def _write_unlocked(self, data: bytes) -> None:
         if self._client is None:
             raise RuntimeError("BLE transport is not connected")
-        await self._client.write_gatt_char(self._characteristic_uuid, data, response=self._write_with_response)
+        await self._client.write_gatt_char(
+            self._characteristic_uuid, data, response=self._write_with_response
+        )
 
     async def _disconnect_client_unlocked(self) -> None:
         client = self._client

@@ -27,8 +27,10 @@ def test_retry_and_stale_callback() -> None:
             patch.object(gatt.BleakGattTransport, "_has_target_characteristic", return_value=True),
         ):
             transport = gatt.BleakGattTransport(
-                characteristic_uuid="ffe1", address="test",
-                command_delay_seconds=0, reconnect_delay_seconds=0,
+                characteristic_uuid="ffe1",
+                address="test",
+                command_delay_seconds=0,
+                reconnect_delay_seconds=0,
             )
             await transport.write(b"test")
             first.disconnect.assert_awaited_once()
@@ -50,7 +52,8 @@ def test_connection_failure_is_reported() -> None:
             patch.object(gatt, "BleakScanner", Mock()),
         ):
             transport = gatt.BleakGattTransport(
-                characteristic_uuid="ffe1", address="test",
+                characteristic_uuid="ffe1",
+                address="test",
                 reconnect_delay_seconds=0,
             )
             with pytest.raises(OSError):

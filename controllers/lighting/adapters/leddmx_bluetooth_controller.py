@@ -25,6 +25,8 @@ from controllers.lighting.parsers.leddmx_config_parser import (
 from hardware_io.bluetooth.ble_gatt_transport_if import BleGattTransportIf
 from hardware_io.bluetooth.bleak_gatt_transport import (
     BleakGattTransport,
+)
+from hardware_io.bluetooth.bleak_gatt_transport import (
     BleakUnavailableError as BleakUnavailableError,
 )
 from protocols.leddmx.leddmx_protocol import LedDmxProtocol
@@ -48,17 +50,21 @@ class LedDmxBluetoothController(LightingControllerIf):
     ) -> None:
         self._diagnostics = ComponentLog("lighting.bluetooth", "lighting")
         adapter_config = config or load_leddmx_config()
-        self._transport = transport if transport is not None else BleakGattTransport(
-            address=address,
-            characteristic_uuid=adapter_config.characteristic_uuid,
-            excluded_service_uuids=tuple(adapter_config.excluded_service_uuids),
-            excluded_name_fragments=tuple(adapter_config.excluded_name_fragments),
-            write_with_response=adapter_config.write_with_response,
-            command_delay_seconds=adapter_config.command_delay_seconds,
-            reconnect_delay_seconds=adapter_config.reconnect_delay_seconds,
-            scan_timeout_seconds=adapter_config.scan_timeout_seconds,
-            connect_timeout_seconds=adapter_config.candidate_connect_timeout_seconds,
-            diagnostics=self._diagnostics,
+        self._transport = (
+            transport
+            if transport is not None
+            else BleakGattTransport(
+                address=address,
+                characteristic_uuid=adapter_config.characteristic_uuid,
+                excluded_service_uuids=tuple(adapter_config.excluded_service_uuids),
+                excluded_name_fragments=tuple(adapter_config.excluded_name_fragments),
+                write_with_response=adapter_config.write_with_response,
+                command_delay_seconds=adapter_config.command_delay_seconds,
+                reconnect_delay_seconds=adapter_config.reconnect_delay_seconds,
+                scan_timeout_seconds=adapter_config.scan_timeout_seconds,
+                connect_timeout_seconds=adapter_config.candidate_connect_timeout_seconds,
+                diagnostics=self._diagnostics,
+            )
         )
 
         self._loop = asyncio.new_event_loop()
@@ -89,7 +95,9 @@ class LedDmxBluetoothController(LightingControllerIf):
 
     def current_state(self) -> LightingState:
         with self._state_lock:
-            return self._state.updated(connected=not self._closed and self._transport.current_state().connected)
+            return self._state.updated(
+                connected=not self._closed and self._transport.current_state().connected
+            )
 
     def connect(self) -> Future[None]:
         return self._submit(self._connect())

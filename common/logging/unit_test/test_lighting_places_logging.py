@@ -67,9 +67,7 @@ def test_bluetooth_write_retry_and_recovery_never_log_device_or_packets(caplog):
     with (
         patch.object(gatt, "BleakClient", return_value=client),
         patch.object(gatt, "BleakScanner", Mock()),
-        patch.object(
-            gatt.BleakGattTransport, "_has_target_characteristic", return_value=True
-        ),
+        patch.object(gatt.BleakGattTransport, "_has_target_characteristic", return_value=True),
     ):
         # Drive the real coroutine on this thread: no socket wakeups/hardware needed.
         with (
