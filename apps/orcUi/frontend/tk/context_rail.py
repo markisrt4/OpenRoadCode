@@ -17,11 +17,13 @@ from apps.orcUi.vehicle_presenter import VehiclePresentationState
 from frontends.tk.automotive import FuelLevelGauge
 from frontends.tk.automotive.vehicle_gauge_widgets import LinearGauge, RoundGauge
 from ui.calendar.calendar_presentation_if import AppointmentMonitorIf
+from ui.navigation.road_speed_limit_ui_if import RoadSpeedLimitState
 from ui.theme import ThemeBundle, ThemeMode
 from ui.ui_widget import UiWidget
 
 from .context_offroad_panel import ContextOffroadPanel
 from .context_vehicle_panel import ContextVehiclePanel
+from .gradient_control import GradientControl
 from .shell_metrics import CONTEXT_RAIL_WIDTH, FONT_BODY, FONT_CONTROL, FONT_SMALL
 
 
@@ -57,12 +59,16 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
         self.pack_propagate(False)
         self._on_expand = on_expand
         self._vehicle_state = VehiclePresentationState()
+        self._road_speed_limit = RoadSpeedLimitState()
         self._trip_state = TripPresentationState()
         self._position_state = PositionPresentationState()
         self._attitude_state = AttitudePresentationState()
         self._vehicle_gauges: dict[str, RoundGauge | LinearGauge | FuelLevelGauge] = {}
         self._trip_value_labels: dict[str, tk.Label] = {}
         self._gear_value_label: tk.Label | None = None
+        self._speed_value_label: tk.Label | None = None
+        self._speed_limit_value_label: tk.Label | None = None
+        self._boost_value_label: tk.Label | None = None
         self._offroad_panel: ContextOffroadPanel | None = None
         self._appointment_monitor: AppointmentMonitorIf | None = None
         self._calendar_factory: Callable[[tk.Misc], tk.Widget] | None = None
@@ -95,6 +101,11 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
             self._paint_vehicle_values()
         elif self._offroad_panel is not None:
             self._offroad_panel.update_vehicle(state)
+
+    def set_road_speed_limit(self, state: RoadSpeedLimitState) -> None:
+        self._road_speed_limit = state
+        if self.selected_page == "VEHICLE":
+            self._paint_vehicle_values()
 
     def update_trip_state(self, state: TripPresentationState) -> None:
         self._trip_state = state
@@ -184,6 +195,9 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
         self._vehicle_gauges.clear()
         self._trip_value_labels.clear()
         self._gear_value_label = None
+        self._speed_value_label = None
+        self._speed_limit_value_label = None
+        self._boost_value_label = None
         self._offroad_panel = None
         self._build_header()
         self._body = tk.Frame(self, bg=self._theme.ui.surface)
@@ -196,17 +210,17 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
             tabs = tk.Frame(self, bg=ui.surface)
             tabs.pack(fill=tk.X, padx=8, pady=(4, 0))
             for group in ("AUTOMOTIVE", "PERSONAL"):
-                button = tk.Button(
+                button = GradientControl(
                     tabs,
                     text=group,
                     command=lambda value=group: self._select_group(value),
                     bg=ui.control_active if group == self._group else ui.control_background,
                     fg=ui.control_text,
-                    relief=tk.FLAT,
-                    bd=0,
-                    highlightthickness=0,
+                    activebackground=ui.control_active,
+                    activeforeground=ui.control_text,
                     font=("Sans", FONT_SMALL, "bold"),
                 )
+                button.configure(height=42)
                 button.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=1)
                 if group == "PERSONAL":
                     self._personal_tab = button
@@ -222,21 +236,8 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
         controls = tk.Frame(header, bg=ui.surface)
         controls.grid(row=0, column=2, sticky="e")
         if self._on_expand is not None:
-            tk.Button(
-                controls,
-                text="↗",
-                command=self._expand_page,
-                bg=ui.control_background,
-                fg=ui.control_text,
-                activebackground=ui.control_active,
-                activeforeground="#ffffff",
-                relief=tk.FLAT,
-                bd=0,
-                highlightthickness=0,
-                width=3,
-                font=("Sans", 15, "bold"),
-                cursor="hand2",
-            ).pack(side=tk.LEFT)
+            self._nav_button(controls, "↗", self._expand_page).pack(side=tk.LEFT)
+
         if len(self._pages()) > 1:
             self._nav_button(controls, "›", self._next_page).pack(side=tk.LEFT)
 
@@ -248,9 +249,9 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
         *,
         width: int = 3,
         font_size: int = 16,
-    ) -> tk.Button:
+    ) -> GradientControl:
         ui = self._theme.ui
-        return tk.Button(
+        button = GradientControl(
             parent,
             text=text,
             command=command,
@@ -258,13 +259,10 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
             fg=ui.control_text,
             activebackground=ui.control_active,
             activeforeground="#ffffff",
-            relief=tk.FLAT,
-            bd=0,
-            highlightthickness=0,
-            width=width,
             font=("Sans", font_size, "bold"),
-            cursor="hand2",
         )
+        button.configure(width=max(44, width * 14), height=44)
+        return button
 
     def _expand_page(self) -> None:
         if self._on_expand is not None:
@@ -285,6 +283,9 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
         self._vehicle_gauges.clear()
         self._trip_value_labels.clear()
         self._gear_value_label = None
+        self._speed_value_label = None
+        self._speed_limit_value_label = None
+        self._boost_value_label = None
         self._offroad_panel = None
         pages = self._pages()
         page = pages[self._page_index]

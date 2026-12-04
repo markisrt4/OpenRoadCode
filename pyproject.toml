@@ -87,6 +87,10 @@ files = [
     "apps/orcUi/composition/radio.py",
     "controllers/media/artist_profiles.py",
     "apps/orcUi/adapters/trending_video_session.py",
+    "protocols/valhalla/valhalla_http_client.py",
+    "apps/orcUi/composition/road_speed_limit.py",
+    "frontends/tk/automotive/road_speed_presentation.py",
+    "frontends/tk/touch_button.py",
 ]
 
 # Imported legacy modules keep their type information but are outside the strict
