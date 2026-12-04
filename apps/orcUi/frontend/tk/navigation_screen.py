@@ -9,8 +9,10 @@ from collections.abc import Callable
 
 from frontends.tk.tk_screen import TkScreen
 from frontends.tk.tk_screen_host_if import TkScreenHostIf
-from protocols.map_renderer.map_aircraft_selection_source import MapAircraftSelectionSource
-from ui.adsb.aircraft_details_ui_if import AircraftDetailsRequestHandlerIf
+from ui.adsb.aircraft_details_ui_if import (
+    AircraftDetailsRequestHandlerIf,
+    AircraftSelectionSourceIf,
+)
 from ui.automotive.automotive_telemetry_profile import AutomotiveTelemetryProfile
 from ui.navigation import (
     MapRequestHandlerIf,
@@ -66,7 +68,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         experience_handler: NavigationExperienceRequestHandlerIf | None = None,
         on_show: Callable[[], None] = lambda: None,
         aircraft_handler: AircraftDetailsRequestHandlerIf | None = None,
-        aircraft_source: MapAircraftSelectionSource | None = None,
+        aircraft_source: AircraftSelectionSourceIf | None = None,
     ) -> None:
         super().__init__(self.SCREEN_ID)
         if not isinstance(places_factory, NavigationPlacesFactoryIf):
