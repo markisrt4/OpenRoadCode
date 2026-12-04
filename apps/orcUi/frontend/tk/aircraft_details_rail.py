@@ -106,18 +106,20 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
         )
         self._chart.pack(fill=tk.X, padx=8)
         self._chart.bind("<Configure>", lambda _event: self._draw_history())
-        self._extra = tk.StringVar(master=self)
+        self._extra = [tk.StringVar(master=self) for _ in range(14)]
         self._signal = tk.DoubleVar(master=self, value=0)
         self._signal_text = tk.StringVar(master=self, value="Signal unavailable")
         tk.Label(
             body, text="FLIGHT & RECEIVER DATA", bg=theme.background,
             fg=theme.text_muted, font=("TkDefaultFont", 10, "bold"),
         ).pack(anchor=tk.W, padx=12, pady=(12, 4))
-        tk.Label(
-            body, textvariable=self._extra, justify=tk.LEFT, anchor=tk.W,
-            bg=theme.surface, fg=theme.text, padx=10, pady=8,
-            font=("TkDefaultFont", 10),
-        ).pack(fill=tk.X, padx=8)
+        details = tk.Frame(body, bg=theme.surface, padx=8, pady=6)
+        details.pack(fill=tk.X, padx=8)
+        details.columnconfigure(1, weight=1)
+        for index, variable in enumerate(self._extra):
+            tk.Label(details, textvariable=variable, anchor=tk.W, justify=tk.LEFT,
+                     wraplength=250, bg=theme.surface, fg=theme.text,
+                     font=("TkDefaultFont", 10)).grid(row=index, column=0, sticky="w", pady=2)
         signal = tk.Canvas(body, height=18, bg=theme.surface, highlightthickness=0)
         signal.pack(fill=tk.X, padx=8, pady=(4, 0))
         self._signal_canvas = signal
@@ -193,7 +195,7 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             altitude_source = "Unknown"
         emergency = ("None", "General", "Medical", "Minimum fuel", "No communications",
                      "Unlawful interference", "Downed aircraft", "Reserved")
-        self._extra.set("\n".join((
+        extra_values = (
             f"State: {('Ground' if aircraft.on_ground else 'Airborne') if aircraft.on_ground is not None else '—'}",
             f"Squawk: {aircraft.squawk or '—'}",
             f"Emergency: {emergency[aircraft.emergency_state] if aircraft.emergency_state is not None else '—'}",
@@ -207,7 +209,10 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             f"NACp: {_value(aircraft.nac_p, 1, '')}",
             f"Signal: {_value(aircraft.signal_dbfs, 1, 'dBFS')}",
             f"Messages: {_value(aircraft.message_count, 1, '')}",
-        )))
+            f"Vertical source: {(\"Barometric\" if aircraft.vertical_rate_is_barometric else \"GNSS\") if aircraft.vertical_rate_is_barometric is not None else \"—\"}",
+        )
+        for variable, value in zip(self._extra, extra_values, strict=True):
+            variable.set(value)
         values = (
             _value(altitude, 1 / 0.3048, "ft"),
             _value(aircraft.speed_m_s, 3600 / 1852, "kt"),
