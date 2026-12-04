@@ -67,21 +67,55 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             fg=theme.accent_primary,
             font=("TkDefaultFont", 10, "bold"),
         ).pack(anchor=tk.W, pady=(6, 0))
-        scroll = tk.Scrollbar(self, orient=tk.VERTICAL)
-        scroll.pack(side=tk.RIGHT, fill=tk.Y)
-        viewport = tk.Canvas(
-            self, bg=theme.background, highlightthickness=0, yscrollcommand=scroll.set
-        )
-        viewport.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        scroll.configure(command=viewport.yview)
+        tabs = tk.Frame(self, bg=theme.background)
+        tabs.pack(fill=tk.X, padx=8, pady=(0, 6))
+        self._tabs: dict[str, tk.Button] = {}
+        for name in ("Overview", "Advanced"):
+            button = tk.Button(
+                tabs, text=name, relief=tk.FLAT, pady=6,
+                command=lambda page=name: self._show_tab(page),
+                bg=theme.control_background, fg=theme.text,
+            )
+            button.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
+            self._tabs[name] = button
+        cameras = tk.Frame(self, bg=theme.background)
+        cameras.pack(side=tk.BOTTOM, fill=tk.X, padx=8, pady=6)
+        tk.Label(
+            cameras,
+            text="FLIGHT CAMERAS · COMING SOON",
+            bg=theme.background,
+            fg=theme.text_muted,
+        ).pack(anchor=tk.W)
+        buttons = tk.Frame(cameras, bg=theme.background)
+        buttons.pack(fill=tk.X)
+        for name in ("Overhead", "Chase", "Cockpit"):
+            tk.Button(
+                buttons,
+                text=name,
+                state=tk.DISABLED,
+                relief=tk.FLAT,
+                highlightbackground=theme.border,
+                highlightthickness=1,
+                font=("TkDefaultFont", 10, "bold"),
+                pady=10,
+                bg=theme.control_background,
+                disabledforeground=theme.text_muted,
+            ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
+
+        viewport = tk.Canvas(self, bg=theme.background, highlightthickness=0)
+        viewport.pack(fill=tk.BOTH, expand=True)
+        self._viewport = viewport
+        self._drag_y = 0
         body = tk.Frame(viewport, bg=theme.background)
-        window = viewport.create_window((0, 0), window=body, anchor=tk.NW)
-        body.bind(
-            "<Configure>", lambda _event: viewport.configure(scrollregion=viewport.bbox("all"))
-        )
-        viewport.bind(
-            "<Configure>", lambda event: viewport.itemconfigure(window, width=event.width)
-        )
+        advanced = tk.Frame(viewport, bg=theme.background)
+        self._pages = {"Overview": body, "Advanced": advanced}
+        self._window = viewport.create_window((0, 0), window=body, anchor=tk.NW)
+        for page in self._pages.values():
+            page.bind("<Configure>", lambda _event: self._update_scrollregion())
+        viewport.bind("<Configure>", lambda event: viewport.itemconfigure(self._window, width=event.width))
+        viewport.bind("<ButtonPress-1>", self._scroll_start)
+        viewport.bind("<B1-Motion>", self._scroll_drag)
+        viewport.bind("<MouseWheel>", self._scroll_wheel)
         artwork = tk.Canvas(body, height=92, bg=theme.surface, highlightthickness=0)
         artwork.pack(fill=tk.X, padx=8, pady=(0, 4))
         artwork.bind("<Configure>", lambda _event: self._draw_aircraft(artwork))
@@ -140,17 +174,17 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
         )
         self._chart.pack(fill=tk.X, padx=8)
         self._chart.bind("<Configure>", lambda _event: self._draw_history())
-        self._extra = [tk.StringVar(master=self) for _ in range(14)]
+        self._extra = [tk.StringVar(master=self) for _ in range(15)]
         self._signal = tk.DoubleVar(master=self, value=0)
         self._signal_text = tk.StringVar(master=self, value="Signal unavailable")
         tk.Label(
-            body,
+            advanced,
             text="FLIGHT & RECEIVER DATA",
             bg=theme.background,
             fg=theme.text_muted,
             font=("TkDefaultFont", 10, "bold"),
         ).pack(anchor=tk.W, padx=12, pady=(12, 4))
-        details = tk.Frame(body, bg=theme.surface, padx=8, pady=6)
+        details = tk.Frame(advanced, bg=theme.surface, padx=8, pady=6)
         details.pack(fill=tk.X, padx=8)
         details.columnconfigure(1, weight=1)
         for index, variable in enumerate(self._extra):
@@ -164,32 +198,52 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
                 fg=theme.text,
                 font=("TkDefaultFont", 10),
             ).grid(row=index, column=0, sticky="w", pady=2)
-        signal = tk.Canvas(body, height=18, bg=theme.surface, highlightthickness=0)
+        signal = tk.Canvas(advanced, height=18, bg=theme.surface, highlightthickness=0)
         signal.pack(fill=tk.X, padx=8, pady=(4, 0))
         self._signal_canvas = signal
         signal.bind("<Configure>", lambda _event: self._draw_signal())
         tk.Label(
-            body, textvariable=self._signal_text, bg=theme.background, fg=theme.text_muted
+            advanced, textvariable=self._signal_text, bg=theme.background, fg=theme.text_muted
         ).pack(anchor=tk.W, padx=12)
-        cameras = tk.Frame(body, bg=theme.background)
-        cameras.pack(fill=tk.X, padx=8, pady=8)
-        tk.Label(
-            cameras,
-            text="FLIGHT CAMERAS · COMING SOON",
-            bg=theme.background,
-            fg=theme.text_muted,
-        ).pack(anchor=tk.W)
-        buttons = tk.Frame(cameras, bg=theme.background)
-        buttons.pack(fill=tk.X)
-        for name in ("Overhead", "Chase", "Cockpit"):
-            tk.Button(
-                buttons,
-                text=name,
-                state=tk.DISABLED,
-                relief=tk.FLAT,
-                bg=theme.control_background,
-                disabledforeground=theme.text_muted,
-            ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
+        self._bind_scroll(body)
+        self._bind_scroll(advanced)
+        self._show_tab("Overview")
+
+    def _show_tab(self, name: str) -> None:
+        """Switch instrument pages without recreating live widgets."""
+        self._viewport.itemconfigure(self._window, window=self._pages[name])
+        for label, button in self._tabs.items():
+            button.configure(
+                bg=self._theme.control_active if label == name else self._theme.control_background,
+                fg=self._theme.text if label == name else self._theme.text_muted,
+            )
+        self._viewport.yview_moveto(0)
+        self._viewport.after_idle(self._update_scrollregion)
+
+    def _update_scrollregion(self) -> None:
+        self._viewport.configure(scrollregion=self._viewport.bbox("all"))
+
+    def _bind_scroll(self, widget: tk.Misc) -> None:
+        widget.bind("<ButtonPress-1>", self._scroll_start, add="+")
+        widget.bind("<B1-Motion>", self._scroll_drag, add="+")
+        widget.bind("<MouseWheel>", self._scroll_wheel, add="+")
+        widget.bind("<Button-4>", lambda _event: self._viewport.yview_scroll(-3, "units"), add="+")
+        widget.bind("<Button-5>", lambda _event: self._viewport.yview_scroll(3, "units"), add="+")
+        for child in widget.winfo_children():
+            self._bind_scroll(child)
+
+    def _scroll_start(self, event: tk.Event) -> None:
+        self._drag_y = event.y_root
+
+    def _scroll_drag(self, event: tk.Event) -> None:
+        delta = self._drag_y - event.y_root
+        self._drag_y = event.y_root
+        bounds = self._viewport.bbox("all")
+        if bounds and bounds[3] > self._viewport.winfo_height():
+            self._viewport.yview_moveto(self._viewport.yview()[0] + delta / bounds[3])
+
+    def _scroll_wheel(self, event: tk.Event) -> None:
+        self._viewport.yview_scroll(-3 if event.delta > 0 else 3, "units")
 
     def _draw_aircraft(self, canvas: tk.Canvas) -> None:
         canvas.delete("all")
@@ -277,7 +331,7 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             self._history.clear()
             self._icao = aircraft.icao
         self._title.set(aircraft.callsign or aircraft.icao)
-        self._identity.set(f"ICAO: {aircraft.icao}")
+        self._identity.set(emitter_label(aircraft.emitter_type_code, aircraft.emitter_category))
         if aircraft.position is not None:
             self._coordinates.set(
                 f"{math.degrees(aircraft.position.latitude_rad):.5f}°, "
@@ -310,6 +364,7 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
         if aircraft.vertical_rate_is_barometric is not None:
             vertical_source = "Barometric" if aircraft.vertical_rate_is_barometric else "GNSS"
         extra_values = (
+            f"ICAO: {aircraft.icao}",
             f"State: {('Ground' if aircraft.on_ground else 'Airborne') if aircraft.on_ground is not None else '—'}",
             f"Squawk: {aircraft.squawk or '—'}",
             f"Emergency: {emergency[aircraft.emergency_state] if aircraft.emergency_state is not None else '—'}",
