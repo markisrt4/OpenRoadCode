@@ -56,6 +56,17 @@ if ! "$python_bin" -c 'import requests, tinycss2' 2>/dev/null; then
     exit 1
 fi
 
+# Check the actual interpreter before importing any Tk frontend modules.
+if "$is_termux"; then
+    if [[ "${1:-}" == "--check-environment" ]]; then
+        exec bash "$PROJECT_ROOT/development/termux/check_environment.sh" "$python_bin"
+    fi
+    case "${1:-}" in
+        --help|-h) ;;
+        *) bash "$PROJECT_ROOT/development/termux/check_environment.sh" "$python_bin" --startup ;;
+    esac
+fi
+
 # Diagnose with exactly the interpreter and display used by the launcher.
 if [[ "${1:-}" == "--check-ecu-gl" ]]; then
     exec "$python_bin" -m apps.orcUi.frontend.tk.ecu_gl_diagnostics
