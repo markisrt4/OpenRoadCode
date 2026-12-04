@@ -1,14 +1,19 @@
 # SPDX-License-Identifier: MIT
 """Bounded ICS source retrieval without logging subscription URLs."""
 
+from email.message import Message
+from http.client import HTTPResponse
 from pathlib import Path
+from typing import cast
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 _MAX_BYTES = 16 * 1024 * 1024
 
 
 class _NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
+    def redirect_request(
+        self, req: Request, fp: HTTPResponse, code: int, msg: str, headers: Message, newurl: str
+    ) -> None:
         return None
 
 
@@ -18,7 +23,7 @@ def read_ics_source(source: str, timeout_seconds: float = 30) -> str:
         opener = build_opener(_NoRedirect())
         request = Request(source, headers={"Accept": "text/calendar"})
         with opener.open(request, timeout=timeout_seconds) as response:
-            data = response.read(_MAX_BYTES + 1)
+            data = cast(bytes, response.read(_MAX_BYTES + 1))
     elif Path(source).is_absolute():
         with Path(source).open("rb") as stream:
             data = stream.read(_MAX_BYTES + 1)
