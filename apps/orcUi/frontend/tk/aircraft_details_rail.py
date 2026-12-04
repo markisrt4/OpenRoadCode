@@ -53,15 +53,27 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             header, text="AIRCRAFT TRACKING", bg=theme.surface, fg=theme.accent_primary,
             font=("TkDefaultFont", 10, "bold"),
         ).pack(anchor=tk.W, pady=(6, 0))
-        artwork = tk.Canvas(self, height=92, bg=theme.surface, highlightthickness=0)
+        scroll = tk.Scrollbar(self, orient=tk.VERTICAL)
+        scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        viewport = tk.Canvas(self, bg=theme.background, highlightthickness=0,
+                             yscrollcommand=scroll.set)
+        viewport.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scroll.configure(command=viewport.yview)
+        body = tk.Frame(viewport, bg=theme.background)
+        window = viewport.create_window((0, 0), window=body, anchor=tk.NW)
+        body.bind("<Configure>", lambda _event: viewport.configure(
+            scrollregion=viewport.bbox("all")))
+        viewport.bind("<Configure>", lambda event: viewport.itemconfigure(
+            window, width=event.width))
+        artwork = tk.Canvas(body, height=92, bg=theme.surface, highlightthickness=0)
         artwork.pack(fill=tk.X, padx=8, pady=(0, 4))
         artwork.bind("<Configure>", lambda _event: self._draw_aircraft(artwork))
         self._coordinates = tk.StringVar(master=self, value="Position unavailable")
         tk.Label(
-            self, textvariable=self._coordinates, bg=theme.background,
+            body, textvariable=self._coordinates, bg=theme.background,
             fg=theme.text_muted, font=("TkDefaultFont", 10),
         ).pack(anchor=tk.W, padx=12)
-        instruments = tk.Frame(self, bg=theme.background)
+        instruments = tk.Frame(body, bg=theme.background)
         instruments.pack(fill=tk.X, padx=5)
         self._values: list[tk.StringVar] = []
         for index, name in enumerate(
@@ -85,15 +97,25 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
                 font=("TkDefaultFont", 14, "bold"),
             ).pack(anchor=tk.W)
         tk.Label(
-            self, text="ALTITUDE HISTORY · FT", bg=theme.background,
+            body, text="ALTITUDE HISTORY · FT", bg=theme.background,
             fg=theme.text_muted, font=("TkDefaultFont", 10, "bold"),
         ).pack(anchor=tk.W, padx=12, pady=(12, 4))
         self._chart = tk.Canvas(
-            self, height=100, bg=theme.surface, highlightthickness=0,
+            body, height=100, bg=theme.surface, highlightthickness=0,
         )
         self._chart.pack(fill=tk.X, padx=8)
         self._chart.bind("<Configure>", lambda _event: self._draw_history())
-        cameras = tk.Frame(self, bg=theme.background)
+        self._extra = tk.StringVar(master=self)
+        tk.Label(
+            body, text="FLIGHT & RECEIVER DATA", bg=theme.background,
+            fg=theme.text_muted, font=("TkDefaultFont", 10, "bold"),
+        ).pack(anchor=tk.W, padx=12, pady=(12, 4))
+        tk.Label(
+            body, textvariable=self._extra, justify=tk.LEFT, anchor=tk.W,
+            bg=theme.surface, fg=theme.text, padx=10, pady=8,
+            font=("TkDefaultFont", 10),
+        ).pack(fill=tk.X, padx=8)
+        cameras = tk.Frame(body, bg=theme.background)
         cameras.pack(fill=tk.X, padx=8, pady=8)
         tk.Label(
             cameras, text="FLIGHT CAMERAS · COMING SOON",
@@ -153,7 +175,30 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             )
         else:
             self._coordinates.set("Position unavailable")
-        altitude = aircraft.position.altitude_m if aircraft.position is not None else None
+        altitude = aircraft.altitude_m
+        if altitude is None and aircraft.position is not None:
+            altitude = aircraft.position.altitude_m
+        airspeed_label = {True: "TAS", False: "IAS"}.get(aircraft.airspeed_is_true, "Airspeed") if aircraft.airspeed_is_true is not None else "Airspeed"
+        altitude_source = "FMS" if aircraft.selected_altitude_is_fms else "MCP"
+        if aircraft.selected_altitude_is_fms is None:
+            altitude_source = "Unknown"
+        emergency = ("None", "General", "Medical", "Minimum fuel", "No communications",
+                     "Unlawful interference", "Downed aircraft", "Reserved")
+        self._extra.set("\n".join((
+            f"State: {('Ground' if aircraft.on_ground else 'Airborne') if aircraft.on_ground is not None else '—'}",
+            f"Squawk: {aircraft.squawk or '—'}",
+            f"Emergency: {emergency[aircraft.emergency_state] if aircraft.emergency_state is not None else '—'}",
+            f"Emitter: {_value(aircraft.emitter_type_code, 1, '')} / {_value(aircraft.emitter_category, 1, '')}",
+            f"{airspeed_label}: {_value(aircraft.airspeed_m_s, 3600 / 1852, 'kt')}",
+            f"Magnetic heading: {_value(aircraft.magnetic_heading_rad, 180 / math.pi, '°')}",
+            f"GNSS altitude: {_value(aircraft.gnss_altitude_m, 1 / 0.3048, 'ft')}",
+            f"Selected altitude: {_value(aircraft.selected_altitude_m, 1 / 0.3048, 'ft')}",
+            f"Altitude source: {altitude_source}",
+            f"Selected heading: {_value(aircraft.selected_heading_rad, 180 / math.pi, '°')}",
+            f"NACp: {_value(aircraft.nac_p, 1, '')}",
+            f"Signal: {_value(aircraft.signal_dbfs, 1, 'dBFS')}",
+            f"Messages: {_value(aircraft.message_count, 1, '')}",
+        )))
         values = (
             _value(altitude, 1 / 0.3048, "ft"),
             _value(aircraft.speed_m_s, 3600 / 1852, "kt"),
