@@ -67,9 +67,9 @@ from controllers.navigation.waze_gesture_controller import WazeGestureController
 from controllers.weather.radar_palette import RadarPalette
 from controllers.weather.radar_replay_controller import RadarReplayController
 from frontends.common.map_aircraft_overlay_ui import MapAircraftOverlayUi
-from protocols.map_renderer.map_aircraft_selection_source import MapAircraftSelectionSource
 from frontends.tk.system.diagnostics_screen import DiagnosticsScreen
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
+from protocols.map_renderer.map_aircraft_selection_source import MapAircraftSelectionSource
 from services.common.system_performance_monitor import SystemPerformanceMonitor
 from ui.navigation.map_platform_if import MapPlatform
 from ui.navigation.waze_request_handler_if import WazeSessionState
@@ -107,7 +107,10 @@ def create_orc_ui_composition(
         aircraft_overlay = AircraftOverlayController(
             MapAircraftOverlayUi(core.map_camera.renderer_client)
         )
-        core.map_camera.observe_location(lambda snapshot: aircraft_overlay.update_vehicle_position(snapshot.point))
+        core.map_camera.observe_location(
+            lambda snapshot: aircraft_overlay.update_vehicle_position(snapshot.point)
+        )
+
         def open_aircraft_map() -> None:
             app.navigate_to("NAVIGATION")
             focus_aircraft(core.map_camera.request_handler, aircraft_overlay.state.aircraft)

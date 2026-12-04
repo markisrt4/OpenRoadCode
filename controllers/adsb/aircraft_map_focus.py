@@ -8,12 +8,11 @@ from ui.navigation.map_request_handler_if import MapRequestHandlerIf
 from ui.navigation.map_ui_if import GeoPoint
 
 
-def focus_aircraft(
-    handler: MapRequestHandlerIf, aircraft: tuple[AircraftPoint, ...]
-) -> bool:
+def focus_aircraft(handler: MapRequestHandlerIf, aircraft: tuple[AircraftPoint, ...]) -> bool:
     """Center on valid tracks and estimate a conservative overview zoom."""
     points = [
-        item.position for item in aircraft
+        item.position
+        for item in aircraft
         if item.position is not None
         and isfinite(item.position.latitude_rad)
         and isfinite(item.position.longitude_rad)

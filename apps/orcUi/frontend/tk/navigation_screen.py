@@ -9,6 +9,8 @@ from collections.abc import Callable
 
 from frontends.tk.tk_screen import TkScreen
 from frontends.tk.tk_screen_host_if import TkScreenHostIf
+from protocols.map_renderer.map_aircraft_selection_source import MapAircraftSelectionSource
+from ui.adsb.aircraft_details_ui_if import AircraftDetailsRequestHandlerIf
 from ui.automotive.automotive_telemetry_profile import AutomotiveTelemetryProfile
 from ui.navigation import (
     MapRequestHandlerIf,
@@ -32,9 +34,6 @@ from ui.ui_action import UiAction
 from ui.weather.radar_controls_if import RadarControlsIf
 from ui.weather.radar_request_handler_if import RadarRequestHandlerIf
 from ui.weather.radar_ui_if import RadarUiState
-
-from protocols.map_renderer.map_aircraft_selection_source import MapAircraftSelectionSource
-from ui.adsb.aircraft_details_ui_if import AircraftDetailsRequestHandlerIf
 
 from .aircraft_details_rail import AircraftDetailsRail
 from .navigation_panel import NavigationPanel
@@ -211,8 +210,10 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             drawer_controller.set_ui(self._panel)
         if self._aircraft_handler is not None:
             self._aircraft_rail = AircraftDetailsRail(
-                self._host.screen_parent, self._panel, self._aircraft_handler,
-                theme=self._theme_bundle().ui
+                self._host.screen_parent,
+                self._panel,
+                self._aircraft_handler,
+                theme=self._theme_bundle().ui,
             )
             self._aircraft_handler.set_ui(self._aircraft_rail)
             self._poll_aircraft_selection(self._platform_generation)

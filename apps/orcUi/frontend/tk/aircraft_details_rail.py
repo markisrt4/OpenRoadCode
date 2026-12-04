@@ -37,42 +37,61 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
         header = tk.Frame(self, bg=theme.surface, padx=12, pady=10)
         header.pack(fill=tk.X, padx=8, pady=8)
         tk.Button(
-            header, text="×", font=("TkDefaultFont", 16), relief=tk.FLAT,
-            bg=theme.control_background, fg=theme.control_text,
+            header,
+            text="×",
+            font=("TkDefaultFont", 16),
+            relief=tk.FLAT,
+            bg=theme.control_background,
+            fg=theme.control_text,
             command=lambda: handler.request_aircraft_details_expanded(False),
         ).pack(side=tk.RIGHT, anchor=tk.N)
         self._title = tk.StringVar(master=self)
         self._identity = tk.StringVar(master=self)
         tk.Label(
-            header, textvariable=self._title, bg=theme.surface, fg=theme.text,
+            header,
+            textvariable=self._title,
+            bg=theme.surface,
+            fg=theme.text,
             font=("TkDefaultFont", 20, "bold"),
         ).pack(anchor=tk.W)
         tk.Label(
-            header, textvariable=self._identity, bg=theme.surface, fg=theme.text_muted,
+            header,
+            textvariable=self._identity,
+            bg=theme.surface,
+            fg=theme.text_muted,
         ).pack(anchor=tk.W)
         tk.Label(
-            header, text="AIRCRAFT TRACKING", bg=theme.surface, fg=theme.accent_primary,
+            header,
+            text="AIRCRAFT TRACKING",
+            bg=theme.surface,
+            fg=theme.accent_primary,
             font=("TkDefaultFont", 10, "bold"),
         ).pack(anchor=tk.W, pady=(6, 0))
         scroll = tk.Scrollbar(self, orient=tk.VERTICAL)
         scroll.pack(side=tk.RIGHT, fill=tk.Y)
-        viewport = tk.Canvas(self, bg=theme.background, highlightthickness=0,
-                             yscrollcommand=scroll.set)
+        viewport = tk.Canvas(
+            self, bg=theme.background, highlightthickness=0, yscrollcommand=scroll.set
+        )
         viewport.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scroll.configure(command=viewport.yview)
         body = tk.Frame(viewport, bg=theme.background)
         window = viewport.create_window((0, 0), window=body, anchor=tk.NW)
-        body.bind("<Configure>", lambda _event: viewport.configure(
-            scrollregion=viewport.bbox("all")))
-        viewport.bind("<Configure>", lambda event: viewport.itemconfigure(
-            window, width=event.width))
+        body.bind(
+            "<Configure>", lambda _event: viewport.configure(scrollregion=viewport.bbox("all"))
+        )
+        viewport.bind(
+            "<Configure>", lambda event: viewport.itemconfigure(window, width=event.width)
+        )
         artwork = tk.Canvas(body, height=92, bg=theme.surface, highlightthickness=0)
         artwork.pack(fill=tk.X, padx=8, pady=(0, 4))
         artwork.bind("<Configure>", lambda _event: self._draw_aircraft(artwork))
         self._coordinates = tk.StringVar(master=self, value="Position unavailable")
         tk.Label(
-            body, textvariable=self._coordinates, bg=theme.background,
-            fg=theme.text_muted, font=("TkDefaultFont", 10),
+            body,
+            textvariable=self._coordinates,
+            bg=theme.background,
+            fg=theme.text_muted,
+            font=("TkDefaultFont", 10),
         ).pack(anchor=tk.W, padx=12)
         instruments = tk.Frame(body, bg=theme.background)
         instruments.pack(fill=tk.X, padx=5)
@@ -81,28 +100,43 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             ("Altitude", "Ground speed", "Track", "Vertical rate", "Distance", "Bearing")
         ):
             card = tk.Frame(
-                instruments, bg=theme.surface, highlightbackground=theme.border,
-                highlightthickness=1, padx=8, pady=8,
+                instruments,
+                bg=theme.surface,
+                highlightbackground=theme.border,
+                highlightthickness=1,
+                padx=8,
+                pady=8,
             )
             card.grid(row=index // 2, column=index % 2, sticky="nsew", padx=3, pady=3)
             instruments.columnconfigure(index % 2, weight=1, uniform="instrument")
             tk.Label(
-                card, text=name, bg=theme.surface, fg=theme.text_muted,
+                card,
+                text=name,
+                bg=theme.surface,
+                fg=theme.text_muted,
                 font=("TkDefaultFont", 10),
             ).pack(anchor=tk.W)
             value = tk.StringVar(master=self, value="—")
             self._values.append(value)
             tk.Label(
-                card, textvariable=value, bg=theme.surface,
+                card,
+                textvariable=value,
+                bg=theme.surface,
                 fg=theme.accent_primary if index == 0 else theme.text,
                 font=("TkDefaultFont", 14, "bold"),
             ).pack(anchor=tk.W)
         tk.Label(
-            body, text="ALTITUDE HISTORY · FT", bg=theme.background,
-            fg=theme.text_muted, font=("TkDefaultFont", 10, "bold"),
+            body,
+            text="ALTITUDE HISTORY · FT",
+            bg=theme.background,
+            fg=theme.text_muted,
+            font=("TkDefaultFont", 10, "bold"),
         ).pack(anchor=tk.W, padx=12, pady=(12, 4))
         self._chart = tk.Canvas(
-            body, height=100, bg=theme.surface, highlightthickness=0,
+            body,
+            height=100,
+            bg=theme.surface,
+            highlightthickness=0,
         )
         self._chart.pack(fill=tk.X, padx=8)
         self._chart.bind("<Configure>", lambda _event: self._draw_history())
@@ -110,34 +144,51 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
         self._signal = tk.DoubleVar(master=self, value=0)
         self._signal_text = tk.StringVar(master=self, value="Signal unavailable")
         tk.Label(
-            body, text="FLIGHT & RECEIVER DATA", bg=theme.background,
-            fg=theme.text_muted, font=("TkDefaultFont", 10, "bold"),
+            body,
+            text="FLIGHT & RECEIVER DATA",
+            bg=theme.background,
+            fg=theme.text_muted,
+            font=("TkDefaultFont", 10, "bold"),
         ).pack(anchor=tk.W, padx=12, pady=(12, 4))
         details = tk.Frame(body, bg=theme.surface, padx=8, pady=6)
         details.pack(fill=tk.X, padx=8)
         details.columnconfigure(1, weight=1)
         for index, variable in enumerate(self._extra):
-            tk.Label(details, textvariable=variable, anchor=tk.W, justify=tk.LEFT,
-                     wraplength=250, bg=theme.surface, fg=theme.text,
-                     font=("TkDefaultFont", 10)).grid(row=index, column=0, sticky="w", pady=2)
+            tk.Label(
+                details,
+                textvariable=variable,
+                anchor=tk.W,
+                justify=tk.LEFT,
+                wraplength=250,
+                bg=theme.surface,
+                fg=theme.text,
+                font=("TkDefaultFont", 10),
+            ).grid(row=index, column=0, sticky="w", pady=2)
         signal = tk.Canvas(body, height=18, bg=theme.surface, highlightthickness=0)
         signal.pack(fill=tk.X, padx=8, pady=(4, 0))
         self._signal_canvas = signal
         signal.bind("<Configure>", lambda _event: self._draw_signal())
-        tk.Label(body, textvariable=self._signal_text, bg=theme.background,
-                 fg=theme.text_muted).pack(anchor=tk.W, padx=12)
+        tk.Label(
+            body, textvariable=self._signal_text, bg=theme.background, fg=theme.text_muted
+        ).pack(anchor=tk.W, padx=12)
         cameras = tk.Frame(body, bg=theme.background)
         cameras.pack(fill=tk.X, padx=8, pady=8)
         tk.Label(
-            cameras, text="FLIGHT CAMERAS · COMING SOON",
-            bg=theme.background, fg=theme.text_muted,
+            cameras,
+            text="FLIGHT CAMERAS · COMING SOON",
+            bg=theme.background,
+            fg=theme.text_muted,
         ).pack(anchor=tk.W)
         buttons = tk.Frame(cameras, bg=theme.background)
         buttons.pack(fill=tk.X)
         for name in ("Overhead", "Chase", "Cockpit"):
             tk.Button(
-                buttons, text=name, state=tk.DISABLED, relief=tk.FLAT,
-                bg=theme.control_background, disabledforeground=theme.text_muted,
+                buttons,
+                text=name,
+                state=tk.DISABLED,
+                relief=tk.FLAT,
+                bg=theme.control_background,
+                disabledforeground=theme.text_muted,
             ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
 
     def _draw_aircraft(self, canvas: tk.Canvas) -> None:
@@ -147,24 +198,72 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
         if width < 40:
             return
         scale = min(width / 280, height / 100)
+
         def points(*coords: float) -> list[float]:
             return [
                 (width / 2 if index % 2 == 0 else height / 2) + value * scale
                 for index, value in enumerate(coords)
             ]
+
         for offset in (-35, -15, 5, 25):
             canvas.create_line(*points(-135, offset, 135, offset), fill=self._theme.border)
         canvas.create_polygon(
-            *points(-105, 7, -70, -5, -12, -9, -48, -40, -32, -43,
-                    24, -11, 83, -8, 111, 0, 120, 8, 95, 14,
-                    25, 15, -30, 43, -49, 40, -14, 15, -72, 17,
-                    -105, 24, -115, 20, -92, 9, -117, -15, -106, -17),
-            fill="#a8bac8", outline="#e0eaf0", width=1,
+            *points(
+                -105,
+                7,
+                -70,
+                -5,
+                -12,
+                -9,
+                -48,
+                -40,
+                -32,
+                -43,
+                24,
+                -11,
+                83,
+                -8,
+                111,
+                0,
+                120,
+                8,
+                95,
+                14,
+                25,
+                15,
+                -30,
+                43,
+                -49,
+                40,
+                -14,
+                15,
+                -72,
+                17,
+                -105,
+                24,
+                -115,
+                20,
+                -92,
+                9,
+                -117,
+                -15,
+                -106,
+                -17,
+            ),
+            fill="#a8bac8",
+            outline="#e0eaf0",
+            width=1,
         )
         canvas.create_line(*points(-70, 6, 99, 6), fill="#526b80", width=2)
         canvas.create_polygon(*points(83, -5, 103, 0, 93, 4, 77, 1), fill="#203a50")
-        canvas.create_text(8, height - 7, anchor="sw", text="GENERIC AIRCRAFT",
-                           fill=self._theme.text_muted, font=("TkDefaultFont", 8))
+        canvas.create_text(
+            8,
+            height - 7,
+            anchor="sw",
+            text="GENERIC AIRCRAFT",
+            fill=self._theme.text_muted,
+            font=("TkDefaultFont", 8),
+        )
 
     def set_aircraft_details_state(self, state: AircraftDetailsState) -> None:
         """Update instruments from the immutable presentation snapshot.
@@ -189,12 +288,24 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
         altitude = aircraft.altitude_m
         if altitude is None and aircraft.position is not None:
             altitude = aircraft.position.altitude_m
-        airspeed_label = {True: "TAS", False: "IAS"}.get(aircraft.airspeed_is_true, "Airspeed") if aircraft.airspeed_is_true is not None else "Airspeed"
+        airspeed_label = (
+            {True: "TAS", False: "IAS"}.get(aircraft.airspeed_is_true, "Airspeed")
+            if aircraft.airspeed_is_true is not None
+            else "Airspeed"
+        )
         altitude_source = "FMS" if aircraft.selected_altitude_is_fms else "MCP"
         if aircraft.selected_altitude_is_fms is None:
             altitude_source = "Unknown"
-        emergency = ("None", "General", "Medical", "Minimum fuel", "No communications",
-                     "Unlawful interference", "Downed aircraft", "Reserved")
+        emergency = (
+            "None",
+            "General",
+            "Medical",
+            "Minimum fuel",
+            "No communications",
+            "Unlawful interference",
+            "Downed aircraft",
+            "Reserved",
+        )
         vertical_source = "—"
         if aircraft.vertical_rate_is_barometric is not None:
             vertical_source = "Barometric" if aircraft.vertical_rate_is_barometric else "GNSS"
@@ -224,13 +335,24 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             _value(state.distance_m, 1 / 1609.344, "mi"),
             _value(state.bearing_rad, 180 / math.pi, "°"),
         )
-        self._signal.set(0 if aircraft.signal_dbfs is None else max(0, min(1, (aircraft.signal_dbfs + 60) / 60)))
-        self._signal_text.set("Signal unavailable" if aircraft.signal_dbfs is None else f"Relative power: {aircraft.signal_dbfs:.1f} dBFS")
+        self._signal.set(
+            0 if aircraft.signal_dbfs is None else max(0, min(1, (aircraft.signal_dbfs + 60) / 60))
+        )
+        self._signal_text.set(
+            "Signal unavailable"
+            if aircraft.signal_dbfs is None
+            else f"Relative power: {aircraft.signal_dbfs:.1f} dBFS"
+        )
         self._draw_signal()
         for variable, value in zip(self._values, values, strict=True):
             variable.set(value)
         stamp = aircraft.last_seen
-        if altitude is not None and stamp is not None and math.isfinite(altitude) and math.isfinite(stamp):
+        if (
+            altitude is not None
+            and stamp is not None
+            and math.isfinite(altitude)
+            and math.isfinite(stamp)
+        ):
             if not self._history or stamp > self._history[-1][0]:
                 self._history.append((stamp, altitude / 0.3048))
         self._draw_history()
@@ -244,9 +366,16 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             return
         for index in range(10):
             left = index * width / 10
-            canvas.create_rectangle(left + 2, 3, left + width / 10 - 2, 15,
-                                    fill=self._theme.accent_primary if (index + 1) / 10 <= self._signal.get() else self._theme.border,
-                                    outline="")
+            canvas.create_rectangle(
+                left + 2,
+                3,
+                left + width / 10 - 2,
+                15,
+                fill=self._theme.accent_primary
+                if (index + 1) / 10 <= self._signal.get()
+                else self._theme.border,
+                outline="",
+            )
 
     def _draw_history(self) -> None:
         chart = self._chart
@@ -255,7 +384,9 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
         if width < 80 or height < 40:
             return
         if not self._history:
-            chart.create_text(width / 2, height / 2, text="Awaiting altitude data", fill=self._theme.text_muted)
+            chart.create_text(
+                width / 2, height / 2, text="Awaiting altitude data", fill=self._theme.text_muted
+            )
             return
         low = min(0.0, min(value for _, value in self._history))
         high = max(low + 1000, max(value for _, value in self._history) * 1.1)
@@ -263,18 +394,32 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
         for fraction in (0.0, 0.5, 1.0):
             y = bottom - fraction * (bottom - top)
             chart.create_line(left, y, right, y, fill=self._theme.border)
-            chart.create_text(left - 5, y, anchor="e", text=f"{low + fraction * (high-low):,.0f}", fill=self._theme.text_muted)
+            chart.create_text(
+                left - 5,
+                y,
+                anchor="e",
+                text=f"{low + fraction * (high - low):,.0f}",
+                fill=self._theme.text_muted,
+            )
         start, end = self._history[0][0], self._history[-1][0]
         points = [
-            (left + (stamp-start)/max(1.0, end-start)*(right-left),
-             bottom - (value-low)/(high-low)*(bottom-top))
+            (
+                left + (stamp - start) / max(1.0, end - start) * (right - left),
+                bottom - (value - low) / (high - low) * (bottom - top),
+            )
             for stamp, value in self._history
         ]
         if len(points) > 1:
-            chart.create_line(*[coordinate for point in points for coordinate in point], fill=self._theme.accent_primary, width=2)
+            chart.create_line(
+                *[coordinate for point in points for coordinate in point],
+                fill=self._theme.accent_primary,
+                width=2,
+            )
         else:
             x, y = points[0]
-            chart.create_oval(x-2, y-2, x+2, y+2, fill=self._theme.accent_primary, outline="")
+            chart.create_oval(
+                x - 2, y - 2, x + 2, y + 2, fill=self._theme.accent_primary, outline=""
+            )
 
     def _resize_to(self, width: int) -> None:
         self._target_width = width

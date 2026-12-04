@@ -39,7 +39,11 @@ class MapAircraftOverlayUi(AircraftOverlayUiIf):
                 props = {
                     "icao": aircraft.icao.upper(),
                     "selected": aircraft.icao.upper() == state.selected_icao,
-                    "aircraft_kind": "rotor" if aircraft.emitter_type_code == 4 and aircraft.emitter_category == 7 else "light" if aircraft.emitter_type_code == 4 and aircraft.emitter_category in (1, 2) else "jet",
+                    "aircraft_kind": "rotor"
+                    if aircraft.emitter_type_code == 4 and aircraft.emitter_category == 7
+                    else "light"
+                    if aircraft.emitter_type_code == 4 and aircraft.emitter_category in (1, 2)
+                    else "jet",
                 }
                 if aircraft.callsign:
                     props["callsign"] = aircraft.callsign
@@ -64,10 +68,13 @@ class MapAircraftOverlayUi(AircraftOverlayUiIf):
                     }
                 )
         if len(self._trail) >= 2:
-            features.insert(0, {
-                "type": "Feature",
-                "id": "selected-aircraft-trail",
-                "geometry": {"type": "LineString", "coordinates": list(self._trail)},
-                "properties": {},
-            })
+            features.insert(
+                0,
+                {
+                    "type": "Feature",
+                    "id": "selected-aircraft-trail",
+                    "geometry": {"type": "LineString", "coordinates": list(self._trail)},
+                    "properties": {},
+                },
+            )
         self._renderer.set_aircraft({"type": "FeatureCollection", "features": features})

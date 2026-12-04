@@ -37,11 +37,14 @@ def test_single_focus() -> None:
     handler.request_zoom.assert_called_once_with(12.0)
 
 
-@pytest.mark.parametrize(("tc", "category", "label"), [
-    (4, 1, "Light aircraft"),
-    (4, 7, "Rotorcraft"),
-    (3, 1, "Glider"),
-    (None, None, "Unknown aircraft"),
-])
+@pytest.mark.parametrize(
+    ("tc", "category", "label"),
+    [
+        (4, 1, "Light aircraft"),
+        (4, 7, "Rotorcraft"),
+        (3, 1, "Glider"),
+        (None, None, "Unknown aircraft"),
+    ],
+)
 def test_emitter_labels(tc, category, label) -> None:
     assert emitter_label(tc, category) == label

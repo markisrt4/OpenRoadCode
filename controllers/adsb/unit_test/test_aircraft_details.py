@@ -6,7 +6,10 @@ from unittest.mock import Mock
 
 import pytest
 
-from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController, relative_position
+from controllers.adsb.aircraft_overlay_controller import (
+    AircraftOverlayController,
+    relative_position,
+)
 from protocols.map_renderer.map_aircraft_selection_source import decode_aircraft_selection
 from ui.adsb.aircraft_overlay_state import AircraftPoint
 from ui.navigation import GeoPoint

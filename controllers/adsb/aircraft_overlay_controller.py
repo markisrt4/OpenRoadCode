@@ -4,8 +4,6 @@
 from dataclasses import replace
 from math import asin, atan2, cos, isfinite, pi, sin, sqrt
 
-from ui.navigation import GeoPoint
-
 from ui.adsb.aircraft_details_ui_if import (
     AircraftDetailsRequestHandlerIf,
     AircraftDetailsState,
@@ -13,6 +11,7 @@ from ui.adsb.aircraft_details_ui_if import (
 )
 from ui.adsb.aircraft_overlay_request_handler_if import AircraftOverlayRequestHandlerIf
 from ui.adsb.aircraft_overlay_state import AircraftOverlayState
+from ui.navigation import GeoPoint
 
 
 class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetailsRequestHandlerIf):
@@ -43,7 +42,9 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
             ),
             None,
         )
-        distance, bearing = relative_position(self._vehicle, selected.position if selected else None)
+        distance, bearing = relative_position(
+            self._vehicle, selected.position if selected else None
+        )
         self._details_ui.set_aircraft_details_state(
             AircraftDetailsState(
                 aircraft=selected,

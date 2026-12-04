@@ -4,10 +4,10 @@
 import argparse
 import hashlib
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 
 def check_python() -> bool:
@@ -16,16 +16,19 @@ def check_python() -> bool:
         print("[!] Select an OpenRoadCode virtual environment.", file=sys.stderr)
         return False
     try:
+        import tkinter
+
         import requests
         import tinycss2
-        import tkinter
 
         del requests, tinycss2
         version = tkinter.Tcl().eval("info patchlevel")
     except (ImportError, OSError, RuntimeError) as error:
         print(f"[!] Python UI dependency failure: {error}", file=sys.stderr)
         if is_termux():
-            print("Repair Tk: pkg update && pkg upgrade && pkg reinstall python python-tkinter tcl tk")
+            print(
+                "Repair Tk: pkg update && pkg upgrade && pkg reinstall python python-tkinter tcl tk"
+            )
         else:
             print("On Debian/Ubuntu, check python3-tk and the matching Tcl/Tk packages.")
         print("For missing Python packages, use the ORC installer with the selected venv.")
@@ -64,7 +67,10 @@ def check_native() -> bool:
     try:
         result = subprocess.run(
             ["pkg-config", "--modversion", "icu-uc"],
-            capture_output=True, text=True, timeout=5, check=True,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
         )
         print(f"[+] Installed ICU: {result.stdout.strip()}")
     except (OSError, subprocess.SubprocessError):
@@ -77,7 +83,10 @@ def check_native() -> bool:
         result = subprocess.run(
             [str(renderer), "--source-hash"],
             env={**os.environ, "DISPLAY": ""},
-            capture_output=True, text=True, timeout=5, check=True,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
         )
         actual = result.stdout.strip()
         if not re.fullmatch(r"[0-9a-f]{64}", actual):
