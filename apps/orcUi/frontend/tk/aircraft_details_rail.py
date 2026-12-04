@@ -10,6 +10,7 @@ from ui.adsb.aircraft_details_ui_if import (
     AircraftDetailsState,
     AircraftDetailsUiIf,
 )
+from ui.adsb.emitter_category import emitter_label
 from ui.theme import UiTheme
 
 
@@ -106,6 +107,8 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
         self._chart.pack(fill=tk.X, padx=8)
         self._chart.bind("<Configure>", lambda _event: self._draw_history())
         self._extra = tk.StringVar(master=self)
+        self._signal = tk.DoubleVar(master=self, value=0)
+        self._signal_text = tk.StringVar(master=self, value="Signal unavailable")
         tk.Label(
             body, text="FLIGHT & RECEIVER DATA", bg=theme.background,
             fg=theme.text_muted, font=("TkDefaultFont", 10, "bold"),
@@ -115,6 +118,12 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             bg=theme.surface, fg=theme.text, padx=10, pady=8,
             font=("TkDefaultFont", 10),
         ).pack(fill=tk.X, padx=8)
+        signal = tk.Canvas(body, height=18, bg=theme.surface, highlightthickness=0)
+        signal.pack(fill=tk.X, padx=8, pady=(4, 0))
+        self._signal_canvas = signal
+        signal.bind("<Configure>", lambda _event: self._draw_signal())
+        tk.Label(body, textvariable=self._signal_text, bg=theme.background,
+                 fg=theme.text_muted).pack(anchor=tk.W, padx=12)
         cameras = tk.Frame(body, bg=theme.background)
         cameras.pack(fill=tk.X, padx=8, pady=8)
         tk.Label(
@@ -188,7 +197,7 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             f"State: {('Ground' if aircraft.on_ground else 'Airborne') if aircraft.on_ground is not None else '—'}",
             f"Squawk: {aircraft.squawk or '—'}",
             f"Emergency: {emergency[aircraft.emergency_state] if aircraft.emergency_state is not None else '—'}",
-            f"Emitter: {_value(aircraft.emitter_type_code, 1, '')} / {_value(aircraft.emitter_category, 1, '')}",
+            f"Emitter: {emitter_label(aircraft.emitter_type_code, aircraft.emitter_category)}",
             f"{airspeed_label}: {_value(aircraft.airspeed_m_s, 3600 / 1852, 'kt')}",
             f"Magnetic heading: {_value(aircraft.magnetic_heading_rad, 180 / math.pi, '°')}",
             f"GNSS altitude: {_value(aircraft.gnss_altitude_m, 1 / 0.3048, 'ft')}",
@@ -207,6 +216,9 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             _value(state.distance_m, 1 / 1609.344, "mi"),
             _value(state.bearing_rad, 180 / math.pi, "°"),
         )
+        self._signal.set(0 if aircraft.signal_dbfs is None else max(0, min(1, (aircraft.signal_dbfs + 60) / 60)))
+        self._signal_text.set("Signal unavailable" if aircraft.signal_dbfs is None else f"Relative power: {aircraft.signal_dbfs:.1f} dBFS")
+        self._draw_signal()
         for variable, value in zip(self._values, values, strict=True):
             variable.set(value)
         stamp = aircraft.last_seen
@@ -215,6 +227,18 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
                 self._history.append((stamp, altitude / 0.3048))
         self._draw_history()
         self._resize_to(300)
+
+    def _draw_signal(self) -> None:
+        canvas = self._signal_canvas
+        canvas.delete("all")
+        width = canvas.winfo_width()
+        if width < 40:
+            return
+        for index in range(10):
+            left = index * width / 10
+            canvas.create_rectangle(left + 2, 3, left + width / 10 - 2, 15,
+                                    fill=self._theme.accent_primary if (index + 1) / 10 <= self._signal.get() else self._theme.border,
+                                    outline="")
 
     def _draw_history(self) -> None:
         chart = self._chart
