@@ -3,6 +3,7 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import Protocol
 
 from ui.adsb.aircraft_overlay_state import AircraftPoint
 
@@ -56,4 +57,12 @@ class AircraftDetailsRequestHandlerIf(ABC):
         """Request overhead following of the selected aircraft.
         @param enabled Whether aircraft following is requested.
         """
+        ...
+
+
+class AircraftSelectionSourceIf(Protocol):
+    """UI-thread access to pending aircraft selection events."""
+
+    def poll(self) -> str | None:
+        """Return a pending aircraft identity, or None."""
         ...
