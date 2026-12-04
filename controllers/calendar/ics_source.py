@@ -2,9 +2,8 @@
 """Bounded ICS source retrieval without logging subscription URLs."""
 
 from email.message import Message
-from http.client import HTTPResponse
 from pathlib import Path
-from typing import cast
+from typing import IO, cast
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 _MAX_BYTES = 16 * 1024 * 1024
@@ -12,7 +11,7 @@ _MAX_BYTES = 16 * 1024 * 1024
 
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(
-        self, req: Request, fp: HTTPResponse, code: int, msg: str, headers: Message, newurl: str
+        self, req: Request, fp: IO[bytes], code: int, msg: str, headers: Message, newurl: str
     ) -> None:
         return None
 
