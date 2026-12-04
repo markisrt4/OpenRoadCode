@@ -41,31 +41,14 @@ else
     exit 1
 fi
 
-# Require an actual venv even when PYTHON overrides interpreter selection.
-if ! "$python_bin" -c 'import sys; raise SystemExit(0 if sys.prefix != sys.base_prefix else 1)' 2>/dev/null; then
-    echo "[!] Selected Python is not running in a virtual environment: $python_bin" >&2
-    exit 1
+# Use the same interpreter for all runtime dependency checks.
+if [[ "${1:-}" == "--check-environment" ]]; then
+    exec "$python_bin" "$PROJECT_ROOT/scripts/check_environment.py"
 fi
-
-# Fail early with a useful dependency diagnostic instead of a deep UI traceback.
-if ! "$python_bin" -c 'import requests, tinycss2' 2>/dev/null; then
-    echo "[!] Missing required ORC UI dependencies in $python_bin (requests/tinycss2)." >&2
-    echo "    Install the base and desktop-ui Python packages using the ORC installer." >&2
-    echo "    If using a repository venv, set VENV_DIR to its path when running the installer." >&2
-    echo "    Quick repair: \"$python_bin\" -m pip install requests tinycss2" >&2
-    exit 1
-fi
-
-# Check the actual interpreter before importing any Tk frontend modules.
-if "$is_termux"; then
-    if [[ "${1:-}" == "--check-environment" ]]; then
-        exec bash "$PROJECT_ROOT/development/termux/check_environment.sh" "$python_bin"
-    fi
-    case "${1:-}" in
-        --help|-h) ;;
-        *) bash "$PROJECT_ROOT/development/termux/check_environment.sh" "$python_bin" --startup ;;
-    esac
-fi
+case "${1:-}" in
+    --help|-h) ;;
+    *) "$python_bin" "$PROJECT_ROOT/scripts/check_environment.py" --startup ;;
+esac
 
 # Diagnose with exactly the interpreter and display used by the launcher.
 if [[ "${1:-}" == "--check-ecu-gl" ]]; then
