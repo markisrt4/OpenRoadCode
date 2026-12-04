@@ -7,6 +7,7 @@
 #include "navigation_config.hpp"
 #include "route_weather_style.hpp"
 #include "aircraft_style.hpp"
+#include "aircraft_images.hpp"
 #include "city_weather_style.hpp"
 #include "poi_hover_style.hpp"
 #include "poi_brand_style.hpp"
@@ -486,6 +487,7 @@ int runRenderer() {
     });
 
     map.getStyle().loadJSON(styleJson);
+    orc::addAircraftImages(map.getStyle());
     view.run();
     orc::log("INFO", "map_renderer.lifecycle", "process.stopped", "Map renderer stopped");
     return 0;
