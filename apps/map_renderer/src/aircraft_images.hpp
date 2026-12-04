@@ -40,7 +40,7 @@ inline mbgl::PremultipliedImage aircraftImage(bool selected)
     mbgl::PremultipliedImage image({aircraftImageSize, aircraftImageSize});
     const std::array<unsigned, 3> color = selected
         ? std::array<unsigned, 3>{255, 202, 85}
-        : std::array<unsigned, 3>{39, 212, 237};
+        : std::array<unsigned, 3>{255, 77, 216};
     for (unsigned y = 0; y < aircraftImageSize; ++y)
     {
         for (unsigned x = 0; x < aircraftImageSize; ++x)
@@ -60,10 +60,10 @@ inline mbgl::PremultipliedImage aircraftImage(bool selected)
                         }
                         sum[3] += 255;
                     }
-                    else if (aircraftSilhouette(px - 2, py) ||
-                             aircraftSilhouette(px + 2, py) ||
-                             aircraftSilhouette(px, py - 2) ||
-                             aircraftSilhouette(px, py + 2))
+                    else if (aircraftSilhouette(px - 3, py) ||
+                             aircraftSilhouette(px + 3, py) ||
+                             aircraftSilhouette(px, py - 3) ||
+                             aircraftSilhouette(px, py + 3))
                     {
                         sum[0] += 16;
                         sum[1] += 32;
