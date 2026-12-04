@@ -22,7 +22,7 @@ inline std::string withAircraftStyle(const std::string& style) {
       "layers":[
         {"id":"aircraft-trail","type":"line","source":"aircraft","filter":["==","$type","LineString"],"paint":{"line-color":"#ffca55","line-width":2,"line-opacity":0.75}},
         {"id":"aircraft-headings","type":"symbol","source":"aircraft","filter":["==","$type","Point"],
-         "layout":{"icon-image":["case",["==",["get","selected"],true],"orc-aircraft-selected","orc-aircraft"],
+         "layout":{"icon-image":["concat",["match",["get","aircraft_kind"],"light","orc-light","rotor","orc-rotor","orc-aircraft"],["case",["==",["get","selected"],true],"-selected",""]],
                    "icon-size":["interpolate",["linear"],["number",["get","altitude_ft"],15000],0,1,5000,0.833333,10000,0.708333,15000,0.583333,20000,0.5,30000,0.375,40000,0.291667],
                    "icon-rotate":["number",["get","heading_deg"],0],
                    "icon-rotation-alignment":"map","icon-pitch-alignment":"viewport",
