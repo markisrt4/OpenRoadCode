@@ -12,9 +12,10 @@ from ui.adsb.aircraft_details_ui_if import (
 )
 from ui.adsb.emitter_category import emitter_label
 from ui.theme import UiTheme
+from ui.ui_widget import UiWidget
 
 
-class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
+class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
     """Present live aircraft instruments using persistent widgets."""
 
     def __init__(
