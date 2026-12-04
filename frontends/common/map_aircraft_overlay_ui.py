@@ -39,6 +39,7 @@ class MapAircraftOverlayUi(AircraftOverlayUiIf):
                 props = {
                     "icao": aircraft.icao.upper(),
                     "selected": aircraft.icao.upper() == state.selected_icao,
+                    "aircraft_kind": "rotor" if aircraft.emitter_type_code == 4 and aircraft.emitter_category == 7 else "light" if aircraft.emitter_type_code == 4 and aircraft.emitter_category in (1, 2) else "jet",
                 }
                 if aircraft.callsign:
                     props["callsign"] = aircraft.callsign
