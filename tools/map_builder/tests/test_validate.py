@@ -139,6 +139,32 @@ class ReferenceMapValidationTest(unittest.TestCase):
             self.assertEqual(set(result), set(REFERENCE_MAP_FILES))
             self.assertTrue(all(record["features"] == 1 for record in result.values()))
 
+    def test_checked_in_reference_maps(self):
+        root = Path(__file__).resolve().parents[3] / "resources/maps"
+        self.assertEqual(set(validate_reference_maps(root)), set(REFERENCE_MAP_FILES))
+
+    def test_feature_ids(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            feature = {"type": "Feature", "properties": {}, "geometry": None}
+            document = {"type": "FeatureCollection", "features": [feature]}
+            for name in REFERENCE_MAP_FILES:
+                (root / name).write_text(json.dumps(document))
+            asset = root / REFERENCE_MAP_FILES[0]
+            for identifier in ("state", 42, 1.5):
+                with self.subTest(identifier=identifier):
+                    feature["id"] = identifier
+                    asset.write_text(json.dumps(document))
+                    validate_reference_maps(root)
+            for identifier in (None, True, False, [], {}, float("nan"), float("inf")):
+                with self.subTest(identifier=identifier):
+                    feature["id"] = identifier
+                    asset.write_text(json.dumps(document))
+                    with self.assertRaisesRegex(
+                        ValidationError, "Invalid feature ID.*us_state_boundaries.*index 0"
+                    ):
+                        validate_reference_maps(root)
+
     def test_rejects_missing_reference_map_asset(self):
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaisesRegex(ValidationError, "Missing/empty reference map asset"):
