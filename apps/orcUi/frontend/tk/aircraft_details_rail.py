@@ -53,6 +53,14 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             header, text="AIRCRAFT TRACKING", bg=theme.surface, fg=theme.accent_primary,
             font=("TkDefaultFont", 10, "bold"),
         ).pack(anchor=tk.W, pady=(6, 0))
+        artwork = tk.Canvas(self, height=92, bg=theme.surface, highlightthickness=0)
+        artwork.pack(fill=tk.X, padx=8, pady=(0, 4))
+        artwork.bind("<Configure>", lambda _event: self._draw_aircraft(artwork))
+        self._coordinates = tk.StringVar(master=self, value="Position unavailable")
+        tk.Label(
+            self, textvariable=self._coordinates, bg=theme.background,
+            fg=theme.text_muted, font=("TkDefaultFont", 10),
+        ).pack(anchor=tk.W, padx=12)
         instruments = tk.Frame(self, bg=theme.background)
         instruments.pack(fill=tk.X, padx=5)
         self._values: list[tk.StringVar] = []
@@ -85,6 +93,45 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
         )
         self._chart.pack(fill=tk.X, padx=8)
         self._chart.bind("<Configure>", lambda _event: self._draw_history())
+        cameras = tk.Frame(self, bg=theme.background)
+        cameras.pack(fill=tk.X, padx=8, pady=8)
+        tk.Label(
+            cameras, text="FLIGHT CAMERAS · COMING SOON",
+            bg=theme.background, fg=theme.text_muted,
+        ).pack(anchor=tk.W)
+        buttons = tk.Frame(cameras, bg=theme.background)
+        buttons.pack(fill=tk.X)
+        for name in ("Overhead", "Chase", "Cockpit"):
+            tk.Button(
+                buttons, text=name, state=tk.DISABLED, relief=tk.FLAT,
+                bg=theme.control_background, disabledforeground=theme.text_muted,
+            ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
+
+    def _draw_aircraft(self, canvas: tk.Canvas) -> None:
+        canvas.delete("all")
+        width = canvas.winfo_width()
+        height = canvas.winfo_height()
+        if width < 40:
+            return
+        scale = min(width / 280, height / 100)
+        def points(*coords: float) -> list[float]:
+            return [
+                (width / 2 if index % 2 == 0 else height / 2) + value * scale
+                for index, value in enumerate(coords)
+            ]
+        for offset in (-35, -15, 5, 25):
+            canvas.create_line(*points(-135, offset, 135, offset), fill=self._theme.border)
+        canvas.create_polygon(
+            *points(-105, 7, -70, -5, -12, -9, -48, -40, -32, -43,
+                    24, -11, 83, -8, 111, 0, 120, 8, 95, 14,
+                    25, 15, -30, 43, -49, 40, -14, 15, -72, 17,
+                    -105, 24, -115, 20, -92, 9, -117, -15, -106, -17),
+            fill="#a8bac8", outline="#e0eaf0", width=1,
+        )
+        canvas.create_line(*points(-70, 6, 99, 6), fill="#526b80", width=2)
+        canvas.create_polygon(*points(83, -5, 103, 0, 93, 4, 77, 1), fill="#203a50")
+        canvas.create_text(8, height - 7, anchor="sw", text="GENERIC AIRCRAFT",
+                           fill=self._theme.text_muted, font=("TkDefaultFont", 8))
 
     def set_aircraft_details_state(self, state: AircraftDetailsState) -> None:
         """Update instruments from the immutable presentation snapshot.
@@ -99,6 +146,13 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             self._icao = aircraft.icao
         self._title.set(aircraft.callsign or aircraft.icao)
         self._identity.set(f"ICAO: {aircraft.icao}")
+        if aircraft.position is not None:
+            self._coordinates.set(
+                f"{math.degrees(aircraft.position.latitude_rad):.5f}°, "
+                f"{math.degrees(aircraft.position.longitude_rad):.5f}°"
+            )
+        else:
+            self._coordinates.set("Position unavailable")
         altitude = aircraft.position.altitude_m if aircraft.position is not None else None
         values = (
             _value(altitude, 1 / 0.3048, "ft"),
