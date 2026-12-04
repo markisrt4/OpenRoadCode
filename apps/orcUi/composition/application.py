@@ -55,6 +55,7 @@ from apps.orcUi.performance_status import PerformanceStatusPresenter
 from apps.orcUi.theme_runtime import theme_bundle
 from common.app_settings import AppSettingsStore
 from common.resource_cleanup import ResourceCleanup
+from controllers.adsb.aircraft_map_focus import focus_aircraft
 from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
 from controllers.navigation.host_location_settings_controller import HostLocationSettingsController
 from controllers.navigation.location_sharing_controller import LocationSharingController
@@ -107,12 +108,16 @@ def create_orc_ui_composition(
             MapAircraftOverlayUi(core.map_camera.renderer_client)
         )
         core.map_camera.observe_location(lambda snapshot: aircraft_overlay.update_vehicle_position(snapshot.point))
+        def open_aircraft_map() -> None:
+            app.navigate_to("NAVIGATION")
+            focus_aircraft(core.map_camera.request_handler, aircraft_overlay.state.aircraft)
+
         radio = configure_radio(
             app,
             runtime,
             rf_visualization_settings,
             publish_aircraft=aircraft_overlay.set_aircraft,
-            open_aircraft_map=lambda: app.navigate_to("NAVIGATION"),
+            open_aircraft_map=open_aircraft_map,
         )
         cleanup.callback(radio.close)
         _report(progress, "radio", "Radio subsystem loaded")
