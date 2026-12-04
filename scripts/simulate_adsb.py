@@ -24,13 +24,29 @@ def snapshot(
                 "callsign": f"SIM{index + 1:03d}",
                 "latitude": latitude + radius * math.sin(angle),
                 "longitude": longitude + radius * math.cos(angle),
-                "altitude_ft": 3500 + index * 2500,
+                "altitude_ft": 3500 + index * 12500 + round(300 * math.sin(elapsed / 30)),
                 "speed_kt": 150 + index * 50,
                 "heading_deg": math.degrees(
                     math.atan2(-math.sin(angle) * math.cos(math.radians(latitude)), math.cos(angle))
                 )
                 % 360,
-                "vertical_rate_fpm": 0,
+                "vertical_rate_fpm": round(60 * math.cos(elapsed / 30)),
+                "emitter_type_code": 4,
+                "emitter_category": (1, 3, 7)[index],
+                "squawk": ("1200", "4321", "1200")[index],
+                "emergency_state": 0,
+                "on_ground": False,
+                "airspeed_kt": 145 + index * 50,
+                "airspeed_is_true": index != 0,
+                "magnetic_heading_deg": (math.degrees(angle) + 90) % 360,
+                "vertical_rate_is_barometric": True,
+                "gnss_altitude_m": (3500 + index * 12500) * 0.3048,
+                "selected_altitude_ft": 5000 + index * 15000,
+                "selected_altitude_is_fms": index == 1,
+                "selected_heading_deg": (math.degrees(angle) + 100) % 360,
+                "nac_p": 9,
+                "signal_dbfs": -15 - index * 8 + 2 * math.sin(elapsed),
+                "message_count": sequence * (index + 1),
                 "last_seen": time.time(),
             }
         )
