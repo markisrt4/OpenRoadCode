@@ -23,6 +23,22 @@ def _scaled(value: object, factor: float) -> float | None:
     return None if number is None else number * factor
 
 
+def _integer(value: object, low: int, high: int) -> int | None:
+    if isinstance(value, int) and not isinstance(value, bool) and low <= value <= high:
+        return value
+    return None
+
+
+def _boolean(value: object) -> bool | None:
+    return value if isinstance(value, bool) else None
+
+
+def _squawk(value: object) -> str | None:
+    if isinstance(value, str) and len(value) == 4 and all(c in "01234567" for c in value):
+        return value
+    return None
+
+
 def _aircraft(raw: Mapping[str, object]) -> AircraftPoint:
     icao = raw.get("icao")
     if not isinstance(icao, str) or len(icao) != 6:
@@ -47,6 +63,23 @@ def _aircraft(raw: Mapping[str, object]) -> AircraftPoint:
         heading_rad=_scaled(raw.get("heading_deg"), pi / 180),
         vertical_speed_m_s=_scaled(raw.get("vertical_rate_fpm"), 0.3048 / 60),
         last_seen=_number(raw.get("last_seen")),
+        altitude_m=_scaled(raw.get("altitude_ft"), 0.3048),
+        emitter_type_code=_integer(raw.get("emitter_type_code"), 1, 4),
+        emitter_category=_integer(raw.get("emitter_category"), 0, 7),
+        squawk=_squawk(raw.get("squawk")),
+        emergency_state=_integer(raw.get("emergency_state"), 0, 7),
+        on_ground=_boolean(raw.get("on_ground")),
+        airspeed_m_s=_scaled(raw.get("airspeed_kt"), 1852 / 3600),
+        airspeed_is_true=_boolean(raw.get("airspeed_is_true")),
+        magnetic_heading_rad=_scaled(raw.get("magnetic_heading_deg"), pi / 180),
+        vertical_rate_is_barometric=_boolean(raw.get("vertical_rate_is_barometric")),
+        gnss_altitude_m=_number(raw.get("gnss_altitude_m")),
+        selected_altitude_m=_scaled(raw.get("selected_altitude_ft"), 0.3048),
+        selected_altitude_is_fms=_boolean(raw.get("selected_altitude_is_fms")),
+        nac_p=_integer(raw.get("nac_p"), 0, 15),
+        message_count=_integer(raw.get("message_count"), 0, 2**63 - 1),
+        signal_dbfs=_number(raw.get("signal_dbfs")),
+        selected_heading_rad=_scaled(raw.get("selected_heading_deg"), pi / 180),
     )
 
 
