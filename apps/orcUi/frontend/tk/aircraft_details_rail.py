@@ -195,6 +195,9 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             altitude_source = "Unknown"
         emergency = ("None", "General", "Medical", "Minimum fuel", "No communications",
                      "Unlawful interference", "Downed aircraft", "Reserved")
+        vertical_source = "—"
+        if aircraft.vertical_rate_is_barometric is not None:
+            vertical_source = "Barometric" if aircraft.vertical_rate_is_barometric else "GNSS"
         extra_values = (
             f"State: {('Ground' if aircraft.on_ground else 'Airborne') if aircraft.on_ground is not None else '—'}",
             f"Squawk: {aircraft.squawk or '—'}",
@@ -209,7 +212,7 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf):
             f"NACp: {_value(aircraft.nac_p, 1, '')}",
             f"Signal: {_value(aircraft.signal_dbfs, 1, 'dBFS')}",
             f"Messages: {_value(aircraft.message_count, 1, '')}",
-            f"Vertical source: {(\"Barometric\" if aircraft.vertical_rate_is_barometric else \"GNSS\") if aircraft.vertical_rate_is_barometric is not None else \"—\"}",
+            f"Vertical source: {vertical_source}",
         )
         for variable, value in zip(self._extra, extra_values, strict=True):
             variable.set(value)
