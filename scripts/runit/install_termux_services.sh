@@ -13,10 +13,9 @@ SERVICES=(
     openroadcode-valhalla
     openroadcode-navigation
     openroadcode-automotive
-    openroadcode-adsb
     openroadcode-sdrforge
 )
-LEGACY_SERVICES=(openroadcode-broker)
+LEGACY_SERVICES=(openroadcode-broker openroadcode-adsb)
 
 if ! command -v sv >/dev/null 2>&1; then
     echo "Termux runit services are not installed." >&2
@@ -130,8 +129,6 @@ echo "Start the core stack with:"
 echo "  $SCRIPT_DIR/manage_core.sh start"
 echo "Optional SDRForge (simulated source; USB hardware uses Android handoff):"
 echo "  sv up openroadcode-sdrforge"
-echo "Optional ADS-B:"
-echo "  sv up openroadcode-adsb"
 echo
 echo "Check status with:"
 for service in "${SERVICES[@]}"; do
