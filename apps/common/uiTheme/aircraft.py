@@ -24,13 +24,6 @@ AIRCRAFT_PANEL_THEME = {
     },
     "tiles": (
         {
-            "key": "adsb",
-            "action": "adsb",
-            "title": "ADS-B",
-            "subtitle": "Aircraft tracking",
-            "detail": "Launch tar1090 web UI",
-        },
-        {
             "key": "airband_am",
             "action": "airband",
             "title": "AIRBAND AM",
