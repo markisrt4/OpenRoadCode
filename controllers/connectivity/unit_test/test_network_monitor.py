@@ -26,7 +26,9 @@ from controllers.connectivity.network_monitor import (
         ({}, None),
     ],
 )
-def test_android_uses_only_validated_networks_and_bypasses_proxies(state, expected):
+def test_android_uses_only_validated_networks_and_bypasses_proxies(
+    state: dict[str, object], expected: bool | None
+) -> None:
     with patch("controllers.connectivity.network_monitor.urllib.request.build_opener") as factory:
         factory.return_value.open.return_value.__enter__.return_value.read.return_value = (
             json.dumps(state).encode()
@@ -38,7 +40,7 @@ def test_android_uses_only_validated_networks_and_bypasses_proxies(state, expect
         )
 
 
-def test_old_or_stopped_bridge_allows_internet_fallback():
+def test_old_or_stopped_bridge_allows_internet_fallback() -> None:
     with patch("controllers.connectivity.network_monitor.urllib.request.build_opener") as factory:
         factory.return_value.open.side_effect = OSError("connection refused")
         assert android_network_state() is None
@@ -57,7 +59,7 @@ def test_old_or_stopped_bridge_allows_internet_fallback():
         ("unexpected:unknown\n", None),
     ],
 )
-def test_network_manager_states(output, expected):
+def test_network_manager_states(output: str, expected: bool | None) -> None:
     with patch(
         "controllers.connectivity.network_monitor.subprocess.run",
         return_value=subprocess.CompletedProcess([], 0, output, ""),
@@ -67,7 +69,7 @@ def test_network_manager_states(output, expected):
         assert run.call_args.kwargs["env"]["LC_ALL"] == "C"
 
 
-def test_absent_network_manager_returns_unknown():
+def test_absent_network_manager_returns_unknown() -> None:
     with patch(
         "controllers.connectivity.network_monitor.subprocess.run",
         return_value=subprocess.CompletedProcess([], 1, "", "not running"),
@@ -75,7 +77,7 @@ def test_absent_network_manager_returns_unknown():
         assert linux_network_state("nmcli") is None
 
 
-def test_monitor_emits_only_changes_and_not_after_shutdown():
+def test_monitor_emits_only_changes_and_not_after_shutdown() -> None:
     notify = Mock()
     monitor = NetworkMonitor(notify)
     monitor._emit(None)
@@ -89,15 +91,15 @@ def test_monitor_emits_only_changes_and_not_after_shutdown():
     assert notify.call_count == 3
 
 
-def test_linux_monitor_reads_initial_state_and_reacts_to_dbus_events():
+def test_linux_monitor_reads_initial_state_and_reacts_to_dbus_events() -> None:
     notify = Mock()
     monitor = NetworkMonitor(notify)
     process = Mock()
     process.stdout = iter(("network changed\n", "network changed again\n"))
     process.poll.return_value = 0
     # End after the monitor exits, without sleeping/restarting it in the test.
-    monitor._terminate = Mock(side_effect=lambda _: monitor._stop.set())
     with (
+        patch.object(monitor, "_terminate", side_effect=lambda _: monitor._stop.set()),
         patch("controllers.connectivity.network_monitor.os.path.exists", return_value=False),
         patch.dict("os.environ", {"TERMUX_VERSION": ""}),
         patch(
@@ -116,7 +118,7 @@ def test_linux_monitor_reads_initial_state_and_reacts_to_dbus_events():
     assert launch.call_args.args[0] == ["/usr/bin/nmcli", "monitor"]
 
 
-def test_close_terminates_monitor_process():
+def test_close_terminates_monitor_process() -> None:
     monitor = NetworkMonitor(Mock())
     process = Mock()
     process.poll.return_value = None

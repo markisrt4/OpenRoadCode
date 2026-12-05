@@ -24,7 +24,7 @@ from controllers.weather.providers.hrrr_radar_provider import HrrrRadarProvider
 from controllers.weather.radar_tile_service import _UNIVERSAL_DBZ
 
 
-def main():
+def main() -> None:
     """Discover upcoming forecasts and save a tile over the central United States."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

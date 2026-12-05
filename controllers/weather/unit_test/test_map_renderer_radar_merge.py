@@ -9,10 +9,10 @@ from protocols.map_renderer.map_renderer_client import MapRendererClient
 from protocols.map_renderer.map_renderer_protocol import MAP_RENDERER_COMMAND_TOPIC
 
 
-def test_radar_and_poi_commands_share_client_without_losing_payloads():
+def test_radar_and_poi_commands_share_client_without_losing_payloads() -> None:
     publisher = Mock()
     client = MapRendererClient(publisher)
-    pois = {"type": "FeatureCollection", "features": []}
+    pois: dict[str, object] = {"type": "FeatureCollection", "features": []}
     client.set_weather_radar("https://example.com/{z}/{x}/{y}.png", frame_time=123)
     client.set_poi_results(pois)
     client.pan_screen(20, 30)

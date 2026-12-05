@@ -26,6 +26,7 @@ from apps.orcUi.composition.application_resources import (
     create_audio_settings,
     create_navigation_maps,
     create_software_update,
+    register_navigation_destinations,
 )
 from apps.orcUi.composition.business_apps import (
     _android_panel_backends,
@@ -91,18 +92,7 @@ def create_orc_ui_composition(
         app.set_theme_change_handler(core.map_runtime.set_theme)
         core.map_runtime.set_theme(app.theme_mode)
         core.presentation.observe_weather_alert(app.present_weather_alert)
-        for destination in (
-            "HOME",
-            "NAVIGATION",
-            "RADIO",
-            "VEHICLE",
-            "VISION",
-            "MEDIA",
-            "GAMES",
-            "LIGHTING",
-        ):
-            if destination != "VISION" or os.environ.get("ORC_NO_CAMERA") != "1":
-                app.register_navigation_destination(destination)
+        register_navigation_destinations(app)
         rf_visualization_settings = JsonRadioVisualizationSettings()
         aircraft_overlay = AircraftOverlayController(
             MapAircraftOverlayUi(core.map_camera.renderer_client)
@@ -147,6 +137,9 @@ def create_orc_ui_composition(
 
         def unit_system():
             return app_settings.unit_system
+
+        if vision is not None:
+            vision.screen.set_unit_system_supplier(unit_system)
 
         def set_unit_system(value):
             nonlocal app_settings

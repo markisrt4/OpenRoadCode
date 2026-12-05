@@ -3,16 +3,18 @@
 
 """Tests for RainViewer radar frame discovery."""
 
+from unittest.mock import Mock
+
 import pytest
 
 from controllers.weather.providers import RainViewerRadarProvider
 
 
 class _Response:
-    def raise_for_status(self):
+    def raise_for_status(self) -> None:
         pass
 
-    def json(self):
+    def json(self) -> dict[str, object]:
         return {
             "host": "https://tilecache.rainviewer.com",
             "radar": {
@@ -24,15 +26,9 @@ class _Response:
         }
 
 
-class _Session:
-    def get(self, *args, **kwargs):
-        self.args = args
-        self.kwargs = kwargs
-        return _Response()
-
-
-def test_frames_are_normalized_and_sorted():
-    session = _Session()
+def test_frames_are_normalized_and_sorted() -> None:
+    session = Mock()
+    session.get.return_value = _Response()
     frames = RainViewerRadarProvider(session=session).get_frames()
 
     assert [frame.timestamp for frame in frames] == [100, 200]
@@ -40,23 +36,20 @@ def test_frames_are_normalized_and_sorted():
         "https://tilecache.rainviewer.com/v2/radar/200/256/{z}/{x}/{y}/2/1_0.png"
     )
     assert frames[-1].max_zoom == 7
-    assert session.args == (RainViewerRadarProvider.URL,)
-    assert session.kwargs == {"timeout": 10.0}
+    assert session.get.call_args.args == (RainViewerRadarProvider.URL,)
+    assert session.get.call_args.kwargs == {"timeout": 10.0}
 
 
-def test_invalid_tile_size_is_rejected():
+def test_invalid_tile_size_is_rejected() -> None:
     with pytest.raises(ValueError, match="tile size"):
         RainViewerRadarProvider(tile_size=128)
 
 
-def test_incomplete_metadata_is_rejected():
-    class EmptyResponse(_Response):
-        def json(self):
-            return {"host": "https://tilecache.rainviewer.com", "radar": {"past": []}}
-
-    class EmptySession(_Session):
-        def get(self, *args, **kwargs):
-            return EmptyResponse()
-
+def test_incomplete_metadata_is_rejected() -> None:
+    session = Mock()
+    session.get.return_value.json.return_value = {
+        "host": "https://tilecache.rainviewer.com",
+        "radar": {"past": []},
+    }
     with pytest.raises(ValueError, match="no usable radar frames"):
-        RainViewerRadarProvider(session=EmptySession()).get_frames()
+        RainViewerRadarProvider(session=session).get_frames()

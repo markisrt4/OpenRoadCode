@@ -95,7 +95,7 @@ class BrowserPositionSourceTest(unittest.TestCase):
         self.assertEqual(self.states, [])
 
 
-def test_browser_without_altitude_produces_a_2d_fix():
+def test_browser_without_altitude_produces_a_2d_fix() -> None:
     state = BrowserPositionAdapter.state_from_payload(
         {"latitude": 42, "longitude": -83, "accuracy": 100}
     )
@@ -104,7 +104,7 @@ def test_browser_without_altitude_produces_a_2d_fix():
     assert state.accuracy_m == 100
 
 
-def test_browser_accuracy_must_be_valid_for_the_position_message():
+def test_browser_accuracy_must_be_valid_for_the_position_message() -> None:
     import pytest
 
     with pytest.raises(ValueError, match="accuracy must not be negative"):

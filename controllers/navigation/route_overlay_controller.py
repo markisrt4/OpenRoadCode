@@ -1,7 +1,9 @@
 """Translate navigation-service results into renderer-neutral route state."""
 
 import math
+from collections.abc import Callable
 
+from controllers.route_planning.route_planning_types import GeoPoint as RoutePoint
 from controllers.route_planning.route_planning_types import RouteResult
 from messaging.contracts.route_guidance import RouteGuidanceStateMessage
 from ui.navigation import GeoPoint, RouteGeometry, RouteOverlayState
@@ -10,13 +12,15 @@ from ui.navigation import GeoPoint, RouteGeometry, RouteOverlayState
 class RouteOverlayController:
     """Merge route geometry and guidance without exposing either to a widget."""
 
-    def __init__(self, update, *, point_limit=4096):
+    def __init__(
+        self, update: Callable[[RouteOverlayState], None], *, point_limit: int = 4096
+    ) -> None:
         self._update = update
         self._point_limit = point_limit
-        self._route = None
-        self._guidance = None
+        self._route: RouteResult | None = None
+        self._guidance: RouteGuidanceStateMessage | None = None
 
-    def update_route(self, route: RouteResult | None):
+    def update_route(self, route: RouteResult | None) -> None:
         if route is not None and not isinstance(route, RouteResult):
             raise TypeError("Route overlay requires a RouteResult")
         self._route = route
@@ -25,17 +29,17 @@ class RouteOverlayController:
         self._guidance = None
         self._publish()
 
-    def update_guidance(self, message: RouteGuidanceStateMessage):
+    def update_guidance(self, message: RouteGuidanceStateMessage) -> None:
         if not isinstance(message, RouteGuidanceStateMessage):
             raise TypeError("Route overlay guidance requires RouteGuidanceStateMessage")
         self._guidance = message
         self._publish()
 
     @staticmethod
-    def _point(point):
+    def _point(point: RoutePoint) -> GeoPoint:
         return GeoPoint(math.radians(point.latitude), math.radians(point.longitude))
 
-    def _publish(self):
+    def _publish(self) -> None:
         route = self._route
         if route is None or len(route.shape) < 2:
             self._update(RouteOverlayState())

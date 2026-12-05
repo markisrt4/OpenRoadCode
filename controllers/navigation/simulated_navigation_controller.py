@@ -61,6 +61,8 @@ class SimulatedNavigationController(NavigationControllerStub):
             0.8 * math.cos(self._phase),
             0.15 * math.sin(self._phase * 0.5),
         )
+        assert current.position is not None
+        assert current.ground_motion is not None
         position = replace(
             current.position,
             latitude_deg=42.3314 + 0.002 * math.sin(self._phase * 0.1),

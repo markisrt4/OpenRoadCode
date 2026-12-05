@@ -15,7 +15,7 @@ from controllers.weather.weather_state import (
 from ui.weather.weather_ui_stub import WeatherUiStub
 
 
-def test_presenter_maps_weather_state_without_converting_si_values():
+def test_presenter_maps_weather_state_without_converting_si_values() -> None:
     state = WeatherState(
         latitude=42.8028,
         longitude=-83.0127,

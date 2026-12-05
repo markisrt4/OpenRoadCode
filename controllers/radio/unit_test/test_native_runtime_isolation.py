@@ -9,7 +9,7 @@ import pytest
 from apps.orcUi.native_radio_application_service import NativeRadioApplicationService
 
 
-def test_native_runtime_has_no_sdrpp_launcher_import():
+def test_native_runtime_has_no_sdrpp_launcher_import() -> None:
     source = Path(__file__).resolve().parents[3] / "apps/orcUi/application_runtime.py"
     tree = ast.parse(source.read_text(encoding="utf-8"))
     assert not [
@@ -24,7 +24,7 @@ def test_native_runtime_has_no_sdrpp_launcher_import():
     ]
 
 
-def test_native_radio_service_does_not_launch_external_window():
+def test_native_radio_service_does_not_launch_external_window() -> None:
     service = NativeRadioApplicationService()
     service.present()
     assert service.presented is False
@@ -35,7 +35,7 @@ def test_native_radio_service_does_not_launch_external_window():
         service.window_process_id(timeout_seconds=1)
 
 
-def test_native_radio_composition_has_no_eager_legacy_control_imports():
+def test_native_radio_composition_has_no_eager_legacy_control_imports() -> None:
     """Loading the native radio composition must not require SDR++ modules."""
     source = Path(__file__).resolve().parents[3] / "apps/orcUi/composition/radio.py"
     tree = ast.parse(source.read_text(encoding="utf-8"))
@@ -44,7 +44,7 @@ def test_native_radio_composition_has_no_eager_legacy_control_imports():
     assert "controllers.sdr.sdr_telemetry_monitor" not in eager_imports
 
 
-def test_legacy_controls_are_never_imported():
+def test_legacy_controls_are_never_imported() -> None:
     """Prevent reintroduction of the retired SDR++ fallback."""
     source = Path(__file__).resolve().parents[3] / "apps/orcUi/composition/radio.py"
     tree = ast.parse(source.read_text(encoding="utf-8"))

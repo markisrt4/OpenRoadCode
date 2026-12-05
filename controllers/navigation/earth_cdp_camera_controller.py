@@ -148,10 +148,10 @@ class EarthCdpCameraController(EarthCameraControllerIf):
                         tuple(str(k) for k in keys) if isinstance(keys, list) else (),
                     )
                 )
-        canvas = value.get("canvas") if isinstance(value.get("canvas"), dict) else {}
+        canvas = value.get("canvas")
 
-        def oi(name):
-            raw = canvas.get(name)
+        def oi(name: str) -> int | None:
+            raw = canvas.get(name) if isinstance(canvas, dict) else None
             return int(raw) if isinstance(raw, (int, float)) else None
 
         wasm = value.get("earthWasmStarted")

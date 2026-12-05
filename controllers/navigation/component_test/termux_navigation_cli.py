@@ -9,6 +9,7 @@ import argparse
 import threading
 import time
 
+from controllers.navigation.navigation_state import PositionState
 from controllers.navigation.termux_navigation_adapter import TermuxNavigationAdapter
 from controllers.navigation.termux_position_adapter import TermuxPositionAdapter
 from hardware_io.termux_api import TermuxLocationClient, TermuxSensorClient
@@ -24,10 +25,10 @@ def main() -> int:
     location_client = TermuxLocationClient()
     sensor = TermuxNavigationAdapter(sensor_client)
     position = TermuxPositionAdapter(location_client, interval_seconds=args.interval)
-    latest_position = None
+    latest_position: PositionState | None = None
     position_lock = threading.Lock()
 
-    def on_position(state) -> None:
+    def on_position(state: PositionState) -> None:
         nonlocal latest_position
         with position_lock:
             latest_position = state

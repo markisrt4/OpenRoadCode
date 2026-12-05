@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import TracebackType
 from urllib.parse import urlparse
 
 from apps.launchers.browser_launcher import BrowserKioskLauncher
@@ -128,6 +129,11 @@ class NetflixPlayer:
         """Return this player for context-managed lifecycle."""
         return self
 
-    def __exit__(self, exception_type, exception, traceback) -> None:
+    def __exit__(
+        self,
+        exception_type: type[BaseException] | None,
+        exception: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         """Stop playback when leaving a context-managed lifecycle."""
         self.stop()

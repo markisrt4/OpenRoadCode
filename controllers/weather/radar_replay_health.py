@@ -8,9 +8,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from controllers.weather.radar_tile_status import RadarTileStatus
+from controllers.weather.weather_radar_controller import WeatherRadarController
 
 
-def radar_imagery_status(controller, clock: Callable[[], float]) -> str:
+def radar_imagery_status(controller: WeatherRadarController, clock: Callable[[], float]) -> str:
     tiles = controller.frame_tile_status
     if not isinstance(tiles, RadarTileStatus):
         return "Loading map imagery…"

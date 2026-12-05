@@ -6,14 +6,14 @@ from protocols.map_renderer.map_renderer_protocol import MapRendererCommand
 
 
 class RecordingPublisher:
-    def __init__(self):
+    def __init__(self) -> None:
         self.messages = []
 
     def publish(self, topic, payload):
         self.messages.append((topic, payload))
 
 
-def test_aircraft_command_uses_dedicated_map_layer():
+def test_aircraft_command_uses_dedicated_map_layer() -> None:
     publisher = RecordingPublisher()
     client = MapRendererClient(publisher=publisher)
     features = aircraft_geojson(
@@ -34,7 +34,7 @@ def test_aircraft_command_uses_dedicated_map_layer():
     assert message["geojson"] == features
 
 
-def test_empty_snapshot_publishes_clear():
+def test_empty_snapshot_publishes_clear() -> None:
     publisher = RecordingPublisher()
     MapRendererClient(publisher=publisher).set_aircraft(aircraft_geojson([]))
     assert publisher.messages[-1][1]["geojson"]["features"] == []

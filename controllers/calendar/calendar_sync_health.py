@@ -19,7 +19,7 @@ class CalendarSyncHealth:
     def __init__(self, path: Path) -> None:
         self.path = path
 
-    def read(self) -> dict:
+    def read(self) -> dict[str, object]:
         """Read the latest snapshot, or an empty state if unavailable."""
         try:
             value = json.loads(self.path.read_text(encoding="utf-8"))
@@ -47,7 +47,7 @@ class CalendarSyncHealth:
     ) -> None:
         """Record an attempt and preserve the last complete successful result."""
         previous = self.read()
-        snapshot = {
+        snapshot: dict[str, object] = {
             "version": 1,
             "syncing": False,
             "last_attempt": attempted_at.isoformat(),
@@ -79,7 +79,7 @@ class CalendarSyncHealth:
                 snapshot["last_success_metrics"] = metrics
         self._write(snapshot)
 
-    def _write(self, snapshot: dict) -> None:
+    def _write(self, snapshot: dict[str, object]) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         temporary = None
         try:

@@ -45,10 +45,10 @@ class NavigationPlacesController(NavigationPlacesRequestHandlerIf):
         actions: PoiActionExecutorIf,
         *,
         online_allowed: Callable[[], bool] = lambda: True,
-        camera_observer=None,
-        local_3d_action=None,
-        app_availability=None,
-    ):
+        camera_observer: Callable[[GeoPoint, float, float, float], None] | None = None,
+        local_3d_action: Callable[[PointOfInterest], PoiAction | None] | None = None,
+        app_availability: Callable[[PointOfInterest], PoiAppAvailability] | None = None,
+    ) -> None:
         self._diagnostics = ComponentLog("navigation.poi.actions", "poi")
         self._search = search
         self._favorites = favorites
@@ -57,14 +57,14 @@ class NavigationPlacesController(NavigationPlacesRequestHandlerIf):
         self._online_allowed = online_allowed
         self._camera_observer = camera_observer
         self._local_3d_action = local_3d_action
-        self._action_results = SimpleQueue()
+        self._action_results: SimpleQueue[PlaceActionResult] = SimpleQueue()
         self._action_lock = threading.Lock()
         self._action_pending = False
         self._action_id = 0
         self._app_availability = app_availability
-        self._app_status_results = SimpleQueue()
+        self._app_status_results: SimpleQueue[PoiAppStatus] = SimpleQueue()
         self._app_status_id = 0
-        self._app_status_pending = None
+        self._app_status_pending: tuple[int, PointOfInterest] | None = None
         self._app_status_running = False
 
     def request_app_status(self, poi: PointOfInterest) -> int | None:
@@ -92,16 +92,17 @@ class NavigationPlacesController(NavigationPlacesRequestHandlerIf):
                     )
         return request_id
 
-    def _check_app_status(self):
+    def _check_app_status(self) -> None:
         while True:
             with self._action_lock:
                 pending, self._app_status_pending = self._app_status_pending, None
-                if self._closed or pending is None:
+                app_availability = self._app_availability
+                if self._closed or pending is None or app_availability is None:
                     self._app_status_running = False
                     return
             request_id, poi = pending
             try:
-                availability = self._app_availability(poi)
+                availability = app_availability(poi)
             except Exception:
                 availability = PoiAppAvailability.UNKNOWN
             if not isinstance(availability, PoiAppAvailability):
@@ -141,9 +142,9 @@ class NavigationPlacesController(NavigationPlacesRequestHandlerIf):
 
     def poll_selected(self) -> PointOfInterest | None:
         poi = None if self._closed else self._search.poll_selected()
-        return self._with_exploration_actions(poi)
+        return self._with_exploration_actions(poi) if poi is not None else None
 
-    def _with_exploration_actions(self, poi):
+    def _with_exploration_actions(self, poi: PointOfInterest) -> PointOfInterest:
         if not isinstance(poi, PointOfInterest):
             return poi
         latitude = math.degrees(poi.position.latitude_rad)
@@ -218,11 +219,11 @@ class NavigationPlacesController(NavigationPlacesRequestHandlerIf):
         with operation(current_operation()) as operation_id:
             self._diagnostics.emit(logging.DEBUG, "action_requested")
 
-        def launch():
+        def launch() -> None:
             with operation(operation_id):
                 complete()
 
-        def complete():
+        def complete() -> None:
             try:
                 result = PlaceActionResult(request_id, self.execute(poi, action), True)
             except (RuntimeError, ValueError) as error:

@@ -17,12 +17,13 @@ from controllers.environmental import (
     Bmp3xxBarometricAdapter,
     UnconfiguredBarometricController,
 )
+from controllers.environmental.barometric_source_if import BarometricSourceIf
 from controllers.environmental.component_test.barometric_cli import (
     format_state,
 )
 
 
-class FakeBarometricSource:
+class FakeBarometricSource(BarometricSourceIf):
     def __init__(
         self,
         sample: BarometricSample | None = None,

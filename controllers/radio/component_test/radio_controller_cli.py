@@ -10,15 +10,17 @@ Run from the repository root:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Optional
 
 from controllers.radio import RadioController, RadioMode, RadioPreset, RadioRange
 from controllers.radio.adapters.rigctl_radio_backend import RigctlRadioBackend
+from controllers.radio.radio_backend_if import RadioBackendIf
 
 
 @dataclass
-class RecordingBackend:
+class RecordingBackend(RadioBackendIf):
     frequency_hz: int = 0
     mode: str = ""
     bandwidth: int = 0
@@ -102,9 +104,9 @@ def report_pass(name: str, detail: str | None = None) -> None:
         print(f"       {detail}")
 
 
-def expect_value_error(action: object, description: str) -> None:
+def expect_value_error(action: Callable[[], object], description: str) -> None:
     try:
-        action()  # type: ignore[operator]
+        action()
     except ValueError:
         report_pass(description)
         return

@@ -7,7 +7,7 @@ import pytest
 from controllers.radio.streaming_radio_artwork import ARTWORK_LIMIT_BYTES, download_station_artwork
 
 
-def test_artwork_transport_enforces_payload_limit(monkeypatch):
+def test_artwork_transport_enforces_payload_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     response = Mock()
     response.read.return_value = b"x" * (ARTWORK_LIMIT_BYTES + 1)
     connection = Mock()
@@ -21,7 +21,9 @@ def test_artwork_transport_enforces_payload_limit(monkeypatch):
     assert request.call_args.kwargs["timeout"] == 5.0
 
 
-def test_artwork_transport_returns_encoded_bytes_without_toolkit_objects(monkeypatch):
+def test_artwork_transport_returns_encoded_bytes_without_toolkit_objects(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     connection = Mock()
     response = Mock()
     response.read.return_value = b"encoded image"

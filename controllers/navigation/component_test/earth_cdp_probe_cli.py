@@ -12,7 +12,7 @@ from controllers.navigation.earth_cdp_camera_controller import EarthCdpCameraCon
 from protocols.chromium.chromium_devtools_client import ChromiumDevToolsClient
 
 
-def _command_name(call: dict) -> str:
+def _command_name(call: dict[str, object]) -> str:
     args = call.get("args")
     if not isinstance(args, list) or not args or not isinstance(args[0], dict):
         return ""
@@ -86,7 +86,7 @@ def _install_geolocation_trace(client: ChromiumDevToolsClient) -> bool:
     return value is True
 
 
-def _read_geolocation_trace(client: ChromiumDevToolsClient) -> dict:
+def _read_geolocation_trace(client: ChromiumDevToolsClient) -> dict[str, object]:
     value = client.evaluate_earth(r"""(async () => {
       let permission='unknown';
       try { permission=(await navigator.permissions.query({name:'geolocation'})).state; } catch(_) {}
@@ -113,7 +113,9 @@ def _trace_geolocation() -> None:
     )
     input()
     result = _read_geolocation_trace(client)
-    events = result.get("events") if isinstance(result.get("events"), list) else []
+    events = result.get("events")
+    if not isinstance(events, list):
+        events = []
     print(f"geolocation permission: {result.get('permission')}")
     print(f"document visibility: {result.get('visibility')}  focus: {result.get('hasFocus')}")
     print(f"captured geolocation events: {len(events)}")
@@ -154,7 +156,8 @@ def main() -> None:
         print("Google Earth geolocation override cleared.")
         return
     if args.geolocation is not None:
-        _probe_geolocation(*args.geolocation, args.accuracy_m)
+        latitude, longitude = args.geolocation
+        _probe_geolocation(latitude, longitude, args.accuracy_m)
         return
     if args.trace_geolocation:
         _trace_geolocation()

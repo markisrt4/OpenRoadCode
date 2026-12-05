@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import logging
 import math
+import time
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from typing import TypedDict
 
 from common.logging.structured import event
 from controllers.cache import PersistentCache
@@ -42,6 +45,10 @@ _MAP_CAMERA_MANUAL_TOPIC = "map.camera.manual"
 _MAX_CACHED_POSITION_AGE_SECONDS = 86400.0
 
 
+class _PositionReplayOptions(TypedDict, total=False):
+    heading_deg: float
+
+
 class MapCameraRuntime:
     """Feed navigation position and motion into a renderer-backed map camera."""
 
@@ -55,9 +62,9 @@ class MapCameraRuntime:
         self._renderer_client = MapRendererClient()
         initial_position = self._load_cached_center(DEFAULT_POSITION_CACHE_DIRECTORY)
         self._current_position = initial_position
-        self._position_observers = []
-        self._location_observers = []
-        self._last_dispatch_error = None
+        self._position_observers: list[Callable[[GeoPoint | None], None]] = []
+        self._location_observers: list[Callable[[LocationSnapshot], None]] = []
+        self._last_dispatch_error: tuple[str, str, str] | None = None
         self._logged_live_fix = False
         set_current_position(initial_position)
         self._handler = MapRequestHandler(
@@ -91,6 +98,12 @@ class MapCameraRuntime:
         self._motion_course_available = False
         self._moving = False
         self._filtered_bearing_rad: float | None = None
+        self._marker_heading_rad: float | None = None
+        self._motion_course_rad: float | None = None
+        self._motion_speed_m_s: float | None = None
+        self._motion_received_at = 0.0
+        self._position_timestamp: tuple[int, int] | None = None
+        self._motion_timestamp: tuple[int, int] | None = None
         self._closed = False
 
     @property
@@ -113,9 +126,14 @@ class MapCameraRuntime:
         """Replay the real live/cached vehicle marker after renderer replacement."""
         position = self._current_position
         if position is not None:
+            heading = self._marker_heading_rad
+            kwargs: _PositionReplayOptions = (
+                {} if heading is None else {"heading_deg": math.degrees(heading)}
+            )
             self._renderer_client.set_position(
                 latitude=math.degrees(position.latitude_rad),
                 longitude=math.degrees(position.longitude_rad),
+                **kwargs,
             )
 
     def request_replay_map_presentation(self) -> None:
@@ -141,7 +159,7 @@ class MapCameraRuntime:
     def _load_cached_center(
         cache_directory: Path,
         *,
-        clock=datetime.now,
+        clock: Callable[[], datetime] = datetime.now,
         max_age_seconds: float = _MAX_CACHED_POSITION_AGE_SECONDS,
     ) -> GeoPoint | None:
         """Load the last valid position from the persistent position cache."""
@@ -162,6 +180,8 @@ class MapCameraRuntime:
         )
 
     def _on_position_message(self, message: PositionStateMessage) -> None:
+        if self._closed:
+            return
         data = message.data
         live_point = None
         if (
@@ -180,9 +200,9 @@ class MapCameraRuntime:
                 message.source,
                 data.is_cached,
             )
-            for observer in tuple(self._location_observers):
+            for location_observer in tuple(self._location_observers):
                 try:
-                    observer(snapshot)
+                    location_observer(snapshot)
                 except Exception as error:
                     self._on_dispatch_error("location.observer", error)
         for observer in tuple(self._position_observers):
@@ -192,6 +212,17 @@ class MapCameraRuntime:
                 self._on_dispatch_error("position.observer", error)
         if data.latitude_rad is None or data.longitude_rad is None:
             return
+        if not (math.isfinite(data.latitude_rad) and math.isfinite(data.longitude_rad)):
+            return
+        stamp = (message.timestamp.seconds, message.timestamp.nanoseconds)
+        if self._position_timestamp is not None and stamp <= self._position_timestamp:
+            return
+        self._position_timestamp = stamp
+        if time.monotonic() - self._motion_received_at > 1.5:
+            self._moving = False
+            self._motion_course_available = False
+            self._motion_course_rad = None
+            self._motion_speed_m_s = None
 
         point = GeoPoint(
             latitude_rad=data.latitude_rad,
@@ -212,18 +243,27 @@ class MapCameraRuntime:
             distance_m = self._distance_m(reference, point)
             if distance_m >= _MIN_COURSE_POSITION_DELTA_M:
                 if self._moving and not self._motion_course_available:
-                    bearing_rad = self._filter_bearing(self._bearing_rad(reference, point))
+                    course = self._bearing_rad(reference, point)
+                    self._marker_heading_rad = course % (2.0 * math.pi)
+                    bearing_rad = self._filter_bearing(course)
                 self._course_reference = point
 
-        self._handler.update_follow_camera(point, bearing_rad)
-
         # Position and camera are deliberately separate renderer commands. The
-        # marker remains at the vehicle's true location while the user pans or
-        # disables follow mode.
+        # renderer can animate the marker while the user pans or disables follow;
+        # current_position and route guidance retain the authoritative GPS fix.
         self._renderer_client.set_position(
             latitude=math.degrees(data.latitude_rad),
             longitude=math.degrees(data.longitude_rad),
+            heading_deg=(
+                None if self._marker_heading_rad is None else math.degrees(self._marker_heading_rad)
+            ),
+            course_deg=(
+                None if self._motion_course_rad is None else math.degrees(self._motion_course_rad)
+            ),
+            speed_m_s=self._motion_speed_m_s,
+            smooth=not data.is_cached,
         )
+        self._handler.update_follow_camera(point, bearing_rad)
         if live_point is not None and not getattr(self, "_logged_live_fix", False):
             self._logged_live_fix = True
             event(
@@ -235,7 +275,7 @@ class MapCameraRuntime:
                 following=self._handler.follow_enabled,
             )
 
-    def _on_dispatch_error(self, topic, error):
+    def _on_dispatch_error(self, topic: str, error: Exception) -> None:
         key = (topic, type(error).__name__, str(error))
         if key == self._last_dispatch_error:
             return
@@ -250,26 +290,35 @@ class MapCameraRuntime:
             reason=str(error),
         )
 
-    def observe_position(self, observer):
+    def observe_position(self, observer: Callable[[GeoPoint | None], None]) -> None:
         """Subscribe to live SI positions; None indicates unavailable/cached data.
 
         Consumers receive future fixes only, not a cached startup position.
         """
         self._position_observers.append(observer)
 
-    def observe_location(self, observer):
+    def observe_location(self, observer: Callable[[LocationSnapshot], None]) -> None:
         """Supply timestamped location metadata for freshness and sharing policy."""
         self._location_observers.append(observer)
         if self._current_position is not None:
             observer(LocationSnapshot(self._current_position, source="cache", is_cached=True))
 
-    def _on_manual_camera_interaction(self, _payload) -> None:
+    def _on_manual_camera_interaction(self, _payload: object) -> None:
         """Suspend follow when the user directly manipulates the native map."""
+        if self._closed:
+            return
         self._handler.request_follow(False)
 
     def _on_motion_message(self, message: MotionStateMessage) -> None:
         """Keep a followed map course-up while the vehicle is moving."""
+        if self._closed:
+            return
         data = message.data
+        stamp = (message.timestamp.seconds, message.timestamp.nanoseconds)
+        if self._motion_timestamp is not None and stamp <= self._motion_timestamp:
+            return
+        self._motion_timestamp = stamp
+        self._motion_received_at = time.monotonic()
         speed_m_s = data.ground_speed_m_s
         self._moving = (
             speed_m_s is not None
@@ -278,6 +327,8 @@ class MapCameraRuntime:
             and speed_m_s >= _MIN_COURSE_UP_SPEED_M_S
         )
         if not self._moving:
+            self._motion_speed_m_s = None
+            self._motion_course_rad = None
             self._motion_course_available = False
             # GPS drift is not a usable heading while stopped. Start the next
             # position-derived course at the latest fix rather than across a stop.
@@ -285,13 +336,18 @@ class MapCameraRuntime:
             return
 
         bearing_rad = data.course_rad
-        if bearing_rad is None:
-            bearing_rad = data.heading_rad
+        # The published IMU heading is resettable/relative, not true north.
+        # Only ground course is safe to use on a geographic map.
         if bearing_rad is None or not math.isfinite(bearing_rad):
+            self._motion_course_rad = None
+            self._motion_speed_m_s = None
             self._motion_course_available = False
             return
 
         self._motion_course_available = True
+        self._motion_course_rad = bearing_rad % (2.0 * math.pi)
+        self._motion_speed_m_s = speed_m_s
+        self._marker_heading_rad = self._motion_course_rad
         filtered_bearing = self._filter_bearing(bearing_rad)
         if filtered_bearing is not None:
             self._handler.update_follow_bearing(filtered_bearing)

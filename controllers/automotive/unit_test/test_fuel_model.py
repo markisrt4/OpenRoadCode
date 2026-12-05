@@ -54,6 +54,7 @@ def test_speed_density_estimates_flow_from_map_rpm_and_iat() -> None:
         engine_speed_rad_s=3000.0 * 2.0 * math.pi / 60.0,
     )
 
+    assert state.engine_speed_rad_s is not None
     air_mass_flow = (
         100000.0 * 0.0016 * 0.85 * state.engine_speed_rad_s / (4.0 * math.pi * 287.05 * 300.0)
     )

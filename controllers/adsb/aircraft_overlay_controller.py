@@ -27,7 +27,7 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
     def state(self):
         return self._state
 
-    def _publish(self):
+    def _publish(self) -> None:
         self._view.set_aircraft_overlay_state(self._state)
         self._publish_details()
 
@@ -111,7 +111,7 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
         self._state = replace(self._state, follow_icao=icao)
         self._publish()
 
-    def request_aircraft_replay(self):
+    def request_aircraft_replay(self) -> None:
         self._publish()
 
 

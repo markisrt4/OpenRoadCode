@@ -45,6 +45,8 @@ class TripTracker(TripIf):
         self._fuel_model = fuel_model or FuelModel()
         self._boost_threshold_pa = boost_threshold_pa
         self._high_load_threshold = high_load_threshold
+        self._state: TripState
+        self._pending_position: tuple[float, float] | None
         self.reset()
 
     def observe_vehicle_state(self, state: VehicleState) -> None:
@@ -132,7 +134,7 @@ class TripTracker(TripIf):
         self._state = TripState()
         self._last_sample_at: datetime | None = None
         self._last_speed_m_s: float | None = None
-        self._pending_position: tuple[float, float] | None = None
+        self._pending_position = None
         self._stationary_since: datetime | None = None
         self._last_fuel_sample_at: datetime | None = None
         self._last_fuel_flow_m3_s: float | None = None

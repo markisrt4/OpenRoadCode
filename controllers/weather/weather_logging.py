@@ -93,9 +93,18 @@ class WeatherLog:
             operation_id,
         )
 
-    def changed(self, key: str, value: object, name: str, message: str, **fields: object) -> None:
+    def changed(
+        self,
+        key: str,
+        value: object,
+        name: str,
+        message: str,
+        *,
+        operation_id: str | None = None,
+        **fields: object,
+    ) -> None:
         with self._lock:
             if key in self._states and self._states[key] == value:
                 return
             self._states[key] = value
-        self.emit(logging.INFO, name, message, **fields)
+        self.emit(logging.INFO, name, message, operation_id, **fields)

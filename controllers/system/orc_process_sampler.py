@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import os
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeVar
 
 from ui.system_diagnostics import OrcProcessSnapshot, OrcWorkloadSnapshot
 
@@ -143,7 +144,7 @@ class OrcProcessSampler:
             )
         rows.sort(key=lambda row: (row.cpu_percent is None, -(row.cpu_percent or 0), row.pid))
         workload = [row for row in rows if row.category != "diagnostics"]
-        cpu = _sum_complete(workload, "cpu_percent")
+        cpu = _sum_complete(row.cpu_percent for row in workload)
         count = os.cpu_count()
         return OrcWorkloadSnapshot(
             processes=tuple(rows),
@@ -156,10 +157,10 @@ class OrcProcessSampler:
             ),
             cpu_percent=cpu,
             cpu_capacity_percent=None if cpu is None or not count else cpu / count,
-            rss_bytes=_sum_complete(workload, "rss_bytes"),
-            pss_bytes=_sum_complete(workload, "pss_bytes"),
-            read_bytes_per_second=_sum_complete(workload, "read_bytes_per_second"),
-            write_bytes_per_second=_sum_complete(workload, "write_bytes_per_second"),
+            rss_bytes=_sum_complete(row.rss_bytes for row in workload),
+            pss_bytes=_sum_complete(row.pss_bytes for row in workload),
+            read_bytes_per_second=_sum_complete(row.read_bytes_per_second for row in workload),
+            write_bytes_per_second=_sum_complete(row.write_bytes_per_second for row in workload),
         )
 
     @staticmethod
@@ -241,6 +242,13 @@ def _rate(
     return (current[key] - previous[key]) / elapsed
 
 
-def _sum_complete(rows: list[OrcProcessSnapshot], field: str) -> float | int | None:
-    values = [getattr(row, field) for row in rows]
-    return None if any(value is None for value in values) else sum(values)
+_Number = TypeVar("_Number", int, float)
+
+
+def _sum_complete(values: Iterable[_Number | None]) -> _Number | None:
+    available: list[_Number] = []
+    for value in values:
+        if value is None:
+            return None
+        available.append(value)
+    return sum(available)

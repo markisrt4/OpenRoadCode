@@ -2,13 +2,16 @@
 # SPDX-License-Identifier: MIT
 
 import math
+import pathlib
 
 from controllers.cache import PersistentCache
 from controllers.navigation.map_favorites import MapFavorites
 from ui.navigation import GeoPoint
 
 
-def test_shortcuts_refresh_when_navigation_changes_saved_destinations(tmp_path):
+def test_shortcuts_refresh_when_navigation_changes_saved_destinations(
+    tmp_path: pathlib.Path,
+) -> None:
     storage = PersistentCache(tmp_path, suffix=".json")
     navigation, waze = MapFavorites(storage), MapFavorites(storage)
     first, second = GeoPoint(0.7, -1.4), GeoPoint(0.8, -1.5)
@@ -17,12 +20,13 @@ def test_shortcuts_refresh_when_navigation_changes_saved_destinations(tmp_path):
     assert waze.shortcut_position("home") == first
     navigation.set_home(second)
     refreshed = waze.shortcut_position("home")
+    assert refreshed is not None
     assert math.isclose(refreshed.latitude_rad, second.latitude_rad)
     assert math.isclose(refreshed.longitude_rad, second.longitude_rad)
     assert waze.shortcut_position("unknown") is None
 
 
-def test_home_and_work_survive_across_instances(tmp_path):
+def test_home_and_work_survive_across_instances(tmp_path: pathlib.Path) -> None:
     storage = PersistentCache(tmp_path, suffix=".json")
     first = MapFavorites(storage)
     first.set_home(GeoPoint(math.radians(42.8), math.radians(-83.0)))
@@ -36,7 +40,7 @@ def test_home_and_work_survive_across_instances(tmp_path):
     assert math.isclose(math.degrees(second.work.position.longitude_rad), -83.1)
 
 
-def test_arbitrary_favorite_can_be_added_and_removed(tmp_path):
+def test_arbitrary_favorite_can_be_added_and_removed(tmp_path: pathlib.Path) -> None:
     storage = PersistentCache(tmp_path, suffix=".json")
     favorites = MapFavorites(storage)
     favorite = favorites.add(

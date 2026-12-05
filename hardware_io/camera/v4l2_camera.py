@@ -11,6 +11,7 @@ from typing import Any
 
 from common.logging.diagnostics import ComponentLog, diagnostic_action
 from hardware_io.camera.camera_if import CameraFrame, CameraIf
+from hardware_io.camera.v4l2_discovery import capture_devices
 
 
 class V4L2Camera(CameraIf):
@@ -22,7 +23,7 @@ class V4L2Camera(CameraIf):
 
     def __init__(
         self,
-        device: str = "/dev/video0",
+        device: str | None = "/dev/video0",
         *,
         width: int = 1920,
         height: int = 1080,
@@ -37,7 +38,8 @@ class V4L2Camera(CameraIf):
             raise ValueError("pixel_format must be a four-character code")
 
         self._diagnostics = ComponentLog("vision.camera", "camera")
-        self._device = device
+        self._requested_device = device
+        self._device = device or "auto"
         self._width = width
         self._height = height
         self._fps = float(fps)
@@ -67,15 +69,24 @@ class V4L2Camera(CameraIf):
                 "or the project's camera development dependency"
             ) from exc
 
-        capture = cv2.VideoCapture(self._device, cv2.CAP_V4L2)
-        opened = capture.isOpened()
-        device_node = re.fullmatch(r"/dev/video(0|[1-9][0-9]*)", self._device)
-        if not opened and device_node is not None:
-            capture.release()
-            capture = cv2.VideoCapture(int(device_node[1]), cv2.CAP_V4L2)
+        devices = (
+            [self._requested_device] if self._requested_device is not None else capture_devices()
+        )
+        capture = None
+        for device in devices:
+            capture = cv2.VideoCapture(device, cv2.CAP_V4L2)
             opened = capture.isOpened()
-        if not opened:
+            device_node = re.fullmatch(r"/dev/video(0|[1-9][0-9]*)", device)
+            if not opened and device_node is not None:
+                capture.release()
+                capture = cv2.VideoCapture(int(device_node[1]), cv2.CAP_V4L2)
+                opened = capture.isOpened()
+            if opened:
+                self._device = device
+                break
             capture.release()
+            capture = None
+        if capture is None:
             raise RuntimeError(f"Unable to open camera device {self._device}")
 
         fourcc = cv2.VideoWriter_fourcc(*self._pixel_format)

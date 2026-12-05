@@ -8,6 +8,7 @@ from collections.abc import Callable
 from tkinter import ttk
 from typing import Any
 
+from frontends.tk.widgets.color_wheel import ColorWheel, Rgb
 from ui.lighting import (
     LightingColor,
     LightingRequestHandlerIf,
@@ -70,6 +71,7 @@ class LightingControlsPanel(tk.Frame, UiWidget):
                 ),
                 self._colors["ok"] if state.connected else self._colors["muted_text"],
             )
+        self._color_wheel.set_color((state.color.red, state.color.green, state.color.blue))
         self._brightness.set(state.brightness_percent)
         self._brightness_text.set(f"{state.brightness_percent}%")
 
@@ -312,7 +314,20 @@ class LightingControlsPanel(tk.Frame, UiWidget):
                 ipady=self._style["color_button_ipady"],
             )
 
+        self._color_wheel = ColorWheel(
+            frame,
+            on_color=self._on_wheel_color,
+            background=self._colors["card_background"],
+        )
+        self._color_wheel.grid(
+            row=self._layout["color_start_row"] + (len(self._presets) + columns - 1) // columns,
+            column=0,
+            columnspan=columns,
+        )
         return frame
+
+    def _on_wheel_color(self, color: Rgb) -> None:
+        self._request(lambda handler: handler.request_color(LightingColor(*color)))
 
     def _build_modes(self, parent: tk.Misc) -> tk.Frame:
         frame = self._section(parent, self._layout["modes_title"])

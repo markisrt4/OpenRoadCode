@@ -11,14 +11,14 @@ from ui.navigation.map_ui_if import GeoPoint
 
 
 class Recorder:
-    def __init__(self):
+    def __init__(self) -> None:
         self.snapshots = []
 
     def set_aircraft(self, geojson):
         self.snapshots.append(geojson)
 
 
-def test_si_aircraft_snapshot_converts_at_map_boundary():
+def test_si_aircraft_snapshot_converts_at_map_boundary() -> None:
     renderer = Recorder()
     view = MapAircraftOverlayUi(renderer)
     aircraft = AircraftPoint(
@@ -37,7 +37,7 @@ def test_si_aircraft_snapshot_converts_at_map_boundary():
     assert feature["properties"]["speed_kt"] == pytest.approx(194.384, rel=0.001)
 
 
-def test_hidden_and_empty_snapshots_clear_map():
+def test_hidden_and_empty_snapshots_clear_map() -> None:
     renderer = Recorder()
     view = MapAircraftOverlayUi(renderer)
     aircraft = AircraftPoint("abcdef", GeoPoint(0, 0))
@@ -46,7 +46,7 @@ def test_hidden_and_empty_snapshots_clear_map():
     assert all(not snap["features"] for snap in renderer.snapshots)
 
 
-def test_immutable_state():
+def test_immutable_state() -> None:
     state = AircraftOverlayState()
     with pytest.raises(FrozenInstanceError):
         state.enabled = True

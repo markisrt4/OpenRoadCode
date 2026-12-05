@@ -40,7 +40,9 @@ class ICalendarParserTests(unittest.TestCase):
             "DTEND;TZID=America/Detroit:20261123T100000\nEND:VEVENT"
         )
         event = parse_icalendar_events(raw, "proton", "personal")[0]
-        self.assertEqual(event.starts_at.utcoffset().total_seconds(), -18000)
+        offset = event.starts_at.utcoffset()
+        assert offset is not None
+        self.assertEqual(offset.total_seconds(), -18000)
 
     def test_recurrence_master_rejected_not_silently_misrepresented(self) -> None:
         raw = (

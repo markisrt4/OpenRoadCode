@@ -8,10 +8,35 @@ from __future__ import annotations
 import logging
 import math
 from collections.abc import Callable
+from typing import Protocol
 
 from common.logging.structured import event
 from controllers.poi.business_icons import icon_properties
 from ui.navigation import GeoPoint, MapMarker, MapRequestHandlerIf
+
+
+class _MapCommands(Protocol):
+    def set_camera(
+        self,
+        latitude: float,
+        longitude: float,
+        zoom: float,
+        bearing: float = 0.0,
+        pitch: float = 0.0,
+        *,
+        follow_position: bool = False,
+    ) -> None: ...
+    def set_follow(self, enabled: bool) -> None: ...
+    def pan_screen(self, right_px: float, up_px: float) -> None: ...
+    def set_zoom(self, zoom: float) -> None: ...
+    def set_bearing(self, bearing: float) -> None: ...
+    def set_pitch(self, pitch: float) -> None: ...
+    def set_poi_focus(self, category: str | None, enabled: bool = True) -> None: ...
+    def set_poi_results(self, geojson: dict[str, object]) -> None: ...
+    def fit_bounds(
+        self, south: float, west: float, north: float, east: float, padding: float = 40.0
+    ) -> None: ...
+    def fit_dataset(self, padding: float = 24.0) -> None: ...
 
 
 class MapRequestHandler(MapRequestHandlerIf):
@@ -19,7 +44,7 @@ class MapRequestHandler(MapRequestHandlerIf):
 
     def __init__(
         self,
-        renderer,
+        renderer: _MapCommands,
         *,
         center: GeoPoint,
         zoom_level: float = 16.5,
@@ -88,12 +113,13 @@ class MapRequestHandler(MapRequestHandlerIf):
         )
         self._center = self._follow_center
         self.request_follow(True)
-        self._send_camera()
 
     def request_follow(self, enabled: bool) -> None:
         self._follow_enabled = enabled
+        self._renderer.set_follow(enabled)
         if enabled:
             self._center = self._follow_center
+            self._send_camera(follow_position=True)
         if self._on_follow_changed is not None:
             self._on_follow_changed(enabled)
 
@@ -187,6 +213,7 @@ class MapRequestHandler(MapRequestHandlerIf):
             zoom_level=zoom_level,
             bearing_rad=bearing_rad,
             pitch_rad=pitch_rad,
+            follow_position=self._follow_enabled,
         )
         self._renderer.set_poi_results(self._poi_results_geojson)
         for category in self._poi_focus:
@@ -199,7 +226,7 @@ class MapRequestHandler(MapRequestHandlerIf):
         if not self._follow_enabled:
             return
         self._bearing_rad = bearing_rad
-        self._send_camera()
+        self._send_camera(follow_position=True)
 
     def update_follow_camera(
         self,
@@ -213,7 +240,7 @@ class MapRequestHandler(MapRequestHandlerIf):
         self._center = position
         if bearing_rad is not None:
             self._bearing_rad = bearing_rad
-        self._send_camera()
+        self._send_camera(follow_position=True)
 
     def _pan_geographic(self, *, north_m: float, east_m: float) -> None:
         if not self._camera_initialized:
@@ -238,13 +265,16 @@ class MapRequestHandler(MapRequestHandlerIf):
         zoom_level: float | None = None,
         bearing_rad: float | None = None,
         pitch_rad: float | None = None,
+        follow_position: bool = False,
     ) -> None:
         if not self._camera_initialized:
             return
+        kwargs = {"follow_position": True} if follow_position else {}
         self._renderer.set_camera(
             latitude=math.degrees(self._center.latitude_rad),
             longitude=math.degrees(self._center.longitude_rad),
             zoom=self._zoom_level if zoom_level is None else zoom_level,
             bearing=math.degrees(self._bearing_rad if bearing_rad is None else bearing_rad),
             pitch=math.degrees(self._pitch_rad if pitch_rad is None else pitch_rad),
+            **kwargs,
         )

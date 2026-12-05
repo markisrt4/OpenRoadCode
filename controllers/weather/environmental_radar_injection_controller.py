@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from controllers.weather.providers import InjectedRadarProvider, RainViewerRadarProvider
+from controllers.weather.radar_provider_if import RadarProviderIf
 from controllers.weather.weather_radar_controller import WeatherRadarController
 from hardware_io.android import AndroidSensorBridgeClient
 
@@ -21,9 +22,9 @@ class EnvironmentalRadarInjectionController:
         self._radar = radar
         self._bridge = bridge or AndroidSensorBridgeClient()
         self._scenario = "OFF"
-        self._live_provider = RainViewerRadarProvider()
+        self._live_provider: RadarProviderIf = RainViewerRadarProvider()
 
-    def set_live_provider(self, provider) -> None:
+    def set_live_provider(self, provider: RadarProviderIf) -> None:
         """Choose the real-data source to use when environmental injection is off."""
         self._live_provider = provider
         if self._scenario == "OFF":

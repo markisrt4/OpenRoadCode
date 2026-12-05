@@ -8,8 +8,14 @@ from __future__ import annotations
 import argparse
 import os
 import time
+from importlib import import_module
 from pathlib import Path
+from types import ModuleType
 
+import numpy as np
+from numpy.typing import NDArray
+
+from controllers.computer_vision.object_detector_if import DetectionFrame
 from controllers.computer_vision.perception_worker import PerceptionWorker
 from controllers.computer_vision.yolo_object_detector import YoloObjectDetector
 from hardware_io.camera.v4l2_camera import V4L2Camera
@@ -24,7 +30,7 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _draw_detections(cv2, image, result) -> None:
+def _draw_detections(cv2: ModuleType, image: NDArray[np.uint8], result: DetectionFrame) -> None:
     height, width = image.shape[:2]
     for detection in result.detections:
         x1 = int(detection.x * width)
@@ -53,7 +59,7 @@ def main() -> None:
         os.environ.setdefault("QT_QPA_FONTDIR", str(system_fonts))
 
     try:
-        import cv2
+        cv2 = import_module("cv2")
     except ModuleNotFoundError as exc:
         raise SystemExit("OpenCV is required. Install python3-opencv.") from exc
 

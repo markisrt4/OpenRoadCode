@@ -21,8 +21,7 @@ class SpectrumContractTest(unittest.TestCase):
             SpectrumPresentation((1.1,))
         with self.assertRaises(ValueError):
             SpectrumPresentation(())
-        with self.assertRaises(AttributeError):
-            snapshot.bins = (0.2,)
+        self.assertRaises(AttributeError, setattr, snapshot, "bins", (0.2,))
 
     def test_real_sdrforge_power_db_contract(self) -> None:
         bins = spectrum_bins("spectrum", {"power_db": [-90, -50, -10]})
@@ -50,7 +49,7 @@ class SpectrumContractTest(unittest.TestCase):
                 "rds": {"program_service": "WOMC", "radio_text": "Now playing"},
             },
         )
-        self.assertIsNotNone(telemetry)
+        assert telemetry is not None
         self.assertEqual(telemetry.frequency_hz, 104300000)
         self.assertEqual(telemetry.rds, "Now playing")
         self.assertEqual(telemetry.station_name, "WOMC")

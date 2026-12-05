@@ -82,7 +82,7 @@ def test_route_simulation_requests_delegate_to_navigation_client() -> None:
     client.stop_route_simulation.assert_called_once_with()
 
 
-def test_route_observers_follow_successful_start_and_cancel():
+def test_route_observers_follow_successful_start_and_cancel() -> None:
     client, renderer, observer = Mock(), Mock(), Mock()
     route = RouteResult(1, 60, (RouteGeoPoint(42, -83), RouteGeoPoint(43, -83)), ())
     client.start_route.return_value = route
@@ -97,7 +97,7 @@ def test_route_observers_follow_successful_start_and_cancel():
     assert observer.call_args.args == (None,)
 
 
-def test_service_adapter_advertises_only_supported_capabilities():
+def test_service_adapter_advertises_only_supported_capabilities() -> None:
     handler = NavigationRouteRequestHandler(Mock(spec=NavigationCommandClient), Mock())
     assert isinstance(handler, RouteRequestHandlerIf)
     assert isinstance(handler, RouteSimulationRequestHandlerIf)
@@ -113,7 +113,7 @@ def test_service_adapter_advertises_only_supported_capabilities():
             assert not hasattr(handler, method)
 
 
-def test_start_route_forwards_selected_costing_mode_without_local_settings():
+def test_start_route_forwards_selected_costing_mode_without_local_settings() -> None:
     client, renderer = Mock(spec=NavigationCommandClient), Mock()
     handler = NavigationRouteRequestHandler(client, renderer)
     destination = GeoPoint(math.radians(42), math.radians(-83))
@@ -123,7 +123,7 @@ def test_start_route_forwards_selected_costing_mode_without_local_settings():
             assert client.start_route.call_args.kwargs["travel_mode"].name == mode.name
 
 
-def test_unsupported_transit_is_discoverable_and_rejected_before_service_call():
+def test_unsupported_transit_is_discoverable_and_rejected_before_service_call() -> None:
     import pytest
 
     client, renderer = Mock(spec=NavigationCommandClient), Mock()
@@ -141,7 +141,7 @@ def test_unsupported_transit_is_discoverable_and_rejected_before_service_call():
     renderer.set_route.assert_not_called()
 
 
-def test_failed_route_start_preserves_active_route_and_does_not_notify():
+def test_failed_route_start_preserves_active_route_and_does_not_notify() -> None:
     client, renderer, observer = Mock(spec=NavigationCommandClient), Mock(), Mock()
     handler = NavigationRouteRequestHandler(client, renderer)
     route = RouteResult(1, 60, (RouteGeoPoint(42, -83), RouteGeoPoint(43, -83)), ())

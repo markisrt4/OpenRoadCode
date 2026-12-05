@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -13,7 +14,8 @@ from controllers.radio.adapters.sdrforge_rest_radio_backend import SdrForgeRestR
 
 
 class _Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
+    def do_GET(self) -> None:
+        payload: dict[str, object]
         if self.path == "/v1/health":
             payload = {"status": "ok"}
         elif self.path == "/v1/receiver":
@@ -28,12 +30,12 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def log_message(self, *_args):
+    def log_message(self, format: str, *args: object) -> None:
         pass
 
 
 @contextmanager
-def _server(port: int = 0):
+def _server(port: int = 0) -> Iterator[int]:
     server = ThreadingHTTPServer(("127.0.0.1", port), _Handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -45,7 +47,7 @@ def _server(port: int = 0):
         thread.join(timeout=2)
 
 
-def test_client_recovers_after_real_http_restart():
+def test_client_recovers_after_real_http_restart() -> None:
     """The same backend survives downtime and reconnects to the replacement server."""
     with _server() as port:
         backend = SdrForgeRestRadioBackend(f"http://127.0.0.1:{port}", timeout=0.2)
@@ -59,7 +61,7 @@ def test_client_recovers_after_real_http_restart():
         assert backend.get_frequency() == 94700000
 
 
-def test_read_waits_for_delayed_replacement_server():
+def test_read_waits_for_delayed_replacement_server() -> None:
     with _server() as port:
         backend = SdrForgeRestRadioBackend(f"http://127.0.0.1:{port}", timeout=0.2)
         assert backend.get_frequency() == 94700000
@@ -69,7 +71,7 @@ def test_read_waits_for_delayed_replacement_server():
     errors: list[BaseException] = []
     values: list[int] = []
 
-    def read_during_restart():
+    def read_during_restart() -> None:
         started.set()
         try:
             values.append(backend.get_frequency())

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from enum import Enum
+from importlib import import_module
 from typing import Any
 
 
@@ -62,7 +63,7 @@ class CameraFrameProcessor:
             return self._mode
 
         try:
-            import cv2
+            cv2 = import_module("cv2")
         except ModuleNotFoundError as exc:
             raise RuntimeError("OpenCV is required for camera preprocessing") from exc
 
@@ -86,7 +87,7 @@ class CameraFrameProcessor:
             return image
 
         try:
-            import cv2
+            cv2 = import_module("cv2")
         except ModuleNotFoundError as exc:
             raise RuntimeError("OpenCV is required for camera preprocessing") from exc
 

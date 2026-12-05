@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 import math
+import pathlib
 import sqlite3
 
 from controllers.poi import PoiCategory, PoiSearchBounds, PoiSearchQuery, TransitMode
@@ -10,7 +11,7 @@ from controllers.poi.poi_enricher import enrich_poi
 from controllers.poi.sqlite_poi_search_source import SqlitePoiSearchSource
 
 
-def _database(tmp_path):
+def _database(tmp_path: pathlib.Path) -> pathlib.Path:
     path = tmp_path / "openroadcode-search.sqlite"
     connection = sqlite3.connect(path)
     connection.execute(
@@ -92,7 +93,7 @@ def _query(category: PoiCategory, transit_mode: TransitMode = TransitMode.ALL) -
     )
 
 
-def test_search_is_bounded_and_category_specific(tmp_path) -> None:
+def test_search_is_bounded_and_category_specific(tmp_path: pathlib.Path) -> None:
     source = SqlitePoiSearchSource(_database(tmp_path))
     try:
         results = source.search(_query(PoiCategory.FUEL))
@@ -102,7 +103,9 @@ def test_search_is_bounded_and_category_specific(tmp_path) -> None:
     assert math.isclose(math.degrees(results[0].position.latitude_rad), 42.51)
 
 
-def test_structured_brand_survives_index_read_and_resolves_android_app(tmp_path):
+def test_structured_brand_survives_index_read_and_resolves_android_app(
+    tmp_path: pathlib.Path,
+) -> None:
     path = _database(tmp_path)
     with sqlite3.connect(path) as connection:
         connection.execute("ALTER TABLE poi ADD COLUMN brand_wikidata TEXT")
@@ -118,10 +121,12 @@ def test_structured_brand_survives_index_read_and_resolves_android_app(tmp_path)
     assert poi.name == "Lunch"
     assert poi.operator == "Franchise LLC"
     assert poi.brand == "Panera Bread"
-    assert get_business_provider(poi.actions[0].provider_id).android_package == "com.panera.bread"
+    provider = get_business_provider(poi.actions[0].provider_id)
+    assert provider is not None
+    assert provider.android_package == "com.panera.bread"
 
 
-def test_public_transit_matches_bus_stop_schema(tmp_path) -> None:
+def test_public_transit_matches_bus_stop_schema(tmp_path: pathlib.Path) -> None:
     source = SqlitePoiSearchSource(_database(tmp_path))
     try:
         results = source.search(_query(PoiCategory.TRANSIT, TransitMode.BUS))
@@ -132,7 +137,7 @@ def test_public_transit_matches_bus_stop_schema(tmp_path) -> None:
     assert results[0].source_subclass == "bus_stop"
 
 
-def test_transit_modes_use_normalized_mode_column(tmp_path) -> None:
+def test_transit_modes_use_normalized_mode_column(tmp_path: pathlib.Path) -> None:
     source = SqlitePoiSearchSource(_database(tmp_path))
     try:
         rail = source.search(_query(PoiCategory.TRANSIT, TransitMode.RAIL))
@@ -146,7 +151,7 @@ def test_transit_modes_use_normalized_mode_column(tmp_path) -> None:
     assert "Unknown Transit" in {poi.name for poi in all_transit}
 
 
-def test_limit_prefers_nearest_pois_instead_of_alphabetical_order(tmp_path) -> None:
+def test_limit_prefers_nearest_pois_instead_of_alphabetical_order(tmp_path: pathlib.Path) -> None:
     path = _database(tmp_path)
     connection = sqlite3.connect(path)
     connection.executemany(
@@ -184,7 +189,7 @@ def test_limit_prefers_nearest_pois_instead_of_alphabetical_order(tmp_path) -> N
     assert [poi.name for poi in results] == ["Zulu Nearby"]
 
 
-def test_transit_search_deduplicates_same_named_nearby_features(tmp_path) -> None:
+def test_transit_search_deduplicates_same_named_nearby_features(tmp_path: pathlib.Path) -> None:
     path = _database(tmp_path)
     connection = sqlite3.connect(path)
     connection.executemany(

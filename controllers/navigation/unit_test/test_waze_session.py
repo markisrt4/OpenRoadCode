@@ -2,16 +2,19 @@
 # SPDX-License-Identifier: MIT
 """Persistent navigation lifetime is separate from the visible screen."""
 
+from collections.abc import Callable
 from unittest.mock import Mock, patch
 
 from controllers.navigation.waze_app_controller import WazeAppController
 from ui.navigation import GeoPoint
 
 
-def setup():
+def setup() -> tuple[
+    WazeAppController, Mock, Mock, Mock, Mock, Mock, Mock, list[Callable[[], None]]
+]:
     launcher, view, sharing, closed, status = Mock(), Mock(), Mock(), Mock(), Mock()
     online = Mock(return_value=True)
-    queue = []
+    queue: list[Callable[[], None]] = []
     controller = WazeAppController(
         launcher,
         view,
@@ -26,11 +29,11 @@ def setup():
     return controller, launcher, view, sharing, closed, status, online, queue
 
 
-def run(thread):
+def run(thread: Mock) -> None:
     thread.call_args.kwargs["target"](*thread.call_args.kwargs["args"])
 
 
-def test_home_work_shortcuts_load_current_orc_destinations_and_send_native_intents():
+def test_home_work_shortcuts_load_current_orc_destinations_and_send_native_intents() -> None:
     launcher, lookup, status = Mock(), Mock(), Mock()
     lookup.side_effect = [GeoPoint(0, 0), GeoPoint(0, 0.5), None]
     controller = WazeAppController(
@@ -59,7 +62,7 @@ def test_home_work_shortcuts_load_current_orc_destinations_and_send_native_inten
     assert [call.args[0] for call in lookup.call_args_list] == ["home", "work", "home"]
 
 
-def test_return_uses_existing_session_even_offline_without_resending_destination():
+def test_return_uses_existing_session_even_offline_without_resending_destination() -> None:
     controller, launcher, view, sharing, _, _, online, queue = setup()
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
         controller.request_open_waze()
@@ -78,7 +81,7 @@ def test_return_uses_existing_session_even_offline_without_resending_destination
     assert sharing.call_args.args[0].active
 
 
-def test_explicit_close_stops_app_releases_surface_and_location_then_allows_fresh_launch():
+def test_explicit_close_stops_app_releases_surface_and_location_then_allows_fresh_launch() -> None:
     controller, launcher, view, sharing, closed, _, _, queue = setup()
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
         controller.request_open_waze()
@@ -101,7 +104,7 @@ def test_explicit_close_stops_app_releases_surface_and_location_then_allows_fres
     assert launcher.launch_installed_app.call_count == 2
 
 
-def test_failed_close_keeps_session_and_gps_available_for_retry():
+def test_failed_close_keeps_session_and_gps_available_for_retry() -> None:
     controller, launcher, view, sharing, closed, status, _, queue = setup()
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
         controller.request_open_waze()
@@ -118,7 +121,7 @@ def test_failed_close_keeps_session_and_gps_available_for_retry():
     assert "Could not close Waze" in status.call_args.args[0]
 
 
-def test_explicit_close_invalidates_queued_launch_completion():
+def test_explicit_close_invalidates_queued_launch_completion() -> None:
     controller, launcher, view, sharing, closed, _, _, queue = setup()
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
         controller.request_open_waze()
@@ -133,7 +136,7 @@ def test_explicit_close_invalidates_queued_launch_completion():
     assert not sharing.call_args.args[0].active
 
 
-def test_shutdown_revokes_background_sharing_without_closing_unowned_android_session():
+def test_shutdown_revokes_background_sharing_without_closing_unowned_android_session() -> None:
     controller, launcher, _, sharing, _, _, _, queue = setup()
     with patch("controllers.navigation.waze_app_controller.Thread") as thread:
         controller.request_open_waze()

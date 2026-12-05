@@ -11,7 +11,7 @@ from controllers.navigation.google_earth_map_presentation import GoogleEarthMapP
 
 class GoogleEarthMapPresentationTest(unittest.TestCase):
     @patch("controllers.navigation.google_earth_map_presentation.GoogleEarthLauncher")
-    def test_focus_updates_location_and_restarts_managed_app(self, launcher_type) -> None:
+    def test_focus_updates_location_and_restarts_managed_app(self, launcher_type: Mock) -> None:
         launcher = Mock()
         manager = Mock()
         manager.launcher.return_value = launcher
@@ -24,7 +24,7 @@ class GoogleEarthMapPresentationTest(unittest.TestCase):
         manager.restart.assert_called_once_with("google_earth")
 
     @patch("controllers.navigation.google_earth_map_presentation.GoogleEarthLauncher")
-    def test_altitude_is_currently_ignored(self, launcher_type) -> None:
+    def test_altitude_is_currently_ignored(self, launcher_type: Mock) -> None:
         launcher = Mock()
         manager = Mock()
         manager.launcher.return_value = launcher

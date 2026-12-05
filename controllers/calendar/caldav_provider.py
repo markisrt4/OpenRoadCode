@@ -7,7 +7,6 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable, Collection
-from dataclasses import dataclass
 from datetime import datetime
 
 from .caldav_adapter import (
@@ -18,21 +17,11 @@ from .caldav_adapter import (
     CalDavTimeoutError,
 )
 from .calendar_models import CalendarCapabilities, CalendarEvent
+from .calendar_models import CalendarSyncStatus as CalendarSyncStatus
 from .calendar_provider_if import CalendarProviderIf
 from .icalendar_parser import UnsupportedCalendarEventError, parse_icalendar_events
 
 _LOG = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class CalendarSyncStatus:
-    calendar_id: str
-    ok: bool
-    disabled: bool = False
-    resource_count: int = 0
-    event_count: int = 0
-    skipped_resources: int = 0
-    error: str | None = None
 
 
 class CalDavCalendarProvider(CalendarProviderIf):

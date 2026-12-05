@@ -9,7 +9,7 @@ from ui.navigation import GeoPoint
 from ui.navigation.location_sharing_if import LocationSnapshot
 
 
-def test_host_sharing_state_tracks_fresh_browser_fixes_and_expiry():
+def test_host_sharing_state_tracks_fresh_browser_fixes_and_expiry() -> None:
     changed = Mock()
     now = [100]
     controller = LocationSharingController(
@@ -24,7 +24,9 @@ def test_host_sharing_state_tracks_fresh_browser_fixes_and_expiry():
     assert [call.args[0] for call in changed.call_args_list] == [True, False]
 
 
-def test_retained_navigation_keeps_fresh_gps_when_the_panel_is_hidden_until_explicit_close():
+def test_retained_navigation_keeps_fresh_gps_when_the_panel_is_hidden_until_explicit_close() -> (
+    None
+):
     provider = Mock()
     controller = LocationSharingController(provider, status=Mock(), clock=lambda: 100)
     point = GeoPoint(0.7, -1.4)
@@ -39,7 +41,7 @@ def test_retained_navigation_keeps_fresh_gps_when_the_panel_is_hidden_until_expl
     provider.clear_location.assert_called_once_with()
 
 
-def test_only_fresh_visible_location_is_forwarded_and_hide_removes_provider():
+def test_only_fresh_visible_location_is_forwarded_and_hide_removes_provider() -> None:
     provider, status = Mock(), Mock()
     controller = LocationSharingController(provider, status=status, clock=lambda: 100)
     point = GeoPoint(0.7, -1.4)
@@ -69,7 +71,9 @@ def test_only_fresh_visible_location_is_forwarded_and_hide_removes_provider():
         LocationSnapshot(),
     ],
 )
-def test_cached_expired_future_simulated_and_missing_fixes_are_never_forwarded(snapshot):
+def test_cached_expired_future_simulated_and_missing_fixes_are_never_forwarded(
+    snapshot: LocationSnapshot,
+) -> None:
     provider = Mock()
     controller = LocationSharingController(provider, status=Mock(), clock=lambda: 100)
     controller.set_active(True)
@@ -79,7 +83,7 @@ def test_cached_expired_future_simulated_and_missing_fixes_are_never_forwarded(s
     provider.clear_location.assert_called_once()
 
 
-def test_repeated_old_bus_messages_cannot_keep_a_fix_alive():
+def test_repeated_old_bus_messages_cannot_keep_a_fix_alive() -> None:
     provider = Mock()
     now = [100]
     controller = LocationSharingController(provider, status=Mock(), clock=lambda: now[0])
@@ -94,7 +98,7 @@ def test_repeated_old_bus_messages_cannot_keep_a_fix_alive():
     provider.clear_location.assert_called_once()
 
 
-def test_hide_racing_delivery_clears_the_late_write():
+def test_hide_racing_delivery_clears_the_late_write() -> None:
     provider = Mock()
     controller = LocationSharingController(provider, status=Mock(), clock=lambda: 100)
     controller.update_snapshot(LocationSnapshot(GeoPoint(0.7, -1.4), 99))
@@ -104,11 +108,13 @@ def test_hide_racing_delivery_clears_the_late_write():
     provider.clear_location.assert_called_once()
 
 
-def test_shutdown_releases_provider_on_its_worker():
+def test_shutdown_releases_provider_on_its_worker() -> None:
     provider = Mock()
     controller = LocationSharingController(provider, status=Mock())
     controller.close()
     controller.start()
-    controller._thread.join(timeout=2)
-    assert not controller._thread.is_alive()
+    worker = controller._thread
+    assert worker is not None
+    worker.join(timeout=2)
+    assert not worker.is_alive()
     provider.clear_location.assert_called_once()

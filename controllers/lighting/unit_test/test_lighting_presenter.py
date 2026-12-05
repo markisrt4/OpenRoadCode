@@ -6,7 +6,7 @@
 import unittest
 
 from controllers.lighting import DummyLightingController, LightingPresenter
-from ui.lighting import LightingState, LightingUiIf
+from ui.lighting import LightingRequestHandlerIf, LightingState, LightingUiIf
 
 
 class RecordingLightingUi(LightingUiIf):
@@ -16,7 +16,7 @@ class RecordingLightingUi(LightingUiIf):
     def set_lighting_state(self, state: LightingState | None) -> None:
         self.states.append(state)
 
-    def set_lighting_request_handler(self, handler) -> None:
+    def set_lighting_request_handler(self, handler: LightingRequestHandlerIf | None) -> None:
         pass
 
 

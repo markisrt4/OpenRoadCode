@@ -3,20 +3,22 @@
 
 """Protect map command framing when UI and telemetry publish concurrently."""
 
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 
+from messaging.publisher_if import PublisherIf
 from protocols.map_renderer.map_renderer_client import MapRendererClient
 
 
-class MultipartPublisher:
-    def __init__(self):
-        self.parts = []
+class MultipartPublisher(PublisherIf):
+    def __init__(self) -> None:
+        self.parts: list[str | dict[str, object]] = []
         self.position_started = Event()
         self.release_position = Event()
         self.radar_started = Event()
 
-    def publish(self, topic, payload):
+    def publish(self, topic: str, payload: Mapping[str, object]) -> None:
         self.parts.append(topic)
         if payload["command"] == "set_position":
             self.position_started.set()
@@ -26,7 +28,7 @@ class MultipartPublisher:
         self.parts.append(dict(payload))
 
 
-def test_radar_cannot_interleave_with_position_multipart_message():
+def test_radar_cannot_interleave_with_position_multipart_message() -> None:
     publisher = MultipartPublisher()
     client = MapRendererClient(publisher)
     with ThreadPoolExecutor(max_workers=2) as workers:
@@ -41,6 +43,9 @@ def test_radar_cannot_interleave_with_position_multipart_message():
         radar.result(timeout=2)
     assert not concurrent_send
     assert publisher.parts[0] == "map.command"
-    assert publisher.parts[1]["command"] == "set_position"
+    position_payload, radar_payload = publisher.parts[1], publisher.parts[3]
+    assert isinstance(position_payload, dict)
+    assert position_payload["command"] == "set_position"
     assert publisher.parts[2] == "map.command"
-    assert publisher.parts[3]["command"] == "set_weather_radar"
+    assert isinstance(radar_payload, dict)
+    assert radar_payload["command"] == "set_weather_radar"

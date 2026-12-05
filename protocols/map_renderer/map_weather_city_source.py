@@ -21,7 +21,7 @@ class RawWeatherCity:
     longitude: float
 
 
-def decode_city_result(payload):
+def decode_city_result(payload: object) -> tuple[int, tuple[RawWeatherCity, ...]] | None:
     """Validate the native reply and deduplicate vector-tile city points."""
     if not isinstance(payload, dict):
         return None
@@ -53,7 +53,7 @@ def decode_city_result(payload):
     return request_id, tuple(cities)
 
 
-def decode_city_click(payload):
+def decode_city_click(payload: object) -> str | None:
     """Accept only native hits on city-weather features, never ordinary map clicks."""
     if not isinstance(payload, dict):
         return None
@@ -66,33 +66,33 @@ def decode_city_click(payload):
 class MapWeatherCitySource:
     """Queue city-query replies onto the UI thread using a separate subscription."""
 
-    def __init__(self, subscriber=None):
+    def __init__(self, subscriber: ZeroMqSubscriber | None = None) -> None:
         self._subscriber = subscriber or ZeroMqSubscriber()
         self._subscriber.subscribe(CITY_RESULT_TOPIC)
         self._subscriber.subscribe(CITY_CLICK_TOPIC)
-        self._queue = SimpleQueue()
-        self._clicks = SimpleQueue()
+        self._queue: SimpleQueue[tuple[int, tuple[RawWeatherCity, ...]]] = SimpleQueue()
+        self._clicks: SimpleQueue[str] = SimpleQueue()
         Thread(target=self._receive, name="map-weather-cities", daemon=True).start()
 
-    def poll(self):
+    def poll(self) -> tuple[int, tuple[RawWeatherCity, ...]] | None:
         """Return a pending request id and city tuple, or None."""
         try:
             return self._queue.get_nowait()
         except Empty:
             return None
 
-    def poll_selected_city(self):
+    def poll_selected_city(self) -> str | None:
         """Return a clicked city identity without consuming viewport replies."""
         try:
             return self._clicks.get_nowait()
         except Empty:
             return None
 
-    def close(self):
+    def close(self) -> None:
         """Stop reception and release the subscriber's thread-owned socket."""
         self._subscriber.close()
 
-    def _receive(self):
+    def _receive(self) -> None:
         while True:
             try:
                 topic, payload = self._subscriber.receive()

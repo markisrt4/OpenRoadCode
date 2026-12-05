@@ -1,69 +1,52 @@
-# SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-
-import sys
-
-sys.path.append("../radioFreq")
-sys.path.append("../config")
+"""Exercise the legacy radio bands with curses keyboard controls."""
 
 import curses
-import os
 
-from RadioConfig import RadioConfig
-from RadioCtrl import RadioCtrl
+from controllers.radio import RadioController, RadioMode, RadioRange
+from controllers.radio.component_test.legacy_radio_config_cli import LegacyBand, load_legacy_bands
+from controllers.radio.component_test.radio_controller_cli import RecordingBackend
+from protocols.gqrx.GqrxCtrl import GqrxCtrl
 
-# get the curses screen window
-screen = curses.initscr()
 
-# turn off input echoing
-curses.noecho()
+def build_radio(band: LegacyBand) -> RadioController:
+    return RadioController(
+        RecordingBackend(),
+        [],
+        RadioMode(band["demod"], 0, max(1, band["freq_jump"])),
+        RadioRange(band["freq_start"], band["freq_end"], band["freq_start"]),
+    )
 
-# respond to keys immediately (don't wait for enter)
-curses.cbreak()
 
-# map arrow keys to special values
-screen.keypad(True)
-
-# Create Radio Config object
-radioConfig = RadioConfig()
-
-# Create new radio controller object
-radioCtrl = RadioCtrl(radioConfig)
-
-freq = 0
-
-# print "Left or Right arrows to changes frequency, Up arrow to change bands, Q to quit."
-try:
+def run_keyboard(screen: curses.window, gqrx: GqrxCtrl | None = None) -> None:
+    bands = load_legacy_bands()
+    index = 0
+    radio = build_radio(bands[index])
+    frequency = radio.current_frequency_hz
     while True:
-        screen.addstr(
-            0, 0, "Left or Right arrows to changes frequency, Up arrow to change bands, Q to quit."
-        )
+        screen.erase()
+        screen.addstr(0, 0, "Use Left/Right to tune, Up to change bands, or Q to quit.")
+        screen.addstr(1, 0, f"Freq={frequency}")
+        screen.addstr(2, 0, f"Band Name={bands[index]['name']}")
         char = screen.getch()
         if char == ord("q"):
-            break
-        elif char == curses.KEY_RIGHT:
-            os.system("clear")
-            freq = radioCtrl.getNextFrequency
-            print("Freq=" + str(freq))
-            print("Band Name=" + radioCtrl.getCurrBandName)
+            return
+        if char == curses.KEY_RIGHT:
+            frequency = radio.frequency_up()
         elif char == curses.KEY_LEFT:
-            os.system("clear")
-            freq = radioCtrl.getPrevFrequency
-            print("Freq=" + str(freq))
-            print("Band Name=" + radioCtrl.getCurrBandName)
+            frequency = radio.frequency_down()
         elif char == curses.KEY_UP:
-            os.system("clear")
-            radioCtrl.setNextBand()
-            freq = radioCtrl.getCurrFreqency
-            print("Freq=" + str(freq))
-            print("Band Name=" + radioCtrl.getCurrBandName)
-        elif char == curses.KEY_DOWN:
-            print("TBD.")
+            index = (index + 1) % len(bands)
+            band = bands[index]
+            radio = build_radio(band)
+            frequency = radio.current_frequency_hz
+            if gqrx is not None:
+                gqrx.gqrxSetDemodMode(band["demod"])
+        else:
+            continue
+        if gqrx is not None:
+            gqrx.gqrxTuneFreq(frequency)
 
 
-finally:
-    # shut down cleanly
-    curses.nocbreak()
-    screen.keypad(0)
-    curses.echo()
-    curses.endwin()
+if __name__ == "__main__":
+    curses.wrapper(run_keyboard)

@@ -16,6 +16,7 @@ from ui.navigation.navigation_places_request_handler_if import (
 from ui.navigation.poi_models import (
     PoiAction,
     PoiActionKind,
+    PoiAppAvailability,
     PoiCategory,
     PointOfInterest,
     PoiSearchResult,
@@ -23,13 +24,13 @@ from ui.navigation.poi_models import (
 )
 
 
-def session():
+def session() -> tuple[NavigationPlacesController, Mock, Mock, Mock]:
     search, favorites, actions = Mock(), Mock(), Mock()
     controller = NavigationPlacesController(search, favorites, actions)
     return controller, search, favorites, actions
 
 
-def test_contract_search_and_favorites_preserve_semantics():
+def test_contract_search_and_favorites_preserve_semantics() -> None:
     controller, search, favorites, _ = session()
     assert isinstance(controller, NavigationPlacesRequestHandlerIf)
     favorites.home = MapFavorite("home", "Home", GeoPoint(0.5, -1.0))
@@ -44,7 +45,7 @@ def test_contract_search_and_favorites_preserve_semantics():
         controller.favorite("unexpected")
 
 
-def test_closed_session_does_not_emit_late_results_or_requests():
+def test_closed_session_does_not_emit_late_results_or_requests() -> None:
     controller, search, _, _ = session()
     controller.close()
     controller.close()
@@ -60,7 +61,7 @@ def test_closed_session_does_not_emit_late_results_or_requests():
     assert search.mock_calls == []
 
 
-def test_close_releases_source_without_clearing_retained_markers():
+def test_close_releases_source_without_clearing_retained_markers() -> None:
     controller, search, _, _ = session()
     search.clear.side_effect = RuntimeError("failed to clear")
     controller.close()
@@ -69,7 +70,7 @@ def test_close_releases_source_without_clearing_retained_markers():
     assert controller.poll_selected() is None
 
 
-def test_actions_return_status_and_wrap_platform_errors():
+def test_actions_return_status_and_wrap_platform_errors() -> None:
     controller, _, _, actions = session()
     poi = PointOfInterest("place", "Place", PoiCategory.FOOD, GeoPoint(0.5, -1.0))
     action = PoiAction(PoiActionKind.OPEN_WEBSITE, "Website", uri="https://example.com")
@@ -87,7 +88,7 @@ def test_actions_return_status_and_wrap_platform_errors():
     actions.execute.assert_not_called()
 
 
-def test_camera_feedback_is_normalized_and_shared_with_backend_observer():
+def test_camera_feedback_is_normalized_and_shared_with_backend_observer() -> None:
     import math
 
     from protocols.map_renderer.map_poi_source import RawMapCamera
@@ -96,6 +97,7 @@ def test_camera_feedback_is_normalized_and_shared_with_backend_observer():
     search.poll_camera_state.return_value = RawMapCamera(42, -83, 18, 25, 40)
     controller = NavigationPlacesController(search, Mock(), Mock(), camera_observer=observer)
     camera = controller.poll_camera_state()
+    assert camera is not None
     assert camera.center == GeoPoint(math.radians(42), math.radians(-83))
     assert camera.pitch_rad == math.radians(40)
     observer.assert_called_once_with(camera.center, 18, math.radians(25), math.radians(40))
@@ -105,13 +107,13 @@ def test_camera_feedback_is_normalized_and_shared_with_backend_observer():
     search.poll_camera_state.assert_not_called()
 
 
-def test_async_handoff_rejects_duplicate_and_discards_completion_after_close():
+def test_async_handoff_rejects_duplicate_and_discards_completion_after_close() -> None:
     from threading import Event
 
     started, release, finished = Event(), Event(), Event()
     actions = Mock()
 
-    def launch(*args):
+    def launch(*args: object) -> str:
         started.set()
         assert release.wait(2)
         finished.set()
@@ -132,12 +134,12 @@ def test_async_handoff_rejects_duplicate_and_discards_completion_after_close():
     actions.execute.assert_called_once_with(poi, action)
 
 
-def test_async_offline_handoff_does_not_call_platform():
+def test_async_offline_handoff_does_not_call_platform() -> None:
     from threading import Event
 
     checked = Event()
 
-    def offline():
+    def offline() -> bool:
         checked.set()
         return False
 
@@ -159,7 +161,7 @@ def test_async_offline_handoff_does_not_call_platform():
     controller.close()
 
 
-def test_selected_place_gets_one_earth_link_in_degrees_preserving_actions():
+def test_selected_place_gets_one_earth_link_in_degrees_preserving_actions() -> None:
     import math
 
     controller, search, _, _ = session()
@@ -173,6 +175,7 @@ def test_selected_place_gets_one_earth_link_in_degrees_preserving_actions():
     )
     search.poll_selected.return_value = poi
     selected = controller.poll_selected()
+    assert selected is not None
     assert selected.actions[0] is website
     earth = selected.actions[-1]
     assert earth.label == "Explore in Google Earth"
@@ -180,11 +183,13 @@ def test_selected_place_gets_one_earth_link_in_degrees_preserving_actions():
         earth.uri == "https://earth.google.com/web/@42.0000000,-83.0000000,0a,1000d,35y,0h,45t,0r"
     )
     search.poll_selected.return_value = selected
-    assert len(controller.poll_selected().actions) == 2
+    repeated = controller.poll_selected()
+    assert repeated is not None
+    assert len(repeated.actions) == 2
     assert poi.actions == (website,)
 
 
-def test_local_3d_action_is_selected_and_allowed_offline():
+def test_local_3d_action_is_selected_and_allowed_offline() -> None:
     selected = PointOfInterest("poi", "Offline place", PoiCategory.OTHER, GeoPoint(0.7, -1.4))
     search, executor = Mock(), Mock()
     search.poll_selected.return_value = selected
@@ -192,7 +197,9 @@ def test_local_3d_action_is_selected_and_allowed_offline():
     controller = NavigationPlacesController(
         search, Mock(), executor, online_allowed=lambda: False, local_3d_action=lambda poi: action
     )
-    assert action in controller.poll_selected().actions
+    presented = controller.poll_selected()
+    assert presented is not None
+    assert action in presented.actions
     assert controller.execute(selected, action) is executor.execute.return_value
     with pytest.raises(ValueError, match="Offline mode"):
         controller.execute(selected, PoiAction(PoiActionKind.OPEN_WEBSITE, "Website"))
@@ -209,8 +216,8 @@ def test_local_3d_action_is_selected_and_allowed_offline():
     ],
 )
 def test_places_list_and_map_marker_preserve_same_exploration_and_business_actions(
-    name, business_action
-):
+    name: str, business_action: PoiAction
+) -> None:
     poi = PointOfInterest(
         "store", name, PoiCategory.FOOD, GeoPoint(0.7, -1.4), actions=(business_action,)
     )
@@ -222,7 +229,9 @@ def test_places_list_and_map_marker_preserve_same_exploration_and_business_actio
     controller = NavigationPlacesController(
         search, Mock(), executor, local_3d_action=lambda value: local
     )
-    listed = controller.poll_search_result().pois[0]
+    result = controller.poll_search_result()
+    assert result is not None
+    listed = result.pois[0]
     selected = controller.poll_selected()
     assert listed == selected
     assert listed.actions[0] is business_action
@@ -230,20 +239,20 @@ def test_places_list_and_map_marker_preserve_same_exploration_and_business_actio
     assert sum(action.kind is PoiActionKind.EXPLORE_3D for action in listed.actions) == 1
     assert original.pois[0].actions == (business_action,)
     search.poll_search_result.return_value = controller.poll_search_result()
-    assert controller.poll_search_result().pois == (listed,)
+    repeated = controller.poll_search_result()
+    assert repeated is not None
+    assert repeated.pois == (listed,)
     executor.execute.assert_not_called()
     controller.close()
 
 
-def test_app_status_coalesces_requests_and_rejects_stale_completion():
+def test_app_status_coalesces_requests_and_rejects_stale_completion() -> None:
     from threading import Event
-
-    from ui.navigation.poi_models import PoiAppAvailability
 
     started, release, finished = Event(), Event(), Event()
     seen = []
 
-    def availability(poi):
+    def availability(poi: PointOfInterest) -> PoiAppAvailability:
         seen.append(poi.poi_id)
         if poi.poi_id == "first":
             started.set()
@@ -254,7 +263,7 @@ def test_app_status_coalesces_requests_and_rejects_stale_completion():
 
     controller = NavigationPlacesController(Mock(), Mock(), Mock(), app_availability=availability)
 
-    def place(key):
+    def place(key: str) -> PointOfInterest:
         return PointOfInterest(key, key, PoiCategory.FOOD, GeoPoint(0, 0))
 
     try:
@@ -271,6 +280,7 @@ def test_app_status_coalesces_requests_and_rejects_stale_completion():
         result = None
         while result is None and time.monotonic() < deadline:
             result = controller.poll_app_status()
+        assert result is not None
         assert result.request_id == latest
         assert result.poi_id == "latest"
         assert seen == ["first", "latest"]
@@ -280,10 +290,8 @@ def test_app_status_coalesces_requests_and_rejects_stale_completion():
         controller.close()
 
 
-def test_app_status_failure_is_unknown_and_closed_session_drops_completion():
+def test_app_status_failure_is_unknown_and_closed_session_drops_completion() -> None:
     from unittest.mock import patch
-
-    from ui.navigation.poi_models import PoiAppAvailability
 
     controller = NavigationPlacesController(Mock(), Mock(), Mock(), app_availability=Mock())
     poi = PointOfInterest("store", "Store", PoiCategory.FOOD, GeoPoint(0, 0))
@@ -292,21 +300,21 @@ def test_app_status_failure_is_unknown_and_closed_session_drops_completion():
         side_effect=RuntimeError,
     ):
         request = controller.request_app_status(poi)
-    assert controller.poll_app_status().availability is PoiAppAvailability.UNKNOWN
+    result = controller.poll_app_status()
+    assert result is not None
+    assert result.availability is PoiAppAvailability.UNKNOWN
     controller.close()
     assert controller.request_app_status(poi) is None
     assert controller.poll_app_status() is None
     assert request == 1
 
 
-def test_close_discards_an_inflight_app_status_without_touching_the_view():
+def test_close_discards_an_inflight_app_status_without_touching_the_view() -> None:
     from threading import Event
-
-    from ui.navigation.poi_models import PoiAppAvailability
 
     started, release, done = Event(), Event(), Event()
 
-    def availability(poi):
+    def availability(poi: PointOfInterest) -> PoiAppAvailability:
         started.set()
         assert release.wait(2)
         done.set()

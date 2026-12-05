@@ -59,7 +59,7 @@ class SdrForgeRestRadioBackend(RadioBackendIf):
             last_error=self._last_error,
         )
 
-    def _request(self, path: str, body: dict[str, object] | None = None) -> dict:
+    def _request(self, path: str, body: dict[str, object] | None = None) -> dict[str, object]:
         # Read-only requests may be retried after a transient restart. A POST
         # may have succeeded before its response was lost: never replay it.
         if body is None and path != "/v1/health":
@@ -81,7 +81,7 @@ class SdrForgeRestRadioBackend(RadioBackendIf):
                 return result
         return self._request_once(path, body)
 
-    def _request_once(self, path: str, body: dict[str, object] | None = None) -> dict:
+    def _request_once(self, path: str, body: dict[str, object] | None = None) -> dict[str, object]:
         if body is not None and self._before_mutation is not None:
             self._before_mutation()
         data = None if body is None else json.dumps(body).encode("utf-8")
@@ -119,7 +119,7 @@ class SdrForgeRestRadioBackend(RadioBackendIf):
         except RuntimeError:
             return False
 
-    def receiver_status(self) -> dict:
+    def receiver_status(self) -> dict[str, object]:
         return self._request("/v1/receiver")
 
     def start(self) -> object:
@@ -134,7 +134,10 @@ class SdrForgeRestRadioBackend(RadioBackendIf):
         return self._request("/v1/receiver/frequency", {"frequency_hz": frequency_hz})
 
     def get_frequency(self) -> int:
-        return int(self.receiver_status()["frequency_hz"])
+        value = self.receiver_status()["frequency_hz"]
+        if not isinstance(value, (str, int, float)):
+            raise TypeError("SDRForge receiver frequency must be numeric")
+        return int(value)
 
     def set_mode(self, mode: str, bandwidth: int) -> object:
         return self._request(
@@ -146,10 +149,13 @@ class SdrForgeRestRadioBackend(RadioBackendIf):
         )
 
     def get_signal_strength(self) -> float | str | None:
-        return self.receiver_status().get("signal_strength")
+        value = self.receiver_status().get("signal_strength")
+        return value if isinstance(value, (str, int, float)) else None
 
     def get_snr(self) -> float | str | None:
-        return self.receiver_status().get("snr")
+        value = self.receiver_status().get("snr")
+        return value if isinstance(value, (str, int, float)) else None
 
     def get_rds(self) -> str | None:
-        return self.receiver_status().get("rds")
+        value = self.receiver_status().get("rds")
+        return value if isinstance(value, str) else None

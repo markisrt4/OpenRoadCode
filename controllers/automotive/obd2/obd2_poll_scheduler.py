@@ -11,6 +11,8 @@ from enum import Enum
 
 from protocols.obd2.obd_pid_decoder import ObdPidDecoder
 
+TelemetryDecoder = ObdPidDecoder[float | tuple[int, int | None]]
+
 
 class Obd2PollingProfile(str, Enum):
     BACKGROUND = "background"
@@ -115,15 +117,15 @@ class Obd2PollScheduler:
     def __init__(
         self,
         *,
-        rpm: ObdPidDecoder,
-        vehicle_speed: ObdPidDecoder,
-        manifold_pressure: ObdPidDecoder,
-        standard: Sequence[ObdPidDecoder],
-        slow: Sequence[ObdPidDecoder],
-        performance: Sequence[ObdPidDecoder] = (),
-        engine: Sequence[ObdPidDecoder] = (),
-        ecu: Sequence[ObdPidDecoder] = (),
-        trip: Sequence[ObdPidDecoder] = (),
+        rpm: TelemetryDecoder,
+        vehicle_speed: TelemetryDecoder,
+        manifold_pressure: TelemetryDecoder,
+        standard: Sequence[TelemetryDecoder],
+        slow: Sequence[TelemetryDecoder],
+        performance: Sequence[TelemetryDecoder] = (),
+        engine: Sequence[TelemetryDecoder] = (),
+        ecu: Sequence[TelemetryDecoder] = (),
+        trip: Sequence[TelemetryDecoder] = (),
         supported_pids: set[int] | None,
         profile: Obd2PollingProfile = Obd2PollingProfile.BACKGROUND,
     ) -> None:
@@ -153,13 +155,14 @@ class Obd2PollScheduler:
         self._profile = profile
         self._index = 0
 
-    def next_decoder(self) -> ObdPidDecoder | None:
+    def next_decoder(self) -> TelemetryDecoder | None:
         """Return the next supported decoder for the active profile."""
         schedule = PROFILE_SCHEDULES[self._profile]
         for _ in range(len(schedule)):
             token = schedule[self._index]
             self._index = (self._index + 1) % len(schedule)
 
+            decoder: TelemetryDecoder | None
             if token == "rpm":
                 decoder = self._rpm
             elif token == "vehicle_speed":
@@ -175,15 +178,15 @@ class Obd2PollScheduler:
 
     def _supported(
         self,
-        decoders: Iterable[ObdPidDecoder],
-    ) -> tuple[ObdPidDecoder, ...]:
+        decoders: Iterable[TelemetryDecoder],
+    ) -> tuple[TelemetryDecoder, ...]:
         return tuple(decoder for decoder in decoders if self._is_supported(decoder))
 
-    def _is_supported(self, decoder: ObdPidDecoder) -> bool:
+    def _is_supported(self, decoder: TelemetryDecoder) -> bool:
         return self._supported_pids is None or decoder.pid in self._supported_pids
 
     @staticmethod
-    def _rotate(queue: deque[ObdPidDecoder]) -> ObdPidDecoder | None:
+    def _rotate(queue: deque[TelemetryDecoder]) -> TelemetryDecoder | None:
         if not queue:
             return None
         decoder = queue[0]

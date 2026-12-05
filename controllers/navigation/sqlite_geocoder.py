@@ -109,7 +109,7 @@ class SqliteGeocoder:
         ).fetchall()
 
         requested_street = _normalize_street(query.street)
-        ranked: list[tuple[int, float, sqlite3.Row]] = []
+        ranked: list[tuple[int, sqlite3.Row]] = []
         for row in rows:
             # An explicitly requested locality must not silently resolve to a
             # different city/state/postcode with the same house and road name.

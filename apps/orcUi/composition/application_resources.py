@@ -106,6 +106,8 @@ class OrcUiComposition:
                 self.performance_status.start()
             self.app.schedule_ui_callback(1500, self.runtime.start_background_apps)
             self.core.start()
+            if self.vision is not None:
+                self.vision.start()
             if self.software_update is not None:
                 self.software_update.start()
             self._poll_route_start()
@@ -274,3 +276,19 @@ def bind_screen_telemetry(
     core.presentation.observe_position(offroad.apply_position_state)
     core.presentation.observe_attitude(offroad.apply_attitude_state)
     core.vehicle_configuration.observe(vehicle.set_vehicle_configuration)
+
+
+def register_navigation_destinations(app: OrcUiApp) -> None:
+    """Register the main menu, omitting intentionally disabled camera support."""
+    for destination in (
+        "HOME",
+        "NAVIGATION",
+        "RADIO",
+        "VEHICLE",
+        "VISION",
+        "MEDIA",
+        "GAMES",
+        "LIGHTING",
+    ):
+        if destination != "VISION" or os.environ.get("ORC_NO_CAMERA") != "1":
+            app.register_navigation_destination(destination)

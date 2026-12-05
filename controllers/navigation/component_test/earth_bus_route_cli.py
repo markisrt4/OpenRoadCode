@@ -7,11 +7,14 @@ from __future__ import annotations
 import argparse
 import math
 import time
+from typing import TypedDict
 
 from controllers.navigation.earth_geolocation_bridge import EarthGeolocationBridge
 from messaging.contracts.navigation import (
     MOTION_STATE_TOPIC,
     POSITION_STATE_TOPIC,
+    MotionStateMessage,
+    PositionStateMessage,
     decode_motion_state,
     decode_position_state,
 )
@@ -19,6 +22,15 @@ from messaging.message_dispatcher import MessageDispatcher
 from messaging.zeromq import ZeroMqSubscriber
 from messaging.zeromq.endpoints import LOCAL_SUBSCRIBER_ENDPOINT
 from protocols.chromium.chromium_devtools_client import ChromiumDevToolsClient
+
+
+class _BusState(TypedDict):
+    position: PositionStateMessage | None
+    motion: MotionStateMessage | None
+    received: int
+    pushed: int
+    failed: int
+    last: PositionStateMessage | None
 
 
 def main() -> int:
@@ -37,7 +49,7 @@ def main() -> int:
         "[earth-bus] Activate Earth location manually if necessary. This test never clicks or changes the camera.",
         flush=True,
     )
-    latest = {
+    latest: _BusState = {
         "position": None,
         "motion": None,
         "received": 0,
@@ -46,7 +58,7 @@ def main() -> int:
         "last": None,
     }
 
-    def position(message):
+    def position(message: PositionStateMessage) -> None:
         if message.source != args.source:
             return
         data = message.data
@@ -55,7 +67,7 @@ def main() -> int:
         latest["position"] = message
         latest["received"] += 1
 
-    def motion(message):
+    def motion(message: MotionStateMessage) -> None:
         if message.source == args.source:
             latest["motion"] = message
 
@@ -72,6 +84,7 @@ def main() -> int:
             if message is not None and message is not latest["last"]:
                 latest["last"] = message
                 data = message.data
+                assert data.latitude_rad is not None and data.longitude_rad is not None
                 motion_message = latest["motion"]
                 motion_data = motion_message.data if motion_message is not None else None
                 heading = motion_data.course_rad if motion_data is not None else None
@@ -86,7 +99,10 @@ def main() -> int:
                     heading_deg=math.degrees(heading) if heading is not None else None,
                     speed_m_s=speed,
                 )
-                latest["pushed" if ok else "failed"] += 1
+                if ok:
+                    latest["pushed"] += 1
+                else:
+                    latest["failed"] += 1
                 if now - last_report >= 1.0 or not ok:
                     print(
                         f"[earth-bus] source={message.source} lat={lat:.6f} lon={lon:.6f} received={latest['received']} pushed={latest['pushed']} failed={latest['failed']} watchers={bridge.registration_count()}",

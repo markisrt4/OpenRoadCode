@@ -15,7 +15,10 @@ from typing import Protocol
 
 from common.logging.structured import current_operation, event, operation
 from controllers.spotify.spotify_state_service import SpotifyStateService
-from ui.media.spotify_browse_if import SpotifyLocalPlayerState, SpotifyPlaybackMode
+from ui.media.spotify_browse_if import (
+    SpotifyLocalPlayerState as SpotifyLocalPlayerState,
+)
+from ui.media.spotify_browse_if import SpotifyPlaybackMode as SpotifyPlaybackMode
 
 LOGGER = logging.getLogger("media.spotify.player")
 
