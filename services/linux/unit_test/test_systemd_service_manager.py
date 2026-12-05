@@ -33,17 +33,9 @@ class SystemdServiceManagerTest(unittest.TestCase):
             [SYSTEMCTL_BIN, "is-active", "openroadcode-navigation.service"],
         )
 
-    @patch("services.linux.systemd_service_manager.subprocess.run")
-    def test_adsb_api_name_maps_to_existing_readsb_unit(self, run) -> None:
-        run.side_effect = [
-            subprocess.CompletedProcess([], 3, stdout="inactive\n", stderr=""),
-            subprocess.CompletedProcess([], 0, stdout="inactive\ndead\nenabled\n", stderr=""),
-        ]
-
-        status = self.manager.status("openroadcode-adsb")
-
-        self.assertEqual(status.state, "stopped")
-        self.assertIn("readsb.service", run.call_args_list[0].args[0])
+    def test_retired_adsb_service_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Unsupported OpenRoadCode service"):
+            self.manager.start("openroadcode-adsb")
 
     @patch("services.linux.systemd_service_manager.subprocess.run")
     def test_mutating_action_uses_noninteractive_sudo(self, run) -> None:
