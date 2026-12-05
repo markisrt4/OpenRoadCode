@@ -1,6 +1,6 @@
 # Linux service manager
 
-The Linux control plane exposes the same restricted API as the Termux manager. It controls the message broker, navigation, automotive, and ADS-B (`readsb.service`) units. The core stack excludes ADS-B and starts broker, navigation, automotive in that order; stopping reverses the order.
+The Linux control plane exposes the same restricted API as the Termux manager. It controls the message broker, navigation and automotive units. The core stack starts broker, navigation, automotive in that order; stopping reverses the order.
 
 ## Security and deployment
 
@@ -70,7 +70,7 @@ Find the VM address with `hostname -I`. Verify the API is reachable at that addr
 
 In the Android bridge, add a remote OpenRoadCode device using `http://HOST:8769` and choose **PAIR IN BROWSER**. The service manager returns a short-lived approval URL containing an opaque, single-session approval capability. The browser shows the requesting Android client and an **Approve device** button; no administrator token or PIN needs to be copied or entered. After approval, the Android client receives and stores its own client credential. The target can be a Linux VM. Verify status refresh and switching between Termux and the selected remote before issuing service actions.
 
-For write testing, first inspect installed units with `systemctl list-unit-files | grep -E 'openroadcode|readsb'`. Use only an existing service that is safe to interrupt. The API accepts POST `/services/{name}/start`, `/stop`, `/restart`, and `/stack/core/start` or `/stack/core/stop`. The manager has a fixed allowlist; arbitrary test-unit names are not supported. Do not create misleading aliases or replace production units just to exercise the API. Unit tests with a mocked manager are the appropriate way to test actions without affecting real services.
+For write testing, first inspect installed units with `systemctl list-unit-files | grep -E 'openroadcode|libsdrforge'`. Use only an existing service that is safe to interrupt. The API accepts POST `/services/{name}/start`, `/stop`, `/restart`, and `/stack/core/start` or `/stack/core/stop`. The manager has a fixed allowlist; arbitrary test-unit names are not supported. Do not create misleading aliases or replace production units just to exercise the API. Unit tests with a mocked manager are the appropriate way to test actions without affecting real services.
 
 Check the journal after failures. A successful HTTP response proves the request was handled, not that every downstream ORC dependency is healthy. Verify the actual unit state separately. Avoid starting the core stack until the individual services and their dependencies are understood.
 
