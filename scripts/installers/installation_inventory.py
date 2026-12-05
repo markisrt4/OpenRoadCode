@@ -19,8 +19,6 @@ SYSTEM_UNITS = (
     "valhalla.service",
     "gpsd.socket",
     "gpsd.service",
-    "lighttpd.service",
-    "readsb.service",
 )
 USER_UNITS = (
     "libsdrforge.service",
@@ -79,7 +77,7 @@ def show_services() -> None:
     show_units(SYSTEM_UNITS)
     print("\nUser units:")
     show_units(USER_UNITS, user=True)
-    readsb_instances = command_output(
+    adsb_instances = command_output(
         "systemctl",
         "--user",
         "list-units",
@@ -88,8 +86,8 @@ def show_services() -> None:
         "--no-legend",
         "libsdrforge-adsb@*.service",
     )
-    if readsb_instances != "exit 0":
-        print(f"\nManaged readsb instances:\n{readsb_instances}")
+    if adsb_instances != "exit 0":
+        print(f"\nManaged SDRForge ADS-B instances:\n{adsb_instances}")
     linger = command_output("loginctl", "show-user", str(os.getuid()), "-p", "Linger", "--value")
     print(f"User manager linger: {linger}")
 
