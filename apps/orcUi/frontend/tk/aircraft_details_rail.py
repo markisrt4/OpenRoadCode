@@ -73,9 +73,13 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         self._tabs: dict[str, tk.Button] = {}
         for name in ("Overview", "Advanced"):
             button = tk.Button(
-                tabs, text=name, relief=tk.FLAT, pady=6,
+                tabs,
+                text=name,
+                relief=tk.FLAT,
+                pady=6,
                 command=lambda page=name: self._show_tab(page),
-                bg=theme.control_background, fg=theme.text,
+                bg=theme.control_background,
+                fg=theme.text,
             )
             button.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
             self._tabs[name] = button
@@ -113,7 +117,9 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         self._window = viewport.create_window((0, 0), window=body, anchor=tk.NW)
         for page in self._pages.values():
             page.bind("<Configure>", lambda _event: self._update_scrollregion())
-        viewport.bind("<Configure>", lambda event: viewport.itemconfigure(self._window, width=event.width))
+        viewport.bind(
+            "<Configure>", lambda event: viewport.itemconfigure(self._window, width=event.width)
+        )
         viewport.bind("<ButtonPress-1>", self._scroll_start)
         viewport.bind("<B1-Motion>", self._scroll_drag)
         viewport.bind("<MouseWheel>", self._scroll_wheel)
