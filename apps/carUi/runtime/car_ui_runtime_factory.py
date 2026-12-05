@@ -10,7 +10,6 @@ from typing import Callable
 from apps.carUi.runtime.car_ui_runtime import CarUiRuntime, RadioRuntime
 from apps.carUi.runtime.radio_runtime_registry import RadioRuntimeRegistry
 from apps.carUi.runtime.weather_location_provider import CarUiWeatherLocationProvider
-from apps.launchers.adsb_launcher import ADSBLauncher
 from apps.launchers.browser_app_factory import BrowserApplicationFactory
 from apps.launchers.google_earth_launcher import GoogleEarthLauncher
 from apps.launchers.sdrforge_service_launcher import SdrForgeServiceLauncher
@@ -77,19 +76,6 @@ def build_car_ui_runtime(
     map_presentation = None
     if applications_config is not None:
         browser_factory = BrowserApplicationFactory(applications_config)
-
-        adsb_app = applications_config.app("adsb")
-        if adsb_app.enabled:
-            app_runtime_manager.register(
-                "adsb",
-                ADSBLauncher(
-                    url=adsb_app.url or "http://127.0.0.1/tar1090",
-                    data_source=adsb_app.adsb_data_source.value
-                    if adsb_app.adsb_data_source is not None
-                    else "rtlsdr",
-                    resource_manager=resource_manager,
-                ),
-            )
 
         weather_app = applications_config.app("weather")
         if weather_app.enabled:
