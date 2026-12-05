@@ -28,8 +28,8 @@ exclusive_group = "auxiliary"
 
 [apps.adsb]
 type = "adsb"
-enabled = true
-url = "http://127.0.0.1/tar1090"
+enabled = false
+url = "http://127.0.0.1/disabled"
 profile = "adsb"
 startup = "lazy"
 exclusive_group = "auxiliary"
