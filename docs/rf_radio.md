@@ -73,14 +73,7 @@ saves assignments for **Radio / Airband**, **NOAA Weather Radio**, and **ADS-B**
 Radio uses the primary user service. NOAA shares the primary instance when
 assigned the same serial and uses a separate supervised instance when assigned a
 different serial. To free a shared radio receiver, stop reception before
-starting NOAA or ADS-B. The on-demand readsb unit runs with the desktop user's
-USB permissions, with automatic restart disabled. Opening or leaving its
-dashboard does not stop tracking. Use the aircraft tracking control.
-
-readsb can interpret a plain integer as a device index. For an ADS-B assignment,
-use a unique alphanumeric receiver serial or a numeric serial with leading
-zeroes. The coordinator verifies the USB device held by the readsb process
-before reporting tracking active.
+starting NOAA or ADS-B. The on-demand `libsdrforge-adsb@.service` uses the assigned USB serial and runs with the desktop user's permissions. Use the aircraft tracking control to start or stop tracking. ORC consumes REST snapshots on port 5574 and ZeroMQ updates on port 5575.
 
 #### Raspberry Pi 5 acceptance
 
@@ -128,7 +121,7 @@ the SDRForge service. Stop reception before applying tuner changes.
 
 ```bash
 systemctl --user kill --signal=SIGKILL libsdrforge.service
-systemctl --user list-units 'libsdrforge*.service' 'openroadcode-readsb@*.service' --all
+systemctl --user list-units 'libsdrforge*.service' --all
 journalctl --user -u libsdrforge.service -u libsdrforge-weather.service -n 70 --no-pager
 curl -fsS http://127.0.0.1:5570/v1/receiver
 curl -fsS http://127.0.0.1:5572/v1/receiver
