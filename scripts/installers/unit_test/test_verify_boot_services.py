@@ -40,7 +40,7 @@ def test_radio_and_managed_adsb_verify_boot_without_starting_on_demand_units(mon
     assert ("is-enabled", "openroadcode-message-broker.service", False) in calls
     assert ("is-enabled", "openroadcode-service-manager.service", False) in calls
     assert ("is-active", "openroadcode-service-manager.service", False) in calls
-    assert ("is-active", "lighttpd.service", False) in calls
+    assert ("is-active", "lighttpd.service", False) not in calls
     assert ("is-enabled", "libsdrforge-adsb@.service", True) in calls
     assert ("is-active", "libsdrforge-weather.service", True) not in calls
 
