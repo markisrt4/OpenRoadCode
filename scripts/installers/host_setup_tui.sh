@@ -243,7 +243,7 @@ while true; do
       "environmental|BMP388/BMP390 pressure and temperature support" && SELECTED_ENVIRONMENTAL="$SELECTED_RESULT" ;;
     radio) choose_features "Radio" "Select radio features:" "$SELECTED_RADIO" \
       "rtl-sdr|RTL-SDR and SoapySDR support" \
-      "adsb|ADS-B/readsb support" \
+      "adsb|Native ADS-B support" \
       "sdrforge|Native SDRForge radio" && SELECTED_RADIO="$SELECTED_RESULT" ;;
     video) choose_features "Video" "Select camera and perception capabilities:" "$SELECTED_VIDEO" \
       "video|Common camera capture and preview" \
