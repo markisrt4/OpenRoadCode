@@ -23,7 +23,7 @@ Usage: $0 [options]
 Options:
   --navigation         Configure broker and navigation services
   --radio              Configure broker and SDRForge user service
-  --managed-rf         Provision coordinated SDRForge and readsb user units
+  --managed-rf         Provision coordinated SDRForge user units
   --vnc                Configure the VNC user service
   --gpsd               Configure the GPSD system service
   --telemetry          Configure OpenRoadCode broker/navigation/automotive services
