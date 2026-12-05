@@ -24,7 +24,6 @@ Interface names and roles describe the capability exposed on the network. Applic
 | 8000 | `http://127.0.0.1:8000` | Configured MusicForge Airplay API, if present | Default Trending client endpoint | TCP | HTTP JSON | — | Client fallback only. ORC does not bind this port. Override with `MUSICFORGE_AIRPLAY_URL`. |
 | 8002 | `http://127.0.0.1:8002` | Valhalla service | Offline route-planning API | TCP | HTTP / Valhalla JSON API | No direct unit test located | Current navigation route-planning default in `config/runtime.toml`. |
 | 8003 | `http://127.0.0.1:8003` on ORC host and Airplay VPS | OpenSSH client on ORC host; MusicForge Airplay API on VPS | Private read-only airplay charts | TCP | HTTP JSON over SSH forwarding | — | Optional Raspberry Pi/Linux deployment. The installer saves the loopback URL for ORC. Both listeners bind loopback. |
-| 8081 | `127.0.0.1:8081` | tar1090 presentation server | ADS-B aircraft web presentation | TCP | HTTP | No direct unit test located | Termux/runit default. `TAR1090_PORT` can override it. |
 | 8501 | `127.0.0.1:8501` client URL | Weather dashboard / Streamlit | Weather dashboard web application | TCP | Streamlit HTTP/WebSocket | No direct unit test located | Default in `WeatherDashLauncher` / `StreamlitLauncher`. Streamlit owns the server process. |
 | 8765 | `127.0.0.1:8765` | Browser position development source | Browser-provided geographic position ingress for development and component testing | TCP | HTTP + JSON | [browser position source](../controllers/navigation/unit_test/test_browser_position_source.py); [position source factory](../apps/carUi/unit_test/test_position_source_factory.py) | Navigation service composition uses `OPENROADCODE_BROWSER_POSITION_HOST` / `OPENROADCODE_BROWSER_POSITION_PORT`; legacy CarUi composition also supports `CARUI_BROWSER_POSITION_HOST` / `CARUI_BROWSER_POSITION_PORT`. Enable one owner per endpoint. |
 | 8766 | `http://127.0.0.1:8766` for same-device Termux; Android device LAN address when remote sensor access is enabled | OpenRoadCode Android sensor bridge | Android location/IMU sensor data plane consumed by an OpenRoadCode navigation runtime | TCP | HTTP + JSON/NDJSON (`/health`, `/imu`, `/location`, `/stream/imu`) | No direct unit test located | The Android device owns the listener. Same-device Termux uses loopback. A paired remote Linux runtime may consume the Android device on port 8766 when Navigation selects the Android Bridge profile. |
@@ -104,8 +103,6 @@ The principal code/configuration locations behind this registry are:
 - `apps/webUi/main.py`
 - `apps/launchers/weather_dash_launcher.py`
 - `apps/launchers/streamlit_launcher.py`
-- `development/termux/setup_tar1090.sh`
-- `scripts/runit/openroadcode-adsb/run`
 - `scripts/runtime/start_vnc_server.sh`
 - `protocols/rigctl/`
 - `protocols/oauth/`
