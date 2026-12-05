@@ -40,7 +40,6 @@ COMMANDS: dict[str, tuple[tuple[str, ...], ...]] = {
     "audio": (("wpctl", "pactl"),),
     "gps": (("gpsd",), ("gpspipe", "cgps")),
     "rtl-sdr": (("rtl_test",), ("SoapySDRUtil",)),
-    "adsb": (("readsb",),),
     "bluetooth": (("bluetoothctl",), ("sdptool",), ("rfcomm",)),
     "automotive": (("candump",),),
     "raspberry-pi": (("i2cdetect",),),
@@ -54,7 +53,7 @@ DEPENDENCIES: dict[str, tuple[str, ...]] = {
     "video-v4l2": ("video",),
     "video-perception": ("video",),
     "spotify": ("audio",),
-    "adsb": ("rtl-sdr", "browser"),
+    "adsb": ("sdrforge",),
     "sdrforge": ("rtl-sdr", "desktop-ui", "audio"),
 }
 
