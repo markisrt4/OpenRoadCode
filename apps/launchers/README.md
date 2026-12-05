@@ -43,7 +43,6 @@ and `False` when it has been stopped.
 - `WeatherDashLauncher`: configured Streamlit launcher for
   `apps/weatherDash/main.py`.
 - `SdrForgeServiceLauncher`: shared RF service readiness without subprocess ownership.
-- `ADSBLauncher`: readsb service plus tar1090 kiosk browser.
 - `AppLauncherStub`: deterministic test implementation.
 
 ## Process ownership
@@ -55,9 +54,6 @@ previous application run.
 Avoid global `pkill -f` cleanup because it can terminate unrelated user
 processes.
 
-ADS-B and Weather belong to the same exclusive auxiliary-dashboard browser
-group. Launching either dashboard closes the other browser window on that X
-display, while leaving independently managed backend services available.
 
 
 ## Map renderer
@@ -100,16 +96,7 @@ without opening a browser, allowing frontends to warm dashboards in a daemon
 worker after their primary startup path completes. `close_browser()` hides the
 dashboard without discarding that warmed server; `stop()` releases both.
 
-ADS-B launch requires a systemd-managed `readsb` service and a reachable
-tar1090 installation. ORC never opens an interactive privilege prompt: the
-unit must be controllable by the running user through systemd policy. A missing
-unit or unavailable non-interactive authorization fails immediately and is
-reported in the ORC status surface.
-
-On hardware-free development hosts, ADS-B may still open a reachable tar1090
-dashboard without live receiver data. Reopening a dashboard tile raises its
-existing browser window instead of interpreting the action as a request to
-stop a hidden kiosk; the Return overlay owns dashboard shutdown.
+Native ADS-B is handled by SDRForge and the ORC map, not an external application launcher.
 
 ## Testing
 
