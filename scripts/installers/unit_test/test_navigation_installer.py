@@ -12,8 +12,6 @@ HOST_INSTALLER = PROJECT_ROOT / "scripts" / "installers" / "host_setup.sh"
 SYSTEM_PACKAGES = PROJECT_ROOT / "scripts" / "installers" / "install_system_packages.sh"
 TERMUX_NAV_BUILDER = PROJECT_ROOT / "development" / "termux" / "build_navigation_stack.sh"
 INSTALLER_TOOLCHAIN = PROJECT_ROOT / "scripts" / "installers" / "toolchain.lock"
-TERMUX_TAR1090 = PROJECT_ROOT / "development" / "termux" / "setup_tar1090.sh"
-LINUX_TAR1090 = PROJECT_ROOT / "scripts" / "installers" / "setup_adsb_web.sh"
 
 
 class NavigationInstallerContractTests(unittest.TestCase):
@@ -89,19 +87,8 @@ class NavigationInstallerContractTests(unittest.TestCase):
     def test_retired_radio_source_build_is_not_invoked(self) -> None:
         self.assertNotIn("install_sdrpp_nightly.sh", self.system_packages)
 
-    def test_third_party_installers_use_pinned_toolchain_revisions(self) -> None:
-        lock = INSTALLER_TOOLCHAIN.read_text(encoding="utf-8")
-        self.assertRegex(lock, r"TAR1090_COMMIT=[0-9a-f]{40}")
-
-        termux_tar1090 = TERMUX_TAR1090.read_text(encoding="utf-8")
-        linux_tar1090 = LINUX_TAR1090.read_text(encoding="utf-8")
-        self.assertIn("toolchain.lock", termux_tar1090)
-        self.assertIn("checkout --detach", termux_tar1090)
-        self.assertNotIn("pull --ff-only", termux_tar1090)
-        self.assertIn('fetch --quiet --depth 1 origin "$TAR1090_REF"', linux_tar1090)
-        self.assertIn('"$source_checkout/install.sh"', linux_tar1090)
-        self.assertIn('"$source_checkout"', linux_tar1090)
-        self.assertNotIn("raw.githubusercontent.com", linux_tar1090)
+    def test_adsb_web_installer_is_retired(self) -> None:
+        self.assertNotIn("setup_adsb_web.sh", self.system_packages)
 
 
 if __name__ == "__main__":
