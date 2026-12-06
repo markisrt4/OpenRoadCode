@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable
 from typing import TextIO
 
+from apps.orcUi.display_connection import DisplayUnavailableError
 from apps.orcUi.runtime_features import RuntimeFeatures, add_runtime_arguments
 from common.logging.structured import configure_logging, event
 from common.logging.viewer import follow
@@ -120,6 +121,14 @@ def main(
 
         report_startup("composition_import", "Subsystem composition loaded")
         create_orc_ui_composition(progress=report_startup).run(on_ui_ready=on_ui_ready)
+    except DisplayUnavailableError as error:
+        event(
+            logger,
+            logging.ERROR,
+            "app.display_unavailable",
+            str(error),
+        )
+        raise
     except Exception:
         logger.exception("ORC UI failed", extra={"event": "app.failed"})
         raise

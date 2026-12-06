@@ -73,6 +73,7 @@ files = [
     "frontends/tk/media/spotify_playback_panel.py",
     "frontends/common/ui_callback_queue.py",
     "apps/orcUi/frontend/tk/orc_ui_app.py",
+    "apps/orcUi/display_connection.py",
     "ci/ui_type_witnesses.py",
     "frontends/tk/games/games_screen.py",
     "frontends/tk/games/games_panel.py",

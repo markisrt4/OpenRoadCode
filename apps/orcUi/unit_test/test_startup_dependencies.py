@@ -22,6 +22,7 @@ def test_dependency_failure_exits_with_recovery_before_application_import(
     monkeypatch, capsys, error
 ):
     monkeypatch.setenv("DISPLAY", ":1")
+    monkeypatch.setattr(entry, "_require_display", Mock())
     monkeypatch.setattr(entry.sys, "argv", ["runOrcUi"])
     monkeypatch.setattr(entry.sys, "executable", "/tmp/ORC environment/bin/python")
     monkeypatch.setattr(entry.StartupSplashProcess, "start", Mock(return_value=None))
@@ -88,6 +89,7 @@ def test_help_remains_available_without_musicforge(monkeypatch, capsys):
 
 def test_opt_in_splash_starts_before_dependencies_and_closes_when_ready(monkeypatch):
     monkeypatch.setenv("DISPLAY", ":1")
+    monkeypatch.setattr(entry, "_require_display", Mock())
     monkeypatch.setattr(entry.sys, "argv", ["runOrcUi", "--splash"])
     splash = Mock()
     start = Mock(return_value=splash)
@@ -113,6 +115,7 @@ def test_splash_defaults_on_linux_but_preserves_termux_and_cli_overrides(monkeyp
 
 def test_opt_in_splash_receives_startup_failure(monkeypatch):
     monkeypatch.setenv("DISPLAY", ":1")
+    monkeypatch.setattr(entry, "_require_display", Mock())
     monkeypatch.setattr(entry.sys, "argv", ["runOrcUi", "--splash"])
     splash = Mock()
     monkeypatch.setattr(entry.StartupSplashProcess, "start", Mock(return_value=splash))
