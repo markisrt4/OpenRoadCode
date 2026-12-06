@@ -85,12 +85,6 @@ class RadioRuntimeFactoryTest(unittest.TestCase):
             browser=BrowserConfig(profile_root=Path("/tmp/openroadcode-browser")),
             apps=(
                 ApplicationConfig(
-                    key="adsb",
-                    type=ApplicationType.ADSB,
-                    enabled=False,
-                    url="http://127.0.0.1/tar1090",
-                ),
-                ApplicationConfig(
                     key="weather",
                     type=ApplicationType.BROWSER,
                     enabled=False,

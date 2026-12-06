@@ -4,11 +4,11 @@
 """Exercise orcUi borderless development-window behavior with real Tk."""
 
 import os
-import tkinter as tk
 from unittest.mock import Mock, patch
 
 import pytest
 
+from apps.orcUi.display_connection import DisplayUnavailableError
 from apps.orcUi.frontend.tk.orc_ui_app import OrcUiApp
 
 
@@ -23,7 +23,7 @@ def test_escape_restores_decorations_without_closing_orc() -> None:
     with patch.dict(os.environ, environment, clear=False):
         try:
             app = OrcUiApp(lifecycle_handler=Mock())
-        except tk.TclError as error:
+        except DisplayUnavailableError as error:
             pytest.skip(f"Tk display unavailable: {error}")
     try:
         assert app._borderless

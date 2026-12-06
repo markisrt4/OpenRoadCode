@@ -12,9 +12,9 @@ from ui.navigation.map_ui_if import GeoPoint
 
 class Recorder:
     def __init__(self) -> None:
-        self.snapshots = []
+        self.snapshots: list[dict[str, object]] = []
 
-    def set_aircraft(self, geojson):
+    def set_aircraft(self, geojson: dict[str, object]) -> None:
         self.snapshots.append(geojson)
 
 
@@ -30,7 +30,9 @@ def test_si_aircraft_snapshot_converts_at_map_boundary() -> None:
         vertical_speed_m_s=5,
     )
     view.set_aircraft_overlay_state(AircraftOverlayState(enabled=True, aircraft=(aircraft,)))
-    feature = renderer.snapshots[-1]["features"][0]
+    features = renderer.snapshots[-1]["features"]
+    assert isinstance(features, list)
+    feature = features[0]
     assert feature["geometry"]["coordinates"] == pytest.approx([-83, 42])
     assert feature["properties"]["heading_deg"] == pytest.approx(90)
     assert feature["properties"]["altitude_ft"] == pytest.approx(10000)
@@ -49,4 +51,4 @@ def test_hidden_and_empty_snapshots_clear_map() -> None:
 def test_immutable_state() -> None:
     state = AircraftOverlayState()
     with pytest.raises(FrozenInstanceError):
-        state.enabled = True
+        state.enabled = True  # type: ignore[misc]

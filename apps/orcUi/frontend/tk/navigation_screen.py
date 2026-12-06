@@ -9,6 +9,10 @@ from collections.abc import Callable
 
 from frontends.tk.tk_screen import TkScreen
 from frontends.tk.tk_screen_host_if import TkScreenHostIf
+from ui.adsb.aircraft_details_ui_if import (
+    AircraftDetailsRequestHandlerIf,
+    AircraftSelectionSourceIf,
+)
 from ui.automotive.automotive_telemetry_profile import AutomotiveTelemetryProfile
 from ui.navigation import (
     MapRequestHandlerIf,
@@ -33,6 +37,7 @@ from ui.weather.radar_controls_if import RadarControlsIf
 from ui.weather.radar_request_handler_if import RadarRequestHandlerIf
 from ui.weather.radar_ui_if import RadarUiState
 
+from .aircraft_details_rail import AircraftDetailsRail
 from .navigation_panel import NavigationPanel
 from .screen_builders import build_navigation_screen
 
@@ -62,6 +67,8 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         waze_handler: WazeRequestHandlerIf | None = None,
         experience_handler: NavigationExperienceRequestHandlerIf | None = None,
         on_show: Callable[[], None] = lambda: None,
+        aircraft_handler: AircraftDetailsRequestHandlerIf | None = None,
+        aircraft_source: AircraftSelectionSourceIf | None = None,
     ) -> None:
         super().__init__(self.SCREEN_ID)
         if not isinstance(places_factory, NavigationPlacesFactoryIf):
@@ -91,6 +98,9 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._radar_handler: RadarRequestHandlerIf | None = None
         self._radar_state = RadarUiState()
         self._panel: NavigationPanel | None = None
+        self._aircraft_handler = aircraft_handler
+        self._aircraft_source = aircraft_source
+        self._aircraft_rail: AircraftDetailsRail | None = None
         self._drawer_handler = drawer_handler
         self._drawer_controller: MapControlsDrawerRequestHandlerIf | None = None
 
@@ -144,6 +154,8 @@ class NavigationScreen(TkScreen, RadarControlsIf):
 
     def show(self) -> None:
         """Build NAVIGATION content and start its embedded map renderer."""
+        if self._panel is not None:
+            self.hide()
         self._on_show()
         self._host.activate_screen(self)
         self._host.clear_screen_content()
@@ -198,6 +210,15 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             raise
         if drawer_controller is not None:
             drawer_controller.set_ui(self._panel)
+        if self._aircraft_handler is not None:
+            self._aircraft_rail = AircraftDetailsRail(
+                self._host.screen_parent,
+                self._panel,
+                self._aircraft_handler,
+                theme=self._theme_bundle().ui,
+            )
+            self._aircraft_handler.set_ui(self._aircraft_rail)
+            self._poll_aircraft_selection(self._platform_generation)
         self.set_radar_state(self._radar_state)
         if self._radar_handler is not None:
             self._radar_handler.request_navigation_visible(True)
@@ -214,6 +235,25 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         if self._radar_handler is not None and self._radar_state.enabled:
             for delay_ms in (300, 700, 1200, 2500, 5000, 10000):
                 self._host.schedule_ui_callback(delay_ms, self._refresh_map_radar)
+
+    def _poll_aircraft_selection(self, generation: int) -> None:
+        if generation != self._platform_generation or self._panel is None:
+            return
+        if self._aircraft_source is None or self._aircraft_handler is None:
+            return
+        for _ in range(32):
+            icao = self._aircraft_source.poll()
+            if icao is None:
+                break
+            self._aircraft_handler.request_aircraft_selection(icao)
+        self._host.schedule_ui_callback(100, lambda: self._poll_aircraft_selection(generation))
+
+    def _detach_aircraft_rail(self) -> None:
+        if self.__dict__.get("_aircraft_handler") is not None:
+            self._aircraft_handler.set_ui(None)
+        if self.__dict__.get("_aircraft_rail") is not None:
+            self._aircraft_rail.destroy()
+            self._aircraft_rail = None
 
     def handle_ui_action(self, action: UiAction) -> bool:
         panel = self._panel
@@ -240,6 +280,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             self._route_weather.hide()
         self._close_places_session()
         self._map_runtime.stop()
+        self._detach_aircraft_rail()
         self._panel = None
         drawer_controller = self.__dict__.get("_drawer_controller")
         if drawer_controller is not None:
@@ -256,6 +297,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             self._panel.close_places()
             self._panel.close_tooltips()
         self._close_places_session()
+        self._detach_aircraft_rail()
         self._panel = None
         drawer_controller = self.__dict__.get("_drawer_controller")
         if drawer_controller is not None:

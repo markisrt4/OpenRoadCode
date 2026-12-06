@@ -142,8 +142,7 @@ fi
             openroadcode-message-broker.service \
             openroadcode-navigation.service \
             valhalla.service \
-            openroadcode-automotive.service \
-            readsb.service; do
+            openroadcode-automotive.service; do
             echo "$SERVICE_USER ALL=(root) NOPASSWD: $SYSTEMCTL_BIN $action $unit"
         done
     done

@@ -49,7 +49,6 @@ class SystemdServiceManager:
         "openroadcode-valhalla": "valhalla.service",
         "openroadcode-navigation": "openroadcode-navigation.service",
         "openroadcode-automotive": "openroadcode-automotive.service",
-        "openroadcode-adsb": "readsb.service",
         "openroadcode-carbonate": "openroadcode-carbonate.service",
         "openroadcode-calendar-sync": "openroadcode-calendar-sync.service",
         "openroadcode-sdrforge": "libsdrforge.service",

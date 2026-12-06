@@ -123,8 +123,4 @@ if [[ " ${FEATURES[*]} " == *" browser "* ]]; then
   fi
 fi
 
-if [[ " ${FEATURES[*]} " == *" adsb "* ]]; then
-  echo "[*] Installing ADS-B web dashboard..."
-  bash "$SCRIPT_DIR/setup_adsb_web.sh"
-fi
 

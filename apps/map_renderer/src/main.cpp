@@ -7,6 +7,7 @@
 #include "navigation_config.hpp"
 #include "route_weather_style.hpp"
 #include "aircraft_style.hpp"
+#include "aircraft_images.hpp"
 #include "city_weather_style.hpp"
 #include "poi_hover_style.hpp"
 #include "poi_brand_style.hpp"
@@ -547,6 +548,7 @@ int runRenderer() {
     });
 
     map.getStyle().loadJSON(styleJson);
+    orc::addAircraftImages(map.getStyle());
     mbgl::PremultipliedImage vehicleImage({orc::vehicleIconSize, orc::vehicleIconSize});
     const auto pixels = orc::vehicleIconPixels();
     std::copy(pixels.begin(), pixels.end(), vehicleImage.data.get());
@@ -558,7 +560,11 @@ int runRenderer() {
 }
 
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 2 && std::string(argv[1]) == "--source-hash") {
+        std::cout << ORC_RENDERER_SOURCE_HASH << '\n';
+        return 0;
+    }
     try {
         return runRenderer();
     } catch (const std::exception&) {

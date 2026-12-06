@@ -7,28 +7,66 @@ from __future__ import annotations
 
 import os
 import shlex
+import subprocess
 import sys
 import time
 from importlib import import_module
 
+from apps.orcUi.display_connection import DisplayUnavailableError
 from apps.orcUi.startup_splash import StartupSplashProcess, splash_requested
 
 
 def _require_display() -> None:
-    """Exit with a useful message when no graphical X11 display is configured."""
+    """Verify that the configured graphical display is reachable."""
+    display = os.environ.get("DISPLAY")
 
-    if os.environ.get("DISPLAY"):
-        return
+    if not display:
+        print(
+            "[ERROR] OpenRoadCode UI cannot start: DISPLAY is not set.",
+            file=sys.stderr,
+        )
+    else:
+        try:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    "import tkinter; root = tkinter.Tk(); root.destroy()",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            )
+            if result.returncode == 0:
+                return
+            print(
+                f"[ERROR] Cannot initialize Tk on display {display}.",
+                file=sys.stderr,
+            )
+            if result.stderr:
+                print(
+                    result.stderr.strip().splitlines()[-1],
+                    file=sys.stderr,
+                )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            print(
+                f"[ERROR] Display connectivity check failed: {error}",
+                file=sys.stderr,
+            )
 
-    print(
-        "OpenRoadCode UI cannot start: DISPLAY is not set.\n\n"
-        "A graphical X11 display is required.\n\n"
-        "Termux:X11 normally uses:\n"
-        "    export DISPLAY=:1\n\n"
-        "Then run:\n"
-        "    ./runOrcUi",
-        file=sys.stderr,
-    )
+    if os.environ.get("TERMUX_VERSION") or "com.termux" in os.environ.get("PREFIX", ""):
+        print(
+            "[INFO] Start Termux:X11 and verify DISPLAY=:1.",
+            file=sys.stderr,
+        )
+    else:
+        print(
+            "[INFO] Verify that the graphical session is running and DISPLAY is correct.",
+            file=sys.stderr,
+        )
+
+    print("[INFO] ORC UI startup cancelled.", file=sys.stderr)
     raise SystemExit(2)
 
 
@@ -58,8 +96,10 @@ def _require_musicforge() -> None:
 
 
 def _main() -> None:
-    _require_display()
-    check_only = any(option in sys.argv[1:] for option in ("-h", "--help", "--check-ecu-gl"))
+    help_requested = any(option in sys.argv[1:] for option in ("-h", "--help"))
+    if not help_requested:
+        _require_display()
+    check_only = help_requested or "--check-ecu-gl" in sys.argv[1:]
     splash = None
     startup_started_at = time.monotonic()
     if not check_only and splash_requested(sys.argv[1:], os.environ):
@@ -78,6 +118,17 @@ def _main() -> None:
             startup_started_at=startup_started_at,
             on_ui_ready=splash.finish if splash is not None else None,
         )
+    except DisplayUnavailableError as error:
+        print(
+            f"[ERROR] Graphical display unavailable: {error}",
+            file=sys.stderr,
+        )
+        print(
+            "[INFO] Restore the graphical session and restart OpenRoadCode.",
+            file=sys.stderr,
+        )
+        print("[INFO] ORC UI startup cancelled.", file=sys.stderr)
+        raise SystemExit(2) from None
     except SystemExit as error:
         if splash is not None and error.code not in (None, 0):
             splash.finish(

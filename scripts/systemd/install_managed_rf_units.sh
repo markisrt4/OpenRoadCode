@@ -2,10 +2,6 @@
 # SPDX-License-Identifier: MIT
 # Sourced by install_sdrforge_user_systemd.sh after checking the primary ports.
 
-readsb_bin="$(command -v readsb)" || {
-  echo "[!] Install the ADS-B feature before enabling managed RF." >&2
-  exit 1
-}
 command -v flock >/dev/null || {
   echo "[!] Install util-linux before enabling managed RF." >&2
   exit 1
@@ -18,24 +14,25 @@ if ! flock --nonblock 8; then
   exit 1
 fi
 
-# The vendor unit must never acquire hardware on its own after managed setup.
-sudo systemctl disable --now readsb.service
-sudo systemctl mask readsb.service
-printf 'd /run/readsb 0755 %s %s -\n' "$(id -u)" "$(id -g)" |
-  sudo tee /etc/tmpfiles.d/openroadcode-readsb.conf >/dev/null
-sudo systemd-tmpfiles --create /etc/tmpfiles.d/openroadcode-readsb.conf
+# Retire legacy services on upgrades without requiring readsb to be installed.
+systemctl --user stop 'openroadcode-readsb@*.service'
+rm -f -- "$unit_dir/openroadcode-readsb@.service"
+if systemctl cat readsb.service >/dev/null 2>&1; then
+  sudo systemctl disable --now readsb.service
+  sudo systemctl mask readsb.service
+fi
 
-cat > "$unit_dir/openroadcode-readsb@.service" <<EOF
+# Dedicated native ADS-B transport, selected by escaped USB serial.
+cat > "$unit_dir/libsdrforge-adsb@.service" <<EOF
 [Unit]
-Description=OpenRoadCode readsb receiver %I
-After=network.target
+Description=SDRForge native ADS-B receiver %I
 
 [Service]
 Type=simple
-ExecStart="$readsb_bin" --quiet --device-type=rtlsdr --device=%I --gain=auto --write-json=/run/readsb
-NoNewPrivileges=yes
-KillMode=control-group
+EnvironmentFile="${rf_config//%/%%}"
+ExecStart="$python_bin" -m sdrforge.live_transport_server --mode=ADSB --device-serial="%I" --rest-port=5574 --rigctl-port=4534 --zmq-endpoint=tcp://127.0.0.1:5575 --presets-path=%t/openroadcode-adsb-presets.json
 Restart=no
+KillMode=control-group
 EOF
 
 cat > "$unit_dir/libsdrforge-weather.service" <<EOF

@@ -10,7 +10,6 @@ from apps.launchers.app_launcher_stub import AppLauncherStub
 from ui.system.app_launcher_if import AppLauncherIf, StatusCallback
 
 __all__ = [
-    "ADSBLauncher",
     "AppLauncherIf",
     "AppLauncherStub",
     "BrowserKioskLauncher",
@@ -20,7 +19,6 @@ __all__ = [
 ]
 
 _LAZY_EXPORTS = {
-    "ADSBLauncher": ("apps.launchers.adsb_launcher", "ADSBLauncher"),
     "BrowserKioskLauncher": ("apps.launchers.browser_launcher", "BrowserKioskLauncher"),
     "StreamlitLauncher": ("apps.launchers.streamlit_launcher", "StreamlitLauncher"),
     "WeatherDashLauncher": ("apps.launchers.weather_dash_launcher", "WeatherDashLauncher"),

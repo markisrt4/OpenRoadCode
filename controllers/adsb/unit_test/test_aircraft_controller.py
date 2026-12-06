@@ -1,22 +1,23 @@
 """Aircraft controller and deterministic simulation tests."""
 
 from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
-from ui.adsb.aircraft_overlay_state import AircraftPoint
+from ui.adsb.aircraft_overlay_state import AircraftOverlayState, AircraftPoint
+from ui.adsb.aircraft_overlay_ui_if import AircraftOverlayUiIf
 from ui.navigation.map_ui_if import GeoPoint
 
 
-def simulated_aircraft(elapsed_s, count):
+def simulated_aircraft(elapsed_s: float, count: int) -> tuple[AircraftPoint, ...]:
     return tuple(
         AircraftPoint(f"{0xA00000 + i:06X}", GeoPoint(elapsed_s / 1000, i / 1000))
         for i in range(count)
     )
 
 
-class View:
+class View(AircraftOverlayUiIf):
     def __init__(self) -> None:
-        self.states = []
+        self.states: list[AircraftOverlayState] = []
 
-    def set_aircraft_overlay_state(self, state):
+    def set_aircraft_overlay_state(self, state: AircraftOverlayState) -> None:
         self.states.append(state)
 
 

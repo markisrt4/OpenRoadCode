@@ -9,6 +9,7 @@ import signal
 import tkinter as tk
 from collections.abc import Callable
 
+from apps.orcUi.display_connection import create_display_root, destroy_display_root
 from apps.orcUi.navigation_presenter import PositionPresentationState
 from apps.orcUi.notification_dispatcher import NotificationDispatcher
 from apps.orcUi.orc_theme import toggle
@@ -60,7 +61,7 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
         self._active_screen: ScreenUiIf | None = None
         self._shell: OrcUiShellView | None = None
         self._power_dialog: PowerDialog | None = None
-        self._root = tk.Tk()
+        self._root = create_display_root()
         self._performance_overlay = PerformanceOverlay(self._root)
         self._error_dialog = ErrorDialog(self._root, lambda: self._theme)
         self._software_update_dialog = SoftwareUpdateDialog(self._root, lambda: self._theme)
@@ -379,10 +380,7 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
         )
 
     def _destroy_root(self) -> None:
-        try:
-            self._root.destroy()
-        except tk.TclError:
-            pass
+        destroy_display_root(self._root)
 
     def handle_screen_action(self, action: UiAction) -> None:
         if not self._closing and self._active_screen is not None:

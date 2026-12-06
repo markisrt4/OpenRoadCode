@@ -27,6 +27,8 @@ from apps.orcUi.frontend.tk.radio_entry_panel import RadioEntryPanel
 from apps.orcUi.frontend.tk.radio_panel import RadioPanel
 from apps.orcUi.theme_runtime import theme_bundle
 from common.resource_cleanup import ResourceCleanup
+from controllers.adsb.live_snapshot import LiveAircraftSnapshots
+from controllers.adsb.sdrforge_transport import SdrForgeAdsbTransport
 from controllers.radio.adapters.radio_browser_directory import RadioBrowserDirectory
 from controllers.radio.adapters.sdrforge_rest_radio_backend import SdrForgeRestRadioBackend
 from controllers.radio.adapters.sdrforge_zmq_spectrum_adapter import SdrForgeTelemetrySubscriber
@@ -47,6 +49,7 @@ from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from hardware_io.rf.linux_usb_receiver_adapter import LinuxUsbReceiverAdapter
 from protocols.rigctl.rigctl_client import RigctlClient
 from protocols.sdrforge_control import authorize_local_sdrforge_request
+from ui.adsb.aircraft_overlay_state import AircraftPoint
 from ui.radio import AircraftMenuRequestHandlerIf
 from ui.radio.radio_visualization_config import (
     RadioRenderer,
@@ -96,12 +99,16 @@ def configure_radio(
     app: OrcUiApp,
     runtime: OrcUiApplicationRuntime,
     visualization_settings: RadioVisualizationSettingsIf | None = None,
+    *,
+    publish_aircraft: Callable[[tuple[AircraftPoint, ...]], None] = lambda _: None,
+    open_aircraft_map: Callable[[], None] | None = None,
 ) -> RadioComposition:
     """Compose radio UI against runtime-owned playback and SDR services."""
 
     with ResourceCleanup() as cleanup:
         rigctl_client = RigctlClient()
-        token = os.environ.get("SDRFORGE_ACQUISITION_TOKEN")
+        simulated = os.environ.get("ORC_ADSB_SIMULATION") == "1"
+        token = None if simulated else os.environ.get("SDRFORGE_ACQUISITION_TOKEN")
 
         def sync_theme(mode: ThemeMode) -> None:
             """Native radio widgets consume the ORC theme directly."""
@@ -165,7 +172,8 @@ def configure_radio(
         mode_changed(network_allowed())
         directory = RadioBrowserDirectory(timeout_s=10.0, network_allowed=network_allowed)
         favorites = StreamingRadioFavorites()
-        adsb_enabled = os.environ.get("ORC_NO_ADSB") != "1"
+        adsb_enabled = (managed is not None or simulated) and os.environ.get("ORC_NO_ADSB") != "1"
+        simulation_tracking = adsb_enabled and simulated
         adsb = (
             OrcUiAdsbControl(
                 set_managed_tracking=managed.set_adsb_tracking,
@@ -174,6 +182,31 @@ def configure_radio(
             if managed is not None
             else OrcUiAdsbControl()
         )
+
+        aircraft_transport = (
+            SdrForgeAdsbTransport(endpoint="tcp://127.0.0.1:5585", rest_url="http://127.0.0.1:5584")
+            if simulated
+            else SdrForgeAdsbTransport()
+        )
+        aircraft_count = 0
+
+        def update_aircraft(points: tuple[AircraftPoint, ...]) -> None:
+            nonlocal aircraft_count
+            if simulated and aircraft_count != len(points):
+                logging.getLogger(__name__).info("Simulated ADS-B aircraft: %d", len(points))
+            aircraft_count = len(points)
+            publish_aircraft(points)
+
+        aircraft_snapshots = LiveAircraftSnapshots(update_aircraft)
+
+        def stop_aircraft_transport() -> None:
+            aircraft_transport.stop()
+            aircraft_snapshots.disconnect()
+
+        resources.stop_aircraft_transport = stop_aircraft_transport
+        if adsb_enabled:
+            logging.getLogger(__name__).info("ADS-B subscriber starting (simulation=%s)", simulated)
+            aircraft_transport.start()
 
         def load_artwork(url: str) -> bytes:
             if not network_allowed():
@@ -296,6 +329,13 @@ def configure_radio(
             if source == "adsb" and not adsb_enabled:
                 app.set_screen_status("ADS-B intentionally disabled")
                 return
+            if source == "adsb":
+                if open_aircraft_map is not None:
+                    open_aircraft_map()
+                else:
+                    app.navigate_to("NAVIGATION")
+                request_adsb(True)
+                return
             app.navigate_to("RADIO")
             if source == "rf":
                 screen.open_rf()
@@ -304,8 +344,6 @@ def configure_radio(
                     app.set_screen_status("Offline mode: internet radio unavailable")
                     return
                 screen.open_streaming()
-            elif source == "adsb":
-                screen.open_adsb()
             elif source == "airband":
                 screen.open_airband()
             else:
@@ -364,16 +402,17 @@ def configure_radio(
             )
 
         def toggle_adsb(enabled: bool) -> tuple[bool, str | None]:
-            # An explicit ADS-B selection wins the shared SDR. Relinquish RF first.
+            nonlocal simulation_tracking
+            if simulated:
+                simulation_tracking = enabled
+                return enabled, None
             try:
-                if enabled and managed is None and runtime.radio.presented:
-                    runtime.radio.relinquish_for_adsb()
                 return adsb.set_tracking(enabled), None
             except (OSError, RuntimeError, ValueError) as error:
-                return adsb.tracking, f"ADS-B: {error}"
+                return False, f"ADS-B: {error}"
 
         adsb_io_lock = threading.Lock()
-        adsb_results: SimpleQueue[tuple[bool, int, str | None]] = SimpleQueue()
+        adsb_results: SimpleQueue[tuple[bool, str | None]] = SimpleQueue()
 
         def request_adsb(enabled: bool) -> None:
             """Serialize service transitions away from the Tk event thread."""
@@ -388,7 +427,7 @@ def configure_radio(
             def apply() -> None:
                 try:
                     effective, error = toggle_adsb(enabled)
-                    adsb_results.put((effective, adsb.aircraft_count, error))
+                    adsb_results.put((effective, error))
                 finally:
                     adsb_io_lock.release()
 
@@ -401,7 +440,7 @@ def configure_radio(
                 open_airband=lambda: show_radio_source("airband"),
             )
         )
-        app.set_adsb_state(enabled=False, aircraft_count=0, simulation=adsb.simulation)
+        app.set_adsb_state(enabled=simulation_tracking, aircraft_count=0, simulation=simulated)
 
         def observe_adsb_status() -> None:
             if not adsb_io_lock.acquire(blocking=False):
@@ -409,7 +448,9 @@ def configure_radio(
 
             def observe() -> None:
                 try:
-                    adsb_results.put((adsb.tracking, adsb.aircraft_count, None))
+                    adsb_results.put((simulation_tracking if simulated else adsb.tracking, None))
+                except (OSError, RuntimeError, ValueError) as error:
+                    adsb_results.put((False, f"ADS-B: {error}"))
                 finally:
                     adsb_io_lock.release()
 
@@ -418,13 +459,17 @@ def configure_radio(
         def refresh_adsb_status() -> None:
             if resources.closed:
                 return
+            if not simulated or simulation_tracking:
+                aircraft_transport.drain(aircraft_snapshots)
+            else:
+                aircraft_snapshots.disconnect()
             while True:
                 try:
-                    enabled, count, error = adsb_results.get_nowait()
+                    enabled, error = adsb_results.get_nowait()
                 except Empty:
                     break
                 app.set_adsb_state(
-                    enabled=enabled, aircraft_count=count, simulation=adsb.simulation
+                    enabled=enabled, aircraft_count=aircraft_count, simulation=simulated
                 )
                 if error is not None:
                     app.set_screen_status(error)

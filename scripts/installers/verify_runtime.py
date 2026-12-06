@@ -88,8 +88,6 @@ def verify_boot_services(args: argparse.Namespace, features: set[str]) -> int:
         units.extend(("gpsd.socket", "gpsd.service"))
     if args.service_manager:
         units.append(SERVICE_MANAGER_UNIT)
-    if "adsb" in features:
-        units.append("lighttpd.service")
 
     user_units = []
     if args.radio_service:
@@ -123,13 +121,13 @@ def verify_boot_services(args: argparse.Namespace, features: set[str]) -> int:
         failures += linger != "yes"
 
     if args.managed_rf:
-        for unit in ("libsdrforge-weather.service", "openroadcode-readsb@.service"):
+        for unit in ("libsdrforge-weather.service", "libsdrforge-adsb@.service"):
             state = systemd_state("is-enabled", unit, user=True)
             ok = state in {"static", "disabled"}
             report("PASS" if ok else "FAIL", f"{unit} on-demand unit", state)
             failures += not ok
         state = systemd_state("is-enabled", "readsb.service")
-        ok = state == "masked"
+        ok = state in {"masked", "not-found"}
         report("PASS" if ok else "FAIL", "Stock readsb boot protection", state)
         failures += not ok
     return failures
@@ -483,17 +481,6 @@ def main() -> int:
         failures += hardware_result(
             ok,
             f"automotive device {automotive_port}",
-            detail,
-            strict=args.strict_hardware,
-        )
-
-    adsb_enabled = nested(config, "auxiliary", "adsb", "enabled")
-    adsb_url = nested(config, "auxiliary", "adsb", "url")
-    if "adsb" in feature_set and adsb_enabled is True and isinstance(adsb_url, str):
-        ok, detail = http_endpoint(adsb_url)
-        failures += hardware_result(
-            ok,
-            f"ADS-B dashboard {adsb_url}",
             detail,
             strict=args.strict_hardware,
         )

@@ -57,7 +57,6 @@ flowchart TD
     radioRegistry --> fm["fm_radio"]
     radioRegistry --> airband["airband"]
     radioRegistry --> scanner["scanner bands"]
-    runtime --> adsb["ADSBLauncher"]
     runtime --> weather["WeatherDashLauncher"]
     runtime --> sdr["SDRResourceManager"]
 
@@ -72,7 +71,7 @@ flowchart TD
     class runtime,rotaryRuntime,radioRegistry orcService;
     class rotaryCfg,keyboardCfg,buttonCfg orcMessage;
     class encoders,keyboard,button,sdr orcAdapter;
-    class volume,fm,airband,scanner,adsb,weather orcApp;
+    class volume,fm,airband,scanner,weather orcApp;
 ```
 
 ## Usage

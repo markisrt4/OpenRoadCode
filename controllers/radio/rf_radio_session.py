@@ -287,43 +287,7 @@ class ReceiverSession:
                 self._native_view = "none"
             self._state = replace(self._state, view="none", loading=False, error="")
             return
-        host = self._host
-        if host is None:
-            raise ValueError("A native host is required")
-        with self._native_lock:
-            if not self._current(generation):
-                return
-            self._cleanup_native()
-        self._state = replace(self._state, loading=True, error="")
-        self._publish(generation)
-        self._application.relinquish_for_adsb()
-        with self._native_lock:
-            if not self._current(generation):
-                return
-            self._aircraft.assert_available()
-            self._aircraft.set_preferred_color_scheme(request.color_scheme)
-            self._aircraft.configure_browser_window(
-                position=(host.x, host.y), size=(host.width, host.height)
-            )
-            self._aircraft.launch(self._display)
-            self._native_view = "adsb"
-        with self._native_lock:
-            if not self._current(generation):
-                self._cleanup_native()
-                return
-            self._surface.embed(
-                0,
-                host.window_id,
-                host.width,
-                host.height,
-                window_class="OpenRoadCodeADSB",
-                relax_size_hints=False,
-                cancelled=lambda: not self._current(generation),
-            )
-            if not self._current(generation):
-                self._cleanup_native()
-                return
-            self._state = replace(self._state, view=self._native_view, loading=False)
+        raise RuntimeError("ADS-B is available on the native navigation map")
 
     def _perform(self, request: RadioRequest, generation: int) -> None:
         action = request.action

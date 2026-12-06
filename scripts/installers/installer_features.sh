@@ -125,7 +125,7 @@ get_feature_dependencies() {
     navigation)
       [[ "$target" == "termux" ]] && echo "desktop-ui" || echo "desktop-ui gps"
       ;;
-    adsb) echo "rtl-sdr" ;;
+    adsb) echo "sdrforge" ;;
     *) echo "" ;;
   esac
 }
@@ -178,7 +178,7 @@ get_feature_packages() {
       echo "rtl-sdr soapysdr-tools soapysdr-module-rtlsdr"
       ;;
     adsb)
-      echo "readsb lighttpd"
+      echo ""
       ;;
     bluetooth)
       echo "bluez libbluetooth-dev python3-bluez"
@@ -280,7 +280,7 @@ Available features:
   gps           GPSD and Python GPS/navigation support
   rtl-sdr       RTL-SDR device and SoapySDR support
   streamlit     Streamlit dashboard support
-  adsb          readsb + lighttpd ADS-B support (includes rtl-sdr)
+  adsb          Native SDRForge ADS-B support
   bluetooth     Bluetooth system and Python support
   automotive    Serial and CAN-bus support
   imu           MPU-6050 and Adafruit Blinka I2C support

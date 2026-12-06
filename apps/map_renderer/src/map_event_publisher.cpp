@@ -75,6 +75,13 @@ void MapEventPublisher::publishMapClick(
     auto& allocator = document.GetAllocator();
     document.AddMember("latitude", latitude, allocator);
     document.AddMember("longitude", longitude, allocator);
+    if (markerId.rfind("aircraft:", 0) == 0) {
+        const auto icao = markerId.substr(9);
+        document.SetObject();
+        document.AddMember("icao", rapidjson::Value(icao.c_str(), allocator), allocator);
+        publishJson("map.aircraft.selected", jsonString(document));
+        return;
+    }
     document.AddMember("selection_radius_m", selectionRadiusM, allocator);
     document.AddMember("marker_id", rapidjson::Value(markerId.c_str(), allocator), allocator);
     if (markerIndex != std::numeric_limits<std::size_t>::max()) {
