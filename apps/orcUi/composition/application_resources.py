@@ -34,6 +34,9 @@ from apps.orcUi.frontend.tk.vehicle_screen import VehicleScreen
 from apps.orcUi.map_platform_requests import MapPlatformRequests
 from apps.orcUi.performance_status import PerformanceStatusPresenter
 from common.resource_cleanup import ResourceCleanup, close_resources
+from controllers.adsb.aircraft_map_focus import focus_aircraft
+from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
+from frontends.common.map_aircraft_overlay_ui import MapAircraftOverlayUi
 from controllers.audio.linux_audio_settings import LinuxAudioSettings
 from controllers.navigation.current_position import get_current_position
 from controllers.navigation.host_location_settings_controller import HostLocationSettingsController
@@ -292,3 +295,22 @@ def register_navigation_destinations(app: OrcUiApp) -> None:
     ):
         if destination != "VISION" or os.environ.get("ORC_NO_CAMERA") != "1":
             app.register_navigation_destination(destination)
+
+
+def create_aircraft_overlay(
+    core: CoreComposition,
+) -> tuple[AircraftOverlayController, Callable[[], None]]:
+    """Compose aircraft presentation and the navigation action."""
+    app = core.app
+    aircraft_overlay = AircraftOverlayController(
+        MapAircraftOverlayUi(core.map_camera.renderer_client)
+    )
+    core.map_camera.observe_location(
+        lambda snapshot: aircraft_overlay.update_vehicle_position(snapshot.point)
+    )
+
+    def open_aircraft_map() -> None:
+        app.navigate_to("NAVIGATION")
+        focus_aircraft(core.map_camera.request_handler, aircraft_overlay.state.aircraft)
+
+    return aircraft_overlay, open_aircraft_map
