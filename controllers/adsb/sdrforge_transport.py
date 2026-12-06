@@ -96,7 +96,7 @@ class SdrForgeAdsbTransport:
             _LOG.debug("ADS-B REST snapshot unavailable")
 
     def _run(self) -> None:
-        socket = zmq.Context.instance().socket(zmq.SUB)
+        socket: zmq.Socket[bytes] = zmq.Context.instance().socket(zmq.SUB)
         try:
             socket.setsockopt(zmq.SUBSCRIBE, b"adsb.snapshot ")
             socket.setsockopt(zmq.RCVHWM, 8)

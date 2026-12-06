@@ -1,15 +1,18 @@
 """Native aircraft map command contract."""
 
+from collections.abc import Mapping
+
 from controllers.adsb.aircraft_overlay import aircraft_geojson
+from messaging.publisher_if import PublisherIf
 from protocols.map_renderer.map_renderer_client import MapRendererClient
 from protocols.map_renderer.map_renderer_protocol import MapRendererCommand
 
 
-class RecordingPublisher:
+class RecordingPublisher(PublisherIf):
     def __init__(self) -> None:
-        self.messages = []
+        self.messages: list[tuple[str, Mapping[str, object]]] = []
 
-    def publish(self, topic, payload):
+    def publish(self, topic: str, payload: Mapping[str, object]) -> None:
         self.messages.append((topic, payload))
 
 
@@ -37,4 +40,6 @@ def test_aircraft_command_uses_dedicated_map_layer() -> None:
 def test_empty_snapshot_publishes_clear() -> None:
     publisher = RecordingPublisher()
     MapRendererClient(publisher=publisher).set_aircraft(aircraft_geojson([]))
-    assert publisher.messages[-1][1]["geojson"]["features"] == []
+    geojson = publisher.messages[-1][1]["geojson"]
+    assert isinstance(geojson, dict)
+    assert geojson["features"] == []

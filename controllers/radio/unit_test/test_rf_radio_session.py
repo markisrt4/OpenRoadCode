@@ -133,7 +133,7 @@ def test_queued_launch_and_delivery_are_dropped_after_close(receiver: ReceiverFi
         r.session.bind(Mock())
 
 
-def test_queued_legacy_adsb_request_is_retired_on_close(receiver):
+def test_queued_legacy_adsb_request_is_retired_on_close(receiver: ReceiverFixture) -> None:
     r = receiver
     r.session.request(RadioRequest(RadioAction.ADSB, host=RadioHost(10, 20, 800, 400)))
     r.session.close()
@@ -147,7 +147,9 @@ def test_queued_legacy_adsb_request_is_retired_on_close(receiver):
     r.closed.assert_called_once()
 
 
-def test_legacy_adsb_request_does_not_transfer_receiver_ownership(receiver):
+def test_legacy_adsb_request_does_not_transfer_receiver_ownership(
+    receiver: ReceiverFixture,
+) -> None:
     r = receiver
     r.session.request(
         RadioRequest(RadioAction.ADSB, host=RadioHost(10, 20, 800, 400, 5, 6), color_scheme="light")
@@ -670,7 +672,7 @@ def test_native_launch_never_starts_or_embeds_sdrpp(receiver: ReceiverFixture) -
     assert not r.session._state.loading
 
 
-def test_legacy_adsb_launch_directs_user_to_native_map(receiver):
+def test_legacy_adsb_launch_directs_user_to_native_map(receiver: ReceiverFixture) -> None:
     r = receiver
     r.session.request(RadioRequest(RadioAction.ADSB, host=RadioHost(10, 20, 800, 400)))
     r.work.pop(0)()

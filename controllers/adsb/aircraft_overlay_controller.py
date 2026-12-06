@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Toolkit-independent aircraft presentation controller."""
 
+from collections.abc import Iterable
 from dataclasses import replace
 from math import asin, atan2, cos, isfinite, pi, sin, sqrt
 
@@ -10,12 +11,13 @@ from ui.adsb.aircraft_details_ui_if import (
     AircraftDetailsUiIf,
 )
 from ui.adsb.aircraft_overlay_request_handler_if import AircraftOverlayRequestHandlerIf
-from ui.adsb.aircraft_overlay_state import AircraftOverlayState
+from ui.adsb.aircraft_overlay_state import AircraftOverlayState, AircraftPoint
+from ui.adsb.aircraft_overlay_ui_if import AircraftOverlayUiIf
 from ui.navigation import GeoPoint
 
 
 class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetailsRequestHandlerIf):
-    def __init__(self, view, *, visible=True):
+    def __init__(self, view: AircraftOverlayUiIf, *, visible: bool = True) -> None:
         self._view = view
         self._details_ui: AircraftDetailsUiIf | None = None
         self._details_expanded = False
@@ -24,7 +26,7 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
         self._publish()
 
     @property
-    def state(self):
+    def state(self) -> AircraftOverlayState:
         return self._state
 
     def _publish(self) -> None:
@@ -72,7 +74,7 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
     def request_selected_aircraft_follow(self, enabled: bool) -> None:
         self.request_aircraft_follow(self._state.selected_icao if enabled else None)
 
-    def set_aircraft(self, aircraft):
+    def set_aircraft(self, aircraft: Iterable[AircraftPoint]) -> None:
         """Replace the full snapshot, dropping selections that have expired."""
         aircraft = tuple(aircraft)
         ids = {item.icao.upper() for item in aircraft}
@@ -88,11 +90,11 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
             self._details_expanded = False
         self._publish()
 
-    def request_aircraft_visible(self, visible):
+    def request_aircraft_visible(self, visible: bool) -> None:
         self._state = replace(self._state, enabled=bool(visible))
         self._publish()
 
-    def request_aircraft_selection(self, icao):
+    def request_aircraft_selection(self, icao: str | None) -> None:
         icao = icao.upper() if icao else None
         if icao and icao not in {item.icao.upper() for item in self._state.aircraft}:
             icao = None
@@ -104,7 +106,7 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
         )
         self._publish()
 
-    def request_aircraft_follow(self, icao):
+    def request_aircraft_follow(self, icao: str | None) -> None:
         icao = icao.upper() if icao else None
         if icao and icao not in {item.icao.upper() for item in self._state.aircraft}:
             icao = None

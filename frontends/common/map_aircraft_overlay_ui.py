@@ -3,18 +3,26 @@
 
 from collections import deque
 from math import degrees, isfinite
+from typing import Protocol
 
+from ui.adsb.aircraft_overlay_state import AircraftOverlayState
 from ui.adsb.aircraft_overlay_ui_if import AircraftOverlayUiIf
 
 
-class MapAircraftOverlayUi(AircraftOverlayUiIf):
-    def __init__(self, renderer):
-        self._renderer = renderer
-        self._trail = deque(maxlen=120)
-        self._trail_icao = None
+class AircraftRendererIf(Protocol):
+    """Native aircraft feature publication contract."""
 
-    def set_aircraft_overlay_state(self, state):
-        features = []
+    def set_aircraft(self, geojson: dict[str, object]) -> None: ...
+
+
+class MapAircraftOverlayUi(AircraftOverlayUiIf):
+    def __init__(self, renderer: AircraftRendererIf) -> None:
+        self._renderer = renderer
+        self._trail: deque[list[float]] = deque(maxlen=120)
+        self._trail_icao: str | None = None
+
+    def set_aircraft_overlay_state(self, state: AircraftOverlayState) -> None:
+        features: list[dict[str, object]] = []
         if self._trail_icao != state.selected_icao or not state.enabled:
             self._trail.clear()
             self._trail_icao = state.selected_icao
@@ -36,7 +44,7 @@ class MapAircraftOverlayUi(AircraftOverlayUiIf):
                     coordinate = [longitude, latitude]
                     if not self._trail or self._trail[-1] != coordinate:
                         self._trail.append(coordinate)
-                props = {
+                props: dict[str, object] = {
                     "icao": aircraft.icao.upper(),
                     "selected": aircraft.icao.upper() == state.selected_icao,
                     "aircraft_kind": "rotor"

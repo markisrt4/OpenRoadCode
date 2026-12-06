@@ -15,7 +15,7 @@ from ui.adsb.aircraft_overlay_state import AircraftPoint
 from ui.navigation import GeoPoint
 
 
-def test_selection_expiry():
+def test_selection_expiry() -> None:
     controller = AircraftOverlayController(Mock())
     details = Mock()
     controller.set_ui(details)
@@ -27,7 +27,7 @@ def test_selection_expiry():
     assert controller.state.selected_icao is None
 
 
-def test_relative_position():
+def test_relative_position() -> None:
     distance, bearing = relative_position(GeoPoint(0, 0), GeoPoint(0, pi / 180))
     assert distance == pytest.approx(111195, abs=2)
     assert bearing == pytest.approx(pi / 2)
@@ -35,9 +35,9 @@ def test_relative_position():
 
 
 @pytest.mark.parametrize("payload", [None, {}, {"icao": "invalid"}, {"icao": 123456}])
-def test_invalid_selection(payload):
+def test_invalid_selection(payload: object) -> None:
     assert decode_aircraft_selection(payload) is None
 
 
-def test_valid_selection():
+def test_valid_selection() -> None:
     assert decode_aircraft_selection({"icao": "abc123"}) == "ABC123"

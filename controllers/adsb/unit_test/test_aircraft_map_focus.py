@@ -46,5 +46,5 @@ def test_single_focus() -> None:
         (None, None, "Unknown aircraft"),
     ],
 )
-def test_emitter_labels(tc, category, label) -> None:
+def test_emitter_labels(tc: int | None, category: int | None, label: str) -> None:
     assert emitter_label(tc, category) == label
