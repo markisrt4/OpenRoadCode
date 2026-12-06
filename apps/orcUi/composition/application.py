@@ -23,6 +23,7 @@ from apps.orcUi.composition.application_resources import (
     _report,
     bind_screen_telemetry,
     bind_settings_navigation,
+    create_aircraft_overlay,
     create_audio_settings,
     create_navigation_maps,
     create_software_update,
@@ -56,8 +57,6 @@ from apps.orcUi.performance_status import PerformanceStatusPresenter
 from apps.orcUi.theme_runtime import theme_bundle
 from common.app_settings import AppSettingsStore
 from common.resource_cleanup import ResourceCleanup
-from controllers.adsb.aircraft_map_focus import focus_aircraft
-from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
 from controllers.navigation.host_location_settings_controller import HostLocationSettingsController
 from controllers.navigation.location_sharing_controller import LocationSharingController
 from controllers.navigation.map_controls_drawer_controller import MapControlsDrawerController
@@ -67,7 +66,6 @@ from controllers.navigation.navigation_view_controller import NavigationViewCont
 from controllers.navigation.waze_gesture_controller import WazeGestureController
 from controllers.weather.radar_palette import RadarPalette
 from controllers.weather.radar_replay_controller import RadarReplayController
-from frontends.common.map_aircraft_overlay_ui import MapAircraftOverlayUi
 from frontends.tk.system.diagnostics_screen import DiagnosticsScreen
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from protocols.map_renderer.map_aircraft_selection_source import MapAircraftSelectionSource
@@ -94,17 +92,7 @@ def create_orc_ui_composition(
         core.presentation.observe_weather_alert(app.present_weather_alert)
         register_navigation_destinations(app)
         rf_visualization_settings = JsonRadioVisualizationSettings()
-        aircraft_overlay = AircraftOverlayController(
-            MapAircraftOverlayUi(core.map_camera.renderer_client)
-        )
-        core.map_camera.observe_location(
-            lambda snapshot: aircraft_overlay.update_vehicle_position(snapshot.point)
-        )
-
-        def open_aircraft_map() -> None:
-            app.navigate_to("NAVIGATION")
-            focus_aircraft(core.map_camera.request_handler, aircraft_overlay.state.aircraft)
-
+        aircraft_overlay, open_aircraft_map = create_aircraft_overlay(core)
         radio = configure_radio(
             app,
             runtime,
