@@ -22,3 +22,11 @@ def create_display_root() -> tk.Tk:
         ):
             raise DisplayUnavailableError(str(error)) from error
         raise
+
+
+def destroy_display_root(root: tk.Tk) -> None:
+    """Destroy the root, tolerating an already destroyed Tcl window."""
+    try:
+        root.destroy()
+    except tk.TclError:
+        pass
