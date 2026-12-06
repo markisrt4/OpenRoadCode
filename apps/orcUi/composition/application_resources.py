@@ -36,7 +36,6 @@ from apps.orcUi.performance_status import PerformanceStatusPresenter
 from common.resource_cleanup import ResourceCleanup, close_resources
 from controllers.adsb.aircraft_map_focus import focus_aircraft
 from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
-from frontends.common.map_aircraft_overlay_ui import MapAircraftOverlayUi
 from controllers.audio.linux_audio_settings import LinuxAudioSettings
 from controllers.navigation.current_position import get_current_position
 from controllers.navigation.host_location_settings_controller import HostLocationSettingsController
@@ -46,6 +45,7 @@ from controllers.navigation.waze_gesture_controller import WazeGestureController
 from controllers.system.software_update import CheckoutUpdates, SoftwareUpdateController
 from controllers.weather.radar_replay_controller import RadarReplayController
 from controllers.weather.weather_overlay_controller import WeatherOverlayController
+from frontends.common.map_aircraft_overlay_ui import MapAircraftOverlayUi
 from frontends.tk.games import GamesScreen
 from frontends.tk.system.diagnostics_screen import DiagnosticsScreen
 from services.common.system_performance_monitor import SystemPerformanceMonitor
