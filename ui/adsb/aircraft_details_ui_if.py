@@ -64,5 +64,7 @@ class AircraftSelectionSourceIf(Protocol):
     """UI-thread access to pending aircraft selection events."""
 
     def poll(self) -> str | None:
-        """Return a pending aircraft identity, or None."""
+        """Poll for a pending aircraft selection.
+        @return Aircraft identity, or None when no selection is pending.
+        """
         ...
