@@ -118,7 +118,15 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             if platform is not MapPlatform.CESIUM:
                 self._flight.request(FlightAction.STOP)
             if platform is MapPlatform.CESIUM and self._view is None:
-                self._view = self._initial_view()
+                self._view = (
+                    CesiumViewerState(
+                        self._position,
+                        label="3D map",
+                        destination_marker_visible=False,
+                    )
+                    if self._position is not None
+                    else self._initial_view()
+                )
             self._generation += 1
             generation = self._generation
             self._state = replace(
