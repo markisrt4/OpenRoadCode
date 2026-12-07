@@ -91,7 +91,8 @@ try
     send(R"({"command":"set_zoom","zoom":14})");
     command = receive();
     assert(command.command == "set_zoom" && command.zoom == 14);
-    send(R"({"command":"set_route","operation_id":"route-1","geojson":{"type":"FeatureCollection","features":[]}})");
+    send(
+        R"({"command":"set_route","operation_id":"route-1","geojson":{"type":"FeatureCollection","features":[]}})");
     command = receive();
     assert(command.command == "set_route" && command.operationId == "route-1");
     assert(!command.geojson.empty());
