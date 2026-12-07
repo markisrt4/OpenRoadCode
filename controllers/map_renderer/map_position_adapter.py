@@ -126,7 +126,7 @@ class MapPositionAdapter:
 
     def update(self, state: PositionState) -> None:
         """Accept one authoritative position fix."""
-        if not state.has_fix or state.latitude_deg is None or state.longitude_deg is None:
+        if not state.has_fix or state.latitude_rad is None or state.longitude_rad is None:
             return
 
         now = self._clock()
@@ -135,7 +135,7 @@ class MapPositionAdapter:
             self._latest_fix = state
             self._latest_fix_time = now
             if self._display_position is None:
-                self._display_position = (state.latitude_deg, state.longitude_deg)
+                self._display_position = (math.degrees(state.latitude_rad), math.degrees(state.longitude_rad))
                 self._last_frame_time = now
                 self._apply_motion_bearing_locked()
                 first_fix = True
@@ -217,15 +217,15 @@ class MapPositionAdapter:
 
         elapsed = max(0.0, now - fix_time)
         prediction_age = min(elapsed, self._maximum_prediction_age_s)
-        latitude, longitude = fix.latitude_deg, fix.longitude_deg
+        latitude, longitude = fix.latitude_rad, fix.longitude_rad
         assert latitude is not None and longitude is not None
-        target = (latitude, longitude)
+        target = (math.degrees(latitude), math.degrees(longitude))
 
         motion = self._ground_motion
         speed = motion.speed_mps if motion is not None else None
         course = (
-            motion.course_deg
-            if motion is not None and speed is not None and speed >= self._minimum_course_speed_mps
+            math.degrees(motion.course_rad)
+            if motion is not None and motion.course_rad is not None and speed is not None and speed >= self._minimum_course_speed_mps
             else None
         )
         if speed is not None and course is not None:
@@ -317,11 +317,11 @@ class MapPositionAdapter:
         motion = self._ground_motion
         if (
             motion is not None
-            and motion.course_deg is not None
+            and motion.course_rad is not None
             and motion.speed_mps is not None
             and motion.speed_mps >= self._minimum_course_speed_mps
         ):
-            self._bearing = motion.course_deg % 360.0
+            self._bearing = math.degrees(motion.course_rad) % 360.0
 
 
 def _interpolate(
