@@ -32,7 +32,7 @@ jobs:
           SANITIZER: ${{ matrix.sanitizer }}
         run: |
           mkdir -p "$RUNNER_TEMP/map-native"
-          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+          docker run --rm -i --network none --cap-drop ALL --security-opt no-new-privileges \
             --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" \
             -e COMPILER -e SANITIZER -e HOME=/tmp \
             -v "$GITHUB_WORKSPACE:/workspace:ro" -v "$RUNNER_TEMP/map-native:/output:rw" \
@@ -55,7 +55,7 @@ jobs:
         if: matrix.compiler == 'clang' && matrix.sanitizer == 'none'
         run: |
           set -euo pipefail
-          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+          docker run --rm -i --network none --cap-drop ALL --security-opt no-new-privileges \
             --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" \
             -e HOME=/tmp -v "$GITHUB_WORKSPACE:/workspace:ro" \
             -v "$RUNNER_TEMP/map-native:/output:rw" orc-native-quality:ci bash -se <<'NATIVE'
