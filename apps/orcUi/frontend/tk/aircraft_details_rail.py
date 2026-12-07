@@ -98,12 +98,13 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         ).pack(anchor=tk.W)
         buttons = tk.Frame(cameras, bg=theme.background)
         buttons.pack(fill=tk.X)
+        self._camera_buttons: dict[str, tk.Button] = {}
         for name, action in (
-            ("Overhead", on_overhead),
+            ("Track", on_overhead),
             ("Chase", on_chase),
             ("Exit", on_exit),
         ):
-            tk.Button(
+            button = tk.Button(
                 buttons,
                 text=name,
                 state=tk.NORMAL if action is not None else tk.DISABLED,
@@ -118,7 +119,10 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
                 activeforeground=theme.text,
                 activebackground=theme.control_active,
                 disabledforeground=theme.text_muted,
-            ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
+            )
+            self._camera_buttons[name] = button
+            if name != "Exit":
+                button.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
 
         viewport = tk.Canvas(self, bg=theme.background, highlightthickness=0)
         viewport.pack(fill=tk.BOTH, expand=True)
@@ -228,6 +232,18 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         self._bind_scroll(body)
         self._bind_scroll(advanced)
         self._show_tab("Overview")
+
+    def set_camera_mode(self, mode: str | None) -> None:
+        """Highlight the active camera and show Exit only for Cesium."""
+        for name, button in self._camera_buttons.items():
+            button.configure(
+                bg=self._theme.control_active if name == mode else self._theme.control_background
+            )
+        exit_button = self._camera_buttons["Exit"]
+        if mode == "Chase":
+            exit_button.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
+        else:
+            exit_button.pack_forget()
 
     def _show_tab(self, name: str) -> None:
         """Switch instrument pages without recreating live widgets."""
