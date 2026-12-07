@@ -34,8 +34,8 @@ class BrowserPositionAdapter:
             raise ValueError("accuracy must not be negative")
 
         return PositionState(
-            latitude_deg=latitude,
-            longitude_deg=longitude,
+            latitude_rad=math.radians(latitude),
+            longitude_rad=math.radians(longitude),
             altitude_m=altitude,
             accuracy_m=accuracy,
             fix_mode=3 if altitude is not None else 2,
