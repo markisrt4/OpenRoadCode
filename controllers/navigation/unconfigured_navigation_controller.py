@@ -43,7 +43,7 @@ class UnconfiguredNavigationController(NavigationControllerIf):
     def stop(self) -> None:
         pass
 
-    def reset_heading(self, heading_deg: float = 0.0) -> None:
+    def reset_heading(self, heading_rad: float = 0.0) -> None:
         self._raise_unavailable()
 
     def calibrate_stationary(
