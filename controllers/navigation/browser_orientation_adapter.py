@@ -35,9 +35,9 @@ class BrowserOrientationAdapter:
             raise ValueError("roll must be between -90 and 90 degrees")
 
         return OrientationState(
-            heading_deg=heading,
-            pitch_deg=pitch,
-            roll_deg=roll,
+            heading_rad=math.radians(heading) if heading is not None else None,
+            pitch_rad=math.radians(pitch) if pitch is not None else None,
+            roll_rad=math.radians(roll) if roll is not None else None,
             absolute=absolute,
             source="browser",
         )
