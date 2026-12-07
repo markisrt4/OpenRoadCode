@@ -11,6 +11,9 @@ from collections.abc import Callable
 from datetime import datetime
 from threading import Lock
 
+from navigationforge.inertial import remove_gravity, subtract
+from navigationforge.kinematics import Vector3 as SharedVector
+
 from controllers.navigation.complementary_orientation_estimator import (
     ComplementaryOrientationEstimator,
 )
@@ -362,17 +365,12 @@ class NavigationController(NavigationControllerIf):
         roll_deg: float,
     ) -> Vector3:
         """Remove the estimated gravity vector from body-frame acceleration."""
-        pitch_rad = math.radians(pitch_deg)
-        roll_rad = math.radians(roll_deg)
-        gravity = cls.STANDARD_GRAVITY_MPS2
-        gravity_x = -gravity * math.sin(pitch_rad)
-        gravity_y = gravity * math.sin(roll_rad) * math.cos(pitch_rad)
-        gravity_z = gravity * math.cos(roll_rad) * math.cos(pitch_rad)
-        return Vector3(
-            x=acceleration.x - gravity_x,
-            y=acceleration.y - gravity_y,
-            z=acceleration.z - gravity_z,
+        result = remove_gravity(
+            SharedVector(acceleration.x, acceleration.y, acceleration.z),
+            pitch_deg,
+            roll_deg,
         )
+        return Vector3(result.x, result.y, result.z)
 
     @staticmethod
     def _add_vectors(left: Vector3, right: Vector3) -> Vector3:
@@ -380,7 +378,10 @@ class NavigationController(NavigationControllerIf):
 
     @staticmethod
     def _subtract_vectors(left: Vector3, right: Vector3) -> Vector3:
-        return Vector3(left.x - right.x, left.y - right.y, left.z - right.z)
+        result = subtract(
+            SharedVector(left.x, left.y, left.z), SharedVector(right.x, right.y, right.z)
+        )
+        return Vector3(result.x, result.y, result.z)
 
     @staticmethod
     def _divide_vector(vector: Vector3, divisor: int) -> Vector3:
