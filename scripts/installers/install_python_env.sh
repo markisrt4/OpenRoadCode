@@ -205,7 +205,7 @@ fi
 
 echo "[*] Installing shared music-analysis engine..."
 bash "$SCRIPT_DIR/install_libmusicforge.sh"
-python -m pip install --no-deps 'libNavigationForge @ git+https://github.com/markisrt4/libNavigationForge.git@b9c2e8b615a503472189ea6d6b6ae2eb90633f0f'
+python -m pip install --no-deps 'libNavigationForge @ git+https://github.com/markisrt4/libNavigationForge.git@d39f7e1c33e22e76e80bb8e2a81573d9b3c7f930'
 
 if [[ " ${FEATURES[*]} " == *" sdrforge "* ]]; then
   bash "$SCRIPT_DIR/install_libsdrforge.sh"
