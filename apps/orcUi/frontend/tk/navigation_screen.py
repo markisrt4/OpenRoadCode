@@ -221,6 +221,9 @@ class NavigationScreen(TkScreen, RadarControlsIf):
                 self._panel,
                 self._aircraft_handler,
                 theme=self._theme_bundle().ui,
+                on_overhead=lambda: self._request_aircraft_camera(MapPlatform.MAPLIBRE),
+                on_chase=lambda: self._request_aircraft_camera(MapPlatform.CESIUM),
+                on_exit=lambda: self._request_aircraft_camera(None),
             )
             self._aircraft_handler.set_ui(self._aircraft_rail)
             self._poll_aircraft_selection(self._platform_generation)
@@ -240,6 +243,20 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         if self._radar_handler is not None and self._radar_state.enabled:
             for delay_ms in (300, 700, 1200, 2500, 5000, 10000):
                 self._host.schedule_ui_callback(delay_ms, self._refresh_map_radar)
+
+    def _request_aircraft_camera(self, platform: MapPlatform | None) -> None:
+        """Route aircraft camera actions through the existing map runtime."""
+        if self._aircraft_handler is None or self._map_platform is None:
+            return
+        if platform is None:
+            self._aircraft_handler.request_selected_aircraft_follow(False)
+            self.request_map_platform(MapPlatform.MAPLIBRE)
+            return
+        if platform not in self._map_platform.state.available_platforms:
+            self._host.set_screen_status(f"{platform.value} aircraft camera unavailable")
+            return
+        self._aircraft_handler.request_selected_aircraft_follow(True)
+        self.request_map_platform(platform)
 
     def _poll_aircraft_selection(self, generation: int) -> None:
         if generation != self._platform_generation or self._panel is None:
