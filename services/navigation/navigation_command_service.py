@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Mapping
@@ -88,7 +89,7 @@ class NavigationCommandService:
             return NavigationCommandResult(True, "Stationary calibration complete")
 
         if command == RESET_HEADING_COMMAND:
-            self._controller.reset_heading(float(args.get("heading_deg", 0.0)))
+            self._controller.reset_heading(math.radians(float(args.get("heading_deg", 0.0))))
             return NavigationCommandResult(True, "Heading reset complete")
 
         if command in {CALCULATE_ROUTE_COMMAND, START_ROUTE_COMMAND}:
@@ -174,13 +175,13 @@ class NavigationCommandService:
             position is None
             or not position.has_fix
             or position.is_cached
-            or position.latitude_deg is None
-            or position.longitude_deg is None
+            or position.latitude_rad is None
+            or position.longitude_rad is None
         ):
             raise ValueError("current live navigation position is unavailable")
         return {
-            "latitude": position.latitude_deg,
-            "longitude": position.longitude_deg,
+            "latitude": math.degrees(position.latitude_rad),
+            "longitude": math.degrees(position.longitude_rad),
         }
 
     def _geocode_destination(self, destination: str) -> Mapping[str, float]:
