@@ -338,7 +338,7 @@ The `desktop-ui` and `navigation` features use the native Tk/X11 and MapLibre
 interfaces and do not install a web browser. Select `--feature browser`
 explicitly for browser-backed applications.
 
-On Linux and Raspberry Pi, select `--feature sdrforge` to install native radio support. The installer uses a pinned upstream revision. Developers can set `LIBSDRFORGE_SOURCE` to use a local checkout.
+On Linux and Raspberry Pi, select `--feature sdrforge` to install native radio support. The installer uses a pinned upstream revision. Developers can install a clean editable checkout at the declared revision.
 
 For the integrated media path on Debian/Ubuntu, run:
 

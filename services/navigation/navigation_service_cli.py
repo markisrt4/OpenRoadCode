@@ -12,6 +12,11 @@ import os
 import sys
 from pathlib import Path
 
+from scripts.runtime_dependencies import require_dependencies
+
+if __name__ == "__main__" and not {"-h", "--help"}.intersection(sys.argv[1:]):
+    require_dependencies("libnavigationforge")
+
 from navigationforge.route_playback_position_source import RoutePlaybackPositionSource
 from navigationforge.route_simulation_if import RouteSimulationIf
 from navigationforge.simulated_ground_motion_source import SimulatedGroundMotionSource

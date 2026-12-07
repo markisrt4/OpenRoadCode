@@ -5,6 +5,11 @@
 
 from __future__ import annotations
 
+from scripts.runtime_dependencies import require_dependencies
+
+if __name__ == "__main__":
+    require_dependencies("libnavigationforge")
+
 from apps.carUi.car_ui_dependencies import CarUiDependencies
 from apps.carUi.car_ui_frontend import CarUiFrontend
 from apps.carUi.car_ui_startup import initialize_car_ui_dependencies

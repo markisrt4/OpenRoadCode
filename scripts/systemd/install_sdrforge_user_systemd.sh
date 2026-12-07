@@ -7,6 +7,9 @@ if (( EUID == 0 )); then
   exit 1
 fi
 python_bin="${OPENROADCODE_PYTHON:?Set OPENROADCODE_PYTHON to the installed virtualenv Python}"
+project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+revision_check="$project_root/scripts/dependency_revisions.py"
+"$python_bin" -I "$revision_check" check libsdrforge --project-root "$project_root"
 "$python_bin" -m sdrforge.live_transport_server --help >/dev/null
 unit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 mkdir -p "$unit_dir"
@@ -59,7 +62,8 @@ After=pipewire.service wireplumber.service
 Type=simple
 Environment=PYTHONUNBUFFERED=1
 $rf_environment
-ExecStart="$python_bin" -m sdrforge.live_transport_server
+ExecStartPre="$python_bin" -I "${revision_check//%/%%}" check libsdrforge --project-root "${project_root//%/%%}"
+ExecStart="$python_bin" -I -m sdrforge.live_transport_server
 Restart=on-failure
 RestartSec=2
 

@@ -337,3 +337,53 @@ The parser also accepts explicit
 `services.navigation.inputs.gps.source = "browser"` for compositions that do not
 apply a device-source profile overlay. Route playback remains separate and
 continues to suppress both live sources until simulation ends.
+
+## Verify Python dependencies
+
+OpenRoadCode declares its Forge Git dependencies in
+[`pyproject.toml`](../pyproject.toml). The Linux, Termux, and quality installers
+use the same revisions. ORC UI and navigation startup check the distributions
+installed in the interpreter that will run them. A package version alone is
+insufficient because two Git revisions can have the same version.
+
+Activate the environment used by the launcher or service, then run from the
+repository root. For Termux this is typically `venv-termux`. Hosted and local
+quality use `.venv-quality`.
+
+```sh
+git switch feature/flight-camera
+python scripts/dependency_revisions.py status --json
+python scripts/dependency_revisions.py sync --dry-run libnavigationforge
+python scripts/dependency_revisions.py sync libnavigationforge
+python scripts/dependency_revisions.py check libnavigationforge
+```
+
+Startup prints the selected interpreter and the exact repair command. It exits
+before loading navigation consumers if the package is stale, missing, or lacks
+Git provenance. Ordinary startup performs no installation. Checking works
+offline, and sync needs remote access only when the selected source must be
+fetched. To diagnose an installed service, use the interpreter configured in
+its service launcher. The runtime verifier ships in the checkout and needs
+neither the Forge CI quality environment nor native packages for Git checks.
+
+For editable development, install a clean local checkout at the declared
+commit using the same interpreter and `python -m pip install --no-deps -e
+/path/to/checkout`. Its Git `origin` must match the declared repository.
+Synchronization preserves local and editable installs. Save your work and
+select the declared revision before restarting. A non-editable install from
+a local directory does not provide exact Git provenance.
+
+```mermaid
+flowchart LR
+    M["Python dependency declarations"] --> S["Linux, Termux, or quality installer"]
+    S --> P["Selected Python environment"]
+    M --> V["Startup verification"]
+    P --> V
+    V -->|Verified| A["ORC UI or navigation service"]
+    V -->|Failure| D["Terminal diagnostics and exact repair command"]
+```
+
+<div class="mermaid-legend">
+Legend: rectangles show configuration, the environment, and execution stages.
+Arrows show how both installation and startup use the same declarations.
+</div>

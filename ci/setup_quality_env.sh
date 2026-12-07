@@ -24,7 +24,13 @@ done
     --native numpy --native scipy --native pillow --native pyzmq \
     --drop-constraint mypy --drop-constraint ruff --drop-constraint librt \
     --drop-constraint mypy_extensions --drop-constraint pathspec -- "${dev_requirements[@]}" \
-    "${packages[@]}" PyYAML scipy python-dateutil \
-    'libmusicforge[analysis] @ git+https://github.com/markisrt4/libMusicForge.git@9edc8a51bca70bbd98fbb866272a44a212e351af' \
-    'libsdrforge[zmq,audio] @ git+https://github.com/markisrt4/libSDRForge.git@7871e0d392fa8af6ca7af8f7648ad17ee0ada9b3' \
-    'libNavigationForge @ git+https://github.com/markisrt4/libNavigationForge.git@029161061eab03eacc24fda5814588e258cf75f6'
+    "${packages[@]}" PyYAML scipy python-dateutil "httpx>=0.27,<1"
+
+"$env_dir/bin/python" -I scripts/dependency_revisions.py sync libnavigationforge libmusicforge libsdrforge
+if [[ -z "${TERMUX_VERSION:-}" && "${PREFIX:-}" != */com.termux/files/usr ]]; then
+    music_requirement="$("$env_dir/bin/python" -I scripts/dependency_revisions.py installed-requirement libmusicforge)"
+    sdr_requirement="$("$env_dir/bin/python" -I scripts/dependency_revisions.py installed-requirement libsdrforge)"
+    "$env_dir/bin/python" -m pip install -c constraints-quality-linux.txt "$music_requirement" "$sdr_requirement"
+fi
+"$env_dir/bin/python" -I scripts/dependency_revisions.py check libnavigationforge libmusicforge libsdrforge
+"$env_dir/bin/python" -I -m forge_ci.dependencies

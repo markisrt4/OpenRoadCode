@@ -1,108 +1,55 @@
-"""Source selection must reject old 0.1.0 trees without executing real pip."""
+"""Every installer delegates Git revisions to the same declaration."""
 
 import os
-import shutil
+import re
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
+from scripts.dependency_revisions import declarations
 
-@pytest.fixture
-def installer(tmp_path):
-    project = tmp_path / "workspace/OpenRoadCode"
-    directory = project / "scripts/installers"
-    directory.mkdir(parents=True)
-    original = Path(__file__).resolve().parents[3] / "scripts/installers/install_libmusicforge.sh"
-    script = directory / original.name
-    shutil.copy2(original, script)
-    interpreter = tmp_path / "selected python"
-    interpreter.write_text("""#!/bin/sh
-if [ "$1" = "-" ]; then
-  exec "$ORC_REAL_PYTHON" "$@"
-fi
-printf '%s\\n' "$*" >> "$ORC_PYTHON_CALLS"
-""")
-    interpreter.chmod(0o755)
-    calls = tmp_path / "calls.txt"
-    env = {
-        **os.environ,
-        "PYTHON": str(interpreter),
-        "ORC_REAL_PYTHON": sys.executable,
-        "ORC_PYTHON_CALLS": str(calls),
-        "PREFIX": "",
-    }
-    env.pop("LIBMUSICFORGE_SOURCE", None)
-    sibling = project.parent / "libMusicForge"
-
-    def run(source=None, termux=False):
-        selected = env.copy()
-        if source is not None:
-            selected["LIBMUSICFORGE_SOURCE"] = str(source)
-        if termux:
-            selected["PREFIX"] = "/data/data/com.termux/files/usr"
-        return subprocess.run(
-            ["bash", str(script)], env=selected, capture_output=True, text=True, timeout=10
-        )
-
-    return sibling, calls, run
+ROOT = Path(__file__).resolve().parents[3]
 
 
-def local_package(root, *, analysis):
-    root.mkdir()
-    text = '[project]\nname="libmusicforge"\nversion="0.1.0"\n'
-    if analysis:
-        text += '[project.optional-dependencies]\nanalysis=["numpy>=1.26"]\n'
-        module = root / "src/musicforge/analysis/__init__.py"
-        module.parent.mkdir(parents=True)
-        module.write_text("# Compatible source-layout fixture\n")
-    (root / "pyproject.toml").write_text(text)
-
-
-def test_stale_sibling_falls_back_to_verified_remote_without_changing_checkout(installer):
-    sibling, calls, run = installer
-    local_package(sibling, analysis=False)
-    previous = (sibling / "pyproject.toml").read_bytes()
-    result = run()
+@pytest.mark.parametrize("termux", [True, False])
+def test_music_installer_verifies_the_selected_interpreter(termux, tmp_path):
+    python = tmp_path / "selected python"
+    python.write_text('#!/bin/sh\nprintf "%s\n" "$*" >> "$ORC_PYTHON_CALLS"\n')
+    python.chmod(0o755)
+    calls = tmp_path / "calls"
+    result = subprocess.run(
+        ["bash", str(ROOT / "scripts/installers/install_libmusicforge.sh")],
+        env={
+            **os.environ,
+            "PYTHON": str(python),
+            "ORC_PYTHON_CALLS": str(calls),
+            "LIBMUSICFORGE_SOURCE": "",
+            "PREFIX": "",
+            "TERMUX_VERSION": "0.118" if termux else "",
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     assert result.returncode == 0, result.stderr
-    assert "Skipping incompatible sibling" in result.stderr
-    command = calls.read_text()
-    assert "libMusicForge.git@7ca7cd444291ab02bea0e82df13bd05620634420" in command
-    forced = [line for line in command.splitlines() if "--force-reinstall" in line]
-    assert len(forced) == 1 and "--no-deps" in forced[0]
-    assert (sibling / "pyproject.toml").read_bytes() == previous
+    recorded = calls.read_text()
+    assert "dependency_revisions.py sync libmusicforge" in recorded
+    assert "dependency_revisions.py check libmusicforge" in recorded
+    assert ("installed-requirement libmusicforge" in recorded) == (not termux)
+    assert ("-c import numpy" in recorded) == termux
 
 
-def test_explicit_stale_local_override_fails_before_pip(installer):
-    sibling, calls, run = installer
-    local_package(sibling, analysis=False)
-    result = run(sibling)
-    assert result.returncode == 1
-    assert "lacks the analysis module or extra" in result.stderr
-    assert not calls.exists()
-
-
-def test_compatible_sibling_still_supports_local_library_development(installer):
-    sibling, calls, run = installer
-    local_package(sibling, analysis=True)
-    result = run()
-    assert result.returncode == 0, result.stderr
-    command = calls.read_text()
-    requirement = next(line for line in command.splitlines() if " --upgrade " in line).split(
-        " --upgrade ", 1
-    )[1]
-    assert requirement.endswith("[analysis]")
-    assert Path(requirement.removesuffix("[analysis]")).resolve() == sibling.resolve()
-    assert "git+https://" not in command
-
-
-def test_termux_replaces_package_without_asking_pip_to_install_numpy(installer):
-    sibling, calls, run = installer
-    local_package(sibling, analysis=False)
-    result = run(termux=True)
-    assert result.returncode == 0, result.stderr
-    command = calls.read_text()
-    assert "--force-reinstall --no-deps git+https://" in command
-    assert "[analysis]" not in command
-    assert "-c import numpy" in command
+def test_installation_paths_do_not_duplicate_git_pins():
+    pins = declarations(ROOT)
+    assert set(pins) == {"libnavigationforge", "libmusicforge", "libsdrforge"}
+    for relative in (
+        "ci/setup_quality_env.sh",
+        "scripts/installers/install_python_env.sh",
+        "scripts/installers/install_libmusicforge.sh",
+        "scripts/installers/install_libsdrforge.sh",
+        "scripts/termux/install.sh",
+    ):
+        script = (ROOT / relative).read_text()
+        assert "dependency_revisions.py" in script
+        assert not re.search(r"(?:libNavigationForge|libMusicForge|libSDRForge)\.git@", script)

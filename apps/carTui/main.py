@@ -10,6 +10,11 @@ import curses
 import os
 from pathlib import Path
 
+from scripts.runtime_dependencies import require_dependencies
+
+if __name__ == "__main__":
+    require_dependencies("libnavigationforge")
+
 from apps.carTui.car_tui import CarTui
 from apps.carTui.car_tui_dependencies import CarTuiDependencies
 from apps.carTui.radio_catalog import build_car_tui_radios

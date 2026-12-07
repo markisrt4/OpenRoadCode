@@ -6,7 +6,7 @@ import tomllib
 from ci import quality_gate
 
 
-def setup_gate(monkeypatch, failed_action=None):
+def setup_gate(monkeypatch, failed_action=None, *, revision_status=0):
     commands = []
     monkeypatch.setattr(quality_gate, "version", lambda name: "0.10.1")
 
@@ -14,6 +14,8 @@ def setup_gate(monkeypatch, failed_action=None):
         commands.append(command)
         assert kwargs["cwd"] == quality_gate.PROJECT_ROOT
         assert kwargs["check"] is False
+        if command[1:] == ["-I", "scripts/dependency_revisions.py", "check"]:
+            return subprocess.CompletedProcess(command, revision_status)
         assert command[1:3] == ["-I", "-c"]
         return subprocess.CompletedProcess(command, int(command[-1] == failed_action))
 
@@ -24,7 +26,8 @@ def setup_gate(monkeypatch, failed_action=None):
 def test_checks_only_runs_ui_boundaries_once_and_omits_tests(monkeypatch):
     commands = setup_gate(monkeypatch)
     assert quality_gate.main(["--checks-only"]) == 0
-    assert [command[-1] for command in commands] == [
+    assert commands[0][1:] == ["-I", "scripts/dependency_revisions.py", "check"]
+    assert [command[-1] for command in commands[1:]] == [
         "check",
         "types",
         "docs",
@@ -41,7 +44,8 @@ def test_checks_only_runs_ui_boundaries_once_and_omits_tests(monkeypatch):
 def test_full_gate_adds_test_suites_once(monkeypatch):
     commands = setup_gate(monkeypatch)
     assert quality_gate.main([]) == 0
-    assert [command[-1] for command in commands] == ["validate"]
+    assert commands[0][1:] == ["-I", "scripts/dependency_revisions.py", "check"]
+    assert [command[-1] for command in commands[1:]] == ["validate"]
     with (quality_gate.PROJECT_ROOT / "forge-ci.toml").open("rb") as stream:
         config = tomllib.load(stream)
     assert config["quality"]["stages"].count("test") == 1
@@ -78,3 +82,11 @@ def test_failed_bootstrap_prevents_validation(monkeypatch):
     monkeypatch.setattr(quality_gate.subprocess, "run", run)
     assert quality_gate.main([]) == 7
     assert commands == [["bash", "scripts/install_forge_ci.sh"]]
+
+
+def test_dependency_revision_failure_blocks_all_quality_stages(monkeypatch):
+    commands = setup_gate(monkeypatch, revision_status=1)
+    assert quality_gate.main([]) == 1
+    assert [command[1:] for command in commands] == [
+        ["-I", "scripts/dependency_revisions.py", "check"]
+    ]

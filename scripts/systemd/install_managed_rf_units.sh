@@ -30,7 +30,8 @@ Description=SDRForge native ADS-B receiver %I
 [Service]
 Type=simple
 EnvironmentFile="${rf_config//%/%%}"
-ExecStart="$python_bin" -m sdrforge.live_transport_server --mode=ADSB --device-serial="%I" --rest-port=5574 --rigctl-port=4534 --zmq-endpoint=tcp://127.0.0.1:5575 --presets-path=%t/openroadcode-adsb-presets.json
+ExecStartPre="$python_bin" -I "${revision_check//%/%%}" check libsdrforge --project-root "${project_root//%/%%}"
+ExecStart="$python_bin" -I -m sdrforge.live_transport_server --mode=ADSB --device-serial="%I" --rest-port=5574 --rigctl-port=4534 --zmq-endpoint=tcp://127.0.0.1:5575 --presets-path=%t/openroadcode-adsb-presets.json
 Restart=no
 KillMode=control-group
 EOF
@@ -43,7 +44,8 @@ After=pipewire.service wireplumber.service
 [Service]
 Type=simple
 EnvironmentFile="${rf_config//%/%%}"
-ExecStart="$python_bin" -m sdrforge.live_transport_server --rest-port=5572 --rigctl-port=4533 --zmq-endpoint=tcp://127.0.0.1:5573 --presets-path=%t/openroadcode-weather-presets.json
+ExecStartPre="$python_bin" -I "${revision_check//%/%%}" check libsdrforge --project-root "${project_root//%/%%}"
+ExecStart="$python_bin" -I -m sdrforge.live_transport_server --rest-port=5572 --rigctl-port=4533 --zmq-endpoint=tcp://127.0.0.1:5573 --presets-path=%t/openroadcode-weather-presets.json
 Restart=no
 EOF
 

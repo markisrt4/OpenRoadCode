@@ -11,7 +11,7 @@ RUNTIME_CONFIG="${OPENROADCODE_RUNTIME_CONFIG:-$PROJECT_ROOT/config/runtime.toml
 SERVICE_NAME="openroadcode-navigation.service"
 SERVICE_STOPPED=false
 
-if [[ ! -x "$PYTHON_BIN" ]]; then
+if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
     PYTHON_BIN="python3"
 fi
 
@@ -47,6 +47,7 @@ restore_installed_service() {
 if [[ "${OPENROADCODE_INSTALLED_SERVICE:-0}" != 1 ]] \
         && command -v systemctl >/dev/null 2>&1 \
         && systemctl is-active --quiet "$SERVICE_NAME"; then
+    "$PYTHON_BIN" "$PROJECT_ROOT/scripts/dependency_revisions.py" check libnavigationforge --project-root "$PROJECT_ROOT"
     echo "Temporarily stopping installed $SERVICE_NAME for foreground navigation..."
     if ! service_control stop; then
         echo "Unable to stop $SERVICE_NAME; its command and location ports remain owned." >&2
