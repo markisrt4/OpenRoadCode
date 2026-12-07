@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 
 from math import nextafter
-import pytest
 
+import pytest
 from navigationforge.route_geometry import RouteGeometry, RouteProjection
 from navigationforge.route_planning import (
     GeoPoint,
