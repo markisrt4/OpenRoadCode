@@ -2,10 +2,12 @@
 """Toolkit-independent aircraft details presentation and selection requests."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
 from ui.adsb.aircraft_overlay_state import AircraftPoint
+from ui.navigation import GeoPoint
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +33,9 @@ class AircraftDetailsUiIf(ABC):
 
 
 class AircraftDetailsRequestHandlerIf(ABC):
+    def set_overhead_center(self, center: Callable[[GeoPoint], None] | None) -> None:
+        """Bind an optional overhead camera position sink."""
+
     @abstractmethod
     def set_ui(self, ui: AircraftDetailsUiIf | None) -> None:
         """Bind or detach the transient aircraft details presentation.
