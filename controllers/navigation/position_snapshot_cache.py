@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import math
 from datetime import datetime
 from typing import Any
 
@@ -19,7 +20,7 @@ DEFAULT_POSITION_CACHE_DIRECTORY = openroadcode_cache_dir("position")
 class PositionSnapshotCache:
     """Persist and restore the most recent valid position fix."""
 
-    KEY = "position:last-good-fix:v1"
+    KEY = "position:last-good-fix:v2"
 
     def __init__(self, storage: PersistentCacheIf) -> None:
         self._storage = storage
@@ -48,14 +49,14 @@ class PositionSnapshotCache:
         if (
             state.is_cached
             or not state.has_fix
-            or state.latitude_deg is None
-            or state.longitude_deg is None
+            or state.latitude_rad is None
+            or state.longitude_rad is None
         ):
             raise ValueError("only valid live position fixes can be cached")
         value = {
             "received_at": state.received_at.isoformat(),
-            "latitude_deg": state.latitude_deg,
-            "longitude_deg": state.longitude_deg,
+            "latitude_rad": state.latitude_rad,
+            "longitude_rad": state.longitude_rad,
             "altitude_m": state.altitude_m,
             "fix_mode": state.fix_mode,
             "accuracy_m": state.accuracy_m,
@@ -70,17 +71,17 @@ class PositionSnapshotCache:
     def _decode(value: Any) -> PositionState:
         if not isinstance(value, dict):
             raise ValueError("invalid position snapshot")
-        latitude = float(value["latitude_deg"])
-        longitude = float(value["longitude_deg"])
+        latitude = float(value["latitude_rad"])
+        longitude = float(value["longitude_rad"])
         fix_mode = int(value["fix_mode"])
-        if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+        if not -math.pi / 2 <= latitude <= math.pi / 2 or not -math.pi <= longitude <= math.pi:
             raise ValueError("cached coordinates are out of range")
         if fix_mode < 2:
             raise ValueError("cached position has no usable fix")
         return PositionState(
             received_at=datetime.fromisoformat(value["received_at"]),
-            latitude_deg=latitude,
-            longitude_deg=longitude,
+            latitude_rad=latitude,
+            longitude_rad=longitude,
             altitude_m=_optional_float(value.get("altitude_m")),
             fix_mode=fix_mode,
             accuracy_m=_optional_float(value.get("accuracy_m")),
