@@ -236,12 +236,12 @@ def create_software_update(core: CoreComposition, app: OrcUiApp) -> SoftwareUpda
 
 
 def create_navigation_maps(
-    core: CoreComposition, cleanup: ResourceCleanup
+    core: CoreComposition, cleanup: ResourceCleanup, aircraft: AircraftOverlayController
 ) -> tuple[CesiumMapRuntime, MapPlatformRequests]:
     """Own the map runtime and bind the retained position, route, and POI overlays."""
     navigation_maps = CesiumMapRuntime(
         core.map_runtime,
-        CesiumEmbeddedViewer(),
+        CesiumEmbeddedViewer(aircraft_state=lambda: aircraft.state),
         initial_view=initial_terrain_view,
     )
     cleanup.callback(navigation_maps.close)

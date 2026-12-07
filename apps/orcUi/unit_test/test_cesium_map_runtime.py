@@ -12,6 +12,7 @@ from ui.navigation.map_platform_if import MapPlatform
 from ui.navigation.map_runtime_if import MapRuntimeState
 from ui.navigation.poi_overlay_state import PoiOverlayState
 from ui.navigation.route_overlay_state import RouteOverlayState
+from ui.navigation.virtual_flight_if import FlightAction, FlightView
 
 
 @pytest.fixture
@@ -397,3 +398,55 @@ def test_leaving_navigation_closes_hidden_retained_browser(mounted):
     flush(runtime)
     viewer.resume.assert_not_called()
     assert viewer.open.call_count == 2
+
+
+def test_virtual_flight_workflow_returns_to_retained_live_fix(mounted):
+    runtime, _, viewer = mounted
+    viewer.consume_flight_actions.return_value = ()
+    explore(runtime)
+    runtime.request_follow(True)
+    live = GeoPoint(0.6, -1.0)
+    runtime.update_position(live)
+    runtime.request_flight(FlightAction.START)
+    assert runtime.flight_frame.position.latitude_rad == live.latitude_rad
+
+    def render():
+        runtime._worker.submit(runtime._tick, runtime._generation).result(timeout=3)
+
+    runtime.request_flight(FlightAction.RIGHT)
+    render()
+    assert viewer.update_flight.call_args.args[0].turn_rad_s > 0
+    runtime.request_flight(FlightAction.CAMERA)
+    render()
+    assert viewer.update_flight.call_args.args[0].view is FlightView.FREE_LOOK
+    viewer.consume_flight_actions.return_value = (FlightAction.CAMERA, FlightAction.PAUSE)
+    render()
+    viewer.consume_flight_actions.return_value = ()
+    frame = viewer.update_flight.call_args.args[0]
+    assert frame.paused and frame.view is FlightView.COCKPIT
+    render()
+    assert runtime.flight_frame == frame
+    runtime.request_flight(FlightAction.PAUSE)
+    assert not runtime.flight_frame.paused
+    runtime.request_flight(FlightAction.RESET)
+    assert runtime.flight_frame.view is FlightView.CHASE
+    assert runtime.flight_frame.course_rad == 0
+    latest = GeoPoint(0.61, -1.01)
+    runtime.update_position(latest)
+    runtime.request_flight(FlightAction.STOP)
+    render()
+    viewer.update_flight.assert_called_with(None)
+    viewer.update_position.assert_called_with(latest, True)
+
+
+def test_flight_renderer_disconnect_clears_session(mounted):
+    runtime, native, viewer = mounted
+    explore(runtime)
+    viewer.consume_flight_actions.return_value = ()
+    runtime.request_flight(FlightAction.START)
+    viewer.update_flight.side_effect = RuntimeError("renderer disconnected")
+    runtime._worker.submit(runtime._tick, runtime._generation).result(timeout=3)
+    assert runtime.flight_frame is None
+    assert runtime.state.active is MapPlatform.MAPLIBRE
+    assert "renderer disconnected" in runtime.state.status
+    native.launch.assert_called_with(100)

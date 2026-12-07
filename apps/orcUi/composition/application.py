@@ -192,7 +192,9 @@ def create_orc_ui_composition(
             core.presentation,
         )
         cleanup.callback(overlays.close)
-        navigation_maps, navigation_map_requests = create_navigation_maps(core, cleanup)
+        navigation_maps, navigation_map_requests = create_navigation_maps(
+            core, cleanup, aircraft_overlay
+        )
         host_location = None
         waydroid_enabled, scrcpy_enabled = _android_panel_backends()
 

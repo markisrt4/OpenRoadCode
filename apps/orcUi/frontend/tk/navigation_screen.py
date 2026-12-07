@@ -27,6 +27,7 @@ from ui.navigation.navigation_places_request_handler_if import (
     NavigationPlacesFactoryIf,
     NavigationPlacesRequestHandlerIf,
 )
+from ui.navigation.virtual_flight_if import VirtualFlightControlIf
 from ui.navigation.waze_request_handler_if import WazeRequestHandlerIf
 from ui.screen_ui_if import ScreenId
 from ui.system.online_mode_if import OnlineModeIf
@@ -40,6 +41,7 @@ from ui.weather.radar_ui_if import RadarUiState
 from .aircraft_details_rail import AircraftDetailsRail
 from .navigation_panel import NavigationPanel
 from .screen_builders import build_navigation_screen
+from .virtual_flight_bar import VirtualFlightBar
 
 
 class NavigationScreen(TkScreen, RadarControlsIf):
@@ -98,6 +100,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._radar_handler: RadarRequestHandlerIf | None = None
         self._radar_state = RadarUiState()
         self._panel: NavigationPanel | None = None
+        self._flight_bar: VirtualFlightBar | None = None
         self._aircraft_handler = aircraft_handler
         self._aircraft_source = aircraft_source
         self._aircraft_rail: AircraftDetailsRail | None = None
@@ -208,6 +211,8 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             self._drawer_controller = None
             self._close_places_session()
             raise
+        if isinstance(self._map_platform, VirtualFlightControlIf):
+            self._flight_bar = VirtualFlightBar(self._panel, self._map_platform)
         if drawer_controller is not None:
             drawer_controller.set_ui(self._panel)
         if self._aircraft_handler is not None:
@@ -336,6 +341,13 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._map_platform.resize(width, height, self._panel.winfo_toplevel().winfo_id())
         state = self._map_platform.state
         self._panel.apply_map_platform_state(state)
+        if self._flight_bar is not None:
+            if state.active is MapPlatform.CESIUM and not state.busy:
+                if not self._flight_bar.winfo_manager():
+                    self._flight_bar.place(relx=0, rely=1, anchor="sw", relwidth=1)
+                self._flight_bar.refresh()
+            else:
+                self._flight_bar.place_forget()
         status = state.status.replace("MapLibre", "Map")
         if status != self._platform_status:
             self._platform_status = status

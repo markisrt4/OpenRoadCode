@@ -6,10 +6,13 @@ import re
 import subprocess
 import time
 import uuid
+from collections.abc import Callable
 from contextlib import ExitStack
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+from navigationforge.aviation import estimate_attitude
 
 from apps.launchers.browser_launcher import BrowserKioskLauncher
 from apps.launchers.cesium_sdk import sdk_directory
@@ -29,11 +32,13 @@ from apps.launchers.state_boundary_overlay import load_state_boundary_overlay
 from common.logging.logging_paths import logging_file_path
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from protocols.chromium.chromium_devtools_client import ChromiumDevToolsClient
+from ui.adsb.aircraft_overlay_state import AircraftOverlayState
 from ui.navigation import GeoPoint
 from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControl, MapLayerControls
 from ui.navigation.map_platform_if import ExplorationCameraAction
 from ui.navigation.poi_overlay_state import PoiOverlayState
 from ui.navigation.route_overlay_state import RouteOverlayState
+from ui.navigation.virtual_flight_if import FlightAction, VirtualFlightFrame
 
 
 def _diagnostic(stage, **details):
@@ -69,7 +74,11 @@ def _rendering_arguments():
 class CesiumEmbeddedViewer:
     """Worker-owned browser, local HTTP origin, profile and native surface."""
 
-    def __init__(self, *, embedder=None):
+    def __init__(
+        self, *, embedder=None, aircraft_state: Callable[[], AircraftOverlayState] | None = None
+    ):
+        self._aircraft_state = aircraft_state
+        self._sent_aircraft: AircraftOverlayState | None = None
         self._embedder = embedder or X11WindowEmbedder(timeout_seconds=0.5)
         self._resources = None
         self._browser = None
@@ -80,6 +89,8 @@ class CesiumEmbeddedViewer:
         self._manual_revision = 0
         self._manual_pending = False
         self._poi_selection = None
+        self._sent_aircraft = None
+        self._flight_actions: tuple[FlightAction, ...] = ()
 
     def open(self, state, parent_window_id, size, current=lambda: True):
         self.close()
@@ -346,7 +357,7 @@ class CesiumEmbeddedViewer:
             self._target,
             "Runtime.evaluate",
             {
-                "expression": "({revision:window.ORCManualCameraRevision||0,poi:window.ORCConsumePoiSelection?window.ORCConsumePoiSelection():null,controls:window.ORCMapLayerState?window.ORCMapLayerState():[]})",
+                "expression": "({flight:window.ORCConsumeFlightActions?.()||[],revision:window.ORCManualCameraRevision||0,poi:window.ORCConsumePoiSelection?window.ORCConsumePoiSelection():null,controls:window.ORCMapLayerState?window.ORCMapLayerState():[]})",
                 "returnByValue": True,
             },
         )
@@ -362,6 +373,11 @@ class CesiumEmbeddedViewer:
                 for item in value.get("controls", [])
             )
         )
+        self._flight_actions = tuple(
+            FlightAction(action)
+            for action in value.get("flight", ())
+            if isinstance(action, str) and action in FlightAction and action != FlightAction.START
+        )
         revision = value.get("revision", 0)
         if type(revision) is int and revision != self._manual_revision:
             self._manual_pending = True
@@ -369,6 +385,7 @@ class CesiumEmbeddedViewer:
         marker_id = value.get("poi")
         if isinstance(marker_id, str) and marker_id:
             self._poi_selection = marker_id
+        self._update_aircraft()
         return True
 
     def consume_manual_camera(self):
@@ -378,6 +395,10 @@ class CesiumEmbeddedViewer:
     def consume_poi_selection(self):
         marker_id, self._poi_selection = self._poi_selection, None
         return marker_id
+
+    def consume_flight_actions(self) -> tuple[FlightAction, ...]:
+        actions, self._flight_actions = self._flight_actions, ()
+        return actions
 
     def update_position(self, position, follow_enabled):
         if self._devtools is None:
@@ -399,6 +420,63 @@ class CesiumEmbeddedViewer:
         )
         if result.get("exceptionDetails") or result.get("result", {}).get("value") is not True:
             raise RuntimeError("3D vehicle tracking rejected the update")
+
+    def _update_aircraft(self) -> None:
+        if self._aircraft_state is None:
+            return
+        state = self._aircraft_state()
+        if state == self._sent_aircraft:
+            return
+        document = [
+            {
+                "id": item.icao,
+                "label": item.callsign or item.icao,
+                "latitude_rad": item.position.latitude_rad,
+                "longitude_rad": item.position.longitude_rad,
+                "altitude_m": item.gnss_altitude_m,
+            }
+            for item in state.aircraft
+            if state.enabled and item.position is not None
+        ]
+        result = self._devtools.command(
+            self._target,
+            "Runtime.evaluate",
+            {
+                "expression": f"window.ORCUpdateTraffic({json.dumps(document, allow_nan=False)})",
+                "returnByValue": True,
+            },
+        )
+        if result.get("exceptionDetails") or result.get("result", {}).get("value") is not True:
+            raise RuntimeError("3D renderer rejected the traffic snapshot")
+        self._sent_aircraft = state
+
+    def update_flight(self, frame: VirtualFlightFrame | None) -> None:
+        if self._devtools is None:
+            raise RuntimeError("3D flight renderer is not ready")
+        document = None
+        if frame is not None:
+            roll, pitch, _ = estimate_attitude(
+                frame.speed_m_s, frame.climb_m_s, frame.course_rad, frame.turn_rad_s
+            ).to_euler()
+            document = {
+                "latitude_rad": frame.position.latitude_rad,
+                "longitude_rad": frame.position.longitude_rad,
+                "altitude_m": frame.position.altitude_m,
+                "course_rad": frame.course_rad,
+                "pitch_rad": pitch,
+                "roll_rad": roll,
+                "view": frame.view.value,
+            }
+        result = self._devtools.command(
+            self._target,
+            "Runtime.evaluate",
+            {
+                "expression": f"window.ORCUpdateFlight({json.dumps(document, allow_nan=False)})",
+                "returnByValue": True,
+            },
+        )
+        if result.get("exceptionDetails") or result.get("result", {}).get("value") is not True:
+            raise RuntimeError("3D renderer rejected the flight frame")
 
     def update_poi_overlay(self, state):
         if self._devtools is None:
@@ -440,6 +518,7 @@ class CesiumEmbeddedViewer:
         self._manual_revision = 0
         self._manual_pending = False
         self._poi_selection = None
+        self._sent_aircraft = None
         try:
             if resources is not None:
                 # Close the browser while attached, before the Tk host is destroyed.

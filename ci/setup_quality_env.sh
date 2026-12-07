@@ -27,4 +27,4 @@ done
     "${packages[@]}" PyYAML scipy python-dateutil \
     'libmusicforge[analysis] @ git+https://github.com/markisrt4/libMusicForge.git@9edc8a51bca70bbd98fbb866272a44a212e351af' \
     'libsdrforge[zmq,audio] @ git+https://github.com/markisrt4/libSDRForge.git@7871e0d392fa8af6ca7af8f7648ad17ee0ada9b3' \
-    'libNavigationForge @ git+https://github.com/markisrt4/libNavigationForge.git@7f4954045289cbcda04aa7219ead424b2f0f20e0'
+    'libNavigationForge @ git+https://github.com/markisrt4/libNavigationForge.git@029161061eab03eacc24fda5814588e258cf75f6'
