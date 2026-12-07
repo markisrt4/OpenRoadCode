@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from threading import Lock
@@ -23,15 +22,15 @@ from messaging.contracts.navigation.imu_state_message import Vector3Data
 @dataclass(frozen=True, slots=True)
 class NavigationBusSnapshot:
     timestamp: datetime | None
-    heading_deg: float | None
-    pitch_deg: float | None
-    roll_deg: float | None
+    heading_rad: float | None
+    pitch_rad: float | None
+    roll_rad: float | None
     acceleration_mps2: Vector3Data | None
     linear_acceleration_mps2: Vector3Data | None
     angular_velocity_rad_s: Vector3Data | None
     gps: PositionState | None
     ground_speed_m_s: float | None
-    course_deg: float | None
+    course_rad: float | None
     vertical_speed_m_s: float | None
     turn_rate_rad_s: float | None
     attitude_source: str | None
@@ -68,15 +67,15 @@ class NavigationBusState:
     def __init__(self) -> None:
         self._lock = Lock()
         self._timestamp: datetime | None = None
-        self._heading_deg: float | None = None
-        self._pitch_deg: float | None = None
-        self._roll_deg: float | None = None
+        self._heading_rad: float | None = None
+        self._pitch_rad: float | None = None
+        self._roll_rad: float | None = None
         self._acceleration_mps2: Vector3Data | None = None
         self._linear_acceleration_mps2: Vector3Data | None = None
         self._angular_velocity_rad_s: Vector3Data | None = None
         self._gps: PositionState | None = None
         self._ground_speed_m_s: float | None = None
-        self._course_deg: float | None = None
+        self._course_rad: float | None = None
         self._vertical_speed_m_s: float | None = None
         self._turn_rate_rad_s: float | None = None
         self._attitude_source: str | None = None
@@ -92,9 +91,9 @@ class NavigationBusState:
     def set_attitude(self, message: AttitudeStateMessage) -> None:
         with self._lock:
             self._timestamp = _datetime(message)
-            self._heading_deg = _degrees(message.data.heading_rad)
-            self._pitch_deg = _degrees(message.data.pitch_rad)
-            self._roll_deg = _degrees(message.data.roll_rad)
+            self._heading_rad = message.data.heading_rad
+            self._pitch_rad = message.data.pitch_rad
+            self._roll_rad = message.data.roll_rad
             self._attitude_source = message.source
             self._attitude_count += 1
             self._error = None
@@ -114,8 +113,8 @@ class NavigationBusState:
         received_at = _datetime(message)
         gps = PositionState(
             received_at=received_at,
-            latitude_deg=_degrees(data.latitude_rad),
-            longitude_deg=_degrees(data.longitude_rad),
+            latitude_rad=data.latitude_rad,
+            longitude_rad=data.longitude_rad,
             altitude_m=data.altitude_m,
             fix_mode=data.fix_mode,
             satellites_visible=data.satellites_visible,
@@ -136,7 +135,7 @@ class NavigationBusState:
         with self._lock:
             self._timestamp = _datetime(message)
             self._ground_speed_m_s = data.ground_speed_m_s
-            self._course_deg = _degrees(data.course_rad)
+            self._course_rad = data.course_rad
             self._vertical_speed_m_s = data.vertical_speed_m_s
             self._turn_rate_rad_s = data.turn_rate_rad_s
             self._motion_source = message.source
@@ -151,15 +150,15 @@ class NavigationBusState:
         with self._lock:
             return NavigationBusSnapshot(
                 timestamp=self._timestamp,
-                heading_deg=self._heading_deg,
-                pitch_deg=self._pitch_deg,
-                roll_deg=self._roll_deg,
+                heading_rad=self._heading_rad,
+                pitch_rad=self._pitch_rad,
+                roll_rad=self._roll_rad,
                 acceleration_mps2=self._acceleration_mps2,
                 linear_acceleration_mps2=self._linear_acceleration_mps2,
                 angular_velocity_rad_s=self._angular_velocity_rad_s,
                 gps=self._gps,
                 ground_speed_m_s=self._ground_speed_m_s,
-                course_deg=self._course_deg,
+                course_rad=self._course_rad,
                 vertical_speed_m_s=self._vertical_speed_m_s,
                 turn_rate_rad_s=self._turn_rate_rad_s,
                 attitude_source=self._attitude_source,
@@ -172,10 +171,6 @@ class NavigationBusState:
                 motion_count=self._motion_count,
                 error=self._error,
             )
-
-
-def _degrees(value: float | None) -> float | None:
-    return None if value is None else math.degrees(value)
 
 
 def _datetime(message) -> datetime:
