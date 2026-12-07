@@ -81,6 +81,23 @@ try
         send(sentinel);
         assert(receive().command == "set_center");
     }
+    // Reject malformed framing and prefix-matching topics without losing the next command.
+    publisher.send(zmq::buffer("map.command", 11), zmq::send_flags::none);
+    publisher.send(zmq::buffer("map.command.extra", 17), zmq::send_flags::sndmore);
+    publisher.send(zmq::buffer(sentinel), zmq::send_flags::none);
+    publisher.send(zmq::buffer("map.command", 11), zmq::send_flags::sndmore);
+    publisher.send(zmq::buffer(sentinel), zmq::send_flags::sndmore);
+    publisher.send(zmq::buffer("extra", 5), zmq::send_flags::none);
+    send(R"({"command":"set_zoom","zoom":14})");
+    command = receive();
+    assert(command.command == "set_zoom" && command.zoom == 14);
+    send(R"({"command":"set_route","operation_id":"route-1","geojson":{"type":"FeatureCollection","features":[]}})");
+    command = receive();
+    assert(command.command == "set_route" && command.operationId == "route-1");
+    assert(!command.geojson.empty());
+    send(R"({"command":"search_weather_cities","request_id":42})");
+    command = receive();
+    assert(command.command == "search_weather_cities" && command.requestId == 42);
     std::cout << "Vehicle command parsing checks passed\n";
 }
 catch (const std::exception &error)
