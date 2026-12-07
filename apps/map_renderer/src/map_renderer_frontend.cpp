@@ -13,20 +13,14 @@
 #include <cassert>
 #include <iostream>
 
-MapRendererFrontend::MapRendererFrontend(
-    std::unique_ptr<mbgl::Renderer> renderer_,
-    MapView& mapView_
-)
-    : mapView(mapView_),
-      renderer(std::move(renderer_))
+MapRendererFrontend::MapRendererFrontend(std::unique_ptr<mbgl::Renderer> renderer_,
+                                         MapView                        &mapView_)
+    : mapView(mapView_), renderer(std::move(renderer_))
 {
     mapView.setRendererFrontend(this);
 }
 
-
-MapRendererFrontend::~MapRendererFrontend() =
-    default;
-
+MapRendererFrontend::~MapRendererFrontend() = default;
 
 void MapRendererFrontend::reset()
 {
@@ -34,35 +28,23 @@ void MapRendererFrontend::reset()
     renderer.reset();
 }
 
-
-void MapRendererFrontend::setObserver(
-    mbgl::RendererObserver& observer
-)
+void MapRendererFrontend::setObserver(mbgl::RendererObserver &observer)
 {
     assert(renderer);
     renderer->setObserver(&observer);
 }
 
-
-void MapRendererFrontend::update(
-    std::shared_ptr<mbgl::UpdateParameters> params
-)
+void MapRendererFrontend::update(std::shared_ptr<mbgl::UpdateParameters> params)
 {
-    updateParameters =
-        std::move(params);
+    updateParameters = std::move(params);
 
     mapView.invalidate();
 }
 
-
-const mbgl::TaggedScheduler&
-MapRendererFrontend::getThreadPool() const
+const mbgl::TaggedScheduler &MapRendererFrontend::getThreadPool() const
 {
-    return mapView
-        .getRendererBackend()
-        .getThreadPool();
+    return mapView.getRendererBackend().getThreadPool();
 }
-
 
 void MapRendererFrontend::render()
 {
@@ -70,26 +52,20 @@ void MapRendererFrontend::render()
 
     assert(renderer);
 
-    if (!updateParameters) {
+    if (!updateParameters)
+    {
         return;
     }
 
-    mbgl::gfx::BackendScope guard{
-        mapView.getRendererBackend(),
-        mbgl::gfx::BackendScope::ScopeType::Implicit
-    };
+    mbgl::gfx::BackendScope guard{mapView.getRendererBackend(),
+                                  mbgl::gfx::BackendScope::ScopeType::Implicit};
 
-    auto updateParameters_ =
-        updateParameters;
+    auto updateParameters_ = updateParameters;
 
-    renderer->render(
-        updateParameters_
-    );
+    renderer->render(updateParameters_);
 }
 
-
-mbgl::Renderer*
-MapRendererFrontend::getRenderer()
+mbgl::Renderer *MapRendererFrontend::getRenderer()
 {
     assert(renderer);
     return renderer.get();

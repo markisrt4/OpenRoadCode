@@ -5,12 +5,20 @@
 #include <cassert>
 #include <map>
 #include <variant>
-struct Value {
+struct Value
+{
     std::variant<std::string, int> value;
-    template <typename T> bool is() const { return std::holds_alternative<T>(value); }
-    template <typename T> T get() const { return std::get<T>(value); }
+    template <typename T> bool     is() const
+    {
+        return std::holds_alternative<T>(value);
+    }
+    template <typename T> T get() const
+    {
+        return std::get<T>(value);
+    }
 };
-int main() {
+int main()
+{
     std::map<std::string, Value> properties;
     assert(weatherCityHitId(properties).empty());
     properties["weather_city_id"] = Value{42};

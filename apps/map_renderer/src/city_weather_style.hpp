@@ -9,12 +9,14 @@
 #include <string>
 
 /** @brief Add large weather values with smaller city names above other map overlays. */
-inline std::string withCityWeatherStyle(const std::string& style) {
+inline std::string withCityWeatherStyle(const std::string &style)
+{
     rapidjson::Document document;
     document.Parse(style.c_str());
-    if (document.HasParseError() || !document.IsObject() ||
-        !document.HasMember("sources") || !document["sources"].IsObject() ||
-        !document.HasMember("layers") || !document["layers"].IsArray()) {
+    if (document.HasParseError() || !document.IsObject() || !document.HasMember("sources") ||
+        !document["sources"].IsObject() || !document.HasMember("layers") ||
+        !document["layers"].IsArray())
+    {
         throw std::runtime_error("map style has invalid sources or layers");
     }
     rapidjson::Document additions;
@@ -42,30 +44,36 @@ inline std::string withCityWeatherStyle(const std::string& style) {
          "paint":{"text-color":"#fffbd9","text-halo-color":"#101820",
                   "text-halo-width":2,"text-halo-blur":0}}
       ]})");
-    auto& allocator = document.GetAllocator();
-    for (const char* sourceId : {"city-weather", "city-weather-hover"}) {
-        if (!document["sources"].HasMember(sourceId)) {
+    auto &allocator = document.GetAllocator();
+    for (const char *sourceId : {"city-weather", "city-weather-hover"})
+    {
+        if (!document["sources"].HasMember(sourceId))
+        {
             rapidjson::Value source;
             source.CopyFrom(additions["source"], allocator);
             document["sources"].AddMember(rapidjson::Value(sourceId, allocator), source, allocator);
         }
     }
-    for (const auto& layer : additions["layers"].GetArray()) {
+    for (const auto &layer : additions["layers"].GetArray())
+    {
         bool exists = false;
-        for (const auto& installed : document["layers"].GetArray()) {
+        for (const auto &installed : document["layers"].GetArray())
+        {
             if (installed.IsObject() && installed.HasMember("id") && installed["id"].IsString() &&
-                std::string(installed["id"].GetString()) == layer["id"].GetString()) {
+                std::string(installed["id"].GetString()) == layer["id"].GetString())
+            {
                 exists = true;
                 break;
             }
         }
-        if (!exists) {
+        if (!exists)
+        {
             rapidjson::Value copy;
             copy.CopyFrom(layer, allocator);
             document["layers"].PushBack(copy, allocator);
         }
     }
-    rapidjson::StringBuffer buffer;
+    rapidjson::StringBuffer                    buffer;
     rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
     document.Accept(writer);
     return buffer.GetString();

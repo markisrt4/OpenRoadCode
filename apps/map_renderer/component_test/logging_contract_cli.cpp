@@ -3,8 +3,10 @@
 #include "orc_logging.hpp"
 #include <initializer_list>
 
-int main() {
-    for (const char* severity : {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}) {
+int main()
+{
+    for (const char *severity : {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"})
+    {
         orc::log(severity, "map_renderer.routes", "route.test",
                  "Route \"accepted\"\nnext line: café", "route-17", "set_route");
     }

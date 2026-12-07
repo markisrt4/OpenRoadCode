@@ -8,12 +8,14 @@
 #include <string>
 
 /** Add a dedicated aircraft layer without modifying existing map overlays. */
-inline std::string withAircraftStyle(const std::string& style) {
+inline std::string withAircraftStyle(const std::string &style)
+{
     rapidjson::Document document;
     document.Parse(style.c_str());
-    if (document.HasParseError() || !document.IsObject() ||
-        !document.HasMember("sources") || !document["sources"].IsObject() ||
-        !document.HasMember("layers") || !document["layers"].IsArray()) {
+    if (document.HasParseError() || !document.IsObject() || !document.HasMember("sources") ||
+        !document["sources"].IsObject() || !document.HasMember("layers") ||
+        !document["layers"].IsArray())
+    {
         throw std::runtime_error("map style has invalid sources or layers");
     }
     rapidjson::Document additions;
@@ -36,18 +38,20 @@ inline std::string withAircraftStyle(const std::string& style) {
                    "text-anchor":"top","text-offset":[0,1.2]},
          "paint":{"text-color":"#ffffff","text-halo-color":"#10202b","text-halo-width":2}}
       ]})");
-    auto& allocator = document.GetAllocator();
-    if (!document["sources"].HasMember("aircraft")) {
+    auto &allocator = document.GetAllocator();
+    if (!document["sources"].HasMember("aircraft"))
+    {
         rapidjson::Value source;
         source.CopyFrom(additions["source"], allocator);
         document["sources"].AddMember("aircraft", source, allocator);
-        for (const auto& layer : additions["layers"].GetArray()) {
+        for (const auto &layer : additions["layers"].GetArray())
+        {
             rapidjson::Value copy;
             copy.CopyFrom(layer, allocator);
             document["layers"].PushBack(copy, allocator);
         }
     }
-    rapidjson::StringBuffer buffer;
+    rapidjson::StringBuffer                    buffer;
     rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
     document.Accept(writer);
     return buffer.GetString();

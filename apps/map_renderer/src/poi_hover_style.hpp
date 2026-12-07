@@ -8,14 +8,20 @@
 #include <stdexcept>
 #include <string>
 
-inline std::string withPoiHoverStyle(const std::string& style) {
+inline std::string withPoiHoverStyle(const std::string &style)
+{
     rapidjson::Document document;
     document.Parse(style.c_str());
-    if (document.HasParseError() || !document.IsObject() ||
-        !document.HasMember("sources") || !document["sources"].IsObject() ||
-        !document.HasMember("layers") || !document["layers"].IsArray())
+    if (document.HasParseError() || !document.IsObject() || !document.HasMember("sources") ||
+        !document["sources"].IsObject() || !document.HasMember("layers") ||
+        !document["layers"].IsArray())
+    {
         throw std::runtime_error("map style has invalid sources or layers");
-    if (!document["sources"].HasMember("poi-results")) return style;
+    }
+    if (!document["sources"].HasMember("poi-results"))
+    {
+        return style;
+    }
     rapidjson::Document additions;
     additions.Parse(R"({
       "source":{"type":"geojson","data":{"type":"FeatureCollection","features":[]}},
@@ -31,23 +37,30 @@ inline std::string withPoiHoverStyle(const std::string& style) {
         "paint":{"text-color":"#fffbd9","text-halo-color":"#101820",
                  "text-halo-width":2,"text-halo-blur":0}}
     })");
-    auto& allocator = document.GetAllocator();
-    if (!document["sources"].HasMember("poi-hover")) {
+    auto &allocator = document.GetAllocator();
+    if (!document["sources"].HasMember("poi-hover"))
+    {
         rapidjson::Value source;
         source.CopyFrom(additions["source"], allocator);
         document["sources"].AddMember("poi-hover", source, allocator);
     }
     bool hasGlow = false, hasLabel = false;
-    for (const auto& layer : document["layers"].GetArray()) {
-        if (!layer.IsObject() || !layer.HasMember("id") || !layer["id"].IsString()) continue;
+    for (const auto &layer : document["layers"].GetArray())
+    {
+        if (!layer.IsObject() || !layer.HasMember("id") || !layer["id"].IsString())
+        {
+            continue;
+        }
         const std::string id = layer["id"].GetString();
         hasGlow |= id == "poi-hover-glow";
         hasLabel |= id == "poi-hover-label";
     }
     rapidjson::Value layers(rapidjson::kArrayType);
-    for (const auto& layer : document["layers"].GetArray()) {
+    for (const auto &layer : document["layers"].GetArray())
+    {
         if (!hasGlow && layer.IsObject() && layer.HasMember("id") && layer["id"].IsString() &&
-            std::string(layer["id"].GetString()) == "poi-results-badge") {
+            std::string(layer["id"].GetString()) == "poi-results-badge")
+        {
             rapidjson::Value glow;
             glow.CopyFrom(additions["glow"], allocator);
             layers.PushBack(glow, allocator);
@@ -57,18 +70,20 @@ inline std::string withPoiHoverStyle(const std::string& style) {
         copy.CopyFrom(layer, allocator);
         layers.PushBack(copy, allocator);
     }
-    if (!hasGlow) {
+    if (!hasGlow)
+    {
         rapidjson::Value glow;
         glow.CopyFrom(additions["glow"], allocator);
         layers.PushBack(glow, allocator);
     }
-    if (!hasLabel) {
+    if (!hasLabel)
+    {
         rapidjson::Value label;
         label.CopyFrom(additions["label"], allocator);
         layers.PushBack(label, allocator);
     }
     document["layers"] = std::move(layers);
-    rapidjson::StringBuffer buffer;
+    rapidjson::StringBuffer                    buffer;
     rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
     document.Accept(writer);
     return buffer.GetString();

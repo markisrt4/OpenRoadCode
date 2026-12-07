@@ -13,7 +13,7 @@ struct NavigationConfig
     std::string stylePath{"maps/styles/openroadcode.json"};
     std::string cachePath{"maplibre.db"};
     std::string markerMode{"vehicle"};
-    double markerScale{1.0};
+    double      markerScale{1.0};
 };
 
 /**
@@ -21,6 +21,5 @@ struct NavigationConfig
  * @param path Path to the navigation runtime configuration.
  * @return Parsed renderer and vehicle-marker settings.
  */
-NavigationConfig loadNavigationConfig(
-    const std::string& path = "/etc/openroadcode/navigation.toml"
-);
+NavigationConfig
+loadNavigationConfig(const std::string &path = "/etc/openroadcode/navigation.toml");
