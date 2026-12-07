@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime, timezone
 from threading import Event, Thread
 
@@ -51,11 +52,11 @@ class AndroidPositionSource(PositionSourceIf):
                             received_at=datetime.fromtimestamp(
                                 sample.timestamp_ms / 1000, timezone.utc
                             ),
-                            latitude_deg=sample.latitude_deg,
-                            longitude_deg=sample.longitude_deg,
+                            latitude_rad=(None if sample.latitude_deg is None else math.radians(sample.latitude_deg)),
+                            longitude_rad=(None if sample.longitude_deg is None else math.radians(sample.longitude_deg)),
                             altitude_m=sample.altitude_m,
                             speed_mps=sample.speed_mps,
-                            course_deg=sample.bearing_deg,
+                            course_rad=(None if sample.bearing_deg is None else math.radians(sample.bearing_deg)),
                             fix_mode=3,
                             accuracy_m=sample.horizontal_accuracy_m,
                             source=f"android-{sample.provider}",
