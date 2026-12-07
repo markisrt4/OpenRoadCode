@@ -26,4 +26,5 @@ done
     --drop-constraint mypy_extensions --drop-constraint pathspec -- "${dev_requirements[@]}" \
     "${packages[@]}" PyYAML scipy python-dateutil \
     'libmusicforge[analysis] @ git+https://github.com/markisrt4/libMusicForge.git@9edc8a51bca70bbd98fbb866272a44a212e351af' \
-    'libsdrforge[zmq,audio] @ git+https://github.com/markisrt4/libSDRForge.git@7871e0d392fa8af6ca7af8f7648ad17ee0ada9b3'
+    'libsdrforge[zmq,audio] @ git+https://github.com/markisrt4/libSDRForge.git@7871e0d392fa8af6ca7af8f7648ad17ee0ada9b3' \
+    'libNavigationForge @ git+https://github.com/markisrt4/libNavigationForge.git@b9c2e8b615a503472189ea6d6b6ae2eb90633f0f'
