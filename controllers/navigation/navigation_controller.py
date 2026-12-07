@@ -11,7 +11,7 @@ from collections.abc import Callable
 from datetime import datetime
 from threading import Lock
 
-from navigationforge.inertial import remove_gravity, subtract
+from navigationforge.inertial import InertialSample, calibrate_stationary, remove_gravity, subtract
 from navigationforge.kinematics import Vector3 as SharedVector
 
 from controllers.navigation.complementary_orientation_estimator import (
@@ -175,33 +175,23 @@ class NavigationController(NavigationControllerIf):
         if sample_interval_s < 0.0:
             raise ValueError("sample_interval_s must not be negative")
 
+        samples: list[InertialSample] = []
         acceleration_sum = Vector3(0.0, 0.0, 0.0)
-        angular_velocity_sum = Vector3(0.0, 0.0, 0.0)
-
         for index in range(sample_count):
             motion = self._sensor.read_motion()
-            acceleration_sum = self._add_vectors(acceleration_sum, motion.acceleration_mps2)
-            angular_velocity_sum = self._add_vectors(
-                angular_velocity_sum, motion.angular_velocity_rad_s
-            )
+            a, g = motion.acceleration_mps2, motion.angular_velocity_rad_s
+            samples.append(InertialSample(SharedVector(a.x, a.y, a.z), SharedVector(g.x, g.y, g.z)))
+            acceleration_sum = self._add_vectors(acceleration_sum, a)
             if sample_interval_s > 0.0 and index + 1 < sample_count:
                 self._sleeper(sample_interval_s)
-
-        average_acceleration = self._divide_vector(acceleration_sum, sample_count)
-        average_angular_velocity = self._divide_vector(angular_velocity_sum, sample_count)
-        acceleration_magnitude = self._vector_magnitude(average_acceleration)
-        if acceleration_magnitude <= 1e-9:
-            raise RuntimeError("stationary calibration measured no gravity vector")
-
-        expected_gravity = self._scale_vector(
-            average_acceleration,
-            self.STANDARD_GRAVITY_MPS2 / acceleration_magnitude,
-        )
+        shared = calibrate_stationary(samples)
+        a_bias, g_bias = shared.acceleration_bias_mps2, shared.angular_velocity_bias_rad_s
         calibration = MotionCalibration(
-            acceleration_bias_mps2=self._subtract_vectors(average_acceleration, expected_gravity),
-            angular_velocity_bias_rad_s=average_angular_velocity,
-            sample_count=sample_count,
+            Vector3(a_bias.x, a_bias.y, a_bias.z),
+            Vector3(g_bias.x, g_bias.y, g_bias.z),
+            shared.sample_count,
         )
+        average_acceleration = self._divide_vector(acceleration_sum, sample_count)
         self._calibration = calibration
 
         corrected_acceleration = self._subtract_vectors(
@@ -387,10 +377,3 @@ class NavigationController(NavigationControllerIf):
     def _divide_vector(vector: Vector3, divisor: int) -> Vector3:
         return Vector3(vector.x / divisor, vector.y / divisor, vector.z / divisor)
 
-    @staticmethod
-    def _scale_vector(vector: Vector3, scale: float) -> Vector3:
-        return Vector3(vector.x * scale, vector.y * scale, vector.z * scale)
-
-    @staticmethod
-    def _vector_magnitude(vector: Vector3) -> float:
-        return math.sqrt(vector.x**2 + vector.y**2 + vector.z**2)
