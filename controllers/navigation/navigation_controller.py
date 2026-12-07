@@ -5,14 +5,19 @@
 
 from __future__ import annotations
 
-import math
 import time
 from collections.abc import Callable
 from datetime import datetime
 from threading import Lock
 
-from navigationforge.inertial import InertialSample, calibrate_stationary, remove_gravity, subtract
-from navigationforge.kinematics import Vector3 as SharedVector
+from navigationforge.gnss import has_usable_position
+from navigationforge.inertial import (
+    InertialSample,
+    calibrate_stationary,
+    correct_motion,
+    remove_gravity,
+    subtract,
+)
 
 from controllers.navigation.complementary_orientation_estimator import (
     ComplementaryOrientationEstimator,
@@ -180,17 +185,11 @@ class NavigationController(NavigationControllerIf):
         for index in range(sample_count):
             motion = self._sensor.read_motion()
             a, g = motion.acceleration_mps2, motion.angular_velocity_rad_s
-            samples.append(InertialSample(SharedVector(a.x, a.y, a.z), SharedVector(g.x, g.y, g.z)))
+            samples.append(InertialSample(a, g))
             acceleration_sum = self._add_vectors(acceleration_sum, a)
             if sample_interval_s > 0.0 and index + 1 < sample_count:
                 self._sleeper(sample_interval_s)
-        shared = calibrate_stationary(samples)
-        a_bias, g_bias = shared.acceleration_bias_mps2, shared.angular_velocity_bias_rad_s
-        calibration = MotionCalibration(
-            Vector3(a_bias.x, a_bias.y, a_bias.z),
-            Vector3(g_bias.x, g_bias.y, g_bias.z),
-            shared.sample_count,
-        )
+        calibration = calibrate_stationary(samples)
         average_acceleration = self._divide_vector(acceleration_sum, sample_count)
         self._calibration = calibration
 
@@ -224,16 +223,7 @@ class NavigationController(NavigationControllerIf):
             self._ground_motion_state = ground_motion_state
 
     def update_host_position_state(self, position: PositionState) -> None:
-        if (
-            position.is_cached
-            or not position.has_fix
-            or position.latitude_deg is None
-            or position.longitude_deg is None
-            or not math.isfinite(position.latitude_deg)
-            or not math.isfinite(position.longitude_deg)
-            or not -90 <= position.latitude_deg <= 90
-            or not -180 <= position.longitude_deg <= 180
-        ):
+        if not has_usable_position(position):
             return
         with self._state_lock:
             self._host_position_state = position
@@ -333,19 +323,11 @@ class NavigationController(NavigationControllerIf):
         self._last_sample_time = sample_time
 
     def _correct_motion(self, motion: MotionSample) -> MotionSample:
-        calibration = self._calibration
-        if calibration is None:
-            return motion
-        return MotionSample(
-            acceleration_mps2=self._subtract_vectors(
-                motion.acceleration_mps2,
-                calibration.acceleration_bias_mps2,
-            ),
-            angular_velocity_rad_s=self._subtract_vectors(
-                motion.angular_velocity_rad_s,
-                calibration.angular_velocity_bias_rad_s,
-            ),
+        corrected = correct_motion(
+            InertialSample(motion.acceleration_mps2, motion.angular_velocity_rad_s),
+            self._calibration,
         )
+        return MotionSample(corrected.acceleration_mps2, corrected.angular_velocity_rad_s)
 
     @classmethod
     def _remove_gravity(
@@ -355,12 +337,7 @@ class NavigationController(NavigationControllerIf):
         roll_deg: float,
     ) -> Vector3:
         """Remove the estimated gravity vector from body-frame acceleration."""
-        result = remove_gravity(
-            SharedVector(acceleration.x, acceleration.y, acceleration.z),
-            pitch_deg,
-            roll_deg,
-        )
-        return Vector3(result.x, result.y, result.z)
+        return remove_gravity(acceleration, pitch_deg, roll_deg)
 
     @staticmethod
     def _add_vectors(left: Vector3, right: Vector3) -> Vector3:
@@ -368,10 +345,7 @@ class NavigationController(NavigationControllerIf):
 
     @staticmethod
     def _subtract_vectors(left: Vector3, right: Vector3) -> Vector3:
-        result = subtract(
-            SharedVector(left.x, left.y, left.z), SharedVector(right.x, right.y, right.z)
-        )
-        return Vector3(result.x, result.y, result.z)
+        return subtract(left, right)
 
     @staticmethod
     def _divide_vector(vector: Vector3, divisor: int) -> Vector3:
