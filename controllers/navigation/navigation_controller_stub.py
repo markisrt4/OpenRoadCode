@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import replace
 from datetime import datetime
 
@@ -22,9 +23,9 @@ class NavigationControllerStub(NavigationControllerIf):
         zero = Vector3(0.0, 0.0, 0.0)
         self._state = state or NavigationState(
             timestamp=datetime.now(),
-            heading_deg=0.0,
-            pitch_deg=0.0,
-            roll_deg=0.0,
+            heading_rad=0.0,
+            pitch_rad=0.0,
+            roll_rad=0.0,
             acceleration_mps2=zero,
             linear_acceleration_mps2=zero,
             angular_velocity_rad_s=zero,
@@ -54,9 +55,9 @@ class NavigationControllerStub(NavigationControllerIf):
     def stop(self) -> None:
         self._started = False
 
-    def reset_heading(self, heading_deg: float = 0.0) -> None:
+    def reset_heading(self, heading_rad: float = 0.0) -> None:
         self._require_started()
-        self._state = replace(self._state, heading_deg=heading_deg % 360.0)
+        self._state = replace(self._state, heading_rad=heading_rad % math.tau)
 
     def calibrate_stationary(
         self,
