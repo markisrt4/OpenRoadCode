@@ -7,11 +7,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 from datetime import datetime, timezone
-from dataclasses import asdict
 
 from navigationforge.gnss import normalize_report
 
-from controllers.navigation.navigation_state import PositionState
 from controllers.navigation.position_source_if import PositionSourceIf, PositionStateCallback
 
 if TYPE_CHECKING:
@@ -42,4 +40,4 @@ class GpsdPositionSource(PositionSourceIf):
         if callback is None:
             return
         normalized = normalize_report(data, source="gpsd", received_at=datetime.now(timezone.utc))
-        callback(PositionState(**asdict(normalized)))
+        callback(normalized)
