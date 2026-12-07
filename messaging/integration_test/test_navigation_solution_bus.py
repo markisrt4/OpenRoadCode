@@ -88,7 +88,13 @@ def test_simulated_inputs_produce_complete_navigation_solution_over_bus() -> Non
             IMU_STATE_TOPIC,
         )
     }
-    dispatcher = MessageDispatcher(ZeroMqSubscriber(egress))
+    malformed_position = threading.Event()
+
+    def on_error(topic: str, error: Exception) -> None:
+        if topic == POSITION_STATE_TOPIC and isinstance(error, ValueError):
+            malformed_position.set()
+
+    dispatcher = MessageDispatcher(ZeroMqSubscriber(egress), error_handler=on_error)
 
     def register(topic: str, decoder: Decoder) -> None:
         def handler(message: object) -> None:
@@ -112,6 +118,13 @@ def test_simulated_inputs_produce_complete_navigation_solution_over_bus() -> Non
     )
 
     try:
+        deadline = time.monotonic() + 3.0
+        while not malformed_position.is_set() and time.monotonic() < deadline:
+            publisher.publish(POSITION_STATE_TOPIC, {"version": 1})
+            malformed_position.wait(0.05)
+        assert malformed_position.is_set()
+        assert not delivered[POSITION_STATE_TOPIC].is_set()
+
         deadline = time.monotonic() + 3.0
         while (
             not all(event.is_set() for event in delivered.values()) and time.monotonic() < deadline

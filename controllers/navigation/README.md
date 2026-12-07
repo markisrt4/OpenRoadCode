@@ -440,8 +440,8 @@ session. Review the plan before provisioning the same options.
 git switch feature/flight-camera
 git pull --ff-only
 git rev-parse HEAD
-./scripts/installers/host_setup.sh --target rpi5 --feature navigation --feature cesium --feature sdrforge --with-gpsd-service --show-plan
-./scripts/installers/host_setup.sh --target rpi5 --feature navigation --feature cesium --feature sdrforge --with-gpsd-service
+./scripts/installers/host_setup.sh --target rpi5 --feature navigation --feature cesium --feature adsb --with-gpsd-service --show-plan
+./scripts/installers/host_setup.sh --target rpi5 --feature navigation --feature cesium --feature adsb --with-gpsd-service
 ./runOrcUi
 ```
 
@@ -480,7 +480,8 @@ lsusb
   while paused and confirm the live fix controls the map after stopping.
 - Check the live GPS feed during flight. Return to MapLibre and verify that the
   ADS-B receiver and its aircraft overlay still update with the receiver enabled.
-  Record concurrent ADS-B rendering in the 3D view as a separate acceptance item.
+  In the 3D view, verify that orange traffic markers and the cyan virtual
+  aircraft move independently. Switching the receiver off should clear traffic.
 - Close the embedded browser mid-flight. Verify MapLibre fallback and confirm
   that a fresh flight can start after reopening the 3D view.
 - After the soak, compare temperature, throttling flags, CPU, and RSS with the

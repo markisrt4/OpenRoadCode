@@ -88,8 +88,11 @@ class VirtualFlightController:
         return self.frame
 
     def record_delivery(
-        self, sampled_s: float, frame: VirtualFlightFrame, *, changed: bool
+        self, sampled_s: float, frame: VirtualFlightFrame, *, changed: bool, queue_depth: int
     ) -> None:
         self._diagnostics.record(
-            sampled_s, time.monotonic() if changed else None, moving=not frame.paused
+            sampled_s,
+            time.monotonic() if changed else None,
+            moving=not frame.paused,
+            queue_depth=queue_depth,
         )

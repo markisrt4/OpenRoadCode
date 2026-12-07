@@ -435,9 +435,9 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
                         if self._current(generation):
                             self._poi_selections.append(marker_id)
                 with self._lock:
-                    if self._flight.frame is not None:
-                        for action in self._viewer.consume_flight_actions():
-                            self._flight.request(action)
+                    actions = self._viewer.consume_flight_actions() if self._flight.frame else ()
+                    for action in actions:
+                        self._flight.request(action)
                     now = time.monotonic()
                     frame = self._flight.tick(now)
                 changed = frame != self._sent_flight
@@ -448,7 +448,9 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
                 if frame is None:
                     self._send_position(generation)
                 else:
-                    self._flight.record_delivery(now, frame, changed=changed)
+                    self._flight.record_delivery(
+                        now, frame, changed=changed, queue_depth=len(actions)
+                    )
                 layers = self._viewer.layer_controls
                 if isinstance(layers, MapLayerControls):
                     with self._lock:
