@@ -63,10 +63,13 @@ class RouteGuidanceController:
             self._furthest_progress_m,
             projection.distance_along_route_m,
         )
+        destination_distance = distance_m(position, self._geometry.shape[-1])
+        if destination_distance == 0.0:
+            # At the destination, use the exact cumulative length instead of the projection.
+            progress = self._geometry.length_m
         self._furthest_progress_m = progress
 
         remaining = max(0.0, self._geometry.length_m - progress)
-        destination_distance = distance_m(position, self._geometry.shape[-1])
         route_complete = destination_distance <= self._arrival_threshold_m
         self._off_route = self._update_off_route_state(
             projection.distance_from_route_m,

@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
+from math import nextafter
+
+from navigationforge.route_geometry import RouteGeometry, RouteProjection
 from navigationforge.route_planning import (
     GeoPoint,
     RouteManeuver,
@@ -61,6 +64,23 @@ def test_final_maneuver_remains_active_at_destination() -> None:
     assert state.current_maneuver_index == 2
     assert state.current_maneuver is not None
     assert state.current_maneuver.instruction == "Turn right"
+    assert state.distance_to_maneuver_m == 0.0
+    assert state.route_complete
+
+
+def test_destination_progress_is_exact_when_projection_rounds_down(monkeypatch) -> None:
+    route = _route()
+    length_m = route.geometry().length_m
+    monkeypatch.setattr(
+        RouteGeometry,
+        "project",
+        lambda self, position: RouteProjection(nextafter(length_m, 0.0), 0.0),
+    )
+
+    state = RouteGuidanceController(route).update(route.shape[-1])
+
+    assert state.distance_along_route_m == length_m
+    assert state.distance_remaining_m == 0.0
     assert state.distance_to_maneuver_m == 0.0
     assert state.route_complete
 
