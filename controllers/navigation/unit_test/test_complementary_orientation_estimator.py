@@ -21,8 +21,8 @@ class ComplementaryOrientationEstimatorTests(unittest.TestCase):
             elapsed_s=1.0,
         )
 
-        self.assertGreaterEqual(orientation.roll_deg, -180.0)
-        self.assertLessEqual(orientation.roll_deg, 180.0)
+        self.assertGreaterEqual(orientation.roll_rad, math.radians(-180.0))
+        self.assertLessEqual(orientation.roll_rad, math.radians(180.0))
 
     def test_roll_wraps_across_negative_boundary(self) -> None:
         estimator = ComplementaryOrientationEstimator(filter_time_constant_s=1.0)
@@ -34,8 +34,8 @@ class ComplementaryOrientationEstimatorTests(unittest.TestCase):
             elapsed_s=1.0,
         )
 
-        self.assertGreaterEqual(orientation.roll_deg, -180.0)
-        self.assertLessEqual(orientation.roll_deg, 180.0)
+        self.assertGreaterEqual(orientation.roll_rad, math.radians(-180.0))
+        self.assertLessEqual(orientation.roll_rad, math.radians(180.0))
 
     def test_roll_blends_across_wrap_using_shortest_path(self) -> None:
         estimator = ComplementaryOrientationEstimator(filter_time_constant_s=1.0)
@@ -53,7 +53,7 @@ class ComplementaryOrientationEstimatorTests(unittest.TestCase):
             elapsed_s=1.0,
         )
 
-        self.assertGreater(abs(orientation.roll_deg), 170.0)
+        self.assertGreater(abs(orientation.roll_rad), math.radians(170.0))
 
     def test_repeated_roll_integration_stays_in_valid_domain(self) -> None:
         estimator = ComplementaryOrientationEstimator(filter_time_constant_s=10.0)
@@ -65,8 +65,8 @@ class ComplementaryOrientationEstimatorTests(unittest.TestCase):
                 angular_velocity_rad_s=Vector3(math.radians(90.0), 0.0, 0.0),
                 elapsed_s=0.1,
             )
-            self.assertGreaterEqual(orientation.roll_deg, -180.0)
-            self.assertLessEqual(orientation.roll_deg, 180.0)
+            self.assertGreaterEqual(orientation.roll_rad, math.radians(-180.0))
+            self.assertLessEqual(orientation.roll_rad, math.radians(180.0))
 
 
 if __name__ == "__main__":

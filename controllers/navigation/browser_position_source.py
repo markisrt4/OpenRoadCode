@@ -9,11 +9,12 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from navigationforge.route_geometry import RouteGeometry
+from navigationforge.route_simulation_if import RouteSimulationIf
+from navigationforge.simulated_position_source import SimulatedPositionSource
+
 from controllers.navigation.browser_position_adapter import BrowserPositionAdapter
 from controllers.navigation.position_source_if import PositionSourceIf, PositionStateCallback
-from controllers.navigation.route_simulation_if import RouteSimulationIf
-from controllers.navigation.simulated_position_source import SimulatedPositionSource
-from controllers.route_planning.route_planning_types import RouteResult
 
 _MAX_REQUEST_BYTES = 16_384
 _LOCATION_PAGE = b"""<!doctype html>
@@ -201,7 +202,7 @@ class BrowserPositionSource(PositionSourceIf, RouteSimulationIf):
         if thread is not None and thread is not threading.current_thread():
             thread.join(timeout=2.0)
 
-    def follow_route(self, route: RouteResult, *, time_scale: float = 60.0) -> None:
+    def follow_route(self, route: RouteGeometry, *, time_scale: float = 60.0) -> None:
         """Temporarily replace browser reports with positions along the active route."""
         with self._lock:
             callback = self._callback

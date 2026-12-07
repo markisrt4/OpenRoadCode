@@ -5,9 +5,10 @@
 
 from __future__ import annotations
 
+from math import degrees
 from typing import Any
 
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     RouteResult,
 )
 
@@ -23,8 +24,8 @@ def route_to_geojson(
 
     coordinates = [
         [
-            point.longitude,
-            point.latitude,
+            degrees(point.longitude_rad),
+            degrees(point.latitude_rad),
         ]
         for point in route.shape
     ]
@@ -32,8 +33,8 @@ def route_to_geojson(
     return {
         "type": "Feature",
         "properties": {
-            "distance_miles": route.distance_miles,
-            "duration_seconds": route.duration_seconds,
+            "distance_m": route.distance_m,
+            "duration_s": route.duration_s,
         },
         "geometry": {
             "type": "LineString",

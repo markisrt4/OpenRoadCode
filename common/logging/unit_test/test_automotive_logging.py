@@ -4,6 +4,7 @@
 
 import json
 import logging
+import math
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -222,7 +223,9 @@ def test_trip_lifecycle_keeps_id_and_excludes_driving_data(caplog):
     trip = TripTracker(pause_after_s=1)
     start = datetime.now()
     trip.observe_position_state(
-        PositionState(latitude_deg=42.123, longitude_deg=-83.456, fix_mode=3)
+        PositionState(
+            latitude_rad=math.radians(42.123), longitude_rad=math.radians(-83.456), fix_mode=3
+        )
     )
     for seconds, speed in [(0, 12.34), (1, 12.34), (2, 0), (4, 0), (5, 12.34)]:
         trip.observe_ground_motion_state(

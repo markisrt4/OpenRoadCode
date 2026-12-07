@@ -10,15 +10,17 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from controllers.navigation.geocoding import GeocoderIf
-from controllers.navigation.navigation_controller_if import NavigationControllerIf
-from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
-from controllers.route_planning.route_planning_types import (
+from navigationforge.geospatial import AltitudeReference
+from navigationforge.route_planning import (
     GeoPoint,
     RouteRequest,
     RouteResult,
     TravelMode,
 )
+
+from controllers.navigation.geocoding import GeocoderIf
+from controllers.navigation.navigation_controller_if import NavigationControllerIf
+from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
 
 CALIBRATE_STATIONARY_COMMAND = "navigation.calibrate_stationary"
 RESET_HEADING_COMMAND = "navigation.reset_heading"
@@ -89,7 +91,16 @@ class NavigationCommandService:
             return NavigationCommandResult(True, "Stationary calibration complete")
 
         if command == RESET_HEADING_COMMAND:
-            self._controller.reset_heading(math.radians(float(args.get("heading_deg", 0.0))))
+            if "heading_rad" in args and "heading_deg" in args:
+                return NavigationCommandResult(False, "Mixed heading units")
+            heading_rad = (
+                float(args["heading_rad"])
+                if "heading_rad" in args
+                else math.radians(float(args.get("heading_deg", 0.0)))
+            )
+            if not math.isfinite(heading_rad):
+                return NavigationCommandResult(False, "Heading must be finite")
+            self._controller.reset_heading(heading_rad)
             return NavigationCommandResult(True, "Heading reset complete")
 
         if command in {CALCULATE_ROUTE_COMMAND, START_ROUTE_COMMAND}:
@@ -159,14 +170,26 @@ class NavigationCommandService:
             raise ValueError(f"Unsupported travel mode: {travel_mode_name}") from error
 
         return RouteRequest(
-            origin=GeoPoint(
-                latitude=float(origin["latitude"]), longitude=float(origin["longitude"])
-            ),
-            destination=GeoPoint(
-                latitude=float(destination["latitude"]), longitude=float(destination["longitude"])
-            ),
+            origin=self._parse_point(origin),
+            destination=self._parse_point(destination),
             travel_mode=travel_mode,
         )
+
+    @staticmethod
+    def _parse_point(point: Mapping[str, Any]) -> GeoPoint:
+        if "latitude_rad" in point or "longitude_rad" in point:
+            if "latitude" in point or "longitude" in point:
+                raise ValueError("Mixed coordinate units")
+            longitude_rad = float(point["longitude_rad"])
+            if not -math.pi <= longitude_rad <= math.pi:
+                raise ValueError("Longitude out of range")
+            return GeoPoint(
+                float(point["latitude_rad"]),
+                longitude_rad,
+                None if point.get("altitude_m") is None else float(point["altitude_m"]),
+                AltitudeReference(point.get("altitude_reference", "unknown")),
+            )
+        return GeoPoint.from_degrees(float(point["latitude"]), float(point["longitude"]))
 
     def _current_origin(self) -> Mapping[str, float]:
         state = self._controller.read_state()
@@ -180,8 +203,8 @@ class NavigationCommandService:
         ):
             raise ValueError("current live navigation position is unavailable")
         return {
-            "latitude": math.degrees(position.latitude_rad),
-            "longitude": math.degrees(position.longitude_rad),
+            "latitude_rad": position.latitude_rad,
+            "longitude_rad": position.longitude_rad,
         }
 
     def _geocode_destination(self, destination: str) -> Mapping[str, float]:
@@ -191,27 +214,36 @@ class NavigationCommandService:
         if result is None:
             raise ValueError(f"destination could not be resolved: {destination}")
         return {
-            "latitude": result.latitude_deg,
-            "longitude": result.longitude_deg,
+            "latitude_rad": result.position.latitude_rad,
+            "longitude_rad": result.position.longitude_rad,
         }
 
     @staticmethod
     def _route_data(route: RouteResult) -> Mapping[str, Any]:
         return {
+            "schema_version": 2,
             "operation_id": route.operation_id,
-            "distance_miles": route.distance_miles,
-            "duration_seconds": route.duration_seconds,
+            "distance_m": route.distance_m,
+            "duration_s": route.duration_s,
             "shape": [
-                {"latitude": point.latitude, "longitude": point.longitude} for point in route.shape
+                {
+                    "latitude_rad": point.latitude_rad,
+                    "longitude_rad": point.longitude_rad,
+                    "altitude_m": point.altitude_m,
+                    "altitude_reference": point.altitude_reference.value,
+                }
+                for point in route.shape
             ],
             "maneuvers": [
                 {
                     "instruction": maneuver.instruction,
                     "verbal_instruction": maneuver.verbal_instruction,
-                    "distance_miles": maneuver.distance_miles,
-                    "duration_seconds": maneuver.duration_seconds,
+                    "distance_m": maneuver.distance_m,
+                    "duration_s": maneuver.duration_s,
                     "begin_shape_index": maneuver.begin_shape_index,
                     "end_shape_index": maneuver.end_shape_index,
+                    "turn": maneuver.turn.value,
+                    "road_name": maneuver.road_name,
                 }
                 for maneuver in route.maneuvers
             ],

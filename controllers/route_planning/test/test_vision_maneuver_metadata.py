@@ -3,11 +3,11 @@
 """Provider turn codes become stable visual hints without parsing road text."""
 
 import pytest
+from navigationforge.route_planning import RouteTurn
 
 from controllers.route_planning.valhalla_route_planning_controller import (
     ValhallaRoutePlanningController,
 )
-from ui.navigation.route_types import RouteTurn
 
 
 @pytest.mark.parametrize(
@@ -37,3 +37,34 @@ def test_typed_direction_is_provider_data_not_instruction_guessing(
     assert result is not None
     assert result.turn == turn
     assert result.road_name == "Left Street"
+
+
+def test_multileg_route_converts_units_and_rebases_maneuver_indexes() -> None:
+    route = ValhallaRoutePlanningController._parse_route(
+        {
+            "trip": {
+                "summary": {"length": 2.0, "time": 90.0},
+                "legs": [
+                    {"shape": "???A"},
+                    {
+                        "shape": "?A?A",
+                        "maneuvers": [
+                            {
+                                "instruction": "Continue",
+                                "length": 0.5,
+                                "time": 20.0,
+                                "begin_shape_index": 0,
+                                "end_shape_index": 1,
+                            }
+                        ],
+                    },
+                ],
+            }
+        }
+    )
+    assert route.distance_m == pytest.approx(3218.688)
+    assert route.duration_s == 90.0
+    assert len(route.shape) == 3
+    assert route.maneuvers[0].distance_m == pytest.approx(804.672)
+    assert route.maneuvers[0].begin_shape_index == 1
+    assert route.maneuvers[0].end_shape_index == 2

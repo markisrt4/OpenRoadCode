@@ -47,11 +47,11 @@ def main() -> None:
                 heading = (math.pi / 2 + phase) % (2 * math.pi)
                 state = PositionState(
                     received_at=now,
-                    latitude_deg=42.8028 + 0.01 * math.sin(phase),
-                    longitude_deg=-83.0127 + 0.01 * math.cos(phase),
+                    latitude_rad=math.radians(42.8028 + 0.01 * math.sin(phase)),
+                    longitude_rad=math.radians(-83.0127 + 0.01 * math.cos(phase)),
                     altitude_m=altitude,
                     speed_mps=speed,
-                    course_deg=math.degrees(heading),
+                    course_rad=math.radians(math.degrees(heading)),
                     fix_mode=3,
                     satellites_visible=14,
                     satellites_used=10,
@@ -73,11 +73,11 @@ def main() -> None:
                 assert state is not None and motion is not None
                 state = PositionState(
                     received_at=state.received_at,
-                    latitude_deg=state.latitude_deg,
-                    longitude_deg=state.longitude_deg,
+                    latitude_rad=state.latitude_rad,
+                    longitude_rad=state.longitude_rad,
                     altitude_m=state.altitude_m,
                     speed_mps=state.speed_mps,
-                    course_deg=state.course_deg,
+                    course_rad=state.course_rad,
                     fix_mode=state.fix_mode,
                     satellites_visible=state.satellites_visible,
                     satellites_used=state.satellites_used,

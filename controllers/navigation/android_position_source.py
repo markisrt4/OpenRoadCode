@@ -52,11 +52,23 @@ class AndroidPositionSource(PositionSourceIf):
                             received_at=datetime.fromtimestamp(
                                 sample.timestamp_ms / 1000, timezone.utc
                             ),
-                            latitude_rad=(None if sample.latitude_deg is None else math.radians(sample.latitude_deg)),
-                            longitude_rad=(None if sample.longitude_deg is None else math.radians(sample.longitude_deg)),
+                            latitude_rad=(
+                                None
+                                if sample.latitude_deg is None
+                                else math.radians(sample.latitude_deg)
+                            ),
+                            longitude_rad=(
+                                None
+                                if sample.longitude_deg is None
+                                else math.radians(sample.longitude_deg)
+                            ),
                             altitude_m=sample.altitude_m,
                             speed_mps=sample.speed_mps,
-                            course_rad=(None if sample.bearing_deg is None else math.radians(sample.bearing_deg)),
+                            course_rad=(
+                                None
+                                if sample.bearing_deg is None
+                                else math.radians(sample.bearing_deg)
+                            ),
                             fix_mode=3,
                             accuracy_m=sample.horizontal_accuracy_m,
                             source=f"android-{sample.provider}",

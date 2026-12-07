@@ -5,21 +5,18 @@
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 
 from messaging.contracts.navigation import AttitudeStateData, PositionStateData
 
-FEET_PER_METER = 3.280839895013123
-
 
 @dataclass(frozen=True, slots=True)
 class PositionPresentationState:
-    """Position values ready for display by the ORC UI."""
+    """Position values in SI units for ORC views."""
 
-    latitude_deg: float | None = None
-    longitude_deg: float | None = None
-    altitude_ft: float | None = None
+    latitude_rad: float | None = None
+    longitude_rad: float | None = None
+    altitude_m: float | None = None
     fix_mode: int | None = None
     satellites_visible: int | None = None
     satellites_used: int | None = None
@@ -29,28 +26,22 @@ class PositionPresentationState:
 
 @dataclass(frozen=True, slots=True)
 class AttitudePresentationState:
-    """Vehicle orientation values ready for display by the ORC UI."""
+    """Vehicle orientation in radians for ORC views."""
 
-    heading_deg: float | None = None
-    pitch_deg: float | None = None
-    roll_deg: float | None = None
+    heading_rad: float | None = None
+    pitch_rad: float | None = None
+    roll_rad: float | None = None
 
 
 class NavigationPresenter:
-    """Convert canonical SI navigation state into display-oriented values."""
+    """Project SI telemetry onto the fields consumed by ORC views."""
 
     @staticmethod
     def present_position(state: PositionStateData) -> PositionPresentationState:
         return PositionPresentationState(
-            latitude_deg=(
-                math.degrees(state.latitude_rad) if state.latitude_rad is not None else None
-            ),
-            longitude_deg=(
-                math.degrees(state.longitude_rad) if state.longitude_rad is not None else None
-            ),
-            altitude_ft=(
-                state.altitude_m * FEET_PER_METER if state.altitude_m is not None else None
-            ),
+            latitude_rad=state.latitude_rad,
+            longitude_rad=state.longitude_rad,
+            altitude_m=state.altitude_m,
             fix_mode=state.fix_mode,
             satellites_visible=state.satellites_visible,
             satellites_used=state.satellites_used,
@@ -61,9 +52,7 @@ class NavigationPresenter:
     @staticmethod
     def present_attitude(state: AttitudeStateData) -> AttitudePresentationState:
         return AttitudePresentationState(
-            heading_deg=(
-                math.degrees(state.heading_rad) % 360.0 if state.heading_rad is not None else None
-            ),
-            pitch_deg=(math.degrees(state.pitch_rad) if state.pitch_rad is not None else None),
-            roll_deg=(math.degrees(state.roll_rad) if state.roll_rad is not None else None),
+            heading_rad=state.heading_rad,
+            pitch_rad=state.pitch_rad,
+            roll_rad=state.roll_rad,
         )

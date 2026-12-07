@@ -5,17 +5,18 @@
 
 from __future__ import annotations
 
+import math
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     GeoPoint,
     RouteManeuver,
     RouteRequest,
     RouteResult,
 )
+
 from messaging.contracts.route_guidance import ROUTE_GUIDANCE_STATE_TOPIC
 from services.navigation.navigation_runtime import NavigationRuntime
 
@@ -38,7 +39,7 @@ def _route() -> RouteResult:
     return RouteResult(
         1.0,
         120.0,
-        (GeoPoint(42.0, -83.0), GeoPoint(42.0, -82.99)),
+        (GeoPoint.from_degrees(42.0, -83.0), GeoPoint.from_degrees(42.0, -82.99)),
         (RouteManeuver("Continue", None, 1.0, 120.0, 0, 1),),
     )
 
@@ -75,8 +76,8 @@ def test_route_start_creates_active_session_from_planned_route():
         route_planning_controller=route_planner,
     )
     request = RouteRequest(
-        GeoPoint(42.0, -83.0),
-        GeoPoint(42.1, -82.9),
+        GeoPoint.from_degrees(42.0, -83.0),
+        GeoPoint.from_degrees(42.1, -82.9),
     )
 
     try:
@@ -104,8 +105,8 @@ def test_valid_position_fix_advances_guidance_and_session():
         route_planning_controller=route_planner,
     )
     request = RouteRequest(
-        GeoPoint(42.0, -83.0),
-        GeoPoint(42.1, -82.9),
+        GeoPoint.from_degrees(42.0, -83.0),
+        GeoPoint.from_degrees(42.1, -82.9),
     )
 
     try:
@@ -116,8 +117,8 @@ def test_valid_position_fix_advances_guidance_and_session():
         state = SimpleNamespace(
             position=SimpleNamespace(
                 has_fix=True,
-                latitude_deg=42.0,
-                longitude_deg=-82.995,
+                latitude_rad=math.radians(42.0),
+                longitude_rad=math.radians(-82.995),
             )
         )
 
@@ -125,8 +126,8 @@ def test_valid_position_fix_advances_guidance_and_session():
 
         session.update.assert_called_once()
         position, guidance = session.update.call_args.args
-        assert position == GeoPoint(42.0, -82.995)
-        assert guidance.distance_along_route_miles > 0.0
+        assert position == GeoPoint.from_degrees(42.0, -82.995)
+        assert guidance.distance_along_route_m > 0.0
         publisher.publish.assert_called_once()
         topic, payload = publisher.publish.call_args.args
         assert topic == ROUTE_GUIDANCE_STATE_TOPIC
@@ -149,7 +150,7 @@ def test_cached_position_does_not_advance_guidance():
         command_endpoint="inproc://navigation-runtime-cached-guidance-test",
         route_planning_controller=Mock(),
     )
-    request = RouteRequest(GeoPoint(42.0, -83.0), GeoPoint(42.1, -82.9))
+    request = RouteRequest(GeoPoint.from_degrees(42.0, -83.0), GeoPoint.from_degrees(42.1, -82.9))
 
     try:
         runtime._activate_route(request, route)
@@ -162,8 +163,8 @@ def test_cached_position_does_not_advance_guidance():
                 position=SimpleNamespace(
                     has_fix=True,
                     is_cached=True,
-                    latitude_deg=42.0,
-                    longitude_deg=-82.995,
+                    latitude_rad=math.radians(42.0),
+                    longitude_rad=math.radians(-82.995),
                 )
             )
         )
@@ -184,7 +185,7 @@ def test_cancel_clears_active_session_state():
         command_endpoint="inproc://navigation-runtime-cancel-test",
         route_planning_controller=route_planner,
     )
-    request = RouteRequest(GeoPoint(42.0, -83.0), GeoPoint(42.1, -82.9))
+    request = RouteRequest(GeoPoint.from_degrees(42.0, -83.0), GeoPoint.from_degrees(42.1, -82.9))
 
     try:
         runtime._activate_route(request, route)
@@ -212,7 +213,7 @@ def test_route_lifecycle_stops_playback(transition):
     try:
         runtime._activate_route(request, route)
         runtime._start_route_simulation(30.0)
-        simulator.follow_route.assert_called_once_with(route, time_scale=30.0)
+        simulator.follow_route.assert_called_once_with(route.geometry(), time_scale=30.0)
         simulator.stop_route.reset_mock()
         if transition == "cancel":
             runtime._cancel_route()
@@ -221,8 +222,8 @@ def test_route_lifecycle_stops_playback(transition):
                 SimpleNamespace(
                     position=SimpleNamespace(
                         has_fix=True,
-                        latitude_deg=42.0,
-                        longitude_deg=-82.99,
+                        latitude_rad=math.radians(42.0),
+                        longitude_rad=math.radians(-82.99),
                     )
                 )
             )

@@ -7,11 +7,13 @@ import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from itertools import pairwise
+from itertools import accumulate, pairwise
 
 import requests
+from navigationforge.geospatial import distance_m
+from navigationforge.route_geometry import RouteGeometry
+from navigationforge.route_planning import GeoPoint, RouteResult
 
-from controllers.route_planning.route_planning_types import GeoPoint, RouteResult
 from controllers.weather.providers.open_meteo_weather_provider import OpenMeteoWeatherProvider
 
 
@@ -39,24 +41,16 @@ def sample_route(
     Progress is a fraction of total route distance. Arrival times are estimates
     from the calculated route, without live traffic or planned stops.
     """
-    if not route.shape or not math.isfinite(route.duration_seconds) or route.duration_seconds < 0:
+    if not route.shape or not math.isfinite(route.duration_s) or route.duration_s < 0:
         raise ValueError("Route has no usable geometry or travel time")
-    distances = [0.0]
-    for a, b in pairwise(route.shape):
-        lat1, lat2 = math.radians(a.latitude), math.radians(b.latitude)
-        angle = (
-            math.sin((lat2 - lat1) / 2) ** 2
-            + math.cos(lat1)
-            * math.cos(lat2)
-            * math.sin(math.radians(b.longitude - a.longitude) / 2) ** 2
-        )
-        distances.append(distances[-1] + 6371000 * 2 * math.asin(math.sqrt(min(1, angle))))
+    distances = tuple(accumulate((distance_m(a, b) for a, b in pairwise(route.shape)), initial=0.0))
     total = distances[-1]
     if not total:
         return (RouteCheckpoint(route.shape[-1], departure, 0),)
+    geometry = RouteGeometry(route.shape, route.duration_s)
     # Use maneuver durations where the provider supplies complete, contiguous
     # shape coverage; otherwise explicitly use distance-proportional estimates.
-    times = [route.duration_seconds * value / total for value in distances]
+    times = [route.duration_s * value / total for value in distances]
     maneuvers = route.maneuvers
     valid = bool(maneuvers) and maneuvers[0].begin_shape_index == 0
     end = 0
@@ -66,34 +60,29 @@ def sample_route(
         if (
             begin != end
             or not begin <= finish < len(distances)
-            or not math.isfinite(maneuver.duration_seconds)
-            or maneuver.duration_seconds < 0
+            or not math.isfinite(maneuver.duration_s)
+            or maneuver.duration_s < 0
         ):
             valid = False
             break
         length = distances[finish] - distances[begin]
         for index in range(begin, finish + 1):
             ratio = (distances[index] - distances[begin]) / length if length else 0
-            times[index] = elapsed + ratio * maneuver.duration_seconds
-        elapsed += maneuver.duration_seconds
+            times[index] = elapsed + ratio * maneuver.duration_s
+        elapsed += maneuver.duration_s
         end = finish
     if not valid or end != len(distances) - 1 or elapsed <= 0:
-        times = [route.duration_seconds * value / total for value in distances]
+        times = [route.duration_s * value / total for value in distances]
     else:
-        times = [value * route.duration_seconds / elapsed for value in times]
+        times = [value * route.duration_s / elapsed for value in times]
 
     def interpolate(distance: float) -> tuple[GeoPoint, float]:
         index = next(
             (i for i in range(1, len(distances)) if distances[i] >= distance), len(distances) - 1
         )
-        start, finish = route.shape[index - 1 : index + 1]
         span = distances[index] - distances[index - 1]
         ratio = (distance - distances[index - 1]) / span if span else 0
-        delta_lon = (finish.longitude - start.longitude + 180) % 360 - 180
-        point = GeoPoint(
-            start.latitude + ratio * (finish.latitude - start.latitude),
-            (start.longitude + ratio * delta_lon + 180) % 360 - 180,
-        )
+        point, _ = geometry.position_at(distance)
         return point, times[index - 1] + ratio * (times[index] - times[index - 1])
 
     progress = max(0, min(1, progress))
@@ -128,8 +117,8 @@ class RouteWeatherProvider:
         if not checkpoints:
             return ()
         params: dict[str, str | int] = {
-            "latitude": ",".join(str(c.point.latitude) for c in checkpoints),
-            "longitude": ",".join(str(c.point.longitude) for c in checkpoints),
+            "latitude": ",".join(str(math.degrees(c.point.latitude_rad)) for c in checkpoints),
+            "longitude": ",".join(str(math.degrees(c.point.longitude_rad)) for c in checkpoints),
             "hourly": "temperature_2m,precipitation_probability,wind_speed_10m,weather_code",
             "timezone": "UTC",
             "timeformat": "unixtime",

@@ -18,12 +18,12 @@ class _Clock:
 
 def _state(*, off_route: bool, route_complete: bool = False) -> RouteGuidanceState:
     return RouteGuidanceState(
-        distance_along_route_miles=1.0,
-        distance_remaining_miles=2.0,
-        distance_from_route_miles=0.1 if off_route else 0.0,
+        distance_along_route_m=1609.344,
+        distance_remaining_m=3218.688,
+        distance_from_route_m=160.9344 if off_route else 0.0,
         current_maneuver_index=None,
         current_maneuver=None,
-        distance_to_maneuver_miles=None,
+        distance_to_maneuver_m=None,
         off_route=off_route,
         route_complete=route_complete,
     )

@@ -9,8 +9,9 @@ import argparse
 import threading
 import time
 
+from navigationforge.route_planning import GeoPoint, RouteManeuver, RouteResult
+
 from controllers.route_guidance import RouteGuidanceController
-from controllers.route_planning.route_planning_types import GeoPoint, RouteManeuver, RouteResult
 from messaging.contracts.route_guidance import RouteGuidanceStatePublisher
 from messaging.zeromq.broker import ZeroMqBroker
 from messaging.zeromq.publisher import ZeroMqPublisher
@@ -40,14 +41,14 @@ def _parse_args() -> argparse.Namespace:
 
 def _route() -> RouteResult:
     shape = (
-        GeoPoint(42.8028, -83.0127),
-        GeoPoint(42.8028, -83.0067),
-        GeoPoint(42.8088, -83.0067),
-        GeoPoint(42.8088, -83.0007),
+        GeoPoint.from_degrees(42.8028, -83.0127),
+        GeoPoint.from_degrees(42.8028, -83.0067),
+        GeoPoint.from_degrees(42.8088, -83.0067),
+        GeoPoint.from_degrees(42.8088, -83.0007),
     )
     return RouteResult(
-        distance_miles=1.25,
-        duration_seconds=180.0,
+        distance_m=2011.68000,
+        duration_s=180.0,
         shape=shape,
         maneuvers=(
             RouteManeuver("Head east", "Head east", 0.31, 45.0, 0, 1),
@@ -59,23 +60,23 @@ def _route() -> RouteResult:
 
 def _positions() -> tuple[GeoPoint, ...]:
     return (
-        GeoPoint(42.8028, -83.0127),
-        GeoPoint(42.8028, -83.0112),
-        GeoPoint(42.8028, -83.0097),
-        GeoPoint(42.8028, -83.0082),
-        GeoPoint(42.8028, -83.0067),
-        GeoPoint(42.8043, -83.0067),
-        GeoPoint(42.8058, -83.0067),
+        GeoPoint.from_degrees(42.8028, -83.0127),
+        GeoPoint.from_degrees(42.8028, -83.0112),
+        GeoPoint.from_degrees(42.8028, -83.0097),
+        GeoPoint.from_degrees(42.8028, -83.0082),
+        GeoPoint.from_degrees(42.8028, -83.0067),
+        GeoPoint.from_degrees(42.8043, -83.0067),
+        GeoPoint.from_degrees(42.8058, -83.0067),
         # Deliberate excursion to exercise off-route presentation.
-        GeoPoint(42.8058, -83.0054),
-        GeoPoint(42.8058, -83.0059),
-        GeoPoint(42.8058, -83.0064),
-        GeoPoint(42.8073, -83.0067),
-        GeoPoint(42.8088, -83.0067),
-        GeoPoint(42.8088, -83.0052),
-        GeoPoint(42.8088, -83.0037),
-        GeoPoint(42.8088, -83.0022),
-        GeoPoint(42.8088, -83.0007),
+        GeoPoint.from_degrees(42.8058, -83.0054),
+        GeoPoint.from_degrees(42.8058, -83.0059),
+        GeoPoint.from_degrees(42.8058, -83.0064),
+        GeoPoint.from_degrees(42.8073, -83.0067),
+        GeoPoint.from_degrees(42.8088, -83.0067),
+        GeoPoint.from_degrees(42.8088, -83.0052),
+        GeoPoint.from_degrees(42.8088, -83.0037),
+        GeoPoint.from_degrees(42.8088, -83.0022),
+        GeoPoint.from_degrees(42.8088, -83.0007),
     )
 
 
@@ -138,8 +139,8 @@ def main() -> int:
     publisher = RouteGuidanceStatePublisher(transport, source="car-ui-guidance-demo")
     guidance = RouteGuidanceController(
         _route(),
-        off_route_threshold_miles=0.05,
-        on_route_threshold_miles=0.03,
+        off_route_threshold_m=80.4672,
+        on_route_threshold_m=48.28032,
     )
 
     try:
@@ -161,8 +162,8 @@ def main() -> int:
                 if state.route_complete
                 else ("--" if maneuver is None else maneuver.instruction)
             )
-            distance = state.distance_to_maneuver_miles
-            distance_text = "--" if distance is None else f"{distance:.2f} mi"
+            distance = state.distance_to_maneuver_m
+            distance_text = "--" if distance is None else f"{distance / 1609.344:.2f} mi"
             route_state = "OFF ROUTE" if state.off_route else "ON ROUTE"
             print(f"{route_state:9}  {instruction:12}  next={distance_text}")
             time.sleep(args.interval)

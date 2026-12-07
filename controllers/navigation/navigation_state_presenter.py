@@ -72,6 +72,4 @@ class NavigationStatePresenter:
             return
 
         self._ground_track_ui.set_ground_speed(ground_motion.speed_mps)
-        self._ground_track_ui.set_course_over_ground(
-            ground_motion.course_rad
-        )
+        self._ground_track_ui.set_course_over_ground(ground_motion.course_rad)

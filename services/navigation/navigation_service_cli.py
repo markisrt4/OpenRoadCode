@@ -7,9 +7,15 @@ from __future__ import annotations
 
 import argparse
 import logging
+import math
 import os
 import sys
 from pathlib import Path
+
+from navigationforge.route_playback_position_source import RoutePlaybackPositionSource
+from navigationforge.route_simulation_if import RouteSimulationIf
+from navigationforge.simulated_ground_motion_source import SimulatedGroundMotionSource
+from navigationforge.simulated_position_source import SimulatedPositionSource
 
 from common.logging.structured import configure_logging, event
 from config.service_runtime_config import NavigationServiceRuntimeConfig, ServiceRuntimeConfigParser
@@ -26,11 +32,7 @@ from controllers.navigation import (
 from controllers.navigation.android_position_source import AndroidPositionSource
 from controllers.navigation.browser_position_source import BrowserPositionSource
 from controllers.navigation.fallback_position_source import FallbackPositionSource
-from controllers.navigation.route_playback_position_source import RoutePlaybackPositionSource
-from controllers.navigation.route_simulation_if import RouteSimulationIf
-from controllers.navigation.simulated_ground_motion_source import SimulatedGroundMotionSource
 from controllers.navigation.simulated_navigation_sensor import SimulatedNavigationSensor
-from controllers.navigation.simulated_position_source import SimulatedPositionSource
 from controllers.route_planning.valhalla_route_planning_controller import (
     ValhallaRoutePlanningController,
 )
@@ -120,10 +122,10 @@ def _build_position_source(config: NavigationServiceRuntimeConfig, *, host_locat
         simulation = config.gps.simulation
         return SimulatedPositionSource(
             profile=simulation.profile,
-            latitude_deg=simulation.latitude_deg,
-            longitude_deg=simulation.longitude_deg,
+            latitude_rad=math.radians(simulation.latitude_deg),
+            longitude_rad=math.radians(simulation.longitude_deg),
             speed_mps=simulation.speed_mps,
-            course_deg=simulation.course_deg,
+            course_rad=math.radians(simulation.course_deg),
         )
 
     if config.gps.source == "browser":
@@ -174,7 +176,7 @@ def _build_ground_motion_source(config: NavigationServiceRuntimeConfig):
     return SimulatedGroundMotionSource(
         profile=simulation.profile,
         speed_mps=simulation.speed_mps,
-        course_deg=simulation.course_deg,
+        course_rad=math.radians(simulation.course_deg),
     )
 
 

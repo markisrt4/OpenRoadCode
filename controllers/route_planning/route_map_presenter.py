@@ -5,12 +5,15 @@
 
 from __future__ import annotations
 
+from math import degrees
+
+from navigationforge.route_planning import (
+    RouteResult,
+)
+
 from common.logging.structured import operation
 from controllers.route_planning.route_geojson_mapper import (
     route_to_geojson,
-)
-from controllers.route_planning.route_planning_types import (
-    RouteResult,
 )
 from protocols.map_renderer.map_renderer_client import (
     MapRendererClient,
@@ -42,13 +45,13 @@ def _present_route(route: RouteResult, map_renderer: MapRendererClient, padding:
 
     map_renderer.set_route(route_to_geojson(route))
 
-    south = min(point.latitude for point in route.shape)
+    south = min(degrees(point.latitude_rad) for point in route.shape)
 
-    north = max(point.latitude for point in route.shape)
+    north = max(degrees(point.latitude_rad) for point in route.shape)
 
-    west = min(point.longitude for point in route.shape)
+    west = min(degrees(point.longitude_rad) for point in route.shape)
 
-    east = max(point.longitude for point in route.shape)
+    east = max(degrees(point.longitude_rad) for point in route.shape)
 
     map_renderer.fit_bounds(
         south=south,

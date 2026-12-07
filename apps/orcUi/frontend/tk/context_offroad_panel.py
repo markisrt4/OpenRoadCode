@@ -10,6 +10,7 @@ import tkinter as tk
 
 from apps.orcUi.navigation_presenter import AttitudePresentationState, PositionPresentationState
 from apps.orcUi.vehicle_presenter import VehiclePresentationState
+from common.units.conversions import meters_to_feet, radians_to_degrees
 from ui.theme import ThemeBundle
 from ui.ui_widget import UiWidget
 
@@ -186,21 +187,23 @@ class ContextOffroadPanel(tk.Frame, UiWidget):
         return card
 
     def _paint(self) -> None:
-        heading = self._attitude.heading_deg
+        heading = radians_to_degrees(self._attitude.heading_rad)
+        if heading is not None:
+            heading %= 360.0
         heading_text = (
             "--" if heading is None else f"{_cardinal_direction(heading)} {heading:03.0f}°"
         )
         coordinates = (
             "--"
-            if self._position.latitude_deg is None or self._position.longitude_deg is None
-            else f"{self._position.latitude_deg:.5f}°  {self._position.longitude_deg:.5f}°"
+            if self._position.latitude_rad is None or self._position.longitude_rad is None
+            else f"{math.degrees(self._position.latitude_rad):.5f}°  {math.degrees(self._position.longitude_rad):.5f}°"
         )
-        pitch = self._attitude.pitch_deg
-        grade = None if pitch is None else math.tan(math.radians(pitch)) * 100.0
+        pitch_rad = self._attitude.pitch_rad
+        grade = None if pitch_rad is None else math.tan(pitch_rad) * 100.0
         values = {
             "heading": heading_text,
             "grade": "--" if grade is None else f"{grade:+.1f}%",
-            "altitude": _format(self._position.altitude_ft, ".0f"),
+            "altitude": _format(meters_to_feet(self._position.altitude_m), ".0f"),
             "speed": _format(self._vehicle.speed_mph, ".0f"),
             "fix": _fix_text(self._position.fix_mode),
             "accuracy": "± -- m"
@@ -214,9 +217,9 @@ class ContextOffroadPanel(tk.Frame, UiWidget):
         for key, value in values.items():
             self._value_labels[key].configure(text=value)
         if self._roll_indicator is not None:
-            self._roll_indicator.set_value(self._attitude.roll_deg)
+            self._roll_indicator.set_value(radians_to_degrees(self._attitude.roll_rad))
         if self._pitch_indicator is not None:
-            self._pitch_indicator.set_value(pitch)
+            self._pitch_indicator.set_value(radians_to_degrees(pitch_rad))
         self._value_labels["fix"].configure(fg=_fix_color(self._theme, self._position.fix_mode))
         self._paint_compass(heading)
 

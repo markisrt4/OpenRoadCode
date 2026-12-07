@@ -10,6 +10,9 @@ import math
 from collections.abc import Callable
 from typing import Protocol
 
+from navigationforge.geospatial import wrap_angle
+from navigationforge.reference_frames import WGS84_A_M
+
 from common.logging.structured import event
 from controllers.poi.business_icons import icon_properties
 from ui.navigation import GeoPoint, MapMarker, MapRequestHandlerIf
@@ -245,17 +248,11 @@ class MapRequestHandler(MapRequestHandlerIf):
     def _pan_geographic(self, *, north_m: float, east_m: float) -> None:
         if not self._camera_initialized:
             return
-        earth_radius_m = 6_378_137.0
-        latitude_rad = self._center.latitude_rad + north_m / earth_radius_m
-        cos_latitude = math.cos(latitude_rad)
-        if abs(cos_latitude) < 1.0e-6:
-            cos_latitude = math.copysign(1.0e-6, cos_latitude)
-        longitude_rad = self._center.longitude_rad + east_m / (earth_radius_m * cos_latitude)
-        self._center = GeoPoint(
-            latitude_rad=latitude_rad,
-            longitude_rad=longitude_rad,
-            altitude_m=self._center.altitude_m,
-        )
+        latitude_rad = self._center.latitude_rad + north_m / WGS84_A_M
+        latitude_rad = max(-math.pi / 2, min(math.pi / 2, latitude_rad))
+        cos_latitude = max(1.0e-6, math.cos(latitude_rad))
+        longitude_rad = self._center.longitude_rad + east_m / (WGS84_A_M * cos_latitude)
+        self._center = GeoPoint(latitude_rad, wrap_angle(longitude_rad), self._center.altitude_m)
         self.request_follow(False)
         self._send_camera()
 

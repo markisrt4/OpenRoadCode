@@ -5,5 +5,7 @@
 
 from navigationforge.position_source_if import (
     PositionSourceIf as PositionSourceIf,
+)
+from navigationforge.position_source_if import (
     PositionStateCallback as PositionStateCallback,
 )

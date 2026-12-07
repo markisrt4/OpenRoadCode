@@ -3,7 +3,9 @@
 
 from collections.abc import Iterable
 from dataclasses import replace
-from math import asin, atan2, cos, isfinite, pi, sin, sqrt
+from math import isfinite
+
+from navigationforge.geospatial import distance_m, initial_bearing_rad
 
 from ui.adsb.aircraft_details_ui_if import (
     AircraftDetailsRequestHandlerIf,
@@ -123,13 +125,21 @@ def relative_position(
     """Return horizontal great-circle distance and initial true bearing."""
     if origin is None or target is None:
         return None, None
-    a, b = origin.latitude_rad, target.latitude_rad
-    delta = target.longitude_rad - origin.longitude_rad
-    if not all(isfinite(value) for value in (a, b, delta)):
+    if not all(
+        isfinite(value)
+        for value in (
+            origin.latitude_rad,
+            origin.longitude_rad,
+            target.latitude_rad,
+            target.longitude_rad,
+        )
+    ):
         return None, None
-    h = sin((b - a) / 2) ** 2 + cos(a) * cos(b) * sin(delta / 2) ** 2
-    distance = 2 * 6371008.8 * asin(sqrt(max(0.0, min(1.0, h))))
-    if distance < 0.001:
-        return distance, None
-    bearing = atan2(sin(delta) * cos(b), cos(a) * sin(b) - sin(a) * cos(b) * cos(delta))
-    return distance, bearing % (2 * pi)
+    separation_m = distance_m(origin, target)
+    if separation_m < 0.001:
+        return separation_m, None
+    try:
+        bearing_rad = initial_bearing_rad(origin, target)
+    except ValueError:
+        bearing_rad = None
+    return separation_m, bearing_rad

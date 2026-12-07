@@ -6,9 +6,12 @@
 from __future__ import annotations
 
 import argparse
+import math
 import threading
 import time
 from datetime import datetime, timezone
+
+from navigationforge.route_planning import GeoPoint, RouteManeuver, RouteResult
 
 from apps.common.navigation_map_follow import NavigationMapFollowRuntime
 from apps.common.route_guidance_runtime import RouteGuidanceRuntime
@@ -16,7 +19,6 @@ from controllers.map_renderer.map_position_adapter import MapPositionAdapter
 from controllers.navigation.navigation_state import PositionState
 from controllers.route_guidance import RouteGuidanceController
 from controllers.route_planning.route_map_presenter import present_route
-from controllers.route_planning.route_planning_types import GeoPoint, RouteManeuver, RouteResult
 from messaging.contracts.navigation import PositionStatePublisher
 from messaging.contracts.route_guidance import (
     ROUTE_GUIDANCE_STATE_TOPIC,
@@ -58,14 +60,14 @@ def _parse_args() -> argparse.Namespace:
 
 def _route() -> RouteResult:
     shape = (
-        GeoPoint(42.8028, -83.0127),
-        GeoPoint(42.8028, -83.0067),
-        GeoPoint(42.8088, -83.0067),
-        GeoPoint(42.8088, -83.0007),
+        GeoPoint.from_degrees(42.8028, -83.0127),
+        GeoPoint.from_degrees(42.8028, -83.0067),
+        GeoPoint.from_degrees(42.8088, -83.0067),
+        GeoPoint.from_degrees(42.8088, -83.0007),
     )
     return RouteResult(
-        distance_miles=1.25,
-        duration_seconds=180.0,
+        distance_m=2011.68000,
+        duration_s=180.0,
         shape=shape,
         maneuvers=(
             RouteManeuver("Head east", "Head east", 0.31, 45.0, 0, 1),
@@ -77,25 +79,25 @@ def _route() -> RouteResult:
 
 def _positions() -> tuple[tuple[GeoPoint, float], ...]:
     return (
-        (GeoPoint(42.8028, -83.0127), 90.0),
-        (GeoPoint(42.8028, -83.0112), 90.0),
-        (GeoPoint(42.8028, -83.0097), 90.0),
-        (GeoPoint(42.8028, -83.0082), 90.0),
-        (GeoPoint(42.8028, -83.0067), 0.0),
-        (GeoPoint(42.8043, -83.0067), 0.0),
-        (GeoPoint(42.8058, -83.0067), 0.0),
+        (GeoPoint.from_degrees(42.8028, -83.0127), 90.0),
+        (GeoPoint.from_degrees(42.8028, -83.0112), 90.0),
+        (GeoPoint.from_degrees(42.8028, -83.0097), 90.0),
+        (GeoPoint.from_degrees(42.8028, -83.0082), 90.0),
+        (GeoPoint.from_degrees(42.8028, -83.0067), 0.0),
+        (GeoPoint.from_degrees(42.8043, -83.0067), 0.0),
+        (GeoPoint.from_degrees(42.8058, -83.0067), 0.0),
         # Deliberate excursion to exercise off-route detection.
-        (GeoPoint(42.8058, -83.0054), 270.0),
+        (GeoPoint.from_degrees(42.8058, -83.0054), 270.0),
         # Hysteresis hold: closer, but not yet within the recovery threshold.
-        (GeoPoint(42.8058, -83.0059), 270.0),
+        (GeoPoint.from_degrees(42.8058, -83.0059), 270.0),
         # Rejoin the route.
-        (GeoPoint(42.8058, -83.0064), 270.0),
-        (GeoPoint(42.8073, -83.0067), 0.0),
-        (GeoPoint(42.8088, -83.0067), 90.0),
-        (GeoPoint(42.8088, -83.0052), 90.0),
-        (GeoPoint(42.8088, -83.0037), 90.0),
-        (GeoPoint(42.8088, -83.0022), 90.0),
-        (GeoPoint(42.8088, -83.0007), 90.0),
+        (GeoPoint.from_degrees(42.8058, -83.0064), 270.0),
+        (GeoPoint.from_degrees(42.8073, -83.0067), 0.0),
+        (GeoPoint.from_degrees(42.8088, -83.0067), 90.0),
+        (GeoPoint.from_degrees(42.8088, -83.0052), 90.0),
+        (GeoPoint.from_degrees(42.8088, -83.0037), 90.0),
+        (GeoPoint.from_degrees(42.8088, -83.0022), 90.0),
+        (GeoPoint.from_degrees(42.8088, -83.0007), 90.0),
     )
 
 
@@ -137,8 +139,8 @@ def main() -> int:
         ZeroMqSubscriber(BROKER_SUBSCRIBER_ENDPOINT),
         RouteGuidanceController(
             route,
-            off_route_threshold_miles=0.05,
-            on_route_threshold_miles=0.03,
+            off_route_threshold_m=80.4672,
+            on_route_threshold_m=48.28032,
         ),
         RouteGuidanceStatePublisher(guidance_transport),
     )
@@ -176,10 +178,10 @@ def main() -> int:
         first_point, first_course = positions[0]
         first_state = PositionState(
             received_at=datetime.now(timezone.utc),
-            latitude_deg=first_point.latitude,
-            longitude_deg=first_point.longitude,
+            latitude_rad=first_point.latitude_rad,
+            longitude_rad=first_point.longitude_rad,
             speed_mps=13.4,
-            course_deg=first_course,
+            course_rad=math.radians(first_course),
             fix_mode=3,
             source="simulation",
         )
@@ -189,18 +191,18 @@ def main() -> int:
         for point, course in positions:
             state = PositionState(
                 received_at=datetime.now(timezone.utc),
-                latitude_deg=point.latitude,
-                longitude_deg=point.longitude,
+                latitude_rad=point.latitude_rad,
+                longitude_rad=point.longitude_rad,
                 speed_mps=13.4,
-                course_deg=course,
+                course_rad=math.radians(course),
                 fix_mode=3,
                 source="simulation",
             )
             position_publisher.publish(state)
             print(
                 "published: "
-                f"lat={point.latitude:.6f} "
-                f"lon={point.longitude:.6f} "
+                f"lat={point.latitude_rad:.6f} "
+                f"lon={point.longitude_rad:.6f} "
                 f"course={course:.1f}°"
             )
             time.sleep(args.interval)

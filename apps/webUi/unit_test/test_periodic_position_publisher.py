@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
+import math
 from datetime import datetime, timezone
 
 import pytest
@@ -12,8 +13,8 @@ from controllers.navigation.navigation_state import PositionState
 def _state(latitude: float = 42.0) -> PositionState:
     return PositionState(
         received_at=datetime(2026, 8, 22, 12, 0, tzinfo=timezone.utc),
-        latitude_deg=latitude,
-        longitude_deg=-83.0,
+        latitude_rad=math.radians(latitude),
+        longitude_rad=math.radians(-83.0),
         fix_mode=3,
         source="browser",
     )
@@ -51,7 +52,7 @@ def test_new_fix_resets_cached_state() -> None:
     publisher.publish_once()
     publisher.publish_once()
     assert [state.is_cached for state in published] == [False, True, False, True]
-    assert published[2].latitude_deg == 43.0
+    assert published[2].latitude_rad == math.radians(43.0)
 
 
 def test_update_does_not_mutate_input_cache_flag() -> None:

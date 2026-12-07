@@ -19,8 +19,6 @@ from .route_guidance_state_validator import (
     validate_route_guidance_state,
 )
 
-_MILES_TO_METERS = 1609.344
-
 
 def encode_route_guidance_state(
     state: RouteGuidanceState,
@@ -32,17 +30,13 @@ def encode_route_guidance_state(
         "version": SCHEMA_VERSION,
         "source": source,
         "data": {
-            "distance_along_route_m": state.distance_along_route_miles * _MILES_TO_METERS,
-            "distance_remaining_m": state.distance_remaining_miles * _MILES_TO_METERS,
-            "distance_from_route_m": state.distance_from_route_miles * _MILES_TO_METERS,
+            "distance_along_route_m": state.distance_along_route_m,
+            "distance_remaining_m": state.distance_remaining_m,
+            "distance_from_route_m": state.distance_from_route_m,
             "current_maneuver_index": state.current_maneuver_index,
             "instruction": None if maneuver is None else maneuver.instruction,
             "verbal_instruction": None if maneuver is None else maneuver.verbal_instruction,
-            "distance_to_maneuver_m": (
-                None
-                if state.distance_to_maneuver_miles is None
-                else state.distance_to_maneuver_miles * _MILES_TO_METERS
-            ),
+            "distance_to_maneuver_m": state.distance_to_maneuver_m,
             "off_route": state.off_route,
             "route_complete": state.route_complete,
             "turn": "unknown" if maneuver is None else maneuver.turn.value,

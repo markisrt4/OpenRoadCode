@@ -3,6 +3,10 @@
 
 """Tests for navigation service pipeline composition."""
 
+from navigationforge.route_playback_position_source import RoutePlaybackPositionSource
+from navigationforge.route_simulation_if import RouteSimulationIf
+from navigationforge.simulated_position_source import SimulatedPositionSource
+
 from config.service_runtime_config import (
     GpsInputConfig,
     GpsSimulationConfig,
@@ -13,10 +17,7 @@ from config.service_runtime_config import (
 from controllers.navigation import NavigationController
 from controllers.navigation.browser_position_source import BrowserPositionSource
 from controllers.navigation.fallback_position_source import FallbackPositionSource
-from controllers.navigation.route_playback_position_source import RoutePlaybackPositionSource
-from controllers.navigation.route_simulation_if import RouteSimulationIf
 from controllers.navigation.simulated_navigation_sensor import SimulatedNavigationSensor
-from controllers.navigation.simulated_position_source import SimulatedPositionSource
 from services.navigation import navigation_service_cli
 from services.navigation.navigation_service_cli import build_controller
 

@@ -17,8 +17,8 @@ from messaging.contracts.navigation import (
 def sample_state(**overrides):
     values = dict(
         received_at=datetime(2026, 8, 21, 18, 30, 0, 123456, tzinfo=timezone.utc),
-        latitude_deg=42.8028,
-        longitude_deg=-83.0127,
+        latitude_rad=math.radians(42.8028),
+        longitude_rad=math.radians(-83.0127),
         altitude_m=250.5,
         fix_mode=3,
         satellites_visible=14,
@@ -58,8 +58,8 @@ def test_encode_position_state_uses_strict_si_and_decodes():
 def test_position_contract_preserves_null_fields():
     payload = encode_position_state(
         sample_state(
-            latitude_deg=None,
-            longitude_deg=None,
+            latitude_rad=None,
+            longitude_rad=None,
             altitude_m=None,
             fix_mode=None,
             satellites_visible=None,

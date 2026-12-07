@@ -49,8 +49,8 @@ class MapCameraCacheTest(unittest.TestCase):
             cache.store(
                 PositionState(
                     received_at=datetime(2026, 9, 1, 12, 0, 0),
-                    latitude_deg=42.8028,
-                    longitude_deg=-83.0127,
+                    latitude_rad=math.radians(42.8028),
+                    longitude_rad=math.radians(-83.0127),
                     altitude_m=230.0,
                     fix_mode=3,
                     source="navigation-service-android",
@@ -74,8 +74,8 @@ class MapCameraCacheTest(unittest.TestCase):
             cache.store(
                 PositionState(
                     received_at=datetime(2026, 9, 1, 12, 0, 0),
-                    latitude_deg=42.8028,
-                    longitude_deg=-83.0127,
+                    latitude_rad=math.radians(42.8028),
+                    longitude_rad=math.radians(-83.0127),
                     fix_mode=3,
                 )
             )

@@ -67,24 +67,24 @@ class TripTracker(TripIf):
 
     def observe_position_state(self, state: PositionState) -> None:
         """Capture usable geographic position independently of motion."""
-        if not state.has_fix or state.latitude_deg is None or state.longitude_deg is None:
+        if not state.has_fix or state.latitude_rad is None or state.longitude_rad is None:
             return
 
         if self._state.started_at is None:
-            self._pending_position = (state.latitude_deg, state.longitude_deg)
+            self._pending_position = (state.latitude_rad, state.longitude_rad)
             return
 
-        start_lat = self._state.start_latitude_deg
-        start_lon = self._state.start_longitude_deg
+        start_lat = self._state.start_latitude_rad
+        start_lon = self._state.start_longitude_rad
         if start_lat is None or start_lon is None:
-            start_lat, start_lon = state.latitude_deg, state.longitude_deg
+            start_lat, start_lon = state.latitude_rad, state.longitude_rad
 
         self._state = replace(
             self._state,
-            start_latitude_deg=start_lat,
-            start_longitude_deg=start_lon,
-            current_latitude_deg=state.latitude_deg,
-            current_longitude_deg=state.longitude_deg,
+            start_latitude_rad=start_lat,
+            start_longitude_rad=start_lon,
+            current_latitude_rad=state.latitude_rad,
+            current_longitude_rad=state.longitude_rad,
         )
 
     def observe_ground_motion_state(self, state: GroundMotionState) -> None:
@@ -108,8 +108,8 @@ class TripTracker(TripIf):
             self._state,
             status=TripStatus.COMPLETE,
             ended_at=final_time,
-            end_latitude_deg=self._state.current_latitude_deg,
-            end_longitude_deg=self._state.current_longitude_deg,
+            end_latitude_rad=self._state.current_latitude_rad,
+            end_longitude_rad=self._state.current_longitude_rad,
         )
         event(
             LOGGER,
@@ -319,10 +319,10 @@ class TripTracker(TripIf):
         self._state = TripState(
             status=TripStatus.ACTIVE,
             started_at=timestamp,
-            start_latitude_deg=latitude,
-            start_longitude_deg=longitude,
-            current_latitude_deg=latitude,
-            current_longitude_deg=longitude,
+            start_latitude_rad=latitude,
+            start_longitude_rad=longitude,
+            current_latitude_rad=latitude,
+            current_longitude_rad=longitude,
         )
         self._last_sample_at = timestamp
         self._last_speed_m_s = 0.0

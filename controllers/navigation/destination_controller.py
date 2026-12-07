@@ -7,14 +7,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from controllers.navigation.geocoding import GeocodedLocation, GeocoderIf
-from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     GeoPoint,
     RouteRequest,
     RouteResult,
     TravelMode,
 )
+
+from controllers.navigation.geocoding import GeocodedLocation, GeocoderIf
+from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,10 +54,7 @@ class DestinationController:
         route = self._route_planner.calculate_route(
             RouteRequest(
                 origin=origin,
-                destination=GeoPoint(
-                    latitude=destination.latitude_deg,
-                    longitude=destination.longitude_deg,
-                ),
+                destination=destination.position,
                 travel_mode=travel_mode,
             )
         )

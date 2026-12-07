@@ -1,27 +1,28 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-from controllers.route_planning.route_geojson_mapper import (
-    route_to_geojson,
-)
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     GeoPoint,
     RouteResult,
+)
+
+from controllers.route_planning.route_geojson_mapper import (
+    route_to_geojson,
 )
 
 
 def test_route_to_geojson() -> None:
     route = RouteResult(
-        distance_miles=12.5,
-        duration_seconds=900.0,
+        distance_m=20116.8000,
+        duration_s=900.0,
         shape=(
-            GeoPoint(
-                latitude=42.3500,
-                longitude=-83.1000,
+            GeoPoint.from_degrees(
+                latitude_deg=42.3500,
+                longitude_deg=-83.1000,
             ),
-            GeoPoint(
-                latitude=42.3314,
-                longitude=-83.0458,
+            GeoPoint.from_degrees(
+                latitude_deg=42.3314,
+                longitude_deg=-83.0458,
             ),
         ),
         maneuvers=(),
@@ -32,8 +33,8 @@ def test_route_to_geojson() -> None:
     assert result == {
         "type": "Feature",
         "properties": {
-            "distance_miles": 12.5,
-            "duration_seconds": 900.0,
+            "distance_m": 20116.8000,
+            "duration_s": 900.0,
         },
         "geometry": {
             "type": "LineString",

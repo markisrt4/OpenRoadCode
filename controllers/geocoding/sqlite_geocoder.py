@@ -9,6 +9,8 @@ import re
 import sqlite3
 from pathlib import Path
 
+from navigationforge.geospatial import GeoPoint
+
 from controllers.navigation.geocoding import GeocodedLocation
 
 _ADDRESS_RE = re.compile(
@@ -80,8 +82,7 @@ class SqliteGeocoder:
         ]
         return GeocodedLocation(
             formatted_address=", ".join(str(part) for part in parts if part),
-            latitude_deg=float(row["latitude"]),
-            longitude_deg=float(row["longitude"]),
+            position=GeoPoint.from_degrees(float(row["latitude"]), float(row["longitude"])),
         )
 
     def _find_place(self, query: str) -> GeocodedLocation | None:
@@ -99,6 +100,5 @@ class SqliteGeocoder:
         parts = [row["name"], row["state"], row["country"]]
         return GeocodedLocation(
             formatted_address=", ".join(str(part) for part in parts if part),
-            latitude_deg=float(row["latitude"]),
-            longitude_deg=float(row["longitude"]),
+            position=GeoPoint.from_degrees(float(row["latitude"]), float(row["longitude"])),
         )

@@ -1,3 +1,4 @@
+import math
 import time
 import unittest
 
@@ -45,10 +46,15 @@ class MapPositionAdapterTest(unittest.TestCase):
         renderer = RecordingMapRenderer()
         adapter = MapPositionAdapter(renderer)
         adapter.update_ground_motion(
-            GroundMotionState(speed_mps=12.0, course_deg=725.0, source="gpsd")
+            GroundMotionState(speed_mps=12.0, course_rad=math.radians(725.0), source="gpsd")
         )
         adapter.update(
-            PositionState(latitude_deg=42.1, longitude_deg=-83.2, fix_mode=3, source="gpsd")
+            PositionState(
+                latitude_rad=math.radians(42.1),
+                longitude_rad=math.radians(-83.2),
+                fix_mode=3,
+                source="gpsd",
+            )
         )
         self.assertEqual([(42.1, -83.2)], renderer.positions)
         self.assertEqual(1, len(renderer.cameras))
@@ -56,7 +62,7 @@ class MapPositionAdapterTest(unittest.TestCase):
         self.assertEqual(42.1, latitude)
         self.assertEqual(-83.2, longitude)
         self.assertAlmostEqual(15.385714285714286, zoom)
-        self.assertEqual(5.0, bearing)
+        self.assertAlmostEqual(5.0, bearing)
         self.assertEqual(45.0, pitch)
 
     def test_interpolates_marker_between_gps_fixes(self) -> None:
@@ -65,9 +71,17 @@ class MapPositionAdapterTest(unittest.TestCase):
         adapter = MapPositionAdapter(
             renderer, correction_time_s=0.5, snap_distance_m=1000.0, clock=lambda: now[0]
         )
-        adapter.update(PositionState(latitude_deg=42.0, longitude_deg=-83.0, fix_mode=2))
+        adapter.update(
+            PositionState(
+                latitude_rad=math.radians(42.0), longitude_rad=math.radians(-83.0), fix_mode=2
+            )
+        )
         now[0] = 1.0
-        adapter.update(PositionState(latitude_deg=42.001, longitude_deg=-83.0, fix_mode=2))
+        adapter.update(
+            PositionState(
+                latitude_rad=math.radians(42.001), longitude_rad=math.radians(-83.0), fix_mode=2
+            )
+        )
         now[0] = 1.1
         adapter.render_once()
         displayed_latitude = renderer.positions[-1][0]
@@ -80,8 +94,14 @@ class MapPositionAdapterTest(unittest.TestCase):
         adapter = MapPositionAdapter(
             renderer, correction_time_s=0.01, maximum_prediction_age_s=1.5, clock=lambda: now[0]
         )
-        adapter.update_ground_motion(GroundMotionState(speed_mps=10.0, course_deg=0.0))
-        adapter.update(PositionState(latitude_deg=42.0, longitude_deg=-83.0, fix_mode=3))
+        adapter.update_ground_motion(
+            GroundMotionState(speed_mps=10.0, course_rad=math.radians(0.0))
+        )
+        adapter.update(
+            PositionState(
+                latitude_rad=math.radians(42.0), longitude_rad=math.radians(-83.0), fix_mode=3
+            )
+        )
         now[0] = 1.0
         adapter.render_once()
         first_prediction = renderer.positions[-1][0]
@@ -98,9 +118,17 @@ class MapPositionAdapterTest(unittest.TestCase):
         renderer = RecordingMapRenderer()
         now = [0.0]
         adapter = MapPositionAdapter(renderer, snap_distance_m=75.0, clock=lambda: now[0])
-        adapter.update(PositionState(latitude_deg=42.0, longitude_deg=-83.0, fix_mode=2))
+        adapter.update(
+            PositionState(
+                latitude_rad=math.radians(42.0), longitude_rad=math.radians(-83.0), fix_mode=2
+            )
+        )
         now[0] = 1.0
-        adapter.update(PositionState(latitude_deg=42.01, longitude_deg=-83.0, fix_mode=2))
+        adapter.update(
+            PositionState(
+                latitude_rad=math.radians(42.01), longitude_rad=math.radians(-83.0), fix_mode=2
+            )
+        )
         adapter.render_once()
         self.assertEqual((42.01, -83.0), renderer.positions[-1])
 
@@ -108,12 +136,24 @@ class MapPositionAdapterTest(unittest.TestCase):
         renderer = RecordingMapRenderer()
         now = [0.0]
         adapter = MapPositionAdapter(renderer, minimum_camera_interval_s=0.0, clock=lambda: now[0])
-        adapter.update_ground_motion(GroundMotionState(speed_mps=5.0, course_deg=90.0))
-        adapter.update(PositionState(latitude_deg=42.1, longitude_deg=-83.2, fix_mode=3))
+        adapter.update_ground_motion(
+            GroundMotionState(speed_mps=5.0, course_rad=math.radians(90.0))
+        )
+        adapter.update(
+            PositionState(
+                latitude_rad=math.radians(42.1), longitude_rad=math.radians(-83.2), fix_mode=3
+            )
+        )
         now[0] = 1.0
         adapter.render_once()
-        adapter.update_ground_motion(GroundMotionState(speed_mps=0.1, course_deg=180.0))
-        adapter.update(PositionState(latitude_deg=42.2, longitude_deg=-83.3, fix_mode=3))
+        adapter.update_ground_motion(
+            GroundMotionState(speed_mps=0.1, course_rad=math.radians(180.0))
+        )
+        adapter.update(
+            PositionState(
+                latitude_rad=math.radians(42.2), longitude_rad=math.radians(-83.3), fix_mode=3
+            )
+        )
         now[0] = 2.0
         adapter.render_once()
         self.assertEqual(90.0, renderer.cameras[-1][3])
@@ -125,8 +165,25 @@ class MapPositionAdapterTest(unittest.TestCase):
 
         adapter = MapPositionAdapter(UnavailableRenderer())
         with self.assertLogs("controllers.map_renderer.map_position_adapter", level="WARNING"):
-            adapter.update(PositionState(latitude_deg=42.1, longitude_deg=-83.2, fix_mode=2))
+            adapter.update(
+                PositionState(
+                    latitude_rad=math.radians(42.1), longitude_rad=math.radians(-83.2), fix_mode=2
+                )
+            )
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_camera_smoothing_crosses_antimeridian_by_short_arc() -> None:
+    renderer = RecordingMapRenderer()
+    now = [0.0]
+    adapter = MapPositionAdapter(renderer, snap_distance_m=1_000, clock=lambda: now[0])
+    adapter.update(PositionState(latitude_rad=0, longitude_rad=math.radians(179.999), fix_mode=3))
+    now[0] = 0.4
+    adapter.update(PositionState(latitude_rad=0, longitude_rad=math.radians(-179.999), fix_mode=3))
+    adapter.render_once(now[0])
+    latitude_deg, longitude_deg = renderer.positions[-1]
+    assert abs(latitude_deg) < 1e-10
+    assert 179.999 < abs(longitude_deg) <= 180.0

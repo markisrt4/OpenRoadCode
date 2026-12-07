@@ -9,6 +9,7 @@ import argparse
 import threading
 import time
 
+from common.units.conversions import radians_to_degrees
 from controllers.navigation.navigation_state import PositionState
 from controllers.navigation.termux_navigation_adapter import TermuxNavigationAdapter
 from controllers.navigation.termux_position_adapter import TermuxPositionAdapter
@@ -58,9 +59,9 @@ def main() -> int:
             )
             if gps is not None:
                 print(
-                    f"gps=({gps.latitude_deg}, {gps.longitude_deg}) "
+                    f"gps=({radians_to_degrees(gps.latitude_rad)}, {radians_to_degrees(gps.longitude_rad)}) "
                     f"alt={gps.altitude_m}m speed={gps.speed_mps}m/s "
-                    f"course={gps.course_deg}deg accuracy={gps.accuracy_m}m",
+                    f"course={radians_to_degrees(gps.course_rad)}deg accuracy={gps.accuracy_m}m",
                     flush=True,
                 )
             else:

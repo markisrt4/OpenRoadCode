@@ -8,15 +8,16 @@ from __future__ import annotations
 import threading
 import time
 
+from navigationforge.route_planning import GeoPoint, RouteRequest, RouteResult
+from navigationforge.route_simulation_if import RouteSimulationIf
+
 from controllers.navigation.browser_position_source import BrowserPositionSource
 from controllers.navigation.geocoding import GeocoderIf
 from controllers.navigation.navigation_controller_if import NavigationControllerIf
-from controllers.navigation.route_simulation_if import RouteSimulationIf
 from controllers.navigation_session.navigation_session_controller import NavigationSessionController
 from controllers.route_guidance import ReroutePolicy
 from controllers.route_guidance.route_guidance_controller import RouteGuidanceController
 from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
-from controllers.route_planning.route_planning_types import GeoPoint, RouteRequest, RouteResult
 from messaging.contracts.navigation import NavigationStatePublisher
 from messaging.contracts.route_guidance import RouteGuidanceStatePublisher
 from services.navigation.navigation_command_service import NavigationCommandService
@@ -210,7 +211,7 @@ class NavigationRuntime:
             raise RuntimeError("no active route to simulate")
         self._controller.set_host_location_suspended(True)
         try:
-            simulator.follow_route(session.state.route, time_scale=time_scale)
+            simulator.follow_route(session.state.route.geometry(), time_scale=time_scale)
         except Exception:
             self._controller.set_host_location_suspended(False)
             raise
@@ -233,12 +234,12 @@ class NavigationRuntime:
             or getattr(position_state, "is_cached", False)
         ):
             return
-        if position_state.latitude_deg is None or position_state.longitude_deg is None:
+        if position_state.latitude_rad is None or position_state.longitude_rad is None:
             return
 
         position = GeoPoint(
-            latitude=position_state.latitude_deg,
-            longitude=position_state.longitude_deg,
+            latitude_rad=position_state.latitude_rad,
+            longitude_rad=position_state.longitude_rad,
         )
         guidance = guidance_controller.update(position)
         self._guidance_publisher.publish(guidance)

@@ -4,32 +4,31 @@
 from dataclasses import replace
 
 import pytest
+from navigationforge.route_planning import RouteManeuver, RouteTurn
 
 from controllers.route_guidance import RouteGuidanceState
-from controllers.route_planning.route_planning_types import RouteManeuver
 from messaging.contracts.route_guidance import (
     decode_route_guidance_state,
     encode_route_guidance_state,
     validate_route_guidance_state,
 )
-from ui.navigation.route_types import RouteTurn
 
 
 def _state() -> RouteGuidanceState:
     return RouteGuidanceState(
-        distance_along_route_miles=1.0,
-        distance_remaining_miles=2.0,
-        distance_from_route_miles=0.01,
+        distance_along_route_m=1609.344,
+        distance_remaining_m=3218.688,
+        distance_from_route_m=16.09344,
         current_maneuver_index=1,
         current_maneuver=RouteManeuver(
             instruction="Turn left",
             verbal_instruction="Turn left onto Main Street",
-            distance_miles=0.5,
-            duration_seconds=60.0,
+            distance_m=804.6720,
+            duration_s=60.0,
             begin_shape_index=2,
             end_shape_index=5,
         ),
-        distance_to_maneuver_miles=0.25,
+        distance_to_maneuver_m=402.336,
         off_route=False,
         route_complete=False,
     )
@@ -84,12 +83,12 @@ def test_invalid_turn_metadata_is_rejected(turn: object) -> None:
 
 def test_no_maneuver_encodes_nullable_fields() -> None:
     state = RouteGuidanceState(
-        distance_along_route_miles=0.0,
-        distance_remaining_miles=0.0,
-        distance_from_route_miles=0.0,
+        distance_along_route_m=0.0,
+        distance_remaining_m=0.0,
+        distance_from_route_m=0.0,
         current_maneuver_index=None,
         current_maneuver=None,
-        distance_to_maneuver_miles=None,
+        distance_to_maneuver_m=None,
         off_route=False,
         route_complete=True,
     )

@@ -5,17 +5,20 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import zmq
-
-from controllers.route_planning.route_planning_types import (
+from navigationforge.geospatial import AltitudeReference
+from navigationforge.route_planning import (
     GeoPoint,
     RouteManeuver,
     RouteRequest,
     RouteResult,
+    RouteTurn,
     TravelMode,
 )
+
 from services.navigation.navigation_command_service import (
     CALCULATE_ROUTE_COMMAND,
     CANCEL_ROUTE_COMMAND,
@@ -157,19 +160,48 @@ class NavigationCommandClient:
         return response
 
     @staticmethod
-    def _encode_point(point: GeoPoint) -> dict[str, float]:
-        return {"latitude": point.latitude, "longitude": point.longitude}
+    def _encode_point(point: GeoPoint) -> dict[str, float | str | None]:
+        return {
+            "latitude_rad": point.latitude_rad,
+            "longitude_rad": point.longitude_rad,
+            "altitude_m": point.altitude_m,
+            "altitude_reference": point.altitude_reference.value,
+        }
 
     @staticmethod
     def _decode_route(data: dict[str, Any]) -> RouteResult:
         try:
-            shape = tuple(
-                GeoPoint(
-                    latitude=float(point["latitude"]),
-                    longitude=float(point["longitude"]),
+            version = data.get("schema_version", 1)
+            if type(version) is not int or version not in (1, 2):
+                raise ValueError("Unsupported route schema version")
+            if version == 1:
+                shape = tuple(
+                    GeoPoint.from_degrees(float(point["latitude"]), float(point["longitude"]))
+                    for point in data["shape"]
                 )
-                for point in data["shape"]
-            )
+            else:
+                shape = tuple(
+                    GeoPoint(
+                        float(point["latitude_rad"]),
+                        float(point["longitude_rad"]),
+                        None if point.get("altitude_m") is None else float(point["altitude_m"]),
+                        AltitudeReference(point.get("altitude_reference", "unknown")),
+                    )
+                    for point in data["shape"]
+                )
+
+            def nonnegative(value: Any) -> float:
+                number = float(value)
+                if isinstance(value, bool) or not math.isfinite(number) or number < 0:
+                    raise ValueError("Route measures must be finite and nonnegative")
+                return number
+
+            def distance_m(record: dict[str, Any]) -> float:
+                if version == 1:
+                    return nonnegative(float(record["distance_miles"]) * 1609.344)
+                return nonnegative(record["distance_m"])
+
+            duration_key = "duration_seconds" if version == 1 else "duration_s"
             maneuvers = tuple(
                 RouteManeuver(
                     instruction=str(item["instruction"]),
@@ -178,16 +210,18 @@ class NavigationCommandClient:
                         if item.get("verbal_instruction") is None
                         else str(item["verbal_instruction"])
                     ),
-                    distance_miles=float(item["distance_miles"]),
-                    duration_seconds=float(item["duration_seconds"]),
+                    distance_m=distance_m(item),
+                    duration_s=nonnegative(item[duration_key]),
                     begin_shape_index=int(item["begin_shape_index"]),
                     end_shape_index=int(item["end_shape_index"]),
+                    turn=RouteTurn(item.get("turn", "unknown")),
+                    road_name=item.get("road_name"),
                 )
                 for item in data["maneuvers"]
             )
             return RouteResult(
-                distance_miles=float(data["distance_miles"]),
-                duration_seconds=float(data["duration_seconds"]),
+                distance_m=distance_m(data),
+                duration_s=nonnegative(data[duration_key]),
                 operation_id=data.get("operation_id"),
                 shape=shape,
                 maneuvers=maneuvers,

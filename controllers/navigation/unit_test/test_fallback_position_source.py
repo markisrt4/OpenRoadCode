@@ -3,6 +3,7 @@
 
 """Host permission never overrides live GPS or resurrects stopped callbacks."""
 
+import math
 from dataclasses import replace
 from unittest.mock import Mock
 
@@ -22,7 +23,12 @@ def setup_source() -> tuple[FallbackPositionSource, Mock, Mock, Mock, Mock]:
 
 
 def fix(source: str) -> PositionState:
-    return PositionState(latitude_deg=42.33, longitude_deg=-83.05, fix_mode=3, source=source)
+    return PositionState(
+        latitude_rad=math.radians(42.33),
+        longitude_rad=math.radians(-83.05),
+        fix_mode=3,
+        source=source,
+    )
 
 
 def test_browser_only_takes_over_missing_or_stale_primary_and_bridge_recovers() -> None:
@@ -51,8 +57,8 @@ def test_browser_only_takes_over_missing_or_stale_primary_and_bridge_recovers() 
     [
         replace(fix("android"), fix_mode=1),
         replace(fix("android"), is_cached=True),
-        replace(fix("android"), latitude_deg=None),
-        replace(fix("android"), longitude_deg=float("nan")),
+        replace(fix("android"), latitude_rad=None),
+        replace(fix("android"), longitude_rad=float("nan")),
     ],
 )
 def test_unusable_primary_report_does_not_block_browser(invalid: PositionState) -> None:

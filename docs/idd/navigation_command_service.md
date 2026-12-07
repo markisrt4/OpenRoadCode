@@ -74,9 +74,10 @@ Arguments:
 
 | Field | JSON type | Default | Meaning |
 | --- | --- | --- | --- |
-| `heading_deg` | number | 0.0 | Relative heading to establish, in degrees |
+| `heading_rad` | number | 0.0 | Relative heading to establish, in radians |
 
-Successful response message: `Heading reset complete`.
+Successful response message: `Heading reset complete`. Existing clients can send
+`heading_deg` as an explicitly legacy field. A request cannot supply both units.
 
 ## Route calculation
 
@@ -88,43 +89,52 @@ Request example:
 {
   "command": "navigation.route.calculate",
   "arguments": {
-    "origin": {"latitude": 42.8028, "longitude": -83.0127},
-    "destination": {"latitude": 42.3314, "longitude": -83.0458},
+    "origin": {"latitude_rad": 0.74705, "longitude_rad": -1.44885},
+    "destination": {"latitude_rad": 0.73882, "longitude_rad": -1.44942},
     "travel_mode": "AUTO"
   }
 }
 ```
 
-Coordinates in this command interface are decimal degrees. Supported travel-mode names correspond to `TravelMode`: `AUTO`, `BICYCLE`, `PEDESTRIAN`, and `MOTORCYCLE`.
+Use `latitude_rad` and `longitude_rad` for WGS84 coordinates. Latitude must
+be within `[-π/2, π/2]` and longitude within `[-π, π]`. The server consumes
+legacy `latitude` and `longitude` objects as decimal degrees. Mixed coordinate
+keys are invalid. Version 2 coordinates can also carry nullable `altitude_m`
+and an `altitude_reference` value from libNavigationForge.
 
-Latitude must be within -90..90 and longitude within -180..180. Omit `origin`
-to use the current usable navigation fix. `destination` may instead be an
-address string when geocoding is configured. `travel_mode` defaults to `AUTO`.
+Supported travel modes are `AUTO`, `BICYCLE`, `PEDESTRIAN`, and `MOTORCYCLE`.
+Omit `origin` to use the current usable navigation fix. `destination` may be
+an address string when geocoding is configured. `travel_mode` defaults to `AUTO`.
 
 Successful route data has this shape:
 
 ```json
 {
+  "schema_version": 2,
   "operation_id": "route-operation-id",
-  "distance_miles": 35.2,
-  "duration_seconds": 2700.0,
+  "distance_m": 56648.9088,
+  "duration_s": 2700.0,
   "shape": [
-    {"latitude": 42.8028, "longitude": -83.0127}
+    {"latitude_rad": 0.74705, "longitude_rad": -1.44885}
   ],
   "maneuvers": [
     {
       "instruction": "Head south",
       "verbal_instruction": "Head south",
-      "distance_miles": 0.4,
-      "duration_seconds": 50.0,
+      "distance_m": 643.7376,
+      "duration_s": 50.0,
       "begin_shape_index": 0,
-      "end_shape_index": 4
+      "end_shape_index": 4,
+      "turn": "straight",
+      "road_name": null
     }
   ]
 }
 ```
 
-The command contract currently preserves the route-planning domain model's explicitly named mile/second units. This differs intentionally from normalized PUB/SUB telemetry contracts, which use SI units on the wire.
+Version 2 uses meters for distance and elapsed seconds for travel duration.
+The typed client also reads unversioned or version 1 route results and converts
+their explicitly legacy degree and mile fields. Unknown versions are rejected.
 
 `operation_id` is the route's correlation identifier for diagnostics and may be
 null when no identifier was assigned.

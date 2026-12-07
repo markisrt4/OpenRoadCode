@@ -9,16 +9,17 @@ import argparse
 import json
 from pathlib import Path
 
+from navigationforge.route_planning import (
+    GeoPoint,
+    RouteRequest,
+    RouteResult,
+)
+
 from controllers.route_planning.route_geojson_mapper import (
     route_to_geojson,
 )
 from controllers.route_planning.route_map_presenter import (
     present_route,
-)
-from controllers.route_planning.route_planning_types import (
-    GeoPoint,
-    RouteRequest,
-    RouteResult,
 )
 from controllers.route_planning.valhalla_route_planning_controller import (
     ValhallaRoutePlanningController,
@@ -116,13 +117,13 @@ def main() -> int:
 
     route = controller.calculate_route(
         RouteRequest(
-            origin=GeoPoint(
-                latitude=args.origin_lat,
-                longitude=args.origin_lon,
+            origin=GeoPoint.from_degrees(
+                latitude_deg=args.origin_lat,
+                longitude_deg=args.origin_lon,
             ),
-            destination=GeoPoint(
-                latitude=args.destination_lat,
-                longitude=args.destination_lon,
+            destination=GeoPoint.from_degrees(
+                latitude_deg=args.destination_lat,
+                longitude_deg=args.destination_lon,
             ),
         )
     )
@@ -162,8 +163,8 @@ def main() -> int:
     print()
     print("Route")
     print("-----")
-    print(f"Distance: {route.distance_miles:.1f} miles")
-    print(f"Duration: {route.duration_seconds / 60.0:.0f} minutes")
+    print(f"Distance: {route.distance_m / 1609.344:.1f} miles")
+    print(f"Duration: {route.duration_s / 60.0:.0f} minutes")
     print(f"Shape points: {len(route.shape)}")
 
     print()

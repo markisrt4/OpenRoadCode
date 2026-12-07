@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Test semantic live/estimated position presentation in shell chrome."""
 
+import math
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -23,8 +24,8 @@ def test_cached_fix_is_presented_as_estimated():
 
     view.set_position_state(
         PositionPresentationState(
-            latitude_deg=42.3,
-            longitude_deg=-83.0,
+            latitude_rad=math.radians(42.3),
+            longitude_rad=math.radians(-83.0),
             fix_mode=3,
             is_cached=True,
         )
@@ -41,8 +42,8 @@ def test_live_fix_replaces_estimated_status():
 
     view.set_position_state(
         PositionPresentationState(
-            latitude_deg=42.3,
-            longitude_deg=-83.0,
+            latitude_rad=math.radians(42.3),
+            longitude_rad=math.radians(-83.0),
             fix_mode=3,
         )
     )

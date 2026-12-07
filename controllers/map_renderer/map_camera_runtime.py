@@ -13,6 +13,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 
+from navigationforge.geospatial import distance_m, initial_bearing_rad, wrap_angle
+
 from common.logging.structured import event
 from controllers.cache import PersistentCache
 from controllers.map_renderer.map_request_handler import MapRequestHandler
@@ -40,7 +42,6 @@ _MIN_COURSE_UP_SPEED_M_S = 1.5
 _MIN_COURSE_POSITION_DELTA_M = 4.0
 _COURSE_DEADBAND_RAD = math.radians(3.0)
 _COURSE_SMOOTHING_FACTOR = 0.35
-_EARTH_RADIUS_M = 6_378_137.0
 _MAP_CAMERA_MANUAL_TOPIC = "map.camera.manual"
 _MAX_CACHED_POSITION_AGE_SECONDS = 86400.0
 
@@ -168,7 +169,9 @@ class MapCameraRuntime:
         if (
             state is None
             or not state.has_fix
-            or not 0 <= (clock() - state.received_at).total_seconds() <= max_age_seconds
+            or not 0
+            <= (clock().astimezone() - state.received_at.astimezone()).total_seconds()
+            <= max_age_seconds
             or state.latitude_rad is None
             or state.longitude_rad is None
         ):
@@ -240,12 +243,16 @@ class MapCameraRuntime:
         if reference is None:
             self._course_reference = point
         else:
-            distance_m = self._distance_m(reference, point)
-            if distance_m >= _MIN_COURSE_POSITION_DELTA_M:
+            separation_m = distance_m(reference, point)
+            if separation_m >= _MIN_COURSE_POSITION_DELTA_M:
                 if self._moving and not self._motion_course_available:
-                    course = self._bearing_rad(reference, point)
-                    self._marker_heading_rad = course % (2.0 * math.pi)
-                    bearing_rad = self._filter_bearing(course)
+                    try:
+                        course = initial_bearing_rad(reference, point)
+                    except ValueError:
+                        course = None
+                    if course is not None:
+                        self._marker_heading_rad = course
+                        bearing_rad = self._filter_bearing(course)
                 self._course_reference = point
 
         # Position and camera are deliberately separate renderer commands. The
@@ -375,25 +382,4 @@ class MapCameraRuntime:
     @staticmethod
     def _angular_delta(start_rad: float, end_rad: float) -> float:
         """Return the shortest signed angular difference from start to end."""
-        return (end_rad - start_rad + math.pi) % (2.0 * math.pi) - math.pi
-
-    @staticmethod
-    def _distance_m(start: GeoPoint, end: GeoPoint) -> float:
-        d_lat = end.latitude_rad - start.latitude_rad
-        d_lon = end.longitude_rad - start.longitude_rad
-        sin_lat = math.sin(d_lat / 2.0)
-        sin_lon = math.sin(d_lon / 2.0)
-        a = (
-            sin_lat * sin_lat
-            + math.cos(start.latitude_rad) * math.cos(end.latitude_rad) * sin_lon * sin_lon
-        )
-        return 2.0 * _EARTH_RADIUS_M * math.asin(min(1.0, math.sqrt(a)))
-
-    @staticmethod
-    def _bearing_rad(start: GeoPoint, end: GeoPoint) -> float:
-        d_lon = end.longitude_rad - start.longitude_rad
-        y = math.sin(d_lon) * math.cos(end.latitude_rad)
-        x = math.cos(start.latitude_rad) * math.sin(end.latitude_rad) - math.sin(
-            start.latitude_rad
-        ) * math.cos(end.latitude_rad) * math.cos(d_lon)
-        return math.atan2(y, x)
+        return wrap_angle(end_rad - start_rad)

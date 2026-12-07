@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-import math
-
 from apps.orcUi.navigation_presenter import AttitudePresentationState, PositionPresentationState
 from frontends.tk.automotive import OffroadDashboardPanel
 from ui.navigation import HeadingReference, PositionFix
@@ -20,23 +18,21 @@ def apply_offroad_dashboard_state(
 ) -> None:
     """Apply presentation-friendly navigation state to an off-road dashboard."""
     panel.set_heading(
-        None if attitude.heading_deg is None else math.radians(attitude.heading_deg),
+        attitude.heading_rad,
         HeadingReference.RELATIVE,
     )
-    panel.set_pitch(None if attitude.pitch_deg is None else math.radians(attitude.pitch_deg))
-    panel.set_roll(None if attitude.roll_deg is None else math.radians(attitude.roll_deg))
+    panel.set_pitch(attitude.pitch_rad)
+    panel.set_roll(attitude.roll_rad)
 
-    if position.latitude_deg is None or position.longitude_deg is None:
+    if position.latitude_rad is None or position.longitude_rad is None:
         panel.set_position(None)
         return
 
     panel.set_position(
         PositionFix(
-            latitude_rad=math.radians(position.latitude_deg),
-            longitude_rad=math.radians(position.longitude_deg),
-            altitude_m=(
-                None if position.altitude_ft is None else position.altitude_ft / 3.280839895013123
-            ),
+            latitude_rad=position.latitude_rad,
+            longitude_rad=position.longitude_rad,
+            altitude_m=position.altitude_m,
             pfom_m=position.accuracy_m,
         )
     )

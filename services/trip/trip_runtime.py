@@ -98,8 +98,12 @@ class TripRuntime:
         data = message.data
         state = PositionState(
             received_at=_datetime(message.timestamp),
-            latitude_deg=None if data.latitude_rad is None else math.degrees(data.latitude_rad),
-            longitude_deg=None if data.longitude_rad is None else math.degrees(data.longitude_rad),
+            latitude_rad=math.radians(
+                None if data.latitude_rad is None else math.degrees(data.latitude_rad)
+            ),
+            longitude_rad=math.radians(
+                None if data.longitude_rad is None else math.degrees(data.longitude_rad)
+            ),
             altitude_m=data.altitude_m,
             fix_mode=data.fix_mode,
             satellites_visible=data.satellites_visible,
@@ -115,7 +119,9 @@ class TripRuntime:
         state = GroundMotionState(
             received_at=_datetime(message.timestamp),
             speed_mps=data.ground_speed_m_s,
-            course_deg=None if data.course_rad is None else math.degrees(data.course_rad),
+            course_rad=math.radians(
+                None if data.course_rad is None else math.degrees(data.course_rad)
+            ),
             source=message.source,
         )
         self._publish_after(lambda: self._tracker.observe_ground_motion_state(state))

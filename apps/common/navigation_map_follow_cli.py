@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import select
 import signal
 import sys
@@ -53,13 +54,13 @@ def _run_camera_controls(adapter: MapPositionAdapter, stop_event: threading.Even
             elif key in ("-", "_"):
                 camera = adapter.adjust_camera(zoom_delta=-0.5)
             elif key == "w":
-                camera = adapter.adjust_camera(pitch_delta=5.0)
+                camera = adapter.adjust_camera(pitch_delta_rad=math.radians(5.0))
             elif key == "s":
-                camera = adapter.adjust_camera(pitch_delta=-5.0)
+                camera = adapter.adjust_camera(pitch_delta_rad=math.radians(-5.0))
             elif key == "a":
-                camera = adapter.adjust_camera(bearing_delta=-10.0)
+                camera = adapter.adjust_camera(bearing_delta_rad=math.radians(-10.0))
             elif key == "d":
-                camera = adapter.adjust_camera(bearing_delta=10.0)
+                camera = adapter.adjust_camera(bearing_delta_rad=math.radians(10.0))
             elif key == "r":
                 adapter.enable_auto_camera()
                 print("\r[camera] AUTO speed-aware zoom / course bearing          ")
@@ -69,8 +70,8 @@ def _run_camera_controls(adapter: MapPositionAdapter, stop_event: threading.Even
 
             zoom, pitch, bearing = camera
             print(
-                f"\r[camera] MANUAL zoom={zoom:.1f} pitch={pitch:.0f} "
-                f"bearing={bearing:.0f}          "
+                f"\r[camera] MANUAL zoom={zoom:.1f} pitch={math.degrees(pitch):.0f} "
+                f"bearing={math.degrees(bearing):.0f}          "
             )
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, previous)

@@ -137,8 +137,8 @@ def main() -> None:
             now = datetime.now(timezone.utc)
             position = PositionState(
                 received_at=now,
-                latitude_deg=lat,
-                longitude_deg=lon,
+                latitude_rad=math.radians(lat),
+                longitude_rad=math.radians(lon),
                 altitude_m=250.0,
                 fix_mode=3,
                 satellites_visible=14,
@@ -150,16 +150,16 @@ def main() -> None:
             motion = GroundMotionState(
                 received_at=now,
                 speed_mps=args.speed_mps,
-                course_deg=heading_deg,
+                course_rad=math.radians(heading_deg),
                 speed_accuracy_mps=0.1,
-                course_accuracy_deg=1.0,
+                course_accuracy_rad=math.radians(1.0),
                 source="earth-route-simulator",
             )
             state = NavigationState(
                 timestamp=now,
-                heading_deg=heading_deg,
-                pitch_deg=pitch_deg,
-                roll_deg=roll_deg,
+                heading_rad=math.radians(heading_deg),
+                pitch_rad=math.radians(pitch_deg),
+                roll_rad=math.radians(roll_deg),
                 acceleration_mps2=Vector3(0.0, 0.0, 9.80665),
                 linear_acceleration_mps2=Vector3(0.0, 0.0, 0.0),
                 angular_velocity_rad_s=Vector3(0.0, 0.0, yaw_rate),

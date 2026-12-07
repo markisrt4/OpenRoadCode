@@ -7,18 +7,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from controllers.route_planning.route_planning_types import RouteManeuver
+from navigationforge.route_planning import RouteManeuver
 
 
 @dataclass(frozen=True, slots=True)
 class RouteGuidanceState:
     """Guidance state for one observed vehicle position."""
 
-    distance_along_route_miles: float
-    distance_remaining_miles: float
-    distance_from_route_miles: float
+    distance_along_route_m: float
+    distance_remaining_m: float
+    distance_from_route_m: float
     current_maneuver_index: int | None
     current_maneuver: RouteManeuver | None
-    distance_to_maneuver_miles: float | None
+    distance_to_maneuver_m: float | None
     off_route: bool
     route_complete: bool

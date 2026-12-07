@@ -9,8 +9,9 @@ from controllers.navigation.flight_session import FlightCameraMode, FlightSessio
 
 def sample(timestamp: float, object_id: str = "aircraft") -> MotionSample:
     """Build an observation on a synthetic shared clock."""
-    return MotionSample(object_id, "simulation", timestamp, GeoPoint(0, 0, 100),
-                        Vector3(100, 0, -2))
+    return MotionSample(
+        object_id, "simulation", timestamp, GeoPoint(0, 0, 100), Vector3(100, 0, -2)
+    )
 
 
 def test_session_lifecycle() -> None:

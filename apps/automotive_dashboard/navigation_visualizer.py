@@ -137,15 +137,15 @@ def _build_jeep_model() -> WireframeModel:
 
 def _rotate_point(
     point: Point3,
-    heading_deg: float,
-    pitch_deg: float,
-    roll_deg: float,
+    heading_rad: float,
+    pitch_rad: float,
+    roll_rad: float,
 ) -> Point3:
     """Rotate a body-frame point by roll, pitch, then heading."""
     x, y, z = point
-    roll = math.radians(roll_deg)
-    pitch = math.radians(pitch_deg)
-    heading = math.radians(heading_deg)
+    roll = roll_rad
+    pitch = pitch_rad
+    heading = heading_rad
 
     y, z = (
         y * math.cos(roll) + z * math.sin(roll),
@@ -263,11 +263,11 @@ class NavigationVisualizerApp:
         self._root.after(self._update_ms, self._poll)
 
     def _draw_snapshot(self, state) -> None:
-        heading = state.heading_deg or 0.0
-        pitch = state.pitch_deg or 0.0
-        roll = state.roll_deg or 0.0
+        heading = state.heading_rad or 0.0
+        pitch = state.pitch_rad or 0.0
+        roll = state.roll_rad or 0.0
         self._orientation_text.set(
-            f"Heading {heading:7.2f}°   Pitch {pitch:7.2f}°   Roll {roll:7.2f}°"
+            f"Heading {math.degrees(heading):7.2f}°   Pitch {math.degrees(pitch):7.2f}°   Roll {math.degrees(roll):7.2f}°"
         )
 
         self._canvas.delete("all")

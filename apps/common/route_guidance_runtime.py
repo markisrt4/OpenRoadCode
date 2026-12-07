@@ -5,10 +5,9 @@
 
 from __future__ import annotations
 
-import math
+from navigationforge.route_planning import GeoPoint
 
 from controllers.route_guidance import RouteGuidanceController
-from controllers.route_planning.route_planning_types import GeoPoint
 from messaging.contracts.navigation import (
     POSITION_STATE_TOPIC,
     PositionStateMessage,
@@ -52,8 +51,8 @@ class RouteGuidanceRuntime:
 
         state = self._controller.update(
             GeoPoint(
-                latitude=math.degrees(data.latitude_rad),
-                longitude=math.degrees(data.longitude_rad),
+                latitude_rad=data.latitude_rad,
+                longitude_rad=data.longitude_rad,
             )
         )
         self._publisher.publish(state)

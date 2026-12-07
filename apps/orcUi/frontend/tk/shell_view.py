@@ -123,8 +123,8 @@ class OrcUiShellView(UiWidget):
         has_fix = (
             state.fix_mode is not None
             and state.fix_mode >= 2
-            and state.latitude_deg is not None
-            and state.longitude_deg is not None
+            and state.latitude_rad is not None
+            and state.longitude_rad is not None
         )
         if state.is_cached and has_fix:
             text, color = "GPS EST   ◌🚗", self._theme.ui.accent_warning

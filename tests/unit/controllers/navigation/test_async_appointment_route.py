@@ -5,6 +5,7 @@ from threading import Event, get_ident
 from unittest.mock import Mock, patch
 
 import pytest
+from navigationforge.geospatial import GeoPoint as RoutePoint
 
 from controllers.navigation.navigation_route_request_handler import NavigationRouteRequestHandler
 from ui.navigation import GeoPoint
@@ -18,7 +19,7 @@ def test_route_completion_is_collected_on_owner_thread(fails):
     client = Mock()
     renderer = Mock()
     route = Mock()
-    route.shape = (Mock(latitude=1.0, longitude=2.0),)
+    route.shape = (RoutePoint.from_degrees(1.0, 2.0),)
     route.operation_id = None
     owner = get_ident()
     observed = []

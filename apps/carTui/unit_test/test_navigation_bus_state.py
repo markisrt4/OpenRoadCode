@@ -54,9 +54,9 @@ def test_waits_until_both_attitude_and_imu_arrive():
     )
     snapshot = state.snapshot()
     assert snapshot.connected
-    assert snapshot.heading_deg == pytest.approx(90.0)
-    assert snapshot.pitch_deg == pytest.approx(15.0)
-    assert snapshot.roll_deg == pytest.approx(-30.0)
+    assert snapshot.heading_rad == pytest.approx(math.radians(90.0))
+    assert snapshot.pitch_rad == pytest.approx(math.radians(15.0))
+    assert snapshot.roll_rad == pytest.approx(math.radians(-30.0))
     assert snapshot.linear_acceleration_mps2.y == pytest.approx(2.0)
     assert snapshot.angular_velocity_rad_s.z == pytest.approx(0.03)
     assert snapshot.attitude_count == 1
@@ -67,8 +67,8 @@ def test_position_and_motion_messages_populate_navigation_snapshot():
     state = NavigationBusState()
     position = PositionState(
         received_at=datetime.fromtimestamp(10, tz=timezone.utc),
-        latitude_deg=42.8028,
-        longitude_deg=-83.0127,
+        latitude_rad=math.radians(42.8028),
+        longitude_rad=math.radians(-83.0127),
         altitude_m=201.5,
         fix_mode=3,
         satellites_visible=12,
@@ -93,11 +93,11 @@ def test_position_and_motion_messages_populate_navigation_snapshot():
     snapshot = state.snapshot()
     assert snapshot.gps is not None
     assert snapshot.gps.has_fix
-    assert snapshot.gps.latitude_deg == pytest.approx(42.8028)
-    assert snapshot.gps.longitude_deg == pytest.approx(-83.0127)
+    assert snapshot.gps.latitude_rad == pytest.approx(math.radians(42.8028))
+    assert snapshot.gps.longitude_rad == pytest.approx(math.radians(-83.0127))
     assert snapshot.gps.satellites_used == 9
     assert snapshot.ground_speed_m_s == pytest.approx(12.6)
-    assert snapshot.course_deg == pytest.approx(87.0)
+    assert snapshot.course_rad == pytest.approx(math.radians(87.0))
     assert snapshot.vertical_speed_m_s == pytest.approx(0.4)
     assert snapshot.turn_rate_rad_s == pytest.approx(0.03)
     assert snapshot.position_count == 1

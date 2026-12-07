@@ -5,18 +5,20 @@
 
 from __future__ import annotations
 
+import math
 import threading
 import time
 from datetime import datetime, timezone
 
-from apps.common.route_guidance_runtime import RouteGuidanceRuntime
-from controllers.navigation.navigation_state import PositionState
-from controllers.route_guidance import RouteGuidanceController
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     GeoPoint,
     RouteManeuver,
     RouteResult,
 )
+
+from apps.common.route_guidance_runtime import RouteGuidanceRuntime
+from controllers.navigation.navigation_state import PositionState
+from controllers.route_guidance import RouteGuidanceController
 from messaging.contracts.navigation import PositionStatePublisher
 from messaging.contracts.route_guidance import (
     ROUTE_GUIDANCE_STATE_TOPIC,
@@ -34,14 +36,14 @@ BROKER_SUBSCRIBER_ENDPOINT = "tcp://127.0.0.1:17557"
 
 def _route() -> RouteResult:
     shape = (
-        GeoPoint(42.8028, -83.0127),
-        GeoPoint(42.8028, -83.0067),
-        GeoPoint(42.8088, -83.0067),
-        GeoPoint(42.8088, -83.0007),
+        GeoPoint.from_degrees(42.8028, -83.0127),
+        GeoPoint.from_degrees(42.8028, -83.0067),
+        GeoPoint.from_degrees(42.8088, -83.0067),
+        GeoPoint.from_degrees(42.8088, -83.0007),
     )
     return RouteResult(
-        distance_miles=1.25,
-        duration_seconds=180.0,
+        distance_m=2011.68000,
+        duration_s=180.0,
         shape=shape,
         maneuvers=(
             RouteManeuver("Head east", "Head east", 0.31, 45.0, 0, 1),
@@ -53,19 +55,19 @@ def _route() -> RouteResult:
 
 def _positions() -> tuple[GeoPoint, ...]:
     return (
-        GeoPoint(42.8028, -83.0127),
-        GeoPoint(42.8028, -83.0097),
-        GeoPoint(42.8028, -83.0067),
-        GeoPoint(42.8058, -83.0067),
+        GeoPoint.from_degrees(42.8028, -83.0127),
+        GeoPoint.from_degrees(42.8028, -83.0097),
+        GeoPoint.from_degrees(42.8028, -83.0067),
+        GeoPoint.from_degrees(42.8058, -83.0067),
         # Leave the route far enough to trip the 0.05-mile threshold.
-        GeoPoint(42.8058, -83.0054),
+        GeoPoint.from_degrees(42.8058, -83.0054),
         # Move closer, but remain inside the hysteresis band (> 0.03 mile).
-        GeoPoint(42.8058, -83.0059),
+        GeoPoint.from_degrees(42.8058, -83.0059),
         # Rejoin inside the 0.03-mile recovery threshold.
-        GeoPoint(42.8058, -83.0064),
-        GeoPoint(42.8088, -83.0067),
-        GeoPoint(42.8088, -83.0037),
-        GeoPoint(42.8088, -83.0007),
+        GeoPoint.from_degrees(42.8058, -83.0064),
+        GeoPoint.from_degrees(42.8088, -83.0067),
+        GeoPoint.from_degrees(42.8088, -83.0037),
+        GeoPoint.from_degrees(42.8088, -83.0007),
     )
 
 
@@ -91,8 +93,8 @@ def main() -> int:
         ZeroMqSubscriber(BROKER_SUBSCRIBER_ENDPOINT),
         RouteGuidanceController(
             _route(),
-            off_route_threshold_miles=0.05,
-            on_route_threshold_miles=0.03,
+            off_route_threshold_m=80.4672,
+            on_route_threshold_m=48.28032,
         ),
         guidance_publisher,
     )
@@ -126,10 +128,10 @@ def main() -> int:
             position_publisher.publish(
                 PositionState(
                     received_at=datetime.now(timezone.utc),
-                    latitude_deg=point.latitude,
-                    longitude_deg=point.longitude,
+                    latitude_rad=point.latitude_rad,
+                    longitude_rad=point.longitude_rad,
                     speed_mps=13.4,
-                    course_deg=0.0,
+                    course_rad=math.radians(0.0),
                     fix_mode=3,
                     source="simulation",
                 )

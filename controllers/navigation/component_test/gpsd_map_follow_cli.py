@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import math
 import time
 
 from controllers.map_renderer.map_position_adapter import MapPositionAdapter
@@ -88,7 +89,7 @@ def main() -> int:
         MapRendererClient(endpoint=args.endpoint),
         follow=not args.no_follow,
         zoom=args.zoom,
-        pitch=args.pitch,
+        pitch_rad=math.radians(args.pitch),
         frame_rate_hz=args.frame_rate,
         correction_time_s=args.correction_time,
         maximum_prediction_age_s=args.prediction_age,

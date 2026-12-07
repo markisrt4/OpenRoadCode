@@ -3,17 +3,19 @@
 
 from __future__ import annotations
 
+import math
 import time
 from datetime import datetime, timezone
 
-from apps.common.route_guidance_runtime import RouteGuidanceRuntime
-from controllers.navigation.navigation_state import PositionState
-from controllers.route_guidance import RouteGuidanceController
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     GeoPoint,
     RouteManeuver,
     RouteResult,
 )
+
+from apps.common.route_guidance_runtime import RouteGuidanceRuntime
+from controllers.navigation.navigation_state import PositionState
+from controllers.route_guidance import RouteGuidanceController
 from messaging.contracts.navigation import encode_position_state
 
 
@@ -49,9 +51,9 @@ def _route() -> RouteResult:
         1.0,
         120.0,
         (
-            GeoPoint(42.0000, -83.0000),
-            GeoPoint(42.0000, -82.9900),
-            GeoPoint(42.0100, -82.9900),
+            GeoPoint.from_degrees(42.0000, -83.0000),
+            GeoPoint.from_degrees(42.0000, -82.9900),
+            GeoPoint.from_degrees(42.0100, -82.9900),
         ),
         (
             RouteManeuver("Head east", None, 0.5, 60.0, 0, 1),
@@ -64,8 +66,8 @@ def _position_payload(latitude: float | None, longitude: float | None):
     return encode_position_state(
         PositionState(
             received_at=datetime.now(timezone.utc),
-            latitude_deg=latitude,
-            longitude_deg=longitude,
+            latitude_rad=None if latitude is None else math.radians(latitude),
+            longitude_rad=None if longitude is None else math.radians(longitude),
             altitude_m=None,
             fix_mode=3,
             source="test",

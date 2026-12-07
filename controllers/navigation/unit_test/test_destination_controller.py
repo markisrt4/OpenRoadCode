@@ -1,15 +1,16 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-from controllers.navigation.destination_controller import DestinationController
-from controllers.navigation.geocoding import GeocodedLocation
-from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     GeoPoint,
     RouteRequest,
     RouteResult,
     TravelMode,
 )
+
+from controllers.navigation.destination_controller import DestinationController
+from controllers.navigation.geocoding import GeocodedLocation
+from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
 
 
 class _Geocoder:
@@ -29,8 +30,8 @@ class _RoutePlanner(RoutePlanningControllerIf):
     def __init__(self) -> None:
         self.requests: list[RouteRequest] = []
         self.result = RouteResult(
-            distance_miles=1.0,
-            duration_seconds=60.0,
+            distance_m=1609.3440,
+            duration_s=60.0,
             shape=(),
             maneuvers=(),
         )
@@ -44,13 +45,12 @@ def test_route_to_geocodes_destination_and_plans_route() -> None:
     geocoder = _Geocoder(
         GeocodedLocation(
             formatted_address="100 Example Avenue, Testville, MI",
-            latitude_deg=42.5,
-            longitude_deg=-83.1,
+            position=GeoPoint.from_degrees(42.5, -83.1),
         )
     )
     planner = _RoutePlanner()
     controller = DestinationController(geocoder, planner)
-    origin = GeoPoint(latitude=42.0, longitude=-83.0)
+    origin = GeoPoint.from_degrees(latitude_deg=42.0, longitude_deg=-83.0)
 
     result = controller.route_to(
         origin,
@@ -63,9 +63,9 @@ def test_route_to_geocodes_destination_and_plans_route() -> None:
     assert result.route is planner.result
     assert geocoder.queries == ["100 Example Avenue, Testville, MI"]
     assert planner.requests[0].origin == origin
-    assert planner.requests[0].destination == GeoPoint(
-        latitude=42.5,
-        longitude=-83.1,
+    assert planner.requests[0].destination == GeoPoint.from_degrees(
+        latitude_deg=42.5,
+        longitude_deg=-83.1,
     )
     assert planner.requests[0].travel_mode is TravelMode.AUTO
 
@@ -75,7 +75,7 @@ def test_route_to_returns_none_when_destination_cannot_be_resolved() -> None:
     controller = DestinationController(_Geocoder(None), planner)
 
     result = controller.route_to(
-        GeoPoint(latitude=42.0, longitude=-83.0),
+        GeoPoint.from_degrees(latitude_deg=42.0, longitude_deg=-83.0),
         "Missing Place",
     )
 

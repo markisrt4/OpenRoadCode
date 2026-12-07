@@ -3,6 +3,7 @@
 
 """Decode the public automotive trip-state wire contract."""
 
+import math
 from collections.abc import Mapping
 from typing import Any
 
@@ -16,6 +17,14 @@ def decode_trip_state(payload: Mapping[str, Any]) -> TripStateMessage:
     """Validate and decode an SI-native trip-state payload."""
     validate_trip_state(payload)
     data = payload["data"]
+
+    def coordinate(name: str) -> float | None:
+        if payload["version"] >= 4:
+            value = data[f"{name}_rad"]
+            return None if value is None else float(value)
+        legacy = data[f"{name}_deg"]
+        return None if legacy is None else math.radians(legacy)
+
     return TripStateMessage(
         version=payload["version"],
         timestamp=decode_timestamp(payload["timestamp"]),
@@ -39,11 +48,11 @@ def decode_trip_state(payload: Mapping[str, Any]) -> TripStateMessage:
             boost_fuel_used_m3=data.get("boost_fuel_used_m3", 0.0),
             peak_boost_pa=data.get("peak_boost_pa"),
             high_load_fuel_used_m3=data.get("high_load_fuel_used_m3", 0.0),
-            start_latitude_deg=data["start_latitude_deg"],
-            start_longitude_deg=data["start_longitude_deg"],
-            current_latitude_deg=data["current_latitude_deg"],
-            current_longitude_deg=data["current_longitude_deg"],
-            end_latitude_deg=data["end_latitude_deg"],
-            end_longitude_deg=data["end_longitude_deg"],
+            start_latitude_rad=coordinate("start_latitude"),
+            start_longitude_rad=coordinate("start_longitude"),
+            current_latitude_rad=coordinate("current_latitude"),
+            current_longitude_rad=coordinate("current_longitude"),
+            end_latitude_rad=coordinate("end_latitude"),
+            end_longitude_rad=coordinate("end_longitude"),
         ),
     )

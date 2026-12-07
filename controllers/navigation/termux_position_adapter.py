@@ -60,17 +60,20 @@ class TermuxPositionAdapter(PositionSourceIf):
                         received_at=datetime.now(timezone.utc),
                         latitude_rad=(
                             math.radians(location.latitude_deg)
-                            if location.latitude_deg is not None else None
+                            if location.latitude_deg is not None
+                            else None
                         ),
                         longitude_rad=(
                             math.radians(location.longitude_deg)
-                            if location.longitude_deg is not None else None
+                            if location.longitude_deg is not None
+                            else None
                         ),
                         altitude_m=location.altitude_m,
                         speed_mps=location.speed_mps,
                         course_rad=(
                             math.radians(location.bearing_deg)
-                            if location.bearing_deg is not None else None
+                            if location.bearing_deg is not None
+                            else None
                         ),
                         fix_mode=3
                         if has_coordinates and location.altitude_m is not None

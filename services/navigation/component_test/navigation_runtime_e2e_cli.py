@@ -5,21 +5,22 @@
 
 from __future__ import annotations
 
+import math
 import threading
 import time
 from datetime import datetime
 
 import zmq
-
-from controllers.navigation.navigation_state import NavigationState, PositionState
-from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     GeoPoint,
     RouteManeuver,
     RouteRequest,
     RouteResult,
     TravelMode,
 )
+
+from controllers.navigation.navigation_state import NavigationState, PositionState
+from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
 from hardware_io.imu import Vector3
 from services.navigation.navigation_command_service import (
     CANCEL_ROUTE_COMMAND,
@@ -28,8 +29,8 @@ from services.navigation.navigation_command_service import (
 from services.navigation.navigation_runtime import NavigationRuntime
 
 COMMAND_ENDPOINT = "tcp://127.0.0.1:18560"
-OFF_ROUTE_POSITION = GeoPoint(42.0100, -83.0000)
-DESTINATION = GeoPoint(42.0000, -82.9900)
+OFF_ROUTE_POSITION = GeoPoint.from_degrees(42.0100, -83.0000)
+DESTINATION = GeoPoint.from_degrees(42.0000, -82.9900)
 
 
 class _DiscardingPublisher:
@@ -62,17 +63,17 @@ class _FixedNavigationController:
         zero = Vector3(0.0, 0.0, 0.0)
         return NavigationState(
             timestamp=datetime.now(),
-            heading_deg=90.0,
-            pitch_deg=0.0,
-            roll_deg=0.0,
+            heading_rad=math.radians(90.0),
+            pitch_rad=math.radians(0.0),
+            roll_rad=math.radians(0.0),
             acceleration_mps2=zero,
             linear_acceleration_mps2=zero,
             angular_velocity_rad_s=zero,
-            gps=PositionState(
-                latitude_deg=self._position.latitude,
-                longitude_deg=self._position.longitude,
+            position=PositionState(
+                latitude_rad=self._position.latitude_rad,
+                longitude_rad=self._position.longitude_rad,
                 speed_mps=10.0,
-                course_deg=90.0,
+                course_rad=math.radians(90.0),
                 fix_mode=3,
                 source="component-test",
             ),
@@ -97,7 +98,7 @@ class _SequencedRoutePlanner(RoutePlanningControllerIf):
         self.requests.append(request)
         if len(self.requests) == 1:
             shape = (
-                GeoPoint(42.0000, -83.0000),
+                GeoPoint.from_degrees(42.0000, -83.0000),
                 DESTINATION,
             )
         else:
@@ -106,15 +107,15 @@ class _SequencedRoutePlanner(RoutePlanningControllerIf):
                 request.destination,
             )
         return RouteResult(
-            distance_miles=0.5,
-            duration_seconds=60.0,
+            distance_m=804.6720,
+            duration_s=60.0,
             shape=shape,
             maneuvers=(
                 RouteManeuver(
                     instruction="Continue",
                     verbal_instruction="Continue",
-                    distance_miles=0.5,
-                    duration_seconds=60.0,
+                    distance_m=804.6720,
+                    duration_s=60.0,
                     begin_shape_index=0,
                     end_shape_index=1,
                 ),
@@ -174,8 +175,8 @@ def main() -> int:
             {
                 "origin": {"latitude": 42.0000, "longitude": -83.0000},
                 "destination": {
-                    "latitude": DESTINATION.latitude,
-                    "longitude": DESTINATION.longitude,
+                    "latitude_rad": DESTINATION.latitude_rad,
+                    "longitude_rad": DESTINATION.longitude_rad,
                 },
                 "travel_mode": TravelMode.AUTO.name,
             },

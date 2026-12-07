@@ -9,6 +9,8 @@ import hashlib
 import json
 from typing import Any
 
+from navigationforge.geospatial import GeoPoint
+
 from controllers.cache import PersistentCacheIf
 from controllers.navigation.geocoding import GeocodedLocation
 
@@ -38,8 +40,9 @@ class GeocodeCache:
         """Cache a resolved location under the normalized input address."""
         value = {
             "formatted_address": location.formatted_address,
-            "latitude_deg": location.latitude_deg,
-            "longitude_deg": location.longitude_deg,
+            "schema_version": 2,
+            "latitude_rad": location.position.latitude_rad,
+            "longitude_rad": location.position.longitude_rad,
         }
         self._storage.put(
             self._key(address),
@@ -58,10 +61,17 @@ class GeocodeCache:
     def _decode(value: Any) -> GeocodedLocation:
         if not isinstance(value, dict):
             raise ValueError("invalid geocode cache entry")
+        version = value.get("schema_version", 1)
+        if type(version) is not int or version not in (1, 2):
+            raise ValueError("unsupported geocode cache version")
+        point = (
+            GeoPoint.from_degrees(float(value["latitude_deg"]), float(value["longitude_deg"]))
+            if version == 1
+            else GeoPoint(float(value["latitude_rad"]), float(value["longitude_rad"]))
+        )
         return GeocodedLocation(
             formatted_address=str(value["formatted_address"]),
-            latitude_deg=float(value["latitude_deg"]),
-            longitude_deg=float(value["longitude_deg"]),
+            position=point,
         )
 
 

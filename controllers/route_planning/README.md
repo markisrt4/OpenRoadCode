@@ -13,7 +13,7 @@ HTTP calls to `protocols.valhalla.ValhallaHttpClient`.
 ## Example
 
 ```python
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     GeoPoint,
     RouteRequest,
 )
@@ -25,8 +25,8 @@ from protocols.valhalla.valhalla_http_client import ValhallaHttpClient
 planner = ValhallaRoutePlanningController(ValhallaHttpClient())
 route = planner.calculate_route(
     RouteRequest(
-        origin=GeoPoint(latitude=42.3314, longitude=-83.0458),
-        destination=GeoPoint(latitude=42.2808, longitude=-83.7430),
+        origin=GeoPoint.from_degrees(42.3314, -83.0458),
+        destination=GeoPoint.from_degrees(42.2808, -83.7430),
     )
 )
 ```
@@ -41,6 +41,15 @@ present_route(route, MapRendererClient())
 ```
 
 This requires both Valhalla and the native map renderer to be running.
+
+## Units and ownership
+
+libNavigationForge owns the route request, result, maneuver, and geometry
+values. Coordinates are WGS84 radians, along-route and lateral distances are
+meters, and traversal duration is elapsed seconds. The Valhalla adapter sends
+decimal degrees and translates Valhalla distances into meters. The GeoJSON
+adapter emits longitude and latitude in decimal degrees for the native
+renderer. Displays convert distances to the configured user units.
 
 ## Component test
 

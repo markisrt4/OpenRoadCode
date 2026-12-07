@@ -6,8 +6,9 @@
 from datetime import datetime, timezone
 from unittest.mock import Mock, patch
 
+from navigationforge.route_planning import GeoPoint, RouteResult
+
 from common.units.unit_system import UnitSystem
-from controllers.route_planning.route_planning_types import GeoPoint, RouteResult
 from controllers.weather.route_weather import RouteCheckpoint, RouteWeather
 from controllers.weather.route_weather_overlay_controller import RouteWeatherOverlayController
 from frontends.common.map_weather_overlay_ui import MapWeatherOverlayUi
@@ -25,7 +26,7 @@ def component() -> tuple[RouteWeatherOverlayController, Mock, WeatherOverlayUiSt
 
 
 def forecasts() -> tuple[RouteWeather, ...]:
-    checkpoint = RouteCheckpoint(GeoPoint(42, -83), datetime.now(timezone.utc), 0)
+    checkpoint = RouteCheckpoint(GeoPoint.from_degrees(42, -83), datetime.now(timezone.utc), 0)
     return (RouteWeather(checkpoint, 0, 75, 16.09344, "snow"),)
 
 
@@ -58,7 +59,7 @@ def test_canceled_route_clears_markers_and_rejects_late_results() -> None:
 def test_changed_route_retries_instead_of_accepting_previous_route_weather() -> None:
     ui, _, _, _ = component()
     ui._enabled = True
-    ui._route = RouteResult(1, 300, (GeoPoint(42, -83),), ())
+    ui._route = RouteResult(1, 300, (GeoPoint.from_degrees(42, -83),), ())
     ui._generation = 2
     with patch.object(ui, "refresh") as refresh:
         ui._complete(1, forecasts(), None)

@@ -13,8 +13,9 @@ from collections.abc import Mapping
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
+from navigationforge.route_planning import GeoPoint, RouteRequest
+
 from controllers.route_planning.route_map_presenter import present_route
-from controllers.route_planning.route_planning_types import GeoPoint, RouteRequest
 from controllers.route_planning.valhalla_route_planning_controller import (
     ValhallaRoutePlanningController,
 )
@@ -176,8 +177,8 @@ def main() -> int:
         _wait_navigation(navigation_server)
         route = NavigationCommandClient(NAV_ENDPOINT).calculate_route(
             RouteRequest(
-                origin=GeoPoint(42.8028, -83.0127),
-                destination=GeoPoint(42.3314, -83.0458),
+                origin=GeoPoint.from_degrees(42.8028, -83.0127),
+                destination=GeoPoint.from_degrees(42.3314, -83.0458),
             )
         )
         present_route(route, map_renderer)
@@ -194,7 +195,7 @@ def main() -> int:
                 )
 
         print("Route-to-map component test passed")
-        print(f"  route distance: {route.distance_miles} miles")
+        print(f"  route distance: {route.distance_m / 1609.344} miles")
         print(f"  route points:   {len(route.shape)}")
         print(f"  valhalla:       {valhalla_url}")
         print(f"  renderer:       {renderer_description}")

@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: MIT
 """Adapt existing offline geocoding and routing contracts for appointments."""
 
-from math import degrees
+from navigationforge.route_planning import GeoPoint as RoutePoint
+from navigationforge.route_planning import RouteRequest
 
 from controllers.navigation.geocoder_if import GeocoderIf
 from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
-from controllers.route_planning.route_planning_types import GeoPoint as RoutePoint
-from controllers.route_planning.route_planning_types import RouteRequest
 from ui.navigation.map_ui_if import GeoPoint
 
 
@@ -33,7 +32,7 @@ def estimate_appointment_route(
     @return Estimated travel duration in seconds.
     """
     request = RouteRequest(
-        RoutePoint(degrees(origin.latitude_rad), degrees(origin.longitude_rad)),
-        RoutePoint(degrees(destination.latitude_rad), degrees(destination.longitude_rad)),
+        RoutePoint(origin.latitude_rad, origin.longitude_rad),
+        RoutePoint(destination.latitude_rad, destination.longitude_rad),
     )
-    return router.calculate_route(request).duration_seconds
+    return router.calculate_route(request).duration_s

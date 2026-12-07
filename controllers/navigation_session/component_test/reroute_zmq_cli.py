@@ -8,18 +8,19 @@ from __future__ import annotations
 import threading
 import time
 
-from controllers.navigation import SimulatedNavigationController
-from controllers.navigation_session import NavigationSessionController
-from controllers.route_guidance import ReroutePolicy, RouteGuidanceController
-from controllers.route_guidance.route_guidance_types import RouteGuidanceState
-from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     GeoPoint,
     RouteManeuver,
     RouteRequest,
     RouteResult,
     TravelMode,
 )
+
+from controllers.navigation import SimulatedNavigationController
+from controllers.navigation_session import NavigationSessionController
+from controllers.route_guidance import ReroutePolicy, RouteGuidanceController
+from controllers.route_guidance.route_guidance_types import RouteGuidanceState
+from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
 from services.navigation.navigation_command_client import NavigationCommandClient
 from services.navigation.navigation_command_service import NavigationCommandService
 from services.navigation.zeromq_navigation_command_server import ZeroMqNavigationCommandServer
@@ -49,19 +50,19 @@ class _RecordingRoutePlanner(RoutePlanningControllerIf):
 
 def _route(latitude_offset: float = 0.0) -> RouteResult:
     shape = (
-        GeoPoint(42.0000 + latitude_offset, -83.0000),
-        GeoPoint(42.0000 + latitude_offset, -82.9900),
+        GeoPoint.from_degrees(42.0000 + latitude_offset, -83.0000),
+        GeoPoint.from_degrees(42.0000 + latitude_offset, -82.9900),
     )
     return RouteResult(
-        distance_miles=0.5,
-        duration_seconds=60.0,
+        distance_m=804.6720,
+        duration_s=60.0,
         shape=shape,
         maneuvers=(
             RouteManeuver(
                 instruction="Continue east",
                 verbal_instruction="Continue east",
-                distance_miles=0.5,
-                duration_seconds=60.0,
+                distance_m=804.6720,
+                duration_s=60.0,
                 begin_shape_index=0,
                 end_shape_index=1,
             ),
@@ -71,12 +72,12 @@ def _route(latitude_offset: float = 0.0) -> RouteResult:
 
 def _off_route_state() -> RouteGuidanceState:
     return RouteGuidanceState(
-        distance_along_route_miles=0.2,
-        distance_remaining_miles=0.3,
-        distance_from_route_miles=0.1,
+        distance_along_route_m=321.8688,
+        distance_remaining_m=482.8032,
+        distance_from_route_m=160.9344,
         current_maneuver_index=0,
         current_maneuver=None,
-        distance_to_maneuver_miles=0.3,
+        distance_to_maneuver_m=482.8032,
         off_route=True,
         route_complete=False,
     )
@@ -113,13 +114,13 @@ def main() -> int:
         on_route_changed=changed.append,
     )
 
-    destination = GeoPoint(42.1000, -82.9000)
+    destination = GeoPoint.from_degrees(42.1000, -82.9000)
     original_request = RouteRequest(
-        origin=GeoPoint(42.0000, -83.0000),
+        origin=GeoPoint.from_degrees(42.0000, -83.0000),
         destination=destination,
         travel_mode=TravelMode.AUTO,
     )
-    current_position = GeoPoint(42.0200, -82.9800)
+    current_position = GeoPoint.from_degrees(42.0200, -82.9800)
 
     try:
         session.start(original_request, route=initial_route)

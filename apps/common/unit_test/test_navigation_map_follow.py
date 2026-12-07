@@ -57,8 +57,8 @@ class NavigationMapFollowRuntimeTest(unittest.TestCase):
         )
         position = PositionState(
             received_at=datetime(2026, 8, 24, tzinfo=timezone.utc),
-            latitude_deg=42.8028,
-            longitude_deg=-83.0127,
+            latitude_rad=math.radians(42.8028),
+            longitude_rad=math.radians(-83.0127),
             altitude_m=250.0,
             fix_mode=3,
             satellites_visible=12,
@@ -81,15 +81,15 @@ class NavigationMapFollowRuntimeTest(unittest.TestCase):
 
         self.assertEqual(1, len(adapter.positions))
         state = adapter.positions[0]
-        self.assertAlmostEqual(42.8028, state.latitude_deg or 0.0)
-        self.assertAlmostEqual(-83.0127, state.longitude_deg or 0.0)
+        self.assertAlmostEqual(math.radians(42.8028), state.latitude_rad or 0.0)
+        self.assertAlmostEqual(math.radians(-83.0127), state.longitude_rad or 0.0)
         self.assertEqual("simulation", state.source)
         self.assertEqual(3, state.fix_mode)
 
         self.assertEqual(1, len(adapter.motions))
         motion = adapter.motions[0]
         self.assertAlmostEqual(13.4, motion.speed_mps or 0.0)
-        self.assertTrue(math.isclose(91.0, motion.course_deg or 0.0))
+        self.assertTrue(math.isclose(math.radians(91.0), motion.course_rad or 0.0))
         self.assertEqual("simulation", motion.source)
 
 

@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import threading
 import time
 from datetime import datetime, timezone
@@ -53,37 +54,37 @@ def _simulated_positions() -> tuple[PositionState, ...]:
     return (
         PositionState(
             received_at=datetime.now(timezone.utc),
-            latitude_deg=42.802800,
-            longitude_deg=-83.012700,
+            latitude_rad=math.radians(42.802800),
+            longitude_rad=math.radians(-83.012700),
             speed_mps=13.4,
-            course_deg=145.0,
+            course_rad=math.radians(145.0),
             fix_mode=3,
             source="simulation",
         ),
         PositionState(
             received_at=datetime.now(timezone.utc),
-            latitude_deg=42.802650,
-            longitude_deg=-83.012560,
+            latitude_rad=math.radians(42.802650),
+            longitude_rad=math.radians(-83.012560),
             speed_mps=13.4,
-            course_deg=145.0,
+            course_rad=math.radians(145.0),
             fix_mode=3,
             source="simulation",
         ),
         PositionState(
             received_at=datetime.now(timezone.utc),
-            latitude_deg=42.802500,
-            longitude_deg=-83.012420,
+            latitude_rad=math.radians(42.802500),
+            longitude_rad=math.radians(-83.012420),
             speed_mps=13.4,
-            course_deg=145.0,
+            course_rad=math.radians(145.0),
             fix_mode=3,
             source="simulation",
         ),
         PositionState(
             received_at=datetime.now(timezone.utc),
-            latitude_deg=42.802350,
-            longitude_deg=-83.012280,
+            latitude_rad=math.radians(42.802350),
+            longitude_rad=math.radians(-83.012280),
             speed_mps=13.4,
-            course_deg=145.0,
+            course_rad=math.radians(145.0),
             fix_mode=3,
             source="simulation",
         ),

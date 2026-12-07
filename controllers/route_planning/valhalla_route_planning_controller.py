@@ -7,23 +7,25 @@ from __future__ import annotations
 
 import logging
 from dataclasses import replace
+from math import degrees
 from typing import Any
+
+from navigationforge.route_planning import (
+    GeoPoint,
+    RouteManeuver,
+    RouteRequest,
+    RouteResult,
+    RouteTurn,
+    TravelMode,
+)
 
 from common.logging.structured import event, operation
 from controllers.route_planning.route_planning_controller_if import (
     RoutePlanningControllerIf,
 )
-from controllers.route_planning.route_planning_types import (
-    GeoPoint,
-    RouteManeuver,
-    RouteRequest,
-    RouteResult,
-    TravelMode,
-)
 from protocols.valhalla.valhalla_http_client import (
     ValhallaHttpClient,
 )
-from ui.navigation.route_types import RouteTurn
 
 LOGGER = logging.getLogger("navigation.routing")
 
@@ -77,8 +79,8 @@ class ValhallaRoutePlanningController(RoutePlanningControllerIf):
                 "route.calculated",
                 "Route calculated",
                 point_count=len(route.shape),
-                duration_seconds=route.duration_seconds,
-                distance_miles=route.distance_miles,
+                duration_s=route.duration_s,
+                distance_m=route.distance_m,
             )
 
             self._is_available = True
@@ -122,13 +124,13 @@ class ValhallaRoutePlanningController(RoutePlanningControllerIf):
         return {
             "locations": [
                 {
-                    "lat": request.origin.latitude,
-                    "lon": request.origin.longitude,
+                    "lat": degrees(request.origin.latitude_rad),
+                    "lon": degrees(request.origin.longitude_rad),
                     "type": "break",
                 },
                 {
-                    "lat": request.destination.latitude,
-                    "lon": request.destination.longitude,
+                    "lat": degrees(request.destination.latitude_rad),
+                    "lon": degrees(request.destination.longitude_rad),
                     "type": "break",
                 },
             ],
@@ -177,19 +179,13 @@ class ValhallaRoutePlanningController(RoutePlanningControllerIf):
             if not isinstance(leg, dict):
                 continue
 
-            cls._append_leg_shape(
-                route_shape,
-                leg,
-            )
-
-            cls._append_leg_maneuvers(
-                route_maneuvers,
-                leg,
-            )
+            shape_offset = cls._append_leg_shape(route_shape, leg)
+            if shape_offset is not None:
+                cls._append_leg_maneuvers(route_maneuvers, leg, shape_offset)
 
         return RouteResult(
-            distance_miles=float(summary.get("length", 0.0)),
-            duration_seconds=float(summary.get("time", 0.0)),
+            distance_m=float(summary.get("length", 0.0)) * 1609.344,
+            duration_s=float(summary.get("time", 0.0)),
             shape=tuple(route_shape),
             maneuvers=tuple(route_maneuvers),
         )
@@ -199,26 +195,25 @@ class ValhallaRoutePlanningController(RoutePlanningControllerIf):
         cls,
         route_shape: list[GeoPoint],
         leg: dict[str, Any],
-    ) -> None:
+    ) -> int | None:
         encoded_shape = leg.get("shape")
-
-        if not isinstance(encoded_shape, str):
-            return
+        if not isinstance(encoded_shape, str) or not encoded_shape:
+            return None
 
         leg_shape = cls._decode_polyline6(encoded_shape)
-
-        # Adjacent Valhalla legs normally share their
-        # endpoint/start point. Avoid duplicating it.
-        if route_shape and leg_shape:
+        offset = len(route_shape)
+        if route_shape and route_shape[-1] == leg_shape[0]:
+            offset -= 1
             leg_shape = leg_shape[1:]
-
         route_shape.extend(leg_shape)
+        return offset
 
     @classmethod
     def _append_leg_maneuvers(
         cls,
         route_maneuvers: list[RouteManeuver],
         leg: dict[str, Any],
+        shape_offset: int,
     ) -> None:
         maneuvers = leg.get("maneuvers")
 
@@ -229,7 +224,13 @@ class ValhallaRoutePlanningController(RoutePlanningControllerIf):
             parsed = cls._parse_maneuver(maneuver)
 
             if parsed is not None:
-                route_maneuvers.append(parsed)
+                route_maneuvers.append(
+                    replace(
+                        parsed,
+                        begin_shape_index=parsed.begin_shape_index + shape_offset,
+                        end_shape_index=parsed.end_shape_index + shape_offset,
+                    )
+                )
 
     @staticmethod
     def _parse_maneuver(
@@ -277,8 +278,8 @@ class ValhallaRoutePlanningController(RoutePlanningControllerIf):
             road_name=road_name,
             instruction=instruction,
             verbal_instruction=verbal_instruction,
-            distance_miles=float(maneuver.get("length", 0.0)),
-            duration_seconds=float(maneuver.get("time", 0.0)),
+            distance_m=float(maneuver.get("length", 0.0)) * 1609.344,
+            duration_s=float(maneuver.get("time", 0.0)),
             begin_shape_index=int(
                 maneuver.get(
                     "begin_shape_index",
@@ -321,9 +322,9 @@ class ValhallaRoutePlanningController(RoutePlanningControllerIf):
             longitude += longitude_delta
 
             points.append(
-                GeoPoint(
-                    latitude=(latitude / 1_000_000.0),
-                    longitude=(longitude / 1_000_000.0),
+                GeoPoint.from_degrees(
+                    latitude_deg=(latitude / 1_000_000.0),
+                    longitude_deg=(longitude / 1_000_000.0),
                 )
             )
 

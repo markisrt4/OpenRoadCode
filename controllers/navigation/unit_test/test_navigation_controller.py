@@ -71,7 +71,7 @@ class FakeClock:
 class FixedOrientationEstimator:
     def __init__(self) -> None:
         self.started = False
-        self.heading_deg = 123.0
+        self.heading_rad = math.radians(123.0)
 
     def start(self, acceleration_mps2: Vector3) -> None:
         self.started = True
@@ -85,10 +85,10 @@ class FixedOrientationEstimator:
         angular_velocity_rad_s: Vector3,
         elapsed_s: float,
     ) -> Orientation:
-        return Orientation(self.heading_deg, 4.0, 5.0)
+        return Orientation(self.heading_rad, math.radians(4.0), math.radians(5.0))
 
-    def reset_heading(self, heading_deg: float = 0.0) -> None:
-        self.heading_deg = heading_deg
+    def reset_heading(self, heading_rad: float = 0.0) -> None:
+        self.heading_rad = heading_rad
 
 
 class NavigationControllerTests(unittest.TestCase):
@@ -103,9 +103,9 @@ class NavigationControllerTests(unittest.TestCase):
         state = controller.read_state()
 
         self.assertEqual(state.timestamp, timestamp)
-        self.assertAlmostEqual(state.heading_deg, 0.0)
-        self.assertAlmostEqual(state.pitch_deg, 0.0)
-        self.assertAlmostEqual(state.roll_deg, 0.0)
+        self.assertAlmostEqual(state.heading_rad, math.radians(0.0))
+        self.assertAlmostEqual(state.pitch_rad, math.radians(0.0))
+        self.assertAlmostEqual(state.roll_rad, math.radians(0.0))
         self.assertEqual(state.acceleration_mps2, imu.acceleration)
         self.assertAlmostEqual(state.linear_acceleration_mps2.x, 0.0)
         self.assertAlmostEqual(state.linear_acceleration_mps2.y, 0.0)
@@ -120,7 +120,7 @@ class NavigationControllerTests(unittest.TestCase):
         clock.now = 1.0
         state = controller.read_state()
 
-        self.assertAlmostEqual(state.heading_deg, 90.0)
+        self.assertAlmostEqual(state.heading_rad, math.radians(90.0))
 
     def test_initializes_pitch_and_roll_from_acceleration(self) -> None:
         imu = FakeNavigationSensor(
@@ -136,19 +136,19 @@ class NavigationControllerTests(unittest.TestCase):
         controller.start()
         state = controller.read_state()
 
-        self.assertAlmostEqual(state.pitch_deg, 45.0)
-        self.assertAlmostEqual(state.roll_deg, 0.0)
+        self.assertAlmostEqual(state.pitch_rad, math.radians(45.0))
+        self.assertAlmostEqual(state.roll_rad, math.radians(0.0))
         self.assertAlmostEqual(state.linear_acceleration_mps2.x, 0.0)
         self.assertAlmostEqual(state.linear_acceleration_mps2.z, 0.0)
 
-    def test_reset_heading_normalizes_degrees(self) -> None:
+    def test_reset_heading_normalizes_radians(self) -> None:
         controller = NavigationController(FakeNavigationSensor())
 
         controller.start()
-        controller.reset_heading(370.0)
+        controller.reset_heading(math.radians(370.0))
         state = controller.read_state()
 
-        self.assertAlmostEqual(state.heading_deg, 10.0)
+        self.assertAlmostEqual(state.heading_rad, math.radians(10.0))
 
     def test_requires_start_before_reading(self) -> None:
         controller = NavigationController(FakeNavigationSensor())
@@ -196,7 +196,7 @@ class NavigationControllerTests(unittest.TestCase):
             10.0 - controller.STANDARD_GRAVITY_MPS2,
         )
         self.assertAlmostEqual(calibration.angular_velocity_bias_rad_s.z, 0.1)
-        self.assertAlmostEqual(state.heading_deg, 0.0)
+        self.assertAlmostEqual(state.heading_rad, math.radians(0.0))
         self.assertAlmostEqual(state.linear_acceleration_mps2.z, 0.0)
         self.assertEqual(state.acceleration_mps2.z, 10.0)
 
@@ -217,14 +217,14 @@ class NavigationControllerTests(unittest.TestCase):
         state = controller.read_state()
 
         self.assertTrue(estimator.started)
-        self.assertEqual(state.heading_deg, 123.0)
-        self.assertEqual(state.pitch_deg, 4.0)
-        self.assertEqual(state.roll_deg, 5.0)
+        self.assertEqual(state.heading_rad, math.radians(123.0))
+        self.assertEqual(state.pitch_rad, math.radians(4.0))
+        self.assertEqual(state.roll_rad, math.radians(5.0))
 
     def test_includes_optional_gps_state(self) -> None:
         gps_state = GpsState(
-            latitude_deg=42.5,
-            longitude_deg=-83.0,
+            latitude_rad=math.radians(42.5),
+            longitude_rad=math.radians(-83.0),
             fix_mode=3,
         )
         gps_source = FakeGpsSource(gps_state)
@@ -248,10 +248,10 @@ class NavigationControllerTests(unittest.TestCase):
                 raise RuntimeError("No I2C device at address: 0x68")
 
         gps_state = GpsState(
-            latitude_deg=42.5,
-            longitude_deg=-83.0,
+            latitude_rad=math.radians(42.5),
+            longitude_rad=math.radians(-83.0),
             speed_mps=12.0,
-            course_deg=135.0,
+            course_rad=math.radians(135.0),
             fix_mode=3,
         )
         gps_source = FakeGpsSource(gps_state)
@@ -266,9 +266,9 @@ class NavigationControllerTests(unittest.TestCase):
         self.assertTrue(controller.is_started)
         self.assertIn("IMU unavailable", controller.status_message or "")
         self.assertEqual(state.position, gps_state)
-        self.assertEqual(state.heading_deg, 135.0)
-        self.assertEqual(state.pitch_deg, 0.0)
-        self.assertEqual(state.roll_deg, 0.0)
+        self.assertEqual(state.heading_rad, math.radians(135.0))
+        self.assertEqual(state.pitch_rad, math.radians(0.0))
+        self.assertEqual(state.roll_rad, math.radians(0.0))
         self.assertEqual(state.acceleration_mps2, Vector3(0.0, 0.0, 0.0))
         controller.stop()
         self.assertFalse(gps_source.started)
@@ -314,7 +314,7 @@ class NavigationControllerTests(unittest.TestCase):
 
     def test_gps_state_can_be_updated_without_managed_source(self) -> None:
         controller = NavigationController(FakeNavigationSensor())
-        gps_state = GpsState(fix_mode=2, latitude_deg=42.0)
+        gps_state = GpsState(fix_mode=2, latitude_rad=math.radians(42.0))
 
         controller.update_gps_state(gps_state)
         controller.start()
@@ -393,11 +393,11 @@ class GpsdNavigationAdapterTests(unittest.TestCase):
         adapter.stop()
 
         self.assertEqual(len(received), 1)
-        self.assertEqual(received[0].latitude_deg, 42.5)
-        self.assertEqual(received[0].longitude_deg, -83.0)
+        self.assertEqual(received[0].latitude_rad, math.radians(42.5))
+        self.assertEqual(received[0].longitude_rad, math.radians(-83.0))
         self.assertEqual(received[0].altitude_m, 200.0)
         self.assertEqual(received[0].speed_mps, 15.0)
-        self.assertEqual(received[0].course_deg, 180.0)
+        self.assertEqual(received[0].course_rad, math.radians(180.0))
         self.assertTrue(received[0].has_fix)
         self.assertTrue(reader.stopped)
 

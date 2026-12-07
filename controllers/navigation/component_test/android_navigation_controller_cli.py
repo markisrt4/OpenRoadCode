@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 import time
 
@@ -59,9 +60,9 @@ def main() -> int:
         while True:
             state = controller.read_state()
             print(
-                f"heading={state.heading_deg:7.2f}°  "
-                f"pitch={state.pitch_deg:7.2f}°  "
-                f"roll={state.roll_deg:7.2f}°"
+                f"heading={math.degrees(state.heading_rad):7.2f}°  "
+                f"pitch={math.degrees(state.pitch_rad):7.2f}°  "
+                f"roll={math.degrees(state.roll_rad):7.2f}°"
             )
             time.sleep(args.interval)
     except KeyboardInterrupt:

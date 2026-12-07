@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from .route_planning_types import RouteRequest, RouteResult
+from navigationforge.route_planning import RouteRequest, RouteResult
 
 
 class RoutingControllerIf(ABC):

@@ -226,6 +226,13 @@ Commands requiring acknowledgement or error reporting use request/reply messagin
 
 `orcUi`, `carUi`, `carTui`, and `webUi` are application front ends at different stages of development. Browser-backed utilities such as Weather, ADS-B, YouTube, and Google Earth are auxiliary applications managed according to application policy.
 
+Navigation contracts, geographic calculations, motion estimation, and route
+playback come from the pinned [libNavigationForge](https://github.com/markisrt4/libNavigationForge)
+dependency. OpenRoadCode owns receivers, providers, services, renderer
+integration, and display-unit preferences. See
+[Navigation controller architecture](controllers/navigation/README.md) and
+[Route-planning units](controllers/route_planning/README.md#units-and-ownership).
+
 Messaging and service documentation is available under `messaging/README.md`, `docs/messaging/message_bus_idd.md`, `docs/ethernet_idd.md`, `services/navigation/README.md`, `services/automotive/README.md`, `controllers/sdr/README.md`, `apps/carTui/README.md`, `development/termux/README.md`, and `CONTRIBUTING.md`.
 
 Weather controls, provider requirements, coverage limits, and component probes are

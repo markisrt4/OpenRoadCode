@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
+import math
 from datetime import timezone
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -19,9 +20,17 @@ def test_explicit_host_fix_has_bounded_precedence_and_simulation_can_suspend_it(
     controller.start()
     try:
         primary = PositionState(
-            latitude_deg=42, longitude_deg=-83, fix_mode=3, source="android-gps"
+            latitude_rad=math.radians(42),
+            longitude_rad=math.radians(-83),
+            fix_mode=3,
+            source="android-gps",
         )
-        host = PositionState(latitude_deg=43, longitude_deg=-84, fix_mode=2, source="browser")
+        host = PositionState(
+            latitude_rad=math.radians(43),
+            longitude_rad=math.radians(-84),
+            fix_mode=2,
+            source="browser",
+        )
         controller.update_position_state(primary)
         controller.update_host_position_state(host)
         controller.update_position_state(primary)

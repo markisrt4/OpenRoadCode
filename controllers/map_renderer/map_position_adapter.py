@@ -9,11 +9,18 @@ import time
 from collections.abc import Callable
 from typing import Protocol
 
+from navigationforge.geospatial import (
+    GeoPoint,
+    destination,
+    distance_m,
+    interpolate_position,
+    wrap_angle,
+)
+
 from controllers.navigation.navigation_state import GroundMotionState, PositionState
 from protocols.map_renderer.map_renderer_client import MapRendererUnavailableError
 
 LOGGER = logging.getLogger(__name__)
-EARTH_RADIUS_M = 6_371_000.0
 
 
 class _PositionRenderer(Protocol):
@@ -38,7 +45,7 @@ class MapPositionAdapter:
         *,
         follow: bool = True,
         zoom: float = 16.5,
-        pitch: float = 45.0,
+        pitch_rad: float = math.pi / 4,
         frame_rate_hz: float = 30.0,
         correction_time_s: float = 0.5,
         maximum_prediction_age_s: float = 1.5,
@@ -46,7 +53,7 @@ class MapPositionAdapter:
         minimum_camera_interval_s: float = 0.10,
         minimum_course_speed_mps: float = 1.0,
         minimum_zoom_change: float = 0.15,
-        minimum_bearing_change_deg: float = 2.0,
+        minimum_bearing_change_rad: float = math.radians(2.0),
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         for name, value in {
@@ -63,13 +70,13 @@ class MapPositionAdapter:
             raise ValueError("minimum_course_speed_mps must not be negative")
         if minimum_zoom_change < 0.0:
             raise ValueError("minimum_zoom_change must not be negative")
-        if minimum_bearing_change_deg < 0.0:
-            raise ValueError("minimum_bearing_change_deg must not be negative")
+        if minimum_bearing_change_rad < 0.0:
+            raise ValueError("minimum_bearing_change_rad must not be negative")
 
         self._map_renderer = map_renderer
         self._follow = follow
         self._zoom = zoom
-        self._pitch = pitch
+        self._pitch_rad = pitch_rad
         self._frame_period_s = 1.0 / frame_rate_hz
         self._correction_time_s = correction_time_s
         self._maximum_prediction_age_s = maximum_prediction_age_s
@@ -77,7 +84,7 @@ class MapPositionAdapter:
         self._minimum_camera_interval_s = minimum_camera_interval_s
         self._minimum_course_speed_mps = minimum_course_speed_mps
         self._minimum_zoom_change = minimum_zoom_change
-        self._minimum_bearing_change_deg = minimum_bearing_change_deg
+        self._minimum_bearing_change_rad = minimum_bearing_change_rad
         self._clock = clock
 
         self._lock = threading.Lock()
@@ -86,7 +93,7 @@ class MapPositionAdapter:
         self._latest_fix: PositionState | None = None
         self._latest_fix_time: float | None = None
         self._ground_motion: GroundMotionState | None = None
-        self._display_position: tuple[float, float] | None = None
+        self._display_position: GeoPoint | None = None
         self._last_frame_time: float | None = None
         self._last_camera_update: float | None = None
         self._bearing = 0.0
@@ -135,7 +142,7 @@ class MapPositionAdapter:
             self._latest_fix = state
             self._latest_fix_time = now
             if self._display_position is None:
-                self._display_position = (math.degrees(state.latitude_rad), math.degrees(state.longitude_rad))
+                self._display_position = GeoPoint(state.latitude_rad, state.longitude_rad)
                 self._last_frame_time = now
                 self._apply_motion_bearing_locked()
                 first_fix = True
@@ -153,20 +160,20 @@ class MapPositionAdapter:
         self,
         *,
         zoom_delta: float = 0.0,
-        pitch_delta: float = 0.0,
-        bearing_delta: float = 0.0,
+        pitch_delta_rad: float = 0.0,
+        bearing_delta_rad: float = 0.0,
     ) -> tuple[float, float, float]:
         """Adjust the followed camera and enter manual camera mode."""
         with self._lock:
             if self._manual_camera is None:
                 zoom, _, bearing = self._stable_auto_camera_locked(self._bearing)
-                pitch = self._pitch
+                pitch = self._pitch_rad
             else:
                 zoom, pitch, bearing = self._manual_camera
 
             zoom = min(19.0, max(3.0, zoom + zoom_delta))
-            pitch = min(60.0, max(0.0, pitch + pitch_delta))
-            bearing = (bearing + bearing_delta) % 360.0
+            pitch = min(math.pi / 3, max(0.0, pitch + pitch_delta_rad))
+            bearing = (bearing + bearing_delta_rad) % math.tau
             self._manual_camera = (zoom, pitch, bearing)
             self._last_camera_update = None
             return self._manual_camera
@@ -189,14 +196,14 @@ class MapPositionAdapter:
             zoom, pitch, camera_bearing = self._camera_parameters_locked(bearing)
 
         try:
-            self._map_renderer.set_position(latitude, longitude)
+            self._map_renderer.set_position(math.degrees(latitude), math.degrees(longitude))
             if self._follow and update_camera:
                 self._map_renderer.set_camera(
-                    latitude=latitude,
-                    longitude=longitude,
+                    latitude=math.degrees(latitude),
+                    longitude=math.degrees(longitude),
                     zoom=zoom,
-                    bearing=camera_bearing,
-                    pitch=pitch,
+                    bearing=math.degrees(camera_bearing),
+                    pitch=math.degrees(pitch),
                 )
         except MapRendererUnavailableError as error:
             LOGGER.warning("%s", error)
@@ -219,37 +226,32 @@ class MapPositionAdapter:
         prediction_age = min(elapsed, self._maximum_prediction_age_s)
         latitude, longitude = fix.latitude_rad, fix.longitude_rad
         assert latitude is not None and longitude is not None
-        target = (math.degrees(latitude), math.degrees(longitude))
+        target = GeoPoint(latitude, longitude)
 
         motion = self._ground_motion
         speed = motion.speed_mps if motion is not None else None
         course = (
-            math.degrees(motion.course_rad)
-            if motion is not None and motion.course_rad is not None and speed is not None and speed >= self._minimum_course_speed_mps
+            motion.course_rad
+            if motion is not None
+            and motion.course_rad is not None
+            and speed is not None
+            and speed >= self._minimum_course_speed_mps
             else None
         )
         if speed is not None and course is not None:
-            target = _project_position(
-                target[0],
-                target[1],
-                speed * prediction_age,
-                course,
-            )
+            target = destination(target, course, speed * prediction_age)
 
         frame_delta = (
             self._frame_period_s
             if self._last_frame_time is None
             else max(0.0, now - self._last_frame_time)
         )
-        error_m = _distance_m(display, target)
+        error_m = distance_m(display, target)
         if error_m >= self._snap_distance_m:
             display = target
         else:
             alpha = 1.0 - math.exp(-frame_delta / self._correction_time_s)
-            display = (
-                display[0] + alpha * (target[0] - display[0]),
-                display[1] + alpha * (target[1] - display[1]),
-            )
+            display = interpolate_position(display, target, alpha)
 
         if course is not None:
             self._bearing = _smooth_bearing(
@@ -266,7 +268,7 @@ class MapPositionAdapter:
             self._last_camera_update = now
         self._display_position = display
         self._last_frame_time = now
-        return display[0], display[1], self._bearing, update_camera
+        return display.latitude_rad, display.longitude_rad, self._bearing, update_camera
 
     def _camera_parameters_locked(
         self,
@@ -287,15 +289,15 @@ class MapPositionAdapter:
         ):
             self._automatic_zoom = target_zoom
 
-        target_bearing = automatic_bearing % 360.0
+        target_bearing = automatic_bearing % math.tau
         if (
             self._automatic_bearing is None
-            or _bearing_difference_deg(self._automatic_bearing, target_bearing)
-            >= self._minimum_bearing_change_deg
+            or abs(wrap_angle(target_bearing - self._automatic_bearing))
+            >= self._minimum_bearing_change_rad
         ):
             self._automatic_bearing = target_bearing
 
-        return self._automatic_zoom, self._pitch, self._automatic_bearing
+        return self._automatic_zoom, self._pitch_rad, self._automatic_bearing
 
     def _adaptive_zoom_locked(self) -> float:
         motion = self._ground_motion
@@ -321,7 +323,7 @@ class MapPositionAdapter:
             and motion.speed_mps is not None
             and motion.speed_mps >= self._minimum_course_speed_mps
         ):
-            self._bearing = math.degrees(motion.course_rad) % 360.0
+            self._bearing = motion.course_rad % math.tau
 
 
 def _interpolate(
@@ -335,46 +337,5 @@ def _interpolate(
     return output_minimum + fraction * (output_maximum - output_minimum)
 
 
-def _project_position(
-    latitude: float,
-    longitude: float,
-    distance_m: float,
-    bearing_deg: float,
-) -> tuple[float, float]:
-    angular_distance = distance_m / EARTH_RADIUS_M
-    bearing = math.radians(bearing_deg)
-    latitude_radians = math.radians(latitude)
-    longitude_radians = math.radians(longitude)
-    projected_latitude = math.asin(
-        math.sin(latitude_radians) * math.cos(angular_distance)
-        + math.cos(latitude_radians) * math.sin(angular_distance) * math.cos(bearing)
-    )
-    projected_longitude = longitude_radians + math.atan2(
-        math.sin(bearing) * math.sin(angular_distance) * math.cos(latitude_radians),
-        math.cos(angular_distance) - math.sin(latitude_radians) * math.sin(projected_latitude),
-    )
-    return math.degrees(projected_latitude), math.degrees(projected_longitude)
-
-
-def _distance_m(
-    first: tuple[float, float],
-    second: tuple[float, float],
-) -> float:
-    latitude_delta = math.radians(second[0] - first[0])
-    longitude_delta = math.radians(second[1] - first[1])
-    latitude_1 = math.radians(first[0])
-    latitude_2 = math.radians(second[0])
-    haversine = (
-        math.sin(latitude_delta / 2.0) ** 2
-        + math.cos(latitude_1) * math.cos(latitude_2) * math.sin(longitude_delta / 2.0) ** 2
-    )
-    return 2.0 * EARTH_RADIUS_M * math.asin(math.sqrt(min(1.0, haversine)))
-
-
-def _smooth_bearing(current: float, target: float, alpha: float) -> float:
-    difference = (target - current + 180.0) % 360.0 - 180.0
-    return (current + alpha * difference) % 360.0
-
-
-def _bearing_difference_deg(first: float, second: float) -> float:
-    return abs((second - first + 180.0) % 360.0 - 180.0)
+def _smooth_bearing(current_rad: float, target_rad: float, alpha: float) -> float:
+    return (current_rad + alpha * wrap_angle(target_rad - current_rad)) % math.tau

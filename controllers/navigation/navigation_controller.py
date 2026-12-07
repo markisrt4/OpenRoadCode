@@ -11,6 +11,7 @@ from datetime import datetime
 from threading import Lock
 
 from navigationforge.gnss import has_usable_position
+from navigationforge.ground_motion_source_if import GroundMotionSourceIf
 from navigationforge.inertial import (
     InertialSample,
     calibrate_stationary,
@@ -22,7 +23,6 @@ from navigationforge.inertial import (
 from controllers.navigation.complementary_orientation_estimator import (
     ComplementaryOrientationEstimator,
 )
-from controllers.navigation.ground_motion_source_if import GroundMotionSourceIf
 from controllers.navigation.motion_calibration import MotionCalibration
 from controllers.navigation.navigation_controller_if import NavigationControllerIf
 from controllers.navigation.navigation_gps_source_if import NavigationGpsSourceIf
@@ -350,4 +350,3 @@ class NavigationController(NavigationControllerIf):
     @staticmethod
     def _divide_vector(vector: Vector3, divisor: int) -> Vector3:
         return Vector3(vector.x / divisor, vector.y / divisor, vector.z / divisor)
-

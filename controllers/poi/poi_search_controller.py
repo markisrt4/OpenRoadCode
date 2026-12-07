@@ -12,6 +12,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
+from navigationforge.geospatial import EARTH_RADIUS_M, distance_m
+
 from common.logging.diagnostics import ComponentLog, diagnostic_action
 from common.logging.structured import current_operation
 from common.navigation_data import search_database_path
@@ -31,7 +33,6 @@ from ui.navigation import GeoPoint
 from ui.navigation.map_marker_selection_source_if import MapMarkerSelectionSourceIf
 from ui.navigation.poi_models import PoiCategory, PointOfInterest, PoiSearchResult, TransitMode
 
-_EARTH_RADIUS_M = 6_378_137.0
 _NEARBY_RADIUS_M = 20_000.0
 _NEARBY_LIMIT = 50
 
@@ -119,7 +120,7 @@ class PoiSearchController(PoiSearchControllerIf):
         )
         if pois is None:
             return
-        pois = tuple(poi for poi in pois if _distance_m(position, poi.position) <= _NEARBY_RADIUS_M)
+        pois = tuple(poi for poi in pois if distance_m(position, poi.position) <= _NEARBY_RADIUS_M)
         self._visible_pois = pois
         self._pending_search_result = _result_for(category, pois)
 
@@ -175,10 +176,10 @@ class PoiSearchController(PoiSearchControllerIf):
         nearest: PointOfInterest | None = None
         nearest_distance_m = click.selection_radius_m
         for poi in self._visible_pois:
-            distance_m = _distance_m(click.position, poi.position)
-            if distance_m <= nearest_distance_m:
+            offset_m = distance_m(click.position, poi.position)
+            if offset_m <= nearest_distance_m:
                 nearest = poi
-                nearest_distance_m = distance_m
+                nearest_distance_m = offset_m
         if nearest is None:
             self._diagnostics.emit(logging.DEBUG, "selection_missed", self._search_operation_id)
             return None
@@ -288,13 +289,13 @@ class PoiSearchController(PoiSearchControllerIf):
         if (
             state is None
             or not state.has_fix
-            or state.latitude_deg is None
-            or state.longitude_deg is None
+            or state.latitude_rad is None
+            or state.longitude_rad is None
         ):
             return None
         return GeoPoint(
-            latitude_rad=math.radians(state.latitude_deg),
-            longitude_rad=math.radians(state.longitude_deg),
+            latitude_rad=state.latitude_rad,
+            longitude_rad=state.longitude_rad,
             altitude_m=state.altitude_m,
         )
 
@@ -314,9 +315,9 @@ class PoiSearchController(PoiSearchControllerIf):
 def _nearby_bounds(position: GeoPoint, radius_m: float) -> PoiSearchBounds:
     latitude_deg = math.degrees(position.latitude_rad)
     longitude_deg = math.degrees(position.longitude_rad)
-    latitude_delta = math.degrees(radius_m / _EARTH_RADIUS_M)
+    latitude_delta = math.degrees(radius_m / EARTH_RADIUS_M)
     cos_latitude = max(1.0e-6, abs(math.cos(position.latitude_rad)))
-    longitude_delta = math.degrees(radius_m / (_EARTH_RADIUS_M * cos_latitude))
+    longitude_delta = math.degrees(radius_m / (EARTH_RADIUS_M * cos_latitude))
     return PoiSearchBounds(
         south=max(-90.0, latitude_deg - latitude_delta),
         west=max(-180.0, longitude_deg - longitude_delta),
@@ -363,13 +364,3 @@ def _category_for(raw: RawMapPoi) -> PoiCategory:
     if source_class in {"bus", "public_transport", "railway"}:
         return PoiCategory.TRANSIT
     return PoiCategory.OTHER
-
-
-def _distance_m(first: GeoPoint, second: GeoPoint) -> float:
-    dlat = second.latitude_rad - first.latitude_rad
-    dlon = second.longitude_rad - first.longitude_rad
-    haversine = (
-        math.sin(dlat / 2.0) ** 2
-        + math.cos(first.latitude_rad) * math.cos(second.latitude_rad) * math.sin(dlon / 2.0) ** 2
-    )
-    return 2.0 * _EARTH_RADIUS_M * math.asin(min(1.0, math.sqrt(haversine)))

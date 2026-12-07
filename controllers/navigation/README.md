@@ -106,7 +106,9 @@ CarUi and the navigation service decorate live providers with
 `PersistentPositionSource`. It publishes
 a recent last-known fix immediately at startup, then replaces it with live
 updates. Only valid live 2D/3D fixes are stored through `PositionSnapshotCache`
-and the generic `controllers.cache` storage layer. Restored states have
+and the generic `controllers.cache` storage layer. Version 2 stores coordinates in radians and normalizes receive timestamps to UTC.
+The reader converts known degree-based version 1 snapshots and removes
+malformed or unsupported entries. Restored states have
 `is_cached == True`; speed, course, and satellite counts are not restored.
 
 The default snapshot path and maximum age are:
@@ -413,3 +415,18 @@ and reader lifecycle plus read/callback failures without raw gpsd reports.
 New records exclude coordinates, place names/IDs, database paths, URLs, browser
 endpoints and exception messages. See the
 [device validation guide](../../common/logging/DEVICE_VALIDATION.md).
+
+
+## Flight session ownership
+
+`FlightSession` selects a source and object, owns the session's camera mode,
+and exposes a fresh pose for the application renderer. libNavigationForge
+owns motion samples, interpolation, bounded prediction, and aviation
+estimation. The session uses one consistent clock domain per target and
+rejects stale poses. The renderer converts radians and meters where its
+Cesium, Earth, or MapLibre API requires a different convention.
+
+On Raspberry Pi, exercise real GPSD and IMU acquisition, calibration, fix
+loss and recovery, camera follow and manual override, and live ADS-B overlay
+updates. Android and Termux acceptance also requires device permissions,
+native bridge and Termux location acquisition, and a real display.

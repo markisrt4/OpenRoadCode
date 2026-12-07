@@ -5,5 +5,7 @@
 
 from navigationforge.orientation_estimator_if import (
     Orientation as Orientation,
+)
+from navigationforge.orientation_estimator_if import (
     OrientationEstimatorIf as OrientationEstimatorIf,
 )

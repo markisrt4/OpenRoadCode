@@ -1,17 +1,20 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
+
+import math
 from datetime import datetime
 from unittest.mock import Mock
 
-from controllers.navigation.geocoding import GeocodedLocation
-from controllers.navigation.navigation_state import NavigationState, PositionState
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     GeoPoint,
     RouteManeuver,
     RouteResult,
     TravelMode,
 )
+
+from controllers.navigation.geocoding import GeocodedLocation
+from controllers.navigation.navigation_state import NavigationState, PositionState
 from hardware_io.imu import Vector3
 from services.navigation import (
     CALCULATE_ROUTE_COMMAND,
@@ -44,23 +47,23 @@ def test_heading_reset_is_forwarded_to_controller():
     result = service.execute(RESET_HEADING_COMMAND, {"heading_deg": 12.5})
 
     assert result.ok
-    controller.reset_heading.assert_called_once_with(12.5)
+    controller.reset_heading.assert_called_once_with(math.radians(12.5))
 
 
 def _route_result():
     return RouteResult(
-        distance_miles=10.5,
-        duration_seconds=900.0,
+        distance_m=16898.1120,
+        duration_s=900.0,
         shape=(
-            GeoPoint(42.8028, -83.0127),
-            GeoPoint(42.3314, -83.0458),
+            GeoPoint.from_degrees(42.8028, -83.0127),
+            GeoPoint.from_degrees(42.3314, -83.0458),
         ),
         maneuvers=(
             RouteManeuver(
                 instruction="Head south",
                 verbal_instruction="Head south",
-                distance_miles=10.5,
-                duration_seconds=900.0,
+                distance_m=16898.1120,
+                duration_s=900.0,
                 begin_shape_index=0,
                 end_shape_index=1,
             ),
@@ -72,9 +75,9 @@ def _navigation_state(position: PositionState | None) -> NavigationState:
     zero = Vector3(0.0, 0.0, 0.0)
     return NavigationState(
         timestamp=datetime.now(),
-        heading_deg=0.0,
-        pitch_deg=0.0,
-        roll_deg=0.0,
+        heading_rad=math.radians(0.0),
+        pitch_rad=math.radians(0.0),
+        roll_rad=math.radians(0.0),
         acceleration_mps2=zero,
         linear_acceleration_mps2=zero,
         angular_velocity_rad_s=zero,
@@ -99,10 +102,10 @@ def test_route_calculation_is_forwarded_to_route_planner():
 
     assert result.ok
     assert result.data is not None
-    assert result.data["distance_miles"] == 10.5
+    assert result.data["distance_m"] == 16898.1120
     request = route_planner.calculate_route.call_args.args[0]
-    assert request.origin == GeoPoint(42.8028, -83.0127)
-    assert request.destination == GeoPoint(42.3314, -83.0458)
+    assert request.origin == GeoPoint.from_degrees(42.8028, -83.0127)
+    assert request.destination == GeoPoint.from_degrees(42.3314, -83.0458)
     assert request.travel_mode is TravelMode.AUTO
 
 
@@ -110,8 +113,8 @@ def test_route_uses_current_position_when_origin_is_omitted():
     controller = Mock()
     controller.read_state.return_value = _navigation_state(
         PositionState(
-            latitude_deg=42.8028,
-            longitude_deg=-83.0127,
+            latitude_rad=math.radians(42.8028),
+            longitude_rad=math.radians(-83.0127),
             fix_mode=3,
             source="test",
         )
@@ -128,13 +131,15 @@ def test_route_uses_current_position_when_origin_is_omitted():
     assert result.ok
     controller.read_state.assert_called_once_with()
     request = route_planner.calculate_route.call_args.args[0]
-    assert request.origin == GeoPoint(42.8028, -83.0127)
+    assert request.origin == GeoPoint.from_degrees(42.8028, -83.0127)
 
 
 def test_route_without_origin_is_rejected_when_current_position_has_no_fix():
     controller = Mock()
     controller.read_state.return_value = _navigation_state(
-        PositionState(latitude_deg=42.8028, longitude_deg=-83.0127, fix_mode=1)
+        PositionState(
+            latitude_rad=math.radians(42.8028), longitude_rad=math.radians(-83.0127), fix_mode=1
+        )
     )
     route_planner = Mock()
     service = NavigationCommandService(controller, route_planner)
@@ -153,8 +158,8 @@ def test_route_without_origin_rejects_cached_position():
     controller = Mock()
     controller.read_state.return_value = _navigation_state(
         PositionState(
-            latitude_deg=42.8028,
-            longitude_deg=-83.0127,
+            latitude_rad=math.radians(42.8028),
+            longitude_rad=math.radians(-83.0127),
             fix_mode=3,
             source="cache",
             is_cached=True,
@@ -180,8 +185,7 @@ def test_text_destination_is_geocoded_before_route_calculation():
     geocoder = Mock()
     geocoder.geocode.return_value = GeocodedLocation(
         formatted_address="100 Example Avenue, Testville, MI",
-        latitude_deg=42.3314,
-        longitude_deg=-83.0458,
+        position=GeoPoint.from_degrees(42.3314, -83.0458),
     )
     service = NavigationCommandService(
         controller,
@@ -201,7 +205,7 @@ def test_text_destination_is_geocoded_before_route_calculation():
     assert result.ok
     geocoder.geocode.assert_called_once_with("100 Example Avenue, Testville, MI")
     request = route_planner.calculate_route.call_args.args[0]
-    assert request.destination == GeoPoint(42.3314, -83.0458)
+    assert request.destination == GeoPoint.from_degrees(42.3314, -83.0458)
 
 
 def test_unresolved_text_destination_is_rejected_before_route_calculation():

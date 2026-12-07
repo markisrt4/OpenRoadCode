@@ -5,6 +5,9 @@ from datetime import datetime, timedelta, timezone
 from math import radians
 from unittest.mock import Mock
 
+from navigationforge.route_planning import GeoPoint as RoutePoint
+from navigationforge.route_planning import RouteRequest
+
 from controllers.calendar.cached_calendar_provider import CachedCalendarProvider
 from controllers.calendar.calendar_event_cache import CalendarEventCache
 from controllers.calendar.calendar_models import CalendarEvent
@@ -13,8 +16,6 @@ from controllers.navigation.appointment_route_estimator import (
     resolve_appointment_address,
 )
 from controllers.navigation.geocoding_models import GeocodeResult
-from controllers.route_planning.route_planning_types import GeoPoint as RoutePoint
-from controllers.route_planning.route_planning_types import RouteRequest
 from ui.navigation.map_ui_if import GeoPoint
 
 
@@ -47,10 +48,13 @@ def test_offline_resolver_rejects_street_fallback():
 
 def test_route_estimation_uses_degree_coordinates():
     router = Mock()
-    router.calculate_route.return_value.duration_seconds = 1200.0
+    router.calculate_route.return_value.duration_s = 1200.0
     origin = GeoPoint(radians(45), radians(-90))
     destination = GeoPoint(radians(0), radians(90))
     assert estimate_appointment_route(router, origin, destination) == 1200.0
     router.calculate_route.assert_called_once_with(
-        RouteRequest(RoutePoint(45, -90), RoutePoint(0, 90))
+        RouteRequest(
+            RoutePoint(origin.latitude_rad, origin.longitude_rad),
+            RoutePoint(destination.latitude_rad, destination.longitude_rad),
+        )
     )
