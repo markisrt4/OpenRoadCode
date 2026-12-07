@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import math
 from datetime import timedelta
 
 from controllers.map_renderer.map_position_adapter import MapPositionAdapter
@@ -35,8 +34,8 @@ def position_message_to_state(message: PositionStateMessage) -> PositionState:
     data = message.data
     return PositionState(
         received_at=_received_at(message),
-        latitude_deg=None if data.latitude_rad is None else math.degrees(data.latitude_rad),
-        longitude_deg=None if data.longitude_rad is None else math.degrees(data.longitude_rad),
+        latitude_rad=data.latitude_rad,
+        longitude_rad=data.longitude_rad,
         altitude_m=data.altitude_m,
         fix_mode=data.fix_mode,
         satellites_visible=data.satellites_visible,
@@ -53,7 +52,7 @@ def motion_message_to_state(message: MotionStateMessage) -> GroundMotionState:
     return GroundMotionState(
         received_at=_received_at(message),
         speed_mps=data.ground_speed_m_s,
-        course_deg=None if data.course_rad is None else math.degrees(data.course_rad),
+        course_rad=data.course_rad,
         source=message.source,
     )
 
