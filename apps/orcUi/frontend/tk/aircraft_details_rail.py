@@ -4,6 +4,7 @@
 import math
 import tkinter as tk
 from collections import deque
+from collections.abc import Callable
 
 from apps.orcUi.frontend.tk.aircraft_illustration import draw_aircraft
 from ui.adsb.aircraft_details_ui_if import (
@@ -26,6 +27,9 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         handler: AircraftDetailsRequestHandlerIf,
         *,
         theme: UiTheme,
+        on_chase: Callable[[], None] | None = None,
+        on_overhead: Callable[[], None] | None = None,
+        on_exit: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent, width=300, bg=theme.background)
         self._panel = panel
@@ -88,17 +92,22 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         cameras.pack(side=tk.BOTTOM, fill=tk.X, padx=8, pady=6)
         tk.Label(
             cameras,
-            text="FLIGHT CAMERAS · COMING SOON",
+            text="FLIGHT CAMERAS",
             bg=theme.background,
             fg=theme.text_muted,
         ).pack(anchor=tk.W)
         buttons = tk.Frame(cameras, bg=theme.background)
         buttons.pack(fill=tk.X)
-        for name in ("Overhead", "Chase", "Cockpit"):
+        for name, action in (
+            ("Overhead", on_overhead),
+            ("Chase", on_chase),
+            ("Exit", on_exit),
+        ):
             tk.Button(
                 buttons,
                 text=name,
-                state=tk.DISABLED,
+                state=tk.NORMAL if action is not None else tk.DISABLED,
+                command=action,
                 relief=tk.FLAT,
                 highlightbackground=theme.border,
                 highlightthickness=1,
