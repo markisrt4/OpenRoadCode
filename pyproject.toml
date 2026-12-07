@@ -1,6 +1,6 @@
 [dependency-groups]
 forge-runtime = [
-    "libNavigationForge @ git+https://github.com/markisrt4/libNavigationForge.git@1e2e70cfbf1e5f31af21831fbf2ccb96df09e496",
+    "libNavigationForge @ git+https://github.com/markisrt4/libNavigationForge.git@cd9235047e318048c007dd5dd041739cb8369626",
     "libmusicforge[analysis] @ git+https://github.com/markisrt4/libMusicForge.git@9edc8a51bca70bbd98fbb866272a44a212e351af",
 ]
 forge-optional = [

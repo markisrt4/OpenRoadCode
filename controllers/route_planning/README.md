@@ -86,3 +86,7 @@ All three require a running Valhalla service, the native renderer, and a map
 style containing both `route` and `vehicle` GeoJSON sources. Use `--help` to
 see timing, camera, endpoint, and smoothing controls. The defaults are
 deliberately accelerated demonstrations rather than realistic driving input.
+
+Forge also provides the Valhalla payload codec, route timing, route guidance,
+and GeoJSON conversion. OpenRoadCode retains the Valhalla endpoint
+configuration, HTTP transport, operation logging, and route presentation.

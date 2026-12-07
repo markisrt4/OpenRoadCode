@@ -12,7 +12,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
-from navigationforge.geospatial import EARTH_RADIUS_M, distance_m
+from navigationforge.geographic_bounds import GeographicBounds
+from navigationforge.geospatial import distance_m
 
 from common.logging.diagnostics import ComponentLog, diagnostic_action
 from common.logging.structured import current_operation
@@ -313,16 +314,12 @@ class PoiSearchController(PoiSearchControllerIf):
 
 
 def _nearby_bounds(position: GeoPoint, radius_m: float) -> PoiSearchBounds:
-    latitude_deg = math.degrees(position.latitude_rad)
-    longitude_deg = math.degrees(position.longitude_rad)
-    latitude_delta = math.degrees(radius_m / EARTH_RADIUS_M)
-    cos_latitude = max(1.0e-6, abs(math.cos(position.latitude_rad)))
-    longitude_delta = math.degrees(radius_m / (EARTH_RADIUS_M * cos_latitude))
+    bounds = GeographicBounds.local(position, radius_m)
     return PoiSearchBounds(
-        south=max(-90.0, latitude_deg - latitude_delta),
-        west=max(-180.0, longitude_deg - longitude_delta),
-        north=min(90.0, latitude_deg + latitude_delta),
-        east=min(180.0, longitude_deg + longitude_delta),
+        south=math.degrees(bounds.south_rad),
+        west=math.degrees(bounds.west_rad),
+        north=math.degrees(bounds.north_rad),
+        east=math.degrees(bounds.east_rad),
     )
 
 
