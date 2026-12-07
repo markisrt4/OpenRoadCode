@@ -102,6 +102,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._panel: NavigationPanel | None = None
         self._flight_bar: VirtualFlightBar | None = None
         self._aircraft_chase_requested = False
+        self._native_track_requested = False
         self._overhead_pending = False
         self._aircraft_handler = aircraft_handler
         self._aircraft_source = aircraft_source
@@ -253,7 +254,17 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         if self._aircraft_handler is None or self._map_platform is None:
             return
         self._overhead_pending = False
+        if platform is MapPlatform.MAPLIBRE and self._native_track_requested:
+            self._native_track_requested = False
+            self._aircraft_handler.set_overhead_center(None)
+            self._aircraft_handler.request_selected_aircraft_follow(False)
+            if self._aircraft_rail is not None:
+                self._aircraft_rail.set_camera_mode(None)
+            return
         if platform is None:
+            self._native_track_requested = False
+            if self._aircraft_rail is not None:
+                self._aircraft_rail.set_camera_mode(None)
             self._aircraft_handler.set_overhead_center(None)
             self._aircraft_chase_requested = False
             self._aircraft_handler.request_selected_aircraft_follow(False)
@@ -262,7 +273,12 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         if platform not in self._map_platform.state.available_platforms:
             self._host.set_screen_status(f"{platform.value} aircraft camera unavailable")
             return
+        self._native_track_requested = platform is MapPlatform.MAPLIBRE
         self._aircraft_chase_requested = platform is MapPlatform.CESIUM
+        if self._aircraft_rail is not None:
+            self._aircraft_rail.set_camera_mode(
+                "Track" if self._native_track_requested else "Chase"
+            )
         self._aircraft_handler.set_overhead_center(None)
         self._aircraft_handler.request_selected_aircraft_follow(True)
         if platform is MapPlatform.MAPLIBRE:
@@ -304,6 +320,9 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._host.schedule_ui_callback(100, lambda: self._poll_aircraft_selection(generation))
 
     def _detach_aircraft_rail(self) -> None:
+        self._native_track_requested = False
+        self._overhead_pending = False
+        self._aircraft_chase_requested = False
         if self.__dict__.get("_aircraft_handler") is not None:
             self._aircraft_handler.set_overhead_center(None)
             self._aircraft_handler.set_ui(None)
