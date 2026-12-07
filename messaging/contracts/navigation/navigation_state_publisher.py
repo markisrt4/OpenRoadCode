@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-import math
-
 from controllers.navigation.navigation_state import NavigationState
 from hardware_io.imu import Vector3
 from messaging.contracts.common import encode_timestamp
@@ -61,12 +59,12 @@ class NavigationStatePublisher:
             encode_motion_state(
                 timestamp=timestamp,
                 source=self._source,
-                heading_rad=math.radians(state.heading_deg),
+                heading_rad=state.heading_rad,
                 ground_speed_m_s=(None if ground_motion is None else ground_motion.speed_mps),
                 course_rad=(
                     None
-                    if ground_motion is None or ground_motion.course_deg is None
-                    else math.radians(ground_motion.course_deg)
+                    if ground_motion is None or ground_motion.course_rad is None
+                    else ground_motion.course_rad
                 ),
                 vertical_speed_m_s=None,
                 turn_rate_rad_s=state.angular_velocity_rad_s.z,
@@ -78,9 +76,9 @@ class NavigationStatePublisher:
             encode_attitude_state(
                 timestamp=timestamp,
                 source=self._source,
-                heading_rad=math.radians(state.heading_deg),
-                pitch_rad=math.radians(state.pitch_deg),
-                roll_rad=math.radians(state.roll_deg),
+                heading_rad=state.heading_rad,
+                pitch_rad=state.pitch_rad,
+                roll_rad=state.roll_rad,
             ),
         )
         self._publisher.publish(
