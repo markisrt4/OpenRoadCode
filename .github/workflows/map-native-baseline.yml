@@ -59,15 +59,32 @@ jobs:
             --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" \
             -e HOME=/tmp -v "$GITHUB_WORKSPACE:/workspace:ro" \
             -v "$RUNNER_TEMP/map-native:/output:rw" orc-native-quality:ci bash -se <<'NATIVE'
+          set +e
           set -uo pipefail
           git ls-files -z -- 'apps/map_renderer/*.cpp' 'apps/map_renderer/*.h' 'apps/map_renderer/*.hpp' |
             xargs -0 -r clang-format --dry-run --Werror > /output/format.log 2>&1
+          format_status=$?
+          (
+            set -e
+            correction_dir=$(mktemp -d /output/map-format.XXXXXX)
+            trap 'rm -rf "$correction_dir"' EXIT
+            git archive HEAD | tar -x -C "$correction_dir"
+            git ls-files -z -- 'apps/map_renderer/*.cpp' 'apps/map_renderer/*.h' 'apps/map_renderer/*.hpp' |
+              (cd "$correction_dir" && xargs -0 -r clang-format -i)
+            git --git-dir=/workspace/.git --work-tree="$correction_dir" diff --binary HEAD -- apps/map_renderer
+          ) > /output/format.patch
+          patch_status=$?
           python3 -c 'import json,sys; print("\n".join(sorted({x["file"] for x in json.load(open(sys.argv[1]))})))' /output/compile_commands.json |
             (status=0
             while IFS= read -r file; do
               clang-tidy --warnings-as-errors='*' -p /output "$file" || status=1
             done
             exit "$status") > /output/tidy.log 2>&1
+          tidy_status=$?
+          cat /output/format.log /output/tidy.log
+          if (( format_status != 0 || patch_status != 0 || tidy_status != 0 )); then
+            exit 1
+          fi
           NATIVE
       - uses: actions/upload-artifact@v7
         if: always()
