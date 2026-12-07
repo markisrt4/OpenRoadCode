@@ -35,13 +35,20 @@ def test_camera_session_failure_recovery_and_shutdown_share_session_id(caplog):
         wait_until(lambda: controller._thread is None)
     release = threading.Event()
     camera.open.side_effect = None
-    camera.read.side_effect = lambda: release.wait(2)
+    camera.read.side_effect = lambda: release.wait(5)
     camera.close.side_effect = release.set
     with operation("vision-request"):
         controller.request_activate()
     wait_until(lambda: camera.read.call_count == 1)
-    controller.request_deactivate()
-    controller.close()
+    stop = threading.Thread(target=controller.request_deactivate)
+    stop.start()
+    try:
+        wait_until(lambda: not controller._active)
+    finally:
+        release.set()
+        stop.join(timeout=5)
+        controller.close()
+    assert not stop.is_alive()
     emitted = records(caplog, "vision.session")
     failures = [r for r in emitted if r["event"] == "vision.failed"]
     assert len(failures) == 1 and failures[0]["stage"] == "capture_session"
