@@ -42,6 +42,12 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
           cmake --build /output --parallel 2
           test -x /output/openroadcode-map-renderer
+          status=0
+          for source in /src/OpenRoadCode/apps/map_renderer/src/*.cpp; do
+            clang-tidy --warnings-as-errors='*' -p /output "$source" || status=1
+          done > /output/tidy.log 2>&1
+          cat /output/tidy.log
+          exit "$status"
           NATIVE
       - uses: actions/upload-artifact@v7
         if: always()
@@ -50,4 +56,5 @@ jobs:
           path: |
             ${{ runner.temp }}/renderer/openroadcode-map-renderer
             ${{ runner.temp }}/renderer/compile_commands.json
+            ${{ runner.temp }}/renderer/tidy.log
           if-no-files-found: warn
