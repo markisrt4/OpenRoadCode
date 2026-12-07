@@ -164,8 +164,8 @@ class NavigationController(NavigationControllerIf):
         self._last_sample_time = None
         self._next_motion_retry_time = None
 
-    def reset_heading(self, heading_deg: float = 0.0) -> None:
-        self._orientation_estimator.reset_heading(heading_deg)
+    def reset_heading(self, heading_rad: float = 0.0) -> None:
+        self._orientation_estimator.reset_heading(heading_rad)
 
     def calibrate_stationary(
         self,
@@ -205,11 +205,11 @@ class NavigationController(NavigationControllerIf):
         """Accept the latest normalized geographic position update."""
         with self._state_lock:
             self._position_state = position_state
-            if position_state.speed_mps is not None or position_state.course_deg is not None:
+            if position_state.speed_mps is not None or position_state.course_rad is not None:
                 self._ground_motion_state = GroundMotionState(
                     received_at=position_state.received_at,
                     speed_mps=position_state.speed_mps,
-                    course_deg=position_state.course_deg,
+                    course_rad=position_state.course_rad,
                     source=position_state.source,
                 )
 
@@ -250,13 +250,13 @@ class NavigationController(NavigationControllerIf):
                 angular_velocity_rad_s=motion.angular_velocity_rad_s,
                 elapsed_s=elapsed_s,
             )
-            heading_deg = orientation.heading_deg
-            pitch_deg = orientation.pitch_deg
-            roll_deg = orientation.roll_deg
+            heading_rad = orientation.heading_rad
+            pitch_rad = orientation.pitch_rad
+            roll_rad = orientation.roll_rad
             linear_acceleration = self._remove_gravity(
                 acceleration=motion.acceleration_mps2,
-                pitch_deg=pitch_deg,
-                roll_deg=roll_deg,
+                pitch_rad=pitch_rad,
+                roll_rad=roll_rad,
             )
         else:
             zero = Vector3(0.0, 0.0, 0.0)
@@ -267,14 +267,14 @@ class NavigationController(NavigationControllerIf):
             # neutral rather than fabricated from nonexistent sensor data.
             with self._state_lock:
                 fallback_ground_motion = self._ground_motion_state
-            heading_deg = (
-                fallback_ground_motion.course_deg
+            heading_rad = (
+                fallback_ground_motion.course_rad
                 if fallback_ground_motion is not None
-                and fallback_ground_motion.course_deg is not None
+                and fallback_ground_motion.course_rad is not None
                 else 0.0
             )
-            pitch_deg = 0.0
-            roll_deg = 0.0
+            pitch_rad = 0.0
+            roll_rad = 0.0
             linear_acceleration = zero
         self._last_sample_time = sample_time
 
@@ -290,9 +290,9 @@ class NavigationController(NavigationControllerIf):
 
         return NavigationState(
             timestamp=self._wall_clock(),
-            heading_deg=heading_deg,
-            pitch_deg=pitch_deg,
-            roll_deg=roll_deg,
+            heading_rad=heading_rad,
+            pitch_rad=pitch_rad,
+            roll_rad=roll_rad,
             acceleration_mps2=raw_motion.acceleration_mps2,
             linear_acceleration_mps2=linear_acceleration,
             angular_velocity_rad_s=motion.angular_velocity_rad_s,
@@ -333,11 +333,11 @@ class NavigationController(NavigationControllerIf):
     def _remove_gravity(
         cls,
         acceleration: Vector3,
-        pitch_deg: float,
-        roll_deg: float,
+        pitch_rad: float,
+        roll_rad: float,
     ) -> Vector3:
         """Remove the estimated gravity vector from body-frame acceleration."""
-        return remove_gravity(acceleration, pitch_deg, roll_deg)
+        return remove_gravity(acceleration, pitch_rad, roll_rad)
 
     @staticmethod
     def _add_vectors(left: Vector3, right: Vector3) -> Vector3:
