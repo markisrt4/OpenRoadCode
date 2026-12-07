@@ -9,6 +9,7 @@ from unittest.mock import Mock
 import pytest
 
 from controllers.navigation.navigation_state import PositionState
+from controllers.navigation.route_geometry_adapter import route_geometry
 from controllers.navigation.route_playback_position_source import RoutePlaybackPositionSource
 from controllers.navigation.simulated_position_source import SimulatedPositionSource
 from controllers.route_planning.route_planning_types import GeoPoint, RouteResult
@@ -34,7 +35,7 @@ def test_playback_keeps_receiver_running_and_resumes_only_fresh_live_reports() -
     live_report(real)
     source.follow_route(_route(), time_scale=30.0)
     playback_report = simulator.start.call_args.args[0]
-    simulator.follow_route.assert_called_once_with(_route(), time_scale=30.0)
+    simulator.follow_route.assert_called_once_with(route_geometry(_route()), time_scale=30.0)
     live.stop.assert_not_called()
     live_report(real)
     playback_report(simulated)
