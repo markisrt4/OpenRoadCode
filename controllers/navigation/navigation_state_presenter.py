@@ -51,8 +51,8 @@ class NavigationStatePresenter:
         if (
             position is not None
             and position.has_fix
-            and position.latitude_deg is not None
-            and position.longitude_deg is not None
+            and position.latitude_rad is not None
+            and position.longitude_rad is not None
         ):
             self._position_ui.set_position(
                 PositionFix(
