@@ -24,21 +24,22 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Install headless component dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc g++ clang-18 clang-format-18 clang-tidy-18 libclang-rt-18-dev cmake pkg-config libzmq3-dev cppzmq-dev libspdlog-dev
-          git init "$RUNNER_TEMP/rapidjson"
-          git -C "$RUNNER_TEMP/rapidjson" fetch --depth 1 https://github.com/Tencent/rapidjson.git 297637bc0a0f00dc504dbc1a47ebdaa577f8ae19
-          git -C "$RUNNER_TEMP/rapidjson" checkout --detach FETCH_HEAD
+      - name: Build pinned native image
+        run: docker build -f development/containers/native/Containerfile -t orc-native-quality:ci .
       - name: Build and test
         env:
           COMPILER: ${{ matrix.compiler }}
           SANITIZER: ${{ matrix.sanitizer }}
         run: |
+          mkdir -p "$RUNNER_TEMP/map-native"
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" \
+            -e COMPILER -e SANITIZER -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" -v "$RUNNER_TEMP/map-native:/output:rw" \
+            orc-native-quality:ci bash -se <<'NATIVE'
           set -euo pipefail
           if [[ "$COMPILER" == clang ]]; then
-            export CC=clang-18 CXX=clang++-18
+            export CC=clang CXX=clang++
           else
             export CC=gcc CXX=g++
           fi
@@ -46,39 +47,28 @@ jobs:
           if [[ "$SANITIZER" != none ]]; then
             flags="$flags -fsanitize=$SANITIZER -fno-omit-frame-pointer -fno-sanitize-recover=all"
           fi
-          cmake -S apps/map_renderer/component_test -B "$RUNNER_TEMP/map-native" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_CXX_FLAGS="$flags" -DRAPIDJSON_INCLUDE_DIR="$RUNNER_TEMP/rapidjson/include"
-          cmake --build "$RUNNER_TEMP/map-native" --parallel 2
-          ctest --test-dir "$RUNNER_TEMP/map-native" --output-on-failure --no-tests=error --output-junit "$RUNNER_TEMP/map-native/results.xml"
+          cmake -S apps/map_renderer/component_test -B "/output" -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_CXX_FLAGS="$flags" -DRAPIDJSON_INCLUDE_DIR="/usr/local/include"
+          cmake --build "/output" --parallel 2
+          ctest --test-dir "/output" --output-on-failure --no-tests=error --output-junit "/output/results.xml"
+          NATIVE
       - name: Enforce formatting and static analysis
         if: matrix.compiler == 'clang' && matrix.sanitizer == 'none'
         run: |
-          set +e
+          set -euo pipefail
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            --read-only --tmpfs /tmp:rw,nosuid,nodev --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -v "$RUNNER_TEMP/map-native:/output:rw" orc-native-quality:ci bash -se <<'NATIVE'
           set -uo pipefail
           git ls-files -z -- 'apps/map_renderer/*.cpp' 'apps/map_renderer/*.h' 'apps/map_renderer/*.hpp' |
-            xargs -0 -r clang-format-18 --dry-run --Werror > "$RUNNER_TEMP/map-native/format.log" 2>&1
-          format_status=$?
-          (
-            set -e
-            correction_dir=$(mktemp -d "$RUNNER_TEMP/map-format.XXXXXX")
-            trap 'rm -rf "$correction_dir"' EXIT
-            git archive HEAD | tar -x -C "$correction_dir"
-            git ls-files -z -- 'apps/map_renderer/*.cpp' 'apps/map_renderer/*.h' 'apps/map_renderer/*.hpp' |
-              (cd "$correction_dir" && xargs -0 -r clang-format-18 -i)
-            git --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$correction_dir" diff --binary HEAD -- apps/map_renderer
-          ) > "$RUNNER_TEMP/map-native/format.patch"
-          patch_status=$?
-          python3 -c 'import json,sys; print("\n".join(sorted({x["file"] for x in json.load(open(sys.argv[1]))})))' "$RUNNER_TEMP/map-native/compile_commands.json" |
+            xargs -0 -r clang-format --dry-run --Werror > /output/format.log 2>&1
+          python3 -c 'import json,sys; print("\n".join(sorted({x["file"] for x in json.load(open(sys.argv[1]))})))' /output/compile_commands.json |
             (status=0
             while IFS= read -r file; do
-              clang-tidy-18 --warnings-as-errors='*' -p "$RUNNER_TEMP/map-native" "$file" || status=1
+              clang-tidy --warnings-as-errors='*' -p /output "$file" || status=1
             done
-            exit "$status") > "$RUNNER_TEMP/map-native/tidy.log" 2>&1
-          tidy_status=$?
-          printf 'Formatting status: %s\\nStatic analysis status: %s\\n' "$format_status" "$tidy_status" >> "$GITHUB_STEP_SUMMARY"
-          cat "$RUNNER_TEMP/map-native/format.log" "$RUNNER_TEMP/map-native/tidy.log"
-          if (( format_status != 0 || tidy_status != 0 || patch_status != 0 )); then
-            exit 1
-          fi
+            exit "$status") > /output/tidy.log 2>&1
+          NATIVE
       - uses: actions/upload-artifact@v7
         if: always()
         with:
