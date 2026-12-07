@@ -1,5 +1,11 @@
 name: Full MapLibre renderer validation
 on:
+  push:
+    branches: [feature/cpp-validation]
+    paths:
+      - 'apps/map_renderer/**'
+      - 'development/containers/maplibre/**'
+      - '.github/workflows/map-renderer-full.yml'
   workflow_dispatch:
 permissions:
   contents: read
