@@ -79,6 +79,7 @@ void MapEventPublisher::publishMapClick(double latitude, double longitude, doubl
     publishJson(kMapClickTopic, jsonString(document));
 }
 
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters) -- Existing positional contract.
 void MapEventPublisher::publishPoiSearchResult(const std::string &category, int count, double south,
                                                double west, double north, double east)
 {

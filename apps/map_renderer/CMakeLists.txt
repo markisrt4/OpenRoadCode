@@ -28,6 +28,10 @@ add_executable(openroadcode-map-renderer
 target_include_directories(openroadcode-map-renderer PRIVATE
     ${ZMQ_INCLUDE_DIRS}
     ${X11_INCLUDE_DIR}
+)
+
+# External headers are not owned by the renderer static analysis gate.
+target_include_directories(openroadcode-map-renderer SYSTEM PRIVATE
     ${MAPLIBRE_ROOT}/include
     ${MAPLIBRE_ROOT}/src
     ${MAPLIBRE_ROOT}/platform/default/include

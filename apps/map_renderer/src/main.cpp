@@ -54,6 +54,7 @@ constexpr const char *kWeatherRadarSourceId            = "weather-radar";
 constexpr const char *kWeatherRadarLayerId             = "weather-radar";
 constexpr uint16_t    kWeatherRadarTileSize            = 256;
 
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters) -- Existing positional contract.
 std::string environmentOrDefault(const char *name, const char *fallback)
 {
     const auto *value = std::getenv(name);
@@ -121,7 +122,7 @@ void setWeatherRaster(mbgl::style::Style &style, const MapCommand &command,
         if (existingLayer != nullptr)
         {
             auto *radarLayer = static_cast<mbgl::style::RasterLayer *>(existingLayer);
-            radarLayer->setRasterOpacity(command.opacity);
+            radarLayer->setRasterOpacity(static_cast<float>(command.opacity));
             radarLayer->setVisibility(mbgl::style::VisibilityType::Visible);
         }
         return;
@@ -147,7 +148,7 @@ void setWeatherRaster(mbgl::style::Style &style, const MapCommand &command,
     currentTileUrl = command.tileUrl;
 
     auto layer = std::make_unique<mbgl::style::RasterLayer>(layerId, sourceId);
-    layer->setRasterOpacity(command.opacity);
+    layer->setRasterOpacity(static_cast<float>(command.opacity));
 
     // Keep navigation overlays readable. The route source is part of the
     // canonical ORC style, so placing radar immediately below its first layer

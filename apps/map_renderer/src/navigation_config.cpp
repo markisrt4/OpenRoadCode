@@ -50,6 +50,7 @@ std::string environmentOrDefault(const char *name, const std::string &fallback)
     return fallback;
 }
 
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters) -- Existing positional contract.
 std::string resolvePath(const std::string &root, const std::string &path,
                         const std::string &legacyRoot)
 {

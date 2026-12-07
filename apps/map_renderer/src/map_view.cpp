@@ -398,6 +398,7 @@ std::vector<InteractivePoiMarker> MapView::interactivePoiMarkers() const
     return markers;
 }
 
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters) -- GLFW callback signature.
 void MapView::onMouseClick(GLFWwindow *window, int button, int action, int modifiers)
 {
     auto *v = static_cast<MapView *>(glfwGetWindowUserPointer(window));
@@ -659,6 +660,7 @@ PoiSearchResult MapView::searchVisiblePois(const std::string &category) const
     }
     return result;
 }
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters) -- GLFW callback signature.
 void MapView::onMouseMove(GLFWwindow *window, double x, double y)
 {
     auto *v = static_cast<MapView *>(glfwGetWindowUserPointer(window));
