@@ -57,10 +57,10 @@ class NavigationControllerIf(ABC):
         """Stop the controller and its configured sources."""
 
     @abstractmethod
-    def reset_heading(self, heading_deg: float = 0.0) -> None:
-        """Reset relative heading to the requested number of degrees.
+    def reset_heading(self, heading_rad: float = 0.0) -> None:
+        """Reset relative heading to the requested number of radians.
 
-        @param heading_deg Desired heading after resetting, in degrees.
+        @param heading_rad Desired heading after resetting, in radians.
         """
 
     @abstractmethod
