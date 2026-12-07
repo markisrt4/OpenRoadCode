@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 from math import nextafter
+import pytest
 
 from navigationforge.route_geometry import RouteGeometry, RouteProjection
 from navigationforge.route_planning import (
@@ -68,7 +69,9 @@ def test_final_maneuver_remains_active_at_destination() -> None:
     assert state.route_complete
 
 
-def test_destination_progress_is_exact_when_projection_rounds_down(monkeypatch) -> None:
+def test_destination_progress_is_exact_when_projection_rounds_down(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     route = _route()
     length_m = route.geometry().length_m
     monkeypatch.setattr(
