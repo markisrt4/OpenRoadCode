@@ -12,7 +12,30 @@ on:
 permissions:
   contents: read
 jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build pinned native image
+        run: |
+          set -euo pipefail
+          docker build -f development/containers/native/Containerfile -t orc-native-quality:ci .
+          mkdir -p "$RUNNER_TEMP/native-image"
+          cd "$RUNNER_TEMP/native-image"
+          docker save orc-native-quality:ci -o image.tar
+          sha256sum image.tar > image.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: orc-native-image
+          path: ${{ runner.temp }}/native-image
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
   component:
+    needs: image
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -24,8 +47,17 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Build pinned native image
-        run: docker build -f development/containers/native/Containerfile -t orc-native-quality:ci .
+      - uses: actions/download-artifact@v8
+        with:
+          name: orc-native-image
+          path: ${{ runner.temp }}/native-image
+      - name: Load candidate image
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/native-image"
+          sha256sum -c image.sha256
+          docker load -i image.tar
+          rm image.tar
       - name: Build and test
         env:
           COMPILER: ${{ matrix.compiler }}
@@ -95,3 +127,39 @@ jobs:
             ${{ runner.temp }}/map-native/*.log
             ${{ runner.temp }}/map-native/*.patch
           if-no-files-found: error
+  publish:
+    needs: [image, component]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/cpp-validation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: orc-native-image
+          path: ${{ runner.temp }}/native-image
+      - name: Publish certified native image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/native-image"
+          sha256sum -c image.sha256
+          docker load -i image.tar
+          image="ghcr.io/${GITHUB_REPOSITORY,,}-native"
+          tag="$image:$GITHUB_SHA"
+          expected=$(docker image inspect --format '{{.Id}}' orc-native-quality:ci)
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          docker tag orc-native-quality:ci "$tag"
+          docker push "$tag"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$tag")
+          [[ "$digest" == "$image"@sha256:* ]]
+          [[ "${digest##*@sha256:}" =~ ^[0-9a-f]{64}$ ]]
+          docker image rm "$tag" orc-native-quality:ci
+          docker pull "$digest"
+          test "$(docker image inspect --format '{{.Id}}' "$digest")" = "$expected"
+          docker run --rm --network none "$digest" clang --version
+          printf '%s\n' "$digest" >> "$GITHUB_STEP_SUMMARY"
