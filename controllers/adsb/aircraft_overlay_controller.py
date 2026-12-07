@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Toolkit-independent aircraft presentation controller."""
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from math import isfinite
 
@@ -24,6 +24,8 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
         self._details_ui: AircraftDetailsUiIf | None = None
         self._details_expanded = False
         self._vehicle: GeoPoint | None = None
+        self._overhead_center: Callable[[GeoPoint], None] | None = None
+        self._last_overhead_position: GeoPoint | None = None
         self._state = AircraftOverlayState(enabled=visible)
         self._publish()
 
@@ -34,6 +36,25 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
     def _publish(self) -> None:
         self._view.set_aircraft_overlay_state(self._state)
         self._publish_details()
+        if self._overhead_center is not None and self._state.enabled:
+            for item in self._state.aircraft:
+                point = item.position
+                if (
+                    item.icao.upper() == self._state.follow_icao
+                    and point is not None
+                    and isfinite(point.latitude_rad)
+                    and isfinite(point.longitude_rad)
+                    and point != self._last_overhead_position
+                ):
+                    self._overhead_center(point)
+                    self._last_overhead_position = point
+                    break
+
+    def set_overhead_center(self, center: Callable[[GeoPoint], None] | None) -> None:
+        """Bind the overhead camera sink; detach it for other camera modes."""
+        self._overhead_center = center
+        self._last_overhead_position = None
+        self._publish()
 
     def _publish_details(self) -> None:
         if self._details_ui is None:
