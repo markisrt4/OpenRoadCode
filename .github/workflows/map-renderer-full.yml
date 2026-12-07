@@ -1,0 +1,47 @@
+name: Full MapLibre renderer validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  renderer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build graphics toolchain
+        run: docker build -f development/containers/maplibre/Dockerfile -t orc-maplibre:ci .
+      - name: Fetch pinned MapLibre source
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/maplibre" "$RUNNER_TEMP/renderer"
+          git init "$RUNNER_TEMP/maplibre"
+          git -C "$RUNNER_TEMP/maplibre" remote add origin https://github.com/maplibre/maplibre-native.git
+          git -C "$RUNNER_TEMP/maplibre" fetch --depth 1 origin b0388d186d582a8535aa3c03e3cc2ef98cb70dc0
+          git -C "$RUNNER_TEMP/maplibre" checkout --detach FETCH_HEAD
+          git -C "$RUNNER_TEMP/maplibre" submodule update --init --recursive
+      - name: Build MapLibre and full renderer
+        run: |
+          set -euo pipefail
+          docker run --rm -i --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+            -e HOME=/tmp -e BUILD_JOBS=2 \
+            -v "$GITHUB_WORKSPACE:/src/OpenRoadCode:ro" \
+            -v "$RUNNER_TEMP/maplibre:/src/maplibre-native:rw" \
+            -v "$RUNNER_TEMP/renderer:/output:rw" orc-maplibre:ci bash -se <<'NATIVE'
+          set -euo pipefail
+          /src/OpenRoadCode/development/containers/maplibre/scripts/build_maplibre.sh
+          cmake -S /src/OpenRoadCode/apps/map_renderer -B /output -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          cmake --build /output --parallel 2
+          test -x /output/openroadcode-map-renderer
+          NATIVE
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: full-map-renderer
+          path: |
+            ${{ runner.temp }}/renderer/openroadcode-map-renderer
+            ${{ runner.temp }}/renderer/compile_commands.json
+          if-no-files-found: warn
