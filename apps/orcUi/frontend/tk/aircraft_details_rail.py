@@ -114,6 +114,9 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
                 font=("TkDefaultFont", 10, "bold"),
                 pady=10,
                 bg=theme.control_background,
+                fg=theme.control_text,
+                activeforeground=theme.text,
+                activebackground=theme.control_active,
                 disabledforeground=theme.text_muted,
             ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2)
 
