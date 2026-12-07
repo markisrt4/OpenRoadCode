@@ -57,10 +57,16 @@ jobs:
           git ls-files -z -- 'apps/map_renderer/*.cpp' 'apps/map_renderer/*.h' 'apps/map_renderer/*.hpp' |
             xargs -0 -r clang-format-18 --dry-run --Werror > "$RUNNER_TEMP/map-native/format.log" 2>&1
           format_status=$?
-          git ls-files -z -- 'apps/map_renderer/*.cpp' 'apps/map_renderer/*.h' 'apps/map_renderer/*.hpp' |
-            xargs -0 -r clang-format-18 -i
-          git diff --binary -- apps/map_renderer > "$RUNNER_TEMP/map-native/format.patch"
-          git restore --worktree -- apps/map_renderer
+          (
+            set -e
+            correction_dir=$(mktemp -d "$RUNNER_TEMP/map-format.XXXXXX")
+            trap 'rm -rf "$correction_dir"' EXIT
+            git archive HEAD | tar -x -C "$correction_dir"
+            git ls-files -z -- 'apps/map_renderer/*.cpp' 'apps/map_renderer/*.h' 'apps/map_renderer/*.hpp' |
+              (cd "$correction_dir" && xargs -0 -r clang-format-18 -i)
+            git --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$correction_dir" diff --binary HEAD -- apps/map_renderer
+          ) > "$RUNNER_TEMP/map-native/format.patch"
+          patch_status=$?
           python3 -c 'import json,sys; print("\n".join(sorted({x["file"] for x in json.load(open(sys.argv[1]))})))' "$RUNNER_TEMP/map-native/compile_commands.json" |
             (status=0
             while IFS= read -r file; do
@@ -70,7 +76,7 @@ jobs:
           tidy_status=$?
           printf 'Formatting status: %s\\nStatic analysis status: %s\\n' "$format_status" "$tidy_status" >> "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/map-native/format.log" "$RUNNER_TEMP/map-native/tidy.log"
-          if (( format_status != 0 || tidy_status != 0 )); then
+          if (( format_status != 0 || tidy_status != 0 || patch_status != 0 )); then
             exit 1
           fi
       - uses: actions/upload-artifact@v7
