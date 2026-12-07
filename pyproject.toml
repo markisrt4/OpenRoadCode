@@ -71,6 +71,7 @@ files = [
     "apps/orcUi/frontend/tk/aircraft_details_rail.py",
     "apps/orcUi/frontend/tk/aircraft_illustration.py",
     "apps/orcUi/frontend/tk/aircraft_instruments.py",
+    "apps/orcUi/frontend/tk/aircraft_rail_style.py",
     "apps/orcUi/adapters/musicforge_api_adapter.py",
     "frontends/tk/media/spotify_account_dialog.py",
     "frontends/tk/media/media_screen.py",

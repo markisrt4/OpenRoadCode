@@ -64,20 +64,3 @@ def draw_aircraft(canvas: tk.Canvas, theme: UiTheme, x: float, y: float, scale: 
         fill=theme.text_muted,
         tags="artwork",
     )
-
-
-def draw_instrument_icon(canvas: tk.Canvas, index: int, color: str) -> None:
-    paths = (
-        ((0, 13, 4, 6, 7, 10, 11, 2, 16, 13, 0, 13),),
-        ((0, 12, 2, 6, 8, 3, 14, 6, 16, 12), (8, 12, 12, 7)),
-        ((3, 13, 7, 2, 15, 6, 3, 13),),
-        ((8, 1, 8, 14), (4, 5, 8, 1, 12, 5), (4, 10, 8, 14, 12, 10)),
-        ((1, 8, 15, 8), (5, 4, 1, 8, 5, 12), (11, 4, 15, 8, 11, 12)),
-        (
-            (8, 1, 14, 4, 16, 8, 13, 13, 8, 15, 3, 13, 0, 8, 3, 3, 8, 1),
-            (5, 11, 8, 5, 11, 5, 8, 11, 5, 11),
-        ),
-    )
-    for path in paths[index]:
-        coords = [number + (10 if i % 2 == 0 else 6) for i, number in enumerate(path)]
-        canvas.create_line(*coords, fill=color, width=1.4)

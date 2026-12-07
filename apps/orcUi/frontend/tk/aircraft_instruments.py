@@ -82,46 +82,20 @@ def blend(canvas: tk.Canvas, start: str, end: str, fraction: float) -> str:
     return "#" + "".join(f"{round((a + (b - a) * fraction) / 257):02x}" for a, b in channels)
 
 
-def rounded_box(canvas: tk.Canvas, width: int, height: int, theme: UiTheme) -> None:
-    x, y, radius = width - 2, height - 2, 9
-    canvas.create_polygon(
-        1,
-        radius,
-        1,
-        1,
-        radius,
-        1,
-        x - radius,
-        1,
-        x,
-        1,
-        x,
-        radius,
-        x,
-        y - radius,
-        x,
-        y,
-        x - radius,
-        y,
-        radius,
-        y,
-        1,
-        y,
-        1,
-        y - radius,
-        smooth=True,
-        fill=theme.surface,
-        outline=theme.border,
-        tags="card",
-    )
-    canvas.tag_lower("card")
-
-
 def draw_history(canvas: tk.Canvas, history: AltitudeHistory, theme: UiTheme) -> None:
     canvas.delete("all")
     width, height = canvas.winfo_width(), canvas.winfo_height()
     if width < 100 or height < 28:
         return
+    canvas.create_line(0, 1, width, 1, fill=theme.border)
+    canvas.create_text(
+        width - 6,
+        12,
+        text="Altitude (ft)",
+        anchor="e",
+        fill=theme.text,
+        font=("Helvetica", -11),
+    )
     samples = history.samples
     feet = [altitude * FEET_PER_METRE for _, altitude in samples if altitude is not None]
     if not feet:
@@ -135,8 +109,10 @@ def draw_history(canvas: tk.Canvas, history: AltitudeHistory, theme: UiTheme) ->
     step = max(100, math.ceil((max(feet) - min(feet)) / 200) * 100)
     low = math.floor(min(feet) / step) * step
     high = max(low + step, math.ceil(max(feet) / step) * step)
-    left, right, top, bottom = 51, width - 9, 9, height - 10
-    for fraction in (0.0, 0.5, 1.0):
+    plot_height = min(126, height - 26)
+    left, right, top, bottom = 47, width - 5, 20, 20 + plot_height
+    ticks = (0.0, 0.5, 1.0) if plot_height >= 42 else (0.0, 1.0)
+    for fraction in ticks:
         y = bottom - fraction * (bottom - top)
         canvas.create_line(left, y, right, y, fill=theme.border)
         canvas.create_text(
@@ -173,7 +149,9 @@ def draw_history(canvas: tk.Canvas, history: AltitudeHistory, theme: UiTheme) ->
                 fill=fill,
                 outline="",
             )
-            canvas.create_line(*coords, fill=theme.accent_primary, width=2)
+            canvas.create_line(
+                *coords, fill=blend(canvas, theme.accent_primary, theme.text, 0.27), width=3
+            )
         elif segment:
             x, y = segment[0]
             canvas.create_oval(x - 2, y - 2, x + 2, y + 2, fill=theme.accent_primary, outline="")

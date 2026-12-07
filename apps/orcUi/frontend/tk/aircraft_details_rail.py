@@ -18,18 +18,16 @@ from ui.adsb.emitter_category import emitter_label
 from ui.theme import UiTheme
 from ui.ui_widget import UiWidget
 
-from .aircraft_illustration import draw_aircraft, draw_instrument_icon
 from .aircraft_instruments import (
     FEET_PER_METRE,
     INSTRUMENTS,
     KNOTS_PER_METRE_SECOND,
     AltitudeHistory,
-    blend,
     draw_history,
     instrument_values,
-    rounded_box,
     value,
 )
+from .aircraft_rail_style import AircraftHeader, RailAction, draw_symbol, rail_theme, rounded
 
 
 class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
@@ -45,6 +43,7 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
     ) -> None:
         super().__init__(parent, width=320, bg=theme.background)
         self._panel = panel
+        theme = rail_theme(self, theme)
         self._theme = theme
         self._state = AircraftDetailsState()
         self._icao: str | None = None
@@ -54,35 +53,36 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         self.grid_propagate(False)
         self.columnconfigure(0, weight=1)
         self.rowconfigure(1, weight=1)
+        self._frame = tk.Canvas(self, bg=self.cget("bg"), highlightthickness=0, bd=0)
+        self._frame.place(relwidth=1, relheight=1)
 
-        self._header = tk.Canvas(self, height=116, bg=theme.surface, highlightthickness=0)
-        self._header.grid(row=0, column=0, sticky="ew", padx=8, pady=(6, 4))
+        self._header = AircraftHeader(self, theme)
+        self._header.grid(row=0, column=0, sticky="ew", padx=11, pady=(10, 6))
         self._header.bind("<Configure>", lambda _event: self._draw_header())
         self._close = self._button(
             self, "×", lambda: handler.request_aircraft_details_expanded(False)
         )
-        self._close.configure(font=("Helvetica", -24, "bold"))
+        self._close.configure(font=("Helvetica", -24, "bold"), bg="#0d2637", fg="#f1f5f9")
         self._close.place(in_=self._header, relx=1, x=-5, y=5, anchor="ne", width=44, height=44)
 
         self._overview = tk.Frame(self, bg=theme.background)
-        self._overview.grid(row=1, column=0, sticky="nsew", padx=8)
+        self._overview.grid(row=1, column=0, sticky="nsew", padx=11)
         self._overview.columnconfigure(0, weight=1)
-        self._overview.rowconfigure(2, weight=1)
+        self._overview.rowconfigure(1, weight=1)
         cards = tk.Frame(self._overview, bg=theme.background)
         cards.grid(row=0, column=0, sticky="ew")
-        self._cards: list[tuple[tk.Canvas, int, int]] = []
+        self._cards: list[tuple[tk.Canvas, int, int, int]] = []
         for index, (label, unit) in enumerate(INSTRUMENTS):
-            canvas = tk.Canvas(cards, height=61, bg=theme.background, highlightthickness=0)
+            canvas = tk.Canvas(cards, height=63, bg=theme.background, highlightthickness=0)
             canvas.grid(
                 row=index // 2,
                 column=index % 2,
                 sticky="ew",
                 padx=(0, 3) if index % 2 == 0 else (3, 0),
-                pady=2,
+                pady=3,
             )
             cards.columnconfigure(index % 2, weight=1, uniform="instrument")
-            draw_instrument_icon(canvas, index, theme.accent_primary)
-            canvas.create_text(
+            caption = canvas.create_text(
                 32,
                 14,
                 anchor="w",
@@ -107,29 +107,21 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
                 font=("Helvetica", -11),
                 state="hidden",
             )
-            self._cards.append((canvas, number, unit_id))
+            self._cards.append((canvas, caption, number, unit_id))
             canvas.bind("<Configure>", partial(self._layout_card, index))
 
-        tk.Label(
-            self._overview,
-            text="Altitude history · ft",
-            bg=theme.background,
-            fg=theme.text_muted,
-            font=("Helvetica", -12, "bold"),
-            anchor="w",
-        ).grid(row=1, column=0, sticky="ew", pady=(4, 1))
         self._chart = tk.Canvas(
             self._overview,
             height=1,
-            bg=theme.surface,
+            bg=theme.background,
             highlightthickness=0,
             bd=0,
         )
-        self._chart.grid(row=2, column=0, sticky="nsew")
+        self._chart.grid(row=1, column=0, sticky="nsew", pady=(7, 0))
         self._chart.bind("<Configure>", lambda _event: self._draw_history())
 
         self._more_panel = tk.Frame(self, bg=theme.background)
-        self._more_panel.grid(row=1, column=0, sticky="nsew", padx=8)
+        self._more_panel.grid(row=1, column=0, sticky="nsew", padx=11)
         self._more_panel.columnconfigure(0, weight=1)
         self._more_panel.rowconfigure(0, weight=1)
         self._details = tk.Canvas(
@@ -157,22 +149,24 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
             ).grid(row=1, column=column, sticky="ew", ipady=8, padx=2, pady=(4, 0))
         self._more_panel.grid_remove()
 
-        actions = tk.Frame(self, bg=theme.background)
-        actions.grid(row=2, column=0, sticky="ew", padx=8, pady=(5, 6))
-        self._follow = self._button(
+        actions = self._actions = tk.Frame(self, bg=theme.background)
+        actions.grid(row=2, column=0, sticky="ew", padx=11, pady=(8, 13))
+        self._follow = RailAction(
             actions,
+            theme,
             "Follow",
             lambda: handler.request_selected_aircraft_follow(not self._state.following),
         )
-        self._trail = self._button(
+        self._trail = RailAction(
             actions,
+            theme,
             "Trail",
             lambda: handler.request_selected_aircraft_trail(not self._state.trail_visible),
         )
-        self._more = self._button(actions, "More", self._toggle_more)
+        self._more = RailAction(actions, theme, "More", self._toggle_more)
         for index, button in enumerate((self._follow, self._trail, self._more)):
             actions.columnconfigure(index, weight=1, uniform="action")
-            button.grid(row=0, column=index, sticky="ew", ipady=11, padx=2)
+            button.grid(row=0, column=index, sticky="ew", padx=2)
 
         self.bind("<Configure>", self._resize)
 
@@ -198,6 +192,14 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
     def _resize(self, event: tk.Event[tk.Misc]) -> None:
         if event.widget is not self or event.height < 2:
             return
+        self._frame.delete("all")
+        rounded(
+            self._frame,
+            (1, 1, event.width - 3, event.height - 3),
+            19,
+            self._theme.background,
+            self._theme.accent_primary,
+        )
         compact = event.height < 505 or self.master.winfo_width() < 950
         width = min(320 if not compact else 250, max(210, self.master.winfo_width() // 2))
         if int(self.cget("width")) != width:
@@ -205,110 +207,75 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         if compact == self._compact:
             return
         self._compact = compact
-        self._header.configure(height=82 if compact else 116)
-        for canvas, _, _ in self._cards:
-            canvas.configure(height=47 if compact else 61)
+        self._header.configure(height=96 if compact else 138)
+        for canvas, _, _, _ in self._cards:
+            canvas.configure(height=43 if compact else 63)
+            canvas.grid_configure(pady=2 if compact else 3)
+        self._actions.grid_configure(pady=(6, 9) if compact else (8, 13))
+        for action in (self._follow, self._trail, self._more):
+            action.configure(height=49 if compact else 66)
 
     def _draw_header(self) -> None:
-        canvas, theme = self._header, self._theme
-        width, height = canvas.winfo_width(), canvas.winfo_height()
         aircraft = self._state.aircraft
-        if aircraft is None or width < 10:
-            return
-        canvas.delete("all")
-        end = blend(canvas, theme.surface, theme.accent_primary, 0.18)
-        for top in range(0, height, 7):
-            canvas.create_rectangle(
-                0,
-                top,
-                width,
-                min(top + 7, height),
-                outline="",
-                fill=blend(canvas, theme.surface, end, top / height),
+        if aircraft is not None:
+            self._header.draw(
+                aircraft,
+                compact=self._compact,
+                stale=self._state.stale or aircraft.stale,
             )
-        artwork_x = width - (67 if self._compact else 86)
-        draw_aircraft(canvas, theme, artwork_x, height / 2 + 6, 0.62 if self._compact else 1.1)
-        title_size = 24 if self._compact else 29
-        title = canvas.create_text(
-            12,
-            22 if self._compact else 27,
-            anchor="w",
-            text=(aircraft.callsign or aircraft.icao)[:10],
-            fill=theme.text,
-            font=("Helvetica", -title_size, "bold"),
-        )
-        title_bounds = canvas.bbox(title)
-        if title_bounds and title_bounds[2] > artwork_x - 23:
-            available = artwork_x - 35
-            fitted_size = max(12, int(title_size * available / (title_bounds[2] - 12)))
-            canvas.itemconfigure(title, font=("Helvetica", -fitted_size, "bold"))
-        identity = f"ICAO {aircraft.icao.upper()}"
-        canvas.create_text(
-            12,
-            36 if self._compact else 44,
-            anchor="nw",
-            text=identity,
-            fill=theme.text_muted,
-            font=("Helvetica", -13),
-        )
-        if not self._compact:
-            canvas.create_text(
-                12,
-                62,
-                anchor="nw",
-                text=emitter_label(aircraft.emitter_type_code, aircraft.emitter_category),
-                width=width - 126,
-                fill=theme.text_muted,
-                font=("Helvetica", -11),
-            )
-        stale = self._state.stale or aircraft.stale
-        tracking = "Stale" if stale else "Tracking"
-        if aircraft.simulated:
-            tracking += " · Simulated"
-        color = theme.accent_warning if stale else theme.accent_success
-        y = height - 16
-        badge = canvas.create_text(
-            20,
-            y,
-            anchor="w",
-            text=tracking,
-            fill=color,
-            font=("Helvetica", -11, "bold"),
-        )
-        bounds = canvas.bbox(badge)
-        if bounds:
-            background = canvas.create_rectangle(
-                12,
-                y - 9,
-                bounds[2] + 7,
-                y + 9,
-                fill=theme.background,
-                outline=color,
-            )
-            canvas.tag_lower(background, badge)
-        canvas.tag_raise("artwork")
 
     def _layout_card(self, index: int, _event: tk.Event[tk.Misc]) -> None:
-        canvas, number, unit = self._cards[index]
-        canvas.delete("card")
-        rounded_box(canvas, canvas.winfo_width(), canvas.winfo_height(), self._theme)
+        canvas, caption, number, unit = self._cards[index]
+        theme = self._theme
+        width, height = canvas.winfo_width(), canvas.winfo_height()
+        canvas.delete("decoration")
+        outline = theme.accent_primary if index == 0 else theme.border
+        fill = theme.surface_alt if index == 0 else theme.surface
+        before = canvas.find_all()
+        card = rounded(canvas, (1, 1, width - 2, height - 2), 11, fill, outline, tags="decoration")
+        canvas.tag_lower(card)
+        x = 16 if self._compact else 23
+        if index != 0:
+            radius = 12 if self._compact else 16
+            canvas.create_oval(
+                x - radius,
+                height / 2 - radius,
+                x + radius,
+                height / 2 + radius,
+                fill=theme.background,
+                outline="",
+            )
+        draw_symbol(
+            canvas,
+            INSTRUMENTS[index][0],
+            x,
+            height / 2,
+            0.68 if self._compact else 0.96,
+            theme.accent_primary if index == 0 else theme.text_muted,
+        )
+        for item in canvas.find_all():
+            if item != card and item not in before:
+                canvas.addtag_withtag("decoration", item)
+        canvas.coords(caption, 32 if self._compact else 45, height * 0.32)
+        canvas.itemconfigure(caption, font=("Helvetica", -11 if self._compact else -13))
         self._place_value(canvas, number, unit)
 
     def _place_value(self, canvas: tk.Canvas, number: int, unit: int) -> None:
-        y = 32 if self._compact else 40
-        size = 19 if self._compact else 23
+        y = 31 if self._compact else 43
+        x = 32 if self._compact else 45
+        size = 18 if self._compact else 22
         canvas.itemconfigure(number, font=("Helvetica", -size, "bold"))
-        canvas.coords(number, 10, y)
+        canvas.coords(number, x, y)
         bounds, unit_bounds = canvas.bbox(number), canvas.bbox(unit)
         width = canvas.winfo_width()
         if bounds and unit_bounds and width > 1:
-            available = width - (unit_bounds[2] - unit_bounds[0]) - 20
-            if bounds[2] - 10 > available:
-                fitted_size = max(12, int(size * available / (bounds[2] - 10)))
+            available = width - (unit_bounds[2] - unit_bounds[0]) - x - 9
+            if bounds[2] - x > available:
+                fitted_size = max(12, int(size * available / (bounds[2] - x)))
                 canvas.itemconfigure(number, font=("Helvetica", -fitted_size, "bold"))
                 bounds = canvas.bbox(number)
         if bounds:
-            canvas.coords(unit, bounds[2] + 4, y + 1)
+            canvas.coords(unit, bounds[2] + 3, y + 1)
 
     def _toggle_more(self) -> None:
         self._show_overview(not self._overview_visible)
@@ -323,19 +290,7 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
             self._more_panel.grid()
             self._update_more()
             self._details.yview_moveto(0)
-        self._style_action(self._more, not visible)
-
-    def _style_action(self, button: tk.Button, active: bool) -> None:
-        theme = self._theme
-        button.configure(
-            bg=(
-                blend(self._header, theme.control_background, theme.accent_primary, 0.17)
-                if active
-                else theme.control_background
-            ),
-            fg=theme.accent_primary if active else theme.control_text,
-            highlightbackground=theme.accent_primary if active else theme.border,
-        )
+        self._more.set_state(not visible)
 
     def _layout_more(self, _event: tk.Event[tk.Misc] | None = None) -> None:
         self._details.itemconfigure(
@@ -437,35 +392,29 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
                 aircraft.callsign,
                 aircraft.simulated,
                 aircraft.stale,
-                aircraft.emitter_type_code,
-                aircraft.emitter_category,
                 state.stale,
             )
             != (
                 previous_aircraft.callsign,
                 previous_aircraft.simulated,
                 previous_aircraft.stale,
-                previous_aircraft.emitter_type_code,
-                previous_aircraft.emitter_category,
                 previous.stale,
             )
         ):
             self._draw_header()
-        for (canvas, number, unit), reading, old_reading in zip(
+        for (canvas, _, number, unit), reading, old_reading in zip(
             self._cards, instrument_values(state), instrument_values(previous), strict=True
         ):
             if switched or reading != old_reading:
                 canvas.itemconfigure(number, text=reading)
                 canvas.itemconfigure(unit, state="hidden" if reading == "—" else "normal")
                 self._place_value(canvas, number, unit)
-        self._follow.configure(
-            state=tk.NORMAL
-            if state.following
-            or (aircraft.position is not None and not (state.stale or aircraft.stale))
-            else tk.DISABLED,
+        self._follow.set_state(
+            state.following,
+            enabled=state.following
+            or (aircraft.position is not None and not (state.stale or aircraft.stale)),
         )
-        self._style_action(self._follow, state.following)
-        self._style_action(self._trail, state.trail_visible)
+        self._trail.set_state(state.trail_visible)
         if not self._overview_visible and (
             aircraft != previous_aircraft or state.stale != previous.stale
         ):

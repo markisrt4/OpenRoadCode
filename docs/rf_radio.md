@@ -83,7 +83,8 @@ aircraft camera. Trail controls visibility of the amber path
 while the selected track continues accumulating fixes. More shows the available
 flight and receiver fields. The overview uses nautical miles, knots and feet.
 
-The header uses an offline generic silhouette and marks simulated feeds.
+The header uses a bundled generic aircraft illustration and marks simulated
+feeds. A silhouette is available when the artwork cannot load.
 Missing or stale readings display an em dash. The altitude history uses
 observation times, keeps up to 120 samples from the last five minutes of
 observations, and resets when the selection changes or closes.
