@@ -252,6 +252,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         if self._aircraft_handler is None or self._map_platform is None:
             return
         if platform is None:
+            self._aircraft_handler.set_overhead_center(None)
             self._aircraft_chase_requested = False
             self._aircraft_handler.request_selected_aircraft_follow(False)
             self.request_map_platform(MapPlatform.MAPLIBRE)
@@ -260,8 +261,12 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             self._host.set_screen_status(f"{platform.value} aircraft camera unavailable")
             return
         self._aircraft_chase_requested = platform is MapPlatform.CESIUM
+        self._aircraft_handler.set_overhead_center(None)
         self._aircraft_handler.request_selected_aircraft_follow(True)
         self.request_map_platform(platform)
+        if platform is MapPlatform.MAPLIBRE:
+            self._map_request_handler.request_follow(False)
+            self._aircraft_handler.set_overhead_center(self._map_request_handler.request_center_on)
 
     def _poll_aircraft_selection(self, generation: int) -> None:
         if generation != self._platform_generation or self._panel is None:
@@ -277,6 +282,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
 
     def _detach_aircraft_rail(self) -> None:
         if self.__dict__.get("_aircraft_handler") is not None:
+            self._aircraft_handler.set_overhead_center(None)
             self._aircraft_handler.set_ui(None)
         if self.__dict__.get("_aircraft_rail") is not None:
             self._aircraft_rail.destroy()
