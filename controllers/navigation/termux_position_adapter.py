@@ -6,9 +6,10 @@
 from __future__ import annotations
 
 import json
+import math
 import subprocess
 import threading
-from datetime import datetime
+from datetime import datetime, timezone
 
 from controllers.navigation.navigation_state import PositionState
 from controllers.navigation.position_source_if import PositionSourceIf, PositionStateCallback
@@ -56,12 +57,21 @@ class TermuxPositionAdapter(PositionSourceIf):
                 )
                 callback(
                     PositionState(
-                        received_at=datetime.now(),
-                        latitude_deg=location.latitude_deg,
-                        longitude_deg=location.longitude_deg,
+                        received_at=datetime.now(timezone.utc),
+                        latitude_rad=(
+                            math.radians(location.latitude_deg)
+                            if location.latitude_deg is not None else None
+                        ),
+                        longitude_rad=(
+                            math.radians(location.longitude_deg)
+                            if location.longitude_deg is not None else None
+                        ),
                         altitude_m=location.altitude_m,
                         speed_mps=location.speed_mps,
-                        course_deg=location.bearing_deg,
+                        course_rad=(
+                            math.radians(location.bearing_deg)
+                            if location.bearing_deg is not None else None
+                        ),
                         fix_mode=3
                         if has_coordinates and location.altitude_m is not None
                         else (2 if has_coordinates else 1),
