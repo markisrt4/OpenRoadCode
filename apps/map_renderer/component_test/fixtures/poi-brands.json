@@ -1,0 +1,47 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -83,
+          42
+        ]
+      },
+      "properties": {
+        "brand_icon": "business:mcdonalds",
+        "brand_icon_png": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHe"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -82.9,
+          42
+        ]
+      },
+      "properties": {
+        "brand_icon": "business:example-cafe",
+        "brand_icon_png": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHe"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -82.8,
+          42
+        ]
+      },
+      "properties": {
+        "brand_icon": "business:example-fuel",
+        "brand_icon_png": "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHe"
+      }
+    }
+  ]
+}

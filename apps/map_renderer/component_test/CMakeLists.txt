@@ -52,7 +52,7 @@ target_include_directories(openroadcode-vehicle-commands-test PRIVATE
     ${CPPZMQ_INCLUDE_DIR} ${RAPIDJSON_INCLUDE_DIR} ../src)
 target_link_libraries(openroadcode-vehicle-commands-test PRIVATE PkgConfig::ZMQ spdlog::spdlog)
 # Keep assertion-based regression programs active in Release builds as well.
-foreach(component IN ITEMS poi-hover weather-city-hit weather-city-hover)
+foreach(component IN ITEMS poi-brand poi-hover weather-city-hit weather-city-hover)
     string(REPLACE "-" "_" source_name "${component}")
     add_executable(openroadcode-${component}-test ${source_name}_cli.cpp)
     target_include_directories(openroadcode-${component}-test PRIVATE ${RAPIDJSON_INCLUDE_DIR})
@@ -60,6 +60,9 @@ foreach(component IN ITEMS poi-hover weather-city-hit weather-city-hover)
 endforeach()
 
 if(BUILD_TESTING)
+    add_test(NAME poi-brand COMMAND openroadcode-poi-brand-test
+        ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/poi-brands.json
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/map_builder/templates/openroadcode-style.json)
     add_test(NAME poi-hover COMMAND openroadcode-poi-hover-test
         ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/map_builder/templates/openroadcode-style.json)
     add_test(NAME weather-city-hit COMMAND openroadcode-weather-city-hit-test)
