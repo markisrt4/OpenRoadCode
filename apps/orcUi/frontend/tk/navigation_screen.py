@@ -101,6 +101,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._radar_state = RadarUiState()
         self._panel: NavigationPanel | None = None
         self._flight_bar: VirtualFlightBar | None = None
+        self._aircraft_chase_requested = False
         self._aircraft_handler = aircraft_handler
         self._aircraft_source = aircraft_source
         self._aircraft_rail: AircraftDetailsRail | None = None
@@ -212,7 +213,9 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             self._close_places_session()
             raise
         if isinstance(self._map_platform, VirtualFlightControlIf):
-            self._flight_bar = VirtualFlightBar(self._panel, self._map_platform)
+            self._flight_bar = VirtualFlightBar(
+                self._panel, self._map_platform, theme=self._theme_bundle().ui
+            )
         if drawer_controller is not None:
             drawer_controller.set_ui(self._panel)
         if self._aircraft_handler is not None:
@@ -249,12 +252,14 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         if self._aircraft_handler is None or self._map_platform is None:
             return
         if platform is None:
+            self._aircraft_chase_requested = False
             self._aircraft_handler.request_selected_aircraft_follow(False)
             self.request_map_platform(MapPlatform.MAPLIBRE)
             return
         if platform not in self._map_platform.state.available_platforms:
             self._host.set_screen_status(f"{platform.value} aircraft camera unavailable")
             return
+        self._aircraft_chase_requested = platform is MapPlatform.CESIUM
         self._aircraft_handler.request_selected_aircraft_follow(True)
         self.request_map_platform(platform)
 
@@ -359,7 +364,11 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         state = self._map_platform.state
         self._panel.apply_map_platform_state(state)
         if self._flight_bar is not None:
-            if state.active is MapPlatform.CESIUM and not state.busy:
+            if (
+                state.active is MapPlatform.CESIUM
+                and not state.busy
+                and not self._aircraft_chase_requested
+            ):
                 if not self._flight_bar.winfo_manager():
                     self._flight_bar.place(relx=0, rely=1, anchor="sw", relwidth=1)
                 self._flight_bar.refresh()
