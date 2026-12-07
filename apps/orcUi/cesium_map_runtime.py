@@ -85,6 +85,10 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
         if platform is MapPlatform.MAPLIBRE:
             try:
                 self._native.launch(parent_window_id)
+                if os.environ.get("ORC_CESIUM_PREWARM") == "1":
+                    with self._lock:
+                        if MapPlatform.CESIUM in self._platforms:
+                            self._worker.submit(self._prewarm, self._generation)
             except (OSError, RuntimeError) as error:
                 with self._lock:
                     self._state = replace(
@@ -92,6 +96,37 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
                     )
         else:
             self.request_platform(platform)
+
+    def _prewarm(self, generation):
+        """Prepare a retained browser without stopping the native renderer."""
+        with self._lock:
+            if not self._current(generation) or self._retained_view is not None:
+                return
+            host, size = self._host, self._size
+            view = self._view or (
+                CesiumViewerState(
+                    self._position, label="3D map", destination_marker_visible=False
+                )
+                if self._position is not None
+                else self._initial_view()
+            )
+        started = time.monotonic()
+        try:
+            self._viewer.open(view, host, size, lambda: self._current(generation))
+            if not self._current(generation):
+                self._close_viewer()
+                return
+            self._viewer.suspend()
+            with self._lock:
+                if self._current(generation):
+                    self._view = view
+                    self._retained_view, self._retained_host = view, host
+            logging.getLogger(__name__).info(
+                "Cesium prewarm completed in %.2f seconds", time.monotonic() - started
+            )
+        except Exception:
+            logging.getLogger(__name__).exception("Cesium prewarm failed")
+            self._close_viewer()
 
     def request_explore(self, state):
         if not isinstance(state, CesiumViewerState):
