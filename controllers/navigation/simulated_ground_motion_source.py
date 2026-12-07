@@ -22,14 +22,14 @@ class SimulatedGroundMotionSource(GroundMotionSourceIf):
         self,
         profile: str = "driving",
         speed_mps: float = 13.4,
-        course_deg: float = 180.0,
+        course_rad: float = math.pi,
         update_rate_hz: float = 5.0,
     ) -> None:
         if update_rate_hz <= 0:
             raise ValueError("update_rate_hz must be greater than zero")
         self._profile = profile.strip().lower()
         self._speed_mps = speed_mps
-        self._course_deg = course_deg
+        self._course_rad = course_rad
         self._period_s = 1.0 / update_rate_hz
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
@@ -58,18 +58,18 @@ class SimulatedGroundMotionSource(GroundMotionSourceIf):
         while not self._stop_event.is_set():
             if self._profile == "stationary":
                 speed_mps = 0.0
-                course_deg = self._course_deg
+                course_rad = self._course_rad
             elif self._profile == "driving":
                 phase += 0.04
                 speed_mps = self._speed_mps + 1.5 * math.sin(phase)
-                course_deg = (self._course_deg + 8.0 * math.sin(phase * 0.5)) % 360.0
+                course_rad = (self._course_rad + math.radians(8.0) * math.sin(phase * 0.5)) % math.tau
             else:
                 raise ValueError(f"unsupported simulated ground-motion profile: {self._profile}")
 
             callback(
                 GroundMotionState(
                     speed_mps=speed_mps,
-                    course_deg=course_deg,
+                    course_rad=course_rad,
                     source="simulation",
                 )
             )
