@@ -51,7 +51,19 @@ add_executable(openroadcode-vehicle-commands-test vehicle_commands_cli.cpp ../sr
 target_include_directories(openroadcode-vehicle-commands-test PRIVATE
     ${CPPZMQ_INCLUDE_DIR} ${RAPIDJSON_INCLUDE_DIR} ../src)
 target_link_libraries(openroadcode-vehicle-commands-test PRIVATE PkgConfig::ZMQ spdlog::spdlog)
+# Keep assertion-based regression programs active in Release builds as well.
+foreach(component IN ITEMS poi-hover weather-city-hit weather-city-hover)
+    string(REPLACE "-" "_" source_name "${component}")
+    add_executable(openroadcode-${component}-test ${source_name}_cli.cpp)
+    target_include_directories(openroadcode-${component}-test PRIVATE ${RAPIDJSON_INCLUDE_DIR})
+    target_compile_options(openroadcode-${component}-test PRIVATE -UNDEBUG)
+endforeach()
+
 if(BUILD_TESTING)
+    add_test(NAME poi-hover COMMAND openroadcode-poi-hover-test
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/map_builder/templates/openroadcode-style.json)
+    add_test(NAME weather-city-hit COMMAND openroadcode-weather-city-hit-test)
+    add_test(NAME weather-city-hover COMMAND openroadcode-weather-city-hover-test)
     add_test(NAME embedded-resize COMMAND openroadcode-embedded-resize-test)
     add_test(NAME vehicle-motion COMMAND openroadcode-vehicle-motion-test)
     add_test(NAME vehicle-style COMMAND openroadcode-vehicle-style-test
