@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import math
+
 from collections.abc import Callable
 
 from controllers.navigation import PositionSourceIf, PositionState
@@ -59,8 +61,8 @@ class PositionStatusPresenter:
             return
         if self._on_position_state is not None:
             self._on_position_state(state)
-        if state.has_fix and state.latitude_deg is not None and state.longitude_deg is not None:
-            self._set_position(state.latitude_deg, state.longitude_deg)
+        if state.has_fix and state.latitude_rad is not None and state.longitude_rad is not None:
+            self._set_position(math.degrees(state.latitude_rad), math.degrees(state.longitude_rad))
             self._publish_status(self._format_fix_status(state))
             return
         self._set_position(None, None)
