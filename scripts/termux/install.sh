@@ -105,6 +105,7 @@ fi
 
 echo "[*] Installing shared music-analysis engine..."
 bash "$PROJECT_ROOT/scripts/installers/install_libmusicforge.sh"
+python -m pip install --no-deps 'libNavigationForge @ git+https://github.com/markisrt4/libNavigationForge.git@b9c2e8b615a503472189ea6d6b6ae2eb90633f0f'
 
 if [[ " ${FEATURES[*]} " == *" sdrforge "* ]]; then
   pkg install -y python-scipy libusb
