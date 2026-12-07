@@ -79,12 +79,12 @@ class FallbackPositionSource(PositionSourceIf):
         if (
             not state.has_fix
             or state.is_cached
-            or state.latitude_deg is None
-            or state.longitude_deg is None
-            or not math.isfinite(state.latitude_deg)
-            or not math.isfinite(state.longitude_deg)
-            or not -90 <= state.latitude_deg <= 90
-            or not -180 <= state.longitude_deg <= 180
+            or state.latitude_rad is None
+            or state.longitude_rad is None
+            or not math.isfinite(state.latitude_rad)
+            or not math.isfinite(state.longitude_rad)
+            or not -math.pi / 2 <= state.latitude_rad <= math.pi / 2
+            or not -math.pi <= state.longitude_rad <= math.pi
         ):
             return
         with self._delivery_lock:
