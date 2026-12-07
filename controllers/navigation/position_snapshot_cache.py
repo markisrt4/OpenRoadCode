@@ -11,10 +11,10 @@ from datetime import datetime, timezone
 from typing import Any
 
 from navigationforge.geospatial import GeoPoint
+from navigationforge.navigation_state import PositionState
 
 from common.xdg_paths import openroadcode_cache_dir
 from controllers.cache import PersistentCacheIf
-from controllers.navigation.navigation_state import PositionState
 
 DEFAULT_POSITION_CACHE_DIRECTORY = openroadcode_cache_dir("position")
 

@@ -11,9 +11,10 @@ import threading
 import time
 from datetime import datetime, timezone
 
+from navigationforge.navigation_state import PositionState
+
 from apps.common.navigation_map_follow import NavigationMapFollowRuntime
 from controllers.map_renderer.map_position_adapter import MapPositionAdapter
-from controllers.navigation.navigation_state import PositionState
 from messaging.contracts.navigation import PositionStatePublisher
 from messaging.zeromq.broker import ZeroMqBroker
 from messaging.zeromq.publisher import ZeroMqPublisher

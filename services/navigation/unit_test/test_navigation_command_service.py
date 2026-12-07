@@ -6,6 +6,8 @@ import math
 from datetime import datetime
 from unittest.mock import Mock
 
+from navigationforge.geocoding import GeocodedLocation
+from navigationforge.navigation_state import NavigationState, PositionState
 from navigationforge.route_planning import (
     GeoPoint,
     RouteManeuver,
@@ -13,8 +15,6 @@ from navigationforge.route_planning import (
     TravelMode,
 )
 
-from controllers.navigation.geocoding import GeocodedLocation
-from controllers.navigation.navigation_state import NavigationState, PositionState
 from hardware_io.imu import Vector3
 from services.navigation import (
     CALCULATE_ROUTE_COMMAND,

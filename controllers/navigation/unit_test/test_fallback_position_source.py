@@ -8,9 +8,9 @@ from dataclasses import replace
 from unittest.mock import Mock
 
 import pytest
+from navigationforge.navigation_state import PositionState
 
 from controllers.navigation.fallback_position_source import FallbackPositionSource
-from controllers.navigation.navigation_state import PositionState
 
 
 def setup_source() -> tuple[FallbackPositionSource, Mock, Mock, Mock, Mock]:

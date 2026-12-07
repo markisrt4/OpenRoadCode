@@ -5,7 +5,8 @@
 
 from __future__ import annotations
 
-from controllers.navigation.navigation_state import NavigationState
+from navigationforge.navigation_state import NavigationState
+
 from hardware_io.imu import Vector3
 from messaging.contracts.common import encode_timestamp
 from messaging.publisher_if import PublisherIf

@@ -14,7 +14,11 @@ def aircraft_motion(aircraft: AircraftPoint, *, source_id: str = "adsb") -> Moti
     point, timestamp = aircraft.position, aircraft.last_seen
     if point is None or timestamp is None or not math.isfinite(timestamp):
         return None
-    altitude = aircraft.altitude_m
+    altitude = aircraft.gnss_altitude_m
+    reference = AltitudeReference.ELLIPSOID
+    if altitude is None or not math.isfinite(altitude):
+        altitude = aircraft.altitude_m
+        reference = AltitudeReference.UNKNOWN
     if altitude is None:
         altitude = point.altitude_m
     if altitude is not None and not math.isfinite(altitude):
@@ -36,7 +40,7 @@ def aircraft_motion(aircraft: AircraftPoint, *, source_id: str = "adsb") -> Moti
             aircraft.icao,
             source_id,
             timestamp,
-            GeoPoint(point.latitude_rad, point.longitude_rad, altitude, AltitudeReference.UNKNOWN),
+            GeoPoint(point.latitude_rad, point.longitude_rad, altitude, reference),
             velocity,
         )
     except ValueError:

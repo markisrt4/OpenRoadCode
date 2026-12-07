@@ -9,8 +9,7 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
 from navigationforge.gnss import normalize_report
-
-from controllers.navigation.position_source_if import PositionSourceIf, PositionStateCallback
+from navigationforge.position_source_if import PositionSourceIf, PositionStateCallback
 
 if TYPE_CHECKING:
     from hardware_io.gps import GpsData, GpsReader

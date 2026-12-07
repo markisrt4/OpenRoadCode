@@ -5,9 +5,9 @@
 
 from __future__ import annotations
 
+from navigationforge.route_guidance import RouteGuidanceController
 from navigationforge.route_planning import GeoPoint
 
-from controllers.route_guidance import RouteGuidanceController
 from messaging.contracts.navigation import (
     POSITION_STATE_TOPIC,
     PositionStateMessage,

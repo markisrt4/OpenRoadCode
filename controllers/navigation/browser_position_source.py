@@ -9,12 +9,12 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from navigationforge.position_source_if import PositionSourceIf, PositionStateCallback
 from navigationforge.route_geometry import RouteGeometry
 from navigationforge.route_simulation_if import RouteSimulationIf
 from navigationforge.simulated_position_source import SimulatedPositionSource
 
 from controllers.navigation.browser_position_adapter import BrowserPositionAdapter
-from controllers.navigation.position_source_if import PositionSourceIf, PositionStateCallback
 
 _MAX_REQUEST_BYTES = 16_384
 _LOCATION_PAGE = b"""<!doctype html>

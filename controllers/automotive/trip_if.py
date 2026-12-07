@@ -6,9 +6,10 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
 
+from navigationforge.navigation_state import GroundMotionState, PositionState
+
 from controllers.automotive.trip_state import TripState
 from controllers.automotive.vehicle_state import VehicleState
-from controllers.navigation.navigation_state import GroundMotionState, PositionState
 
 
 class TripIf(ABC):

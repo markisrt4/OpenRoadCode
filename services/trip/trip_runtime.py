@@ -9,8 +9,9 @@ import math
 from datetime import timedelta
 from threading import Lock
 
+from navigationforge.navigation_state import GroundMotionState, PositionState
+
 from controllers.automotive import TripIf, TripTracker, VehicleState
-from controllers.navigation.navigation_state import GroundMotionState, PositionState
 from messaging.contracts.automotive import (
     VEHICLE_STATE_TOPIC,
     TripStatePublisher,

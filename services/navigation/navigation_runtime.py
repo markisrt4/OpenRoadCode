@@ -8,16 +8,16 @@ from __future__ import annotations
 import threading
 import time
 
+from navigationforge.geocoding import GeocoderIf
+from navigationforge.route_guidance import RouteGuidanceController
 from navigationforge.route_planning import GeoPoint, RouteRequest, RouteResult
+from navigationforge.route_provider import RouteProvider
 from navigationforge.route_simulation_if import RouteSimulationIf
 
 from controllers.navigation.browser_position_source import BrowserPositionSource
-from controllers.navigation.geocoding import GeocoderIf
 from controllers.navigation.navigation_controller_if import NavigationControllerIf
 from controllers.navigation_session.navigation_session_controller import NavigationSessionController
 from controllers.route_guidance import ReroutePolicy
-from controllers.route_guidance.route_guidance_controller import RouteGuidanceController
-from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
 from messaging.contracts.navigation import NavigationStatePublisher
 from messaging.contracts.route_guidance import RouteGuidanceStatePublisher
 from services.navigation.navigation_command_service import NavigationCommandService
@@ -40,7 +40,7 @@ class NavigationRuntime:
         source: str,
         rate_hz: float = 10.0,
         command_endpoint: str = DEFAULT_NAVIGATION_COMMAND_ENDPOINT,
-        route_planning_controller: RoutePlanningControllerIf | None = None,
+        route_planning_controller: RouteProvider | None = None,
         guidance_controller: RouteGuidanceController | None = None,
         geocoder: GeocoderIf | None = None,
         route_simulator: RouteSimulationIf | None = None,

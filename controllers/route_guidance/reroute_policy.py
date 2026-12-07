@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 
-from .route_guidance_types import RouteGuidanceState
+from navigationforge.route_guidance import RouteGuidanceState
 
 
 class ReroutePolicy:

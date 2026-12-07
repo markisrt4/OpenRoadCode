@@ -9,8 +9,9 @@ import argparse
 import threading
 import time
 
+from navigationforge.navigation_state import PositionState
+
 from common.units.conversions import radians_to_degrees
-from controllers.navigation.navigation_state import PositionState
 from controllers.navigation.termux_navigation_adapter import TermuxNavigationAdapter
 from controllers.navigation.termux_position_adapter import TermuxPositionAdapter
 from hardware_io.termux_api import TermuxLocationClient, TermuxSensorClient

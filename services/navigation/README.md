@@ -19,7 +19,7 @@ flowchart TD
     sources["Configured IMU + GPS sources"] --> nav["NavigationController"]
     nav --> publisher["NavigationStatePublisher"] --> bus["ZeroMQ telemetry bus"]
     clients["ZeroMQ REQ/REP clients"] --> command["NavigationCommandService"] --> nav
-    command --> planner["RoutePlanningControllerIf"]
+    command --> planner["RouteProvider"]
 
     classDef orcApp fill:#dbeafe,stroke:#2563eb,color:#172554;
     classDef orcService fill:#ede9fe,stroke:#7c3aed,color:#2e1065;

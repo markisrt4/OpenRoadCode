@@ -8,11 +8,10 @@ import threading
 from unittest.mock import Mock
 
 import pytest
+from navigationforge.navigation_state import PositionState
 from navigationforge.route_planning import GeoPoint, RouteResult
 from navigationforge.route_playback_position_source import RoutePlaybackPositionSource
 from navigationforge.simulated_position_source import SimulatedPositionSource
-
-from controllers.navigation.navigation_state import PositionState
 
 
 def _route() -> RouteResult:

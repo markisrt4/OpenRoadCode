@@ -7,9 +7,9 @@ import math
 from datetime import datetime, timezone
 
 import pytest
+from navigationforge.navigation_state import PositionState
 
 from apps.carTui.navigation_bus_state import NavigationBusState
-from controllers.navigation.navigation_state import PositionState
 from messaging.contracts.navigation import (
     decode_attitude_state,
     decode_imu_state,

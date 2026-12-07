@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from navigationforge.route_guidance import RouteGuidanceController, RouteGuidanceState
 from navigationforge.route_planning import (
     GeoPoint,
     RouteRequest,
@@ -14,8 +15,7 @@ from navigationforge.route_planning import (
     TravelMode,
 )
 
-from controllers.route_guidance import ReroutePolicy, RouteGuidanceController
-from controllers.route_guidance.route_guidance_types import RouteGuidanceState
+from controllers.route_guidance import ReroutePolicy
 
 from .navigation_session_types import NavigationSessionState
 

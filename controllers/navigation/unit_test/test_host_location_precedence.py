@@ -5,9 +5,10 @@ from datetime import timezone
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+from navigationforge.navigation_state import PositionState
+
 from controllers.navigation.android_position_source import AndroidPositionSource
 from controllers.navigation.navigation_controller import NavigationController
-from controllers.navigation.navigation_state import PositionState
 from controllers.navigation.simulated_navigation_sensor import SimulatedNavigationSensor
 from messaging.contracts.navigation.position_state_codec import encode_position_state
 

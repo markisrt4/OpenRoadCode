@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
+from navigationforge.navigation_state import GroundMotionState, PositionState
 
 from common.logging.structured import JsonFormatter, current_operation, operation, validate_event
 from controllers.automotive import AutomotiveTelemetryProfile
@@ -20,7 +21,6 @@ from controllers.automotive.obd2.elm327_obd_adapter import Elm327ObdAdapter
 from controllers.automotive.obd2.obd2_manager import Obd2Manager
 from controllers.automotive.trip_tracker import TripTracker
 from controllers.automotive.vehicle_state import VehicleState
-from controllers.navigation.navigation_state import GroundMotionState, PositionState
 from hardware_io.automotive.elm327 import Elm327ConnectionError, Elm327Response
 from messaging.contracts.automotive.telemetry_profile_request import (
     AutomotiveTelemetryProfileRequest,

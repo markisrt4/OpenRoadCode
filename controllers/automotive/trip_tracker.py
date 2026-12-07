@@ -10,12 +10,13 @@ from dataclasses import replace
 from datetime import datetime
 from uuid import uuid4
 
+from navigationforge.navigation_state import GroundMotionState, PositionState
+
 from common.logging.structured import event
 from controllers.automotive.fuel_model import FuelModel
 from controllers.automotive.trip_if import TripIf
 from controllers.automotive.trip_state import TripState, TripStatus
 from controllers.automotive.vehicle_state import VehicleState
-from controllers.navigation.navigation_state import GroundMotionState, PositionState
 
 LOGGER = logging.getLogger("automotive.trip")
 

@@ -4,9 +4,10 @@
 import math
 import unittest
 
-from controllers.navigation.complementary_orientation_estimator import (
+from navigationforge.complementary_orientation_estimator import (
     ComplementaryOrientationEstimator,
 )
+
 from hardware_io.imu import Vector3
 
 

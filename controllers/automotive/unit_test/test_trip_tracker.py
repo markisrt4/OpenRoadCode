@@ -7,11 +7,11 @@ import math
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from navigationforge.navigation_state import GroundMotionState, PositionState
 
 from controllers.automotive import TripStatus
 from controllers.automotive.trip_tracker import TripTracker
 from controllers.automotive.vehicle_state import VehicleState
-from controllers.navigation.navigation_state import GroundMotionState, PositionState
 
 BASE = datetime(2026, 9, 10, 16, 0, tzinfo=timezone.utc)
 

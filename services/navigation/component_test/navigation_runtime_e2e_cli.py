@@ -11,6 +11,7 @@ import time
 from datetime import datetime
 
 import zmq
+from navigationforge.navigation_state import NavigationState, PositionState
 from navigationforge.route_planning import (
     GeoPoint,
     RouteManeuver,
@@ -18,9 +19,8 @@ from navigationforge.route_planning import (
     RouteResult,
     TravelMode,
 )
+from navigationforge.route_provider import RouteProvider
 
-from controllers.navigation.navigation_state import NavigationState, PositionState
-from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
 from hardware_io.imu import Vector3
 from services.navigation.navigation_command_service import (
     CANCEL_ROUTE_COMMAND,
@@ -80,7 +80,7 @@ class _FixedNavigationController:
         )
 
 
-class _SequencedRoutePlanner(RoutePlanningControllerIf):
+class _SequencedRoutePlanner(RouteProvider):
     """Return an initial route, then a route based on the reroute origin."""
 
     def __init__(self) -> None:

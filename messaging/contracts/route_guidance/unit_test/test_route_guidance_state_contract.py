@@ -4,9 +4,9 @@
 from dataclasses import replace
 
 import pytest
+from navigationforge.route_guidance import RouteGuidanceState
 from navigationforge.route_planning import RouteManeuver, RouteTurn
 
-from controllers.route_guidance import RouteGuidanceState
 from messaging.contracts.route_guidance import (
     decode_route_guidance_state,
     encode_route_guidance_state,

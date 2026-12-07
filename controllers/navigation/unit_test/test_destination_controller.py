@@ -1,16 +1,16 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
+from navigationforge.geocoding import GeocodedLocation
 from navigationforge.route_planning import (
     GeoPoint,
     RouteRequest,
     RouteResult,
     TravelMode,
 )
+from navigationforge.route_provider import RouteProvider
 
 from controllers.navigation.destination_controller import DestinationController
-from controllers.navigation.geocoding import GeocodedLocation
-from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
 
 
 class _Geocoder:
@@ -23,7 +23,7 @@ class _Geocoder:
         return self.result
 
 
-class _RoutePlanner(RoutePlanningControllerIf):
+class _RoutePlanner(RouteProvider):
     is_available = True
     status_message = None
 

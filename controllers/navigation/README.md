@@ -419,12 +419,34 @@ endpoints and exception messages. See the
 
 ## Flight session ownership
 
-`FlightSession` selects a source and object, owns the session's camera mode,
-and exposes a fresh pose for the application renderer. libNavigationForge
-owns motion samples, interpolation, bounded prediction, and aviation
-estimation. The session uses one consistent clock domain per target and
-rejects stale poses. The renderer converts radians and meters where its
-Cesium, Earth, or MapLibre API requires a different convention.
+`navigationforge.tracked_object_session.TrackedObjectSession` selects a source
+and object and returns a fresh target estimate. Forge owns geographic camera
+poses, local NED orientation, interpolation, bounded prediction, and optional
+aviation attitude estimation. OpenRoadCode owns selection, receiver adaptation,
+camera precedence, renderer commands, and lifecycle. Virtual flight uses a
+monotonic clock and ellipsoidal altitude. Live traffic deduplicates source
+timestamps and stamps new observations on a local monotonic seconds clock.
+GNSS height is preferred. If the feed provides only unreferenced altitude, the
+traffic chase camera uses it as an approximate renderer height.
+
+```mermaid
+flowchart LR
+    receiver[SDRForge snapshot] --> adapter[OpenRoadCode ADS-B adapter]
+    adapter --> tracking[Forge tracked object session]
+    tracking --> camera[Forge chase pose]
+    simulator[Virtual flight controller] --> camera
+    camera --> cesium[OpenRoadCode Cesium adapter]
+    provider[Valhalla controller] --> guidance[Forge route guidance]
+    guidance --> ui[OpenRoadCode guidance presentation]
+```
+
+Arrows show data flow. Camera position and offsets use meters. Camera heading
+is clockwise from true north, pitch is positive upward, and orientation angles
+are radians. Existing MapLibre follow remains owned by its renderer runtime.
+
+The `forge-runtime` dependency group in `pyproject.toml` declares the sole
+Forge revision. Installation, synchronization, quality setup, and startup use
+the shared `scripts/dependency_revisions.py` verifier against that declaration.
 
 On Raspberry Pi, exercise real GPSD and IMU acquisition, calibration, fix
 loss and recovery, camera follow and manual override, and live ADS-B overlay

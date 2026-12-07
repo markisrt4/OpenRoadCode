@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
+from navigationforge.route_guidance import RouteGuidanceState
+
 from controllers.route_guidance import ReroutePolicy
-from controllers.route_guidance.route_guidance_types import RouteGuidanceState
 
 
 class _Clock:

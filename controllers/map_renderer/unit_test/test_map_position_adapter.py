@@ -2,8 +2,9 @@ import math
 import time
 import unittest
 
+from navigationforge.navigation_state import GroundMotionState, PositionState
+
 from controllers.map_renderer.map_position_adapter import MapPositionAdapter
-from controllers.navigation.navigation_state import GroundMotionState, PositionState
 from protocols.map_renderer.map_renderer_client import MapRendererUnavailableError
 
 

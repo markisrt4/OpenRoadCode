@@ -7,8 +7,9 @@ import math
 import unittest
 from datetime import datetime, timezone
 
+from navigationforge.navigation_state import GroundMotionState, PositionState
+
 from apps.common.navigation_map_follow import NavigationMapFollowRuntime
-from controllers.navigation.navigation_state import GroundMotionState, PositionState
 from messaging.contracts.navigation import (
     decode_motion_state,
     decode_position_state,

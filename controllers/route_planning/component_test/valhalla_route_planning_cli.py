@@ -9,15 +9,15 @@ import argparse
 import json
 from pathlib import Path
 
+from navigationforge.route_geojson import (
+    route_to_geojson,
+)
 from navigationforge.route_planning import (
     GeoPoint,
     RouteRequest,
     RouteResult,
 )
 
-from controllers.route_planning.route_geojson_mapper import (
-    route_to_geojson,
-)
 from controllers.route_planning.route_map_presenter import (
     present_route,
 )

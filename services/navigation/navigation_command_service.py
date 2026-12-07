@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Mapping
 
+from navigationforge.geocoding import GeocoderIf
 from navigationforge.geospatial import AltitudeReference
 from navigationforge.route_planning import (
     GeoPoint,
@@ -17,10 +18,9 @@ from navigationforge.route_planning import (
     RouteResult,
     TravelMode,
 )
+from navigationforge.route_provider import RouteProvider
 
-from controllers.navigation.geocoding import GeocoderIf
 from controllers.navigation.navigation_controller_if import NavigationControllerIf
-from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
 
 CALIBRATE_STATIONARY_COMMAND = "navigation.calibrate_stationary"
 RESET_HEADING_COMMAND = "navigation.reset_heading"
@@ -52,7 +52,7 @@ class NavigationCommandService:
     def __init__(
         self,
         controller: NavigationControllerIf,
-        route_planning_controller: RoutePlanningControllerIf | None = None,
+        route_planning_controller: RouteProvider | None = None,
         *,
         geocoder: GeocoderIf | None = None,
         on_route_started: RouteStartedCallback | None = None,

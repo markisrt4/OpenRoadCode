@@ -12,8 +12,8 @@ from collections.abc import Callable
 from functools import partial
 from time import monotonic
 
-from controllers.navigation.navigation_state import PositionState
-from controllers.navigation.position_source_if import PositionSourceIf, PositionStateCallback
+from navigationforge.navigation_state import PositionState
+from navigationforge.position_source_if import PositionSourceIf, PositionStateCallback
 
 
 class FallbackPositionSource(PositionSourceIf):

@@ -3,9 +3,9 @@
 
 from navigationforge.route_planning import GeoPoint as RoutePoint
 from navigationforge.route_planning import RouteRequest
+from navigationforge.route_provider import RouteProvider
 
 from controllers.navigation.geocoder_if import GeocoderIf
-from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
 from ui.navigation.map_ui_if import GeoPoint
 
 
@@ -22,7 +22,7 @@ def resolve_appointment_address(geocoder: GeocoderIf, location: str) -> tuple[Ge
 
 
 def estimate_appointment_route(
-    router: RoutePlanningControllerIf, origin: GeoPoint, destination: GeoPoint
+    router: RouteProvider, origin: GeoPoint, destination: GeoPoint
 ) -> float:
     """Calculate travel duration without changing active guidance.
 

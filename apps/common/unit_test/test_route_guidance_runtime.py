@@ -7,6 +7,8 @@ import math
 import time
 from datetime import datetime, timezone
 
+from navigationforge.navigation_state import PositionState
+from navigationforge.route_guidance import RouteGuidanceController
 from navigationforge.route_planning import (
     GeoPoint,
     RouteManeuver,
@@ -14,8 +16,6 @@ from navigationforge.route_planning import (
 )
 
 from apps.common.route_guidance_runtime import RouteGuidanceRuntime
-from controllers.navigation.navigation_state import PositionState
-from controllers.route_guidance import RouteGuidanceController
 from messaging.contracts.navigation import encode_position_state
 
 

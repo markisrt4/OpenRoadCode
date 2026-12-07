@@ -13,6 +13,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from navigationforge.aviation import estimate_attitude
+from navigationforge.camera import CameraPose, chase_pose, cockpit_pose
+from navigationforge.geospatial import AltitudeReference
+from navigationforge.geospatial import GeoPoint as NavigationPoint
 
 from apps.launchers.browser_launcher import BrowserKioskLauncher
 from apps.launchers.cesium_sdk import sdk_directory
@@ -30,6 +33,7 @@ from apps.launchers.local_road_overlay import LocalRoadOverlay
 from apps.launchers.local_terrain_pack import load_installed_terrain_catalog
 from apps.launchers.state_boundary_overlay import load_state_boundary_overlay
 from common.logging.logging_paths import logging_file_path
+from controllers.adsb.aircraft_camera_controller import AircraftCameraController
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from protocols.chromium.chromium_devtools_client import ChromiumDevToolsClient
 from ui.adsb.aircraft_overlay_state import AircraftOverlayState
@@ -38,7 +42,19 @@ from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControl, Ma
 from ui.navigation.map_platform_if import ExplorationCameraAction
 from ui.navigation.poi_overlay_state import PoiOverlayState
 from ui.navigation.route_overlay_state import RouteOverlayState
-from ui.navigation.virtual_flight_if import FlightAction, VirtualFlightFrame
+from ui.navigation.virtual_flight_if import FlightAction, FlightView, VirtualFlightFrame
+
+
+def _camera_document(pose: CameraPose) -> dict[str, float | None]:
+    roll, pitch, heading = pose.orientation.to_euler()
+    return {
+        "latitude_rad": pose.position.latitude_rad,
+        "longitude_rad": pose.position.longitude_rad,
+        "altitude_m": pose.position.altitude_m,
+        "heading_rad": heading,
+        "pitch_rad": pitch,
+        "roll_rad": roll,
+    }
 
 
 def _diagnostic(stage, **details):
@@ -78,6 +94,8 @@ class CesiumEmbeddedViewer:
         self, *, embedder=None, aircraft_state: Callable[[], AircraftOverlayState] | None = None
     ):
         self._aircraft_state = aircraft_state
+        self._aircraft_camera = AircraftCameraController()
+        self._sent_aircraft_pose: CameraPose | None = None
         self._sent_aircraft: AircraftOverlayState | None = None
         self._embedder = embedder or X11WindowEmbedder(timeout_seconds=0.5)
         self._resources = None
@@ -386,6 +404,7 @@ class CesiumEmbeddedViewer:
         if isinstance(marker_id, str) and marker_id:
             self._poi_selection = marker_id
         self._update_aircraft()
+        self._update_aircraft_camera()
         return True
 
     def consume_manual_camera(self):
@@ -450,21 +469,49 @@ class CesiumEmbeddedViewer:
             raise RuntimeError("3D renderer rejected the traffic snapshot")
         self._sent_aircraft = state
 
+    def _update_aircraft_camera(self) -> None:
+        if self._aircraft_state is None or self._devtools is None:
+            return
+        pose = self._aircraft_camera.update(self._aircraft_state(), time.monotonic())
+        if pose == self._sent_aircraft_pose:
+            return
+        document = None if pose is None else _camera_document(pose)
+        result = self._devtools.command(
+            self._target,
+            "Runtime.evaluate",
+            {
+                "expression": f"window.ORCUpdateTrafficCamera({json.dumps(document, allow_nan=False)})",
+                "returnByValue": True,
+            },
+        )
+        if result.get("exceptionDetails") or result.get("result", {}).get("value") is not True:
+            raise RuntimeError("3D renderer rejected the traffic camera")
+        self._sent_aircraft_pose = pose
+
     def update_flight(self, frame: VirtualFlightFrame | None) -> None:
         if self._devtools is None:
             raise RuntimeError("3D flight renderer is not ready")
         document = None
         if frame is not None:
-            roll, pitch, _ = estimate_attitude(
-                frame.speed_m_s, frame.climb_m_s, frame.course_rad, frame.turn_rad_s
-            ).to_euler()
+            position = NavigationPoint(
+                frame.position.latitude_rad,
+                frame.position.longitude_rad,
+                frame.position.altitude_m,
+                AltitudeReference.ELLIPSOID,
+            )
+            pose = None
+            if frame.view is FlightView.COCKPIT:
+                attitude = estimate_attitude(
+                    frame.speed_m_s, frame.climb_m_s, frame.course_rad, frame.turn_rad_s
+                )
+                pose = cockpit_pose(position, attitude)
+            elif frame.view is FlightView.CHASE and position.altitude_m is not None:
+                pose = chase_pose(position, frame.course_rad)
             document = {
-                "latitude_rad": frame.position.latitude_rad,
-                "longitude_rad": frame.position.longitude_rad,
-                "altitude_m": frame.position.altitude_m,
-                "course_rad": frame.course_rad,
-                "pitch_rad": pitch,
-                "roll_rad": roll,
+                "latitude_rad": position.latitude_rad,
+                "longitude_rad": position.longitude_rad,
+                "altitude_m": position.altitude_m,
+                "camera": None if pose is None else _camera_document(pose),
                 "view": frame.view.value,
             }
         result = self._devtools.command(
@@ -519,6 +566,8 @@ class CesiumEmbeddedViewer:
         self._manual_pending = False
         self._poi_selection = None
         self._sent_aircraft = None
+        self._sent_aircraft_pose = None
+        self._aircraft_camera = AircraftCameraController()
         try:
             if resources is not None:
                 # Close the browser while attached, before the Tk host is destroyed.

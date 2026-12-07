@@ -9,9 +9,8 @@ import re
 import sqlite3
 from pathlib import Path
 
+from navigationforge.geocoding import GeocodedLocation
 from navigationforge.geospatial import GeoPoint
-
-from controllers.navigation.geocoding import GeocodedLocation
 
 _ADDRESS_RE = re.compile(
     r"^\s*(?P<number>\S+)\s+(?P<street>[^,]+?)"

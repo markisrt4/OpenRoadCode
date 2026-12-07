@@ -11,11 +11,12 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from controllers.navigation.navigation_state import (
+from navigationforge.navigation_state import (
     GroundMotionState,
     NavigationState,
     PositionState,
 )
+
 from hardware_io.imu import Vector3
 from messaging.contracts.navigation import NavigationStatePublisher
 from messaging.zeromq import ZeroMqBroker, ZeroMqPublisher

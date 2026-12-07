@@ -16,8 +16,8 @@ from navigationforge.geospatial import (
     interpolate_position,
     wrap_angle,
 )
+from navigationforge.navigation_state import GroundMotionState, PositionState
 
-from controllers.navigation.navigation_state import GroundMotionState, PositionState
 from protocols.map_renderer.map_renderer_client import MapRendererUnavailableError
 
 LOGGER = logging.getLogger(__name__)

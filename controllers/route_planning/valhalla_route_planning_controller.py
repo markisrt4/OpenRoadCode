@@ -18,11 +18,11 @@ from navigationforge.route_planning import (
     RouteTurn,
     TravelMode,
 )
+from navigationforge.route_provider import (
+    RouteProvider,
+)
 
 from common.logging.structured import event, operation
-from controllers.route_planning.route_planning_controller_if import (
-    RoutePlanningControllerIf,
-)
 from protocols.valhalla.valhalla_http_client import (
     ValhallaHttpClient,
 )
@@ -30,7 +30,7 @@ from protocols.valhalla.valhalla_http_client import (
 LOGGER = logging.getLogger("navigation.routing")
 
 
-class ValhallaRoutePlanningController(RoutePlanningControllerIf):
+class ValhallaRoutePlanningController(RouteProvider):
     """Calculate routes using a Valhalla service."""
 
     def __init__(

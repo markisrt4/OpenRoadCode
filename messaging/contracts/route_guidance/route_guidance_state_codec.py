@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from controllers.route_guidance import RouteGuidanceState
+from navigationforge.route_guidance import RouteGuidanceState
 
 from .route_guidance_state_message import (
     RouteGuidanceStateData,

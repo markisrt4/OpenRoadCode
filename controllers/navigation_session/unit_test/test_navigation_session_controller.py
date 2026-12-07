@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
+from navigationforge.route_guidance import RouteGuidanceController, RouteGuidanceState
 from navigationforge.route_planning import (
     GeoPoint,
     RouteManeuver,
@@ -10,8 +11,7 @@ from navigationforge.route_planning import (
 )
 
 from controllers.navigation_session import NavigationSessionController
-from controllers.route_guidance import ReroutePolicy, RouteGuidanceController
-from controllers.route_guidance.route_guidance_types import RouteGuidanceState
+from controllers.route_guidance import ReroutePolicy
 
 
 def _route(offset: float = 0.0) -> RouteResult:

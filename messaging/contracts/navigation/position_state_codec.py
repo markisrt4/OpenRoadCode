@@ -8,7 +8,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from controllers.navigation.navigation_state import PositionState
+from navigationforge.navigation_state import PositionState
+
 from messaging.contracts.common.timestamp import decode_timestamp, encode_timestamp
 
 from .position_state_message import PositionStateData, PositionStateMessage

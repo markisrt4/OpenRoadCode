@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from .motion_calibration import MotionCalibration
-from .navigation_state import GpsState, NavigationState
+from navigationforge.motion_calibration import MotionCalibration
+from navigationforge.navigation_state import GpsState, NavigationState
 
 
 class NavigationControllerIf(ABC):

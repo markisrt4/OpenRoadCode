@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from controllers.navigation.navigation_state import OrientationState
+from navigationforge.navigation_state import OrientationState
 
 
 class BrowserOrientationAdapter:

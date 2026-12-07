@@ -5,8 +5,8 @@ import math
 from datetime import datetime, timezone
 
 import pytest
+from navigationforge.navigation_state import PositionState
 
-from controllers.navigation.navigation_state import PositionState
 from messaging.contracts.navigation import (
     decode_position_state,
     encode_position_state,

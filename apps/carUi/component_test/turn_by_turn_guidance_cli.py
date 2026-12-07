@@ -9,9 +9,9 @@ import argparse
 import threading
 import time
 
+from navigationforge.route_guidance import RouteGuidanceController
 from navigationforge.route_planning import GeoPoint, RouteManeuver, RouteResult
 
-from controllers.route_guidance import RouteGuidanceController
 from messaging.contracts.route_guidance import RouteGuidanceStatePublisher
 from messaging.zeromq.broker import ZeroMqBroker
 from messaging.zeromq.publisher import ZeroMqPublisher

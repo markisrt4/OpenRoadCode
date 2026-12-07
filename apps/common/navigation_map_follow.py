@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from navigationforge.navigation_state import GroundMotionState, PositionState
+
 from controllers.map_renderer.map_position_adapter import MapPositionAdapter
-from controllers.navigation.navigation_state import GroundMotionState, PositionState
 from messaging.contracts.common.timestamp import UNIX_EPOCH
 from messaging.contracts.navigation import (
     MOTION_STATE_TOPIC,

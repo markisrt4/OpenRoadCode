@@ -5,9 +5,9 @@ import math
 from datetime import datetime, timezone
 
 import pytest
+from navigationforge.navigation_state import PositionState
 
 from apps.webUi.periodic_position_publisher import PeriodicPositionPublisher
-from controllers.navigation.navigation_state import PositionState
 
 
 def _state(latitude: float = 42.0) -> PositionState:

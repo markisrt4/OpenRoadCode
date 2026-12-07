@@ -8,7 +8,8 @@ import math
 import time
 from datetime import datetime, timezone
 
-from controllers.navigation.navigation_state import PositionState
+from navigationforge.navigation_state import PositionState
+
 from messaging.contracts.common.timestamp import encode_timestamp
 from messaging.contracts.navigation import (
     MOTION_STATE_TOPIC,

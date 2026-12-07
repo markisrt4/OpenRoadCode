@@ -8,6 +8,7 @@ from __future__ import annotations
 import threading
 import time
 
+from navigationforge.route_guidance import RouteGuidanceController, RouteGuidanceState
 from navigationforge.route_planning import (
     GeoPoint,
     RouteManeuver,
@@ -15,12 +16,11 @@ from navigationforge.route_planning import (
     RouteResult,
     TravelMode,
 )
+from navigationforge.route_provider import RouteProvider
 
 from controllers.navigation import SimulatedNavigationController
 from controllers.navigation_session import NavigationSessionController
-from controllers.route_guidance import ReroutePolicy, RouteGuidanceController
-from controllers.route_guidance.route_guidance_types import RouteGuidanceState
-from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
+from controllers.route_guidance import ReroutePolicy
 from services.navigation.navigation_command_client import NavigationCommandClient
 from services.navigation.navigation_command_service import NavigationCommandService
 from services.navigation.zeromq_navigation_command_server import ZeroMqNavigationCommandServer
@@ -28,7 +28,7 @@ from services.navigation.zeromq_navigation_command_server import ZeroMqNavigatio
 COMMAND_ENDPOINT = "tcp://127.0.0.1:17560"
 
 
-class _RecordingRoutePlanner(RoutePlanningControllerIf):
+class _RecordingRoutePlanner(RouteProvider):
     """Return a deterministic replacement route and retain received requests."""
 
     def __init__(self, route: RouteResult) -> None:

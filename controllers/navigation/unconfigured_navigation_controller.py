@@ -7,9 +7,10 @@ from __future__ import annotations
 
 from typing import NoReturn
 
-from .motion_calibration import MotionCalibration
+from navigationforge.motion_calibration import MotionCalibration
+from navigationforge.navigation_state import GpsState, NavigationState
+
 from .navigation_controller_if import NavigationControllerIf
-from .navigation_state import GpsState, NavigationState
 
 
 class UnconfiguredNavigationController(NavigationControllerIf):

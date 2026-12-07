@@ -7,14 +7,14 @@ from __future__ import annotations
 
 from math import degrees
 
+from navigationforge.route_geojson import (
+    route_to_geojson,
+)
 from navigationforge.route_planning import (
     RouteResult,
 )
 
 from common.logging.structured import operation
-from controllers.route_planning.route_geojson_mapper import (
-    route_to_geojson,
-)
 from protocols.map_renderer.map_renderer_client import (
     MapRendererClient,
 )

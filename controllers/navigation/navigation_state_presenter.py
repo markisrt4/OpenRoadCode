@@ -5,7 +5,8 @@
 
 import math
 
-from controllers.navigation.navigation_state import NavigationState
+from navigationforge.navigation_state import NavigationState
+
 from ui.navigation import (
     GroundTrackUiIf,
     HeadingReference,

@@ -4,7 +4,8 @@ import json
 import math
 from unittest.mock import patch
 
-from controllers.navigation.navigation_state import PositionState
+from navigationforge.navigation_state import PositionState
+
 from messaging.contracts.navigation.position_state_codec import encode_position_state
 from scripts.probe_android_location import collect, collect_bus
 

@@ -10,13 +10,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock
 
+from navigationforge.position_source_if import PositionSourceIf, PositionStateCallback
+
 from controllers.cache import PersistentCache
 from controllers.navigation import (
     PersistentPositionSource,
     PositionSnapshotCache,
     PositionState,
 )
-from controllers.navigation.position_source_if import PositionSourceIf, PositionStateCallback
 
 
 class FakePositionSource(PositionSourceIf):

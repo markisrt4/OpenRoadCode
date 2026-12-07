@@ -5,7 +5,7 @@ types and a Valhalla-backed controller. It can calculate a route, decode the
 returned polyline into geographic points, convert that shape to GeoJSON, and
 present it through the native map renderer.
 
-Applications should depend on `RoutePlanningControllerIf` and use
+Applications should depend on `RouteProvider` and use
 `RouteRequest`, `RouteResult`, and `TravelMode` as the public contract.
 `ValhallaRoutePlanningController` is the current implementation and delegates
 HTTP calls to `protocols.valhalla.ValhallaHttpClient`.

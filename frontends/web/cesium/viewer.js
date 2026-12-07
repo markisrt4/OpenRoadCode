@@ -127,7 +127,15 @@
     for (const event of ['pointerdown','wheel']) {
       viewer.scene.canvas.addEventListener(event, () => { window.ORCManualCameraRevision++; }, {passive:true});
     }
-    window.ORCUpdateVehicle = window.ORCVehicleFollow(viewer, snapshot, C, terrain?.heightAt);
+    const updateVehicle = window.ORCVehicleFollow(viewer, snapshot, C, terrain?.heightAt);
+    let vehiclePosition = null;
+    let vehicleFollow = false;
+    let trafficCamera = null;
+    window.ORCUpdateVehicle = (position, follow) => {
+      vehiclePosition = position;
+      vehicleFollow = follow;
+      return updateVehicle(position, follow && !trafficCamera && !flightActive);
+    };
     const aircraft = viewer.entities.add({id:'orc-virtual-flight',show:false,
       point:{pixelSize:13,color:C.Color.CYAN,outlineColor:C.Color.BLACK,outlineWidth:2},
       label:{text:'Virtual aircraft',font:'13px sans-serif',pixelOffset:new C.Cartesian2(0,-20)}});
@@ -157,7 +165,22 @@
       viewer.scene.requestRender();
       return true;
     };
+    function setCameraPose(pose) {
+      viewer.camera.setView({
+        destination:C.Cartesian3.fromRadians(pose.longitude_rad, pose.latitude_rad, pose.altitude_m),
+        orientation:{heading:pose.heading_rad, pitch:pose.pitch_rad, roll:pose.roll_rad}
+      });
+    }
     let flightActive = false;
+    window.ORCUpdateTrafficCamera = pose => {
+      trafficCamera = pose;
+      if (!flightActive) {
+        if (pose) setCameraPose(pose);
+        else updateVehicle(vehiclePosition, vehicleFollow);
+      }
+      viewer.scene.requestRender();
+      return true;
+    };
     const flightKeys = {ArrowLeft:'left',ArrowRight:'right',ArrowUp:'climb',ArrowDown:'descend',
       ' ':'pause',c:'camera',r:'reset',x:'straight','+':'faster','-':'slower',Escape:'stop'};
     const flightActions = [];
@@ -170,19 +193,16 @@
       if (!event.repeat && flightActions.length < 16) flightActions.push(action);
     }, true);
     window.ORCUpdateFlight = frame => {
+      const wasActive = flightActive;
       flightActive = Boolean(frame);
       if (!frame) flightActions.length = 0;
       aircraft.show = Boolean(frame && frame.view !== 'cockpit');
       if (frame) {
         const position = C.Cartesian3.fromRadians(frame.longitude_rad, frame.latitude_rad, frame.altitude_m);
         aircraft.position = position;
-        if (frame.view === 'cockpit') {
-          viewer.camera.setView({destination:position,orientation:{
-            heading:frame.course_rad,pitch:frame.pitch_rad,roll:frame.roll_rad}});
-        } else if (frame.view === 'chase') {
-          viewer.camera.lookAt(position,new C.HeadingPitchRange(frame.course_rad,-0.22,180));
-          viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
-        }
+        if (frame.camera) setCameraPose(frame.camera);
+      } else if (wasActive && trafficCamera) {
+        setCameraPose(trafficCamera);
       }
       viewer.scene.requestRender();
       return true;

@@ -9,10 +9,10 @@ import hashlib
 import json
 from typing import Any
 
+from navigationforge.geocoding import GeocodedLocation
 from navigationforge.geospatial import GeoPoint
 
 from controllers.cache import PersistentCacheIf
-from controllers.navigation.geocoding import GeocodedLocation
 
 
 class GeocodeCache:
