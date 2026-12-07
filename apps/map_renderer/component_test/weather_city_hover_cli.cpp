@@ -3,9 +3,11 @@
 #include "../src/city_weather_style.hpp"
 #include "../src/map_feature_hover.hpp"
 #include <cassert>
+#include <exception>
 #include <iostream>
 
 int main()
+try
 {
     MapFeatureHover   hover;
     const std::string cities = R"({"type":"FeatureCollection","features":[
@@ -50,4 +52,9 @@ int main()
     const auto upgraded = withCityWeatherStyle(oldBuffer.GetString());
     assert(withCityWeatherStyle(upgraded) == upgraded);
     std::cout << style;
+}
+catch (const std::exception &error)
+{
+    std::cerr << error.what() << '\n';
+    return 1;
 }

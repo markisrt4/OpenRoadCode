@@ -22,7 +22,7 @@ inline std::optional<std::string> poiPngBytes(const std::string &encoded)
     std::string       data;
     std::uint32_t     value = 0;
     int               bits  = -8;
-    for (const unsigned char character : encoded)
+    for (const char character : encoded)
     {
         if (character == '=')
         {

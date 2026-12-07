@@ -5,6 +5,7 @@
 #include "../src/poi_hover_hit.hpp"
 #include "../src/poi_hover_style.hpp"
 #include <cassert>
+#include <exception>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -30,6 +31,7 @@ struct Marker
 };
 
 int main(int argc, char **argv)
+try
 {
     std::map<std::string, HitValue> properties;
     std::vector<Marker>             markers{{"food-1"}};
@@ -85,4 +87,9 @@ int main(int argc, char **argv)
     }
     assert(glow < badge); // Preserve category badges/icons above the glow.
     std::cout << style;
+}
+catch (const std::exception &error)
+{
+    std::cerr << error.what() << '\n';
+    return 1;
 }
