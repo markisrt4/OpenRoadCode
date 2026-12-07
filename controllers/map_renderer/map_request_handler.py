@@ -64,6 +64,7 @@ class MapRequestHandler(MapRequestHandlerIf):
         self._bearing_rad = bearing_rad
         self._pitch_rad = pitch_rad
         self._follow_enabled = follow_enabled
+        self._camera_borrowed = False
         self._camera_initialized = camera_initialized
         self._poi_focus: set[str] = set()
         self._poi_results_geojson: dict[str, object] = {
@@ -71,6 +72,23 @@ class MapRequestHandler(MapRequestHandlerIf):
             "features": [],
         }
         self._on_follow_changed = on_follow_changed
+
+    @property
+    def camera_borrowed(self) -> bool:
+        return self._camera_borrowed
+
+    def borrow_camera(self) -> None:
+        """Suspend rendered vehicle follow while retaining its navigation settings."""
+        self._camera_borrowed = True
+        self._renderer.set_follow(False)
+
+    def restore_camera(self) -> None:
+        """Resume the retained manual camera or latest vehicle follow position."""
+        if not self._camera_borrowed:
+            return
+        self._camera_borrowed = False
+        self._send_camera()
+        self.request_follow(self._follow_enabled)
 
     @property
     def follow_enabled(self) -> bool:
@@ -100,6 +118,8 @@ class MapRequestHandler(MapRequestHandlerIf):
         self, center: GeoPoint, zoom: float, bearing_rad: float, pitch_rad: float
     ) -> None:
         """Retain the actual rendered camera without issuing another command."""
+        if self._camera_borrowed:
+            return
         self._center = center
         self._zoom_level = zoom
         self._bearing_rad = bearing_rad
@@ -264,7 +284,7 @@ class MapRequestHandler(MapRequestHandlerIf):
         pitch_rad: float | None = None,
         follow_position: bool = False,
     ) -> None:
-        if not self._camera_initialized:
+        if not self._camera_initialized or self._camera_borrowed:
             return
         kwargs = {"follow_position": True} if follow_position else {}
         self._renderer.set_camera(

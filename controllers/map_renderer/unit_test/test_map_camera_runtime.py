@@ -330,3 +330,57 @@ def test_native_gesture_releases_external_camera_observers() -> None:
     runtime._closed = True
     runtime._on_manual_camera_interaction({})
     takeover.assert_called_once_with()
+
+
+def test_aircraft_renderer_reports_apply_and_restart() -> None:
+    from time import monotonic
+
+    from protocols.map_renderer.aircraft_camera_protocol import decode_aircraft_camera_report
+    from ui.navigation.aircraft_camera_if import AircraftCameraFrame, AircraftCameraMode
+
+    runtime, renderer = _camera_runtime()
+    runtime._aircraft_report = None
+    runtime._aircraft_sequence = 0
+    runtime.borrow_aircraft_camera()
+    frame = AircraftCameraFrame(AircraftCameraMode.CHASE, GeoPoint(0.7, -1.4, 3000))
+    assert "no altitude-aware camera" in runtime.render_aircraft_camera(frame)
+    runtime._receive_aircraft_report(
+        decode_aircraft_camera_report({"version": 1, "generation": 4, "applied": 0})
+    )
+    assert runtime.supports_aircraft_altitude
+    assert not runtime.render_aircraft_camera(frame)
+    renderer.set_aircraft_camera.assert_called_with(frame, 1, runtime._handler.zoom_level)
+    runtime._receive_aircraft_report(
+        decode_aircraft_camera_report({"version": 1, "generation": 4, "applied": 1})
+    )
+    assert not runtime.render_aircraft_camera(frame)
+    runtime._aircraft_pending = (2, monotonic() - 4)
+    assert "did not apply" in runtime.render_aircraft_camera(frame)
+    runtime._receive_aircraft_report(
+        decode_aircraft_camera_report({"version": 1, "generation": 5, "applied": 0})
+    )
+    assert runtime.render_aircraft_camera(frame) == "Native renderer restarted"
+    runtime.restore_aircraft_camera()
+    assert not runtime._handler.camera_borrowed
+    assert runtime._aircraft_pending is None
+
+
+def test_aircraft_camera_does_not_replace_manual_navigation_or_gps() -> None:
+    runtime, renderer = _camera_runtime()
+    original_view = GeoPoint(0.2, 0.3)
+    runtime._handler.request_center_on(original_view)
+    runtime.borrow_aircraft_camera()
+    renderer.reset_mock()
+    runtime._handler.observe_camera(GeoPoint(0.8, 0.9), 7, 1.1, 0.6)
+    runtime._on_position_message(_position(0.1, 0.15))
+    assert runtime.current_position == GeoPoint(0.1, 0.15)
+    renderer.set_position.assert_called_once()
+    renderer.set_camera.assert_not_called()
+
+    runtime.restore_aircraft_camera()
+    renderer.set_camera.assert_called_once()
+    command = renderer.set_camera.call_args.kwargs
+    assert command["latitude"] == pytest.approx(math.degrees(original_view.latitude_rad))
+    assert command["longitude"] == pytest.approx(math.degrees(original_view.longitude_rad))
+    assert command["zoom"] == 16.5
+    renderer.set_follow.assert_called_once_with(False)

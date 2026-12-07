@@ -137,3 +137,14 @@ void MapEventPublisher::publishCameraState(double latitude, double longitude, do
     document.AddMember("pitch", pitch, allocator);
     publishJson("map.camera.changed", jsonString(document));
 }
+
+void MapEventPublisher::publishAircraftCameraReport(long long generation, long long applied)
+{
+    rapidjson::Document document;
+    document.SetObject();
+    auto& allocator = document.GetAllocator();
+    document.AddMember("version", 1, allocator);
+    document.AddMember("generation", static_cast<int64_t>(generation), allocator);
+    document.AddMember("applied", static_cast<int64_t>(applied), allocator);
+    publishJson("map.camera.aircraft", jsonString(document));
+}

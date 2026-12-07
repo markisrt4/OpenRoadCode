@@ -34,8 +34,14 @@ from messaging.contracts.navigation import (
 from messaging.message_dispatcher import MessageDispatcher
 from messaging.zeromq import ZeroMqSubscriber
 from messaging.zeromq.endpoints import LOCAL_SUBSCRIBER_ENDPOINT
+from protocols.map_renderer.aircraft_camera_protocol import (
+    AIRCRAFT_CAMERA_EVENT_TOPIC,
+    NativeAircraftCameraReport,
+    decode_aircraft_camera_report,
+)
 from protocols.map_renderer.map_renderer_client import MapRendererClient
 from ui.navigation import GeoPoint, MapRequestHandlerIf
+from ui.navigation.aircraft_camera_if import AircraftCameraFrame
 from ui.navigation.location_sharing_if import LocationSnapshot
 
 _MIN_COURSE_UP_SPEED_M_S = 1.5
@@ -96,6 +102,15 @@ class MapCameraRuntime:
             lambda payload: payload,
             self._on_manual_camera_interaction,
         )
+        self._aircraft_report: tuple[float, NativeAircraftCameraReport] | None = None
+        self._aircraft_sequence = 0
+        self._aircraft_generation: int | None = None
+        self._aircraft_pending: tuple[int, float] | None = None
+        self._dispatcher.register(
+            AIRCRAFT_CAMERA_EVENT_TOPIC,
+            decode_aircraft_camera_report,
+            self._receive_aircraft_report,
+        )
         self._course_reference: GeoPoint | None = initial_position
         self._motion_course_available = False
         self._moving = False
@@ -123,6 +138,74 @@ class MapCameraRuntime:
         """Return the latest live or cached navigation position."""
 
         return self._current_position
+
+    def _receive_aircraft_report(self, report: NativeAircraftCameraReport | None) -> None:
+        if report is not None:
+            self._aircraft_report = (time.monotonic(), report)
+
+    def _fresh_aircraft_report(self) -> NativeAircraftCameraReport | None:
+        report = self._aircraft_report
+        return report[1] if report is not None and time.monotonic() - report[0] <= 2.5 else None
+
+    @property
+    def supports_aircraft_altitude(self) -> bool:
+        """Detect capability from the running native renderer's heartbeat."""
+        return self._fresh_aircraft_report() is not None
+
+    @property
+    def previously_reported_aircraft_altitude(self) -> bool:
+        """Retain a capability hint while the native renderer is displaced by Cesium."""
+        return self._aircraft_report is not None
+
+    def borrow_aircraft_camera(self) -> None:
+        self._aircraft_generation = None
+        self._aircraft_pending = None
+        self._handler.borrow_camera()
+
+    def invalidate_aircraft_renderer(self) -> None:
+        """Drop capabilities from the native process that just relinquished the map host."""
+        self._aircraft_report = None
+        self._aircraft_generation = None
+        self._aircraft_pending = None
+
+    def restore_aircraft_camera(self) -> None:
+        self._aircraft_generation = None
+        self._aircraft_pending = None
+        self._handler.restore_camera()
+
+    def render_aircraft_camera(self, frame: AircraftCameraFrame) -> str:
+        """Deliver the pose or report an absent, restarted, or nonresponsive renderer."""
+        eye = frame.position
+        if abs(math.degrees(eye.latitude_rad)) > 85:
+            return "The native aircraft camera exceeds MapLibre's latitude limit"
+        if eye.altitude_m is not None and not 0 < eye.altitude_m <= 30000:
+            return "Aircraft camera altitude is outside the native renderer range"
+        zoom = 12.0 if eye.altitude_m is None else self._handler.zoom_level
+        report = self._fresh_aircraft_report()
+        now = time.monotonic()
+        if report is None:
+            if self._aircraft_generation is not None:
+                return "Native aircraft camera connection was lost"
+            if frame.position.altitude_m is not None:
+                return "Native renderer has no altitude-aware camera"
+            self._renderer_client.set_camera(
+                math.degrees(frame.position.latitude_rad),
+                math.degrees(frame.position.longitude_rad),
+                zoom,
+            )
+            return ""
+        if self._aircraft_generation not in (None, report.generation):
+            return "Native renderer restarted"
+        self._aircraft_generation = report.generation
+        waiting = self._aircraft_pending
+        if waiting is not None and report.applied < waiting[0]:
+            if now - waiting[1] > 3:
+                return "Native renderer did not apply the aircraft camera"
+        else:
+            self._aircraft_pending = (self._aircraft_sequence + 1, now)
+        self._aircraft_sequence += 1
+        self._renderer_client.set_aircraft_camera(frame, self._aircraft_sequence, zoom)
+        return ""
 
     def refresh_renderer_position(self) -> None:
         """Replay the real live/cached vehicle marker after renderer replacement."""
@@ -320,7 +403,8 @@ class MapCameraRuntime:
         """Suspend follow when the user directly manipulates the native map."""
         if self._closed:
             return
-        self._handler.request_follow(False)
+        if not self._handler.camera_borrowed:
+            self._handler.request_follow(False)
         for observer in self._manual_camera_observers:
             observer()
 

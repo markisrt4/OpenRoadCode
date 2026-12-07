@@ -15,6 +15,11 @@ from apps.orcUi.theme_runtime import theme_bundle
 from ui.adsb.aircraft_details_ui_if import AircraftDetailsState
 from ui.adsb.aircraft_overlay_state import AircraftPoint
 from ui.navigation import GeoPoint
+from ui.navigation.aircraft_camera_if import (
+    AircraftCameraMode,
+    AircraftCameraOption,
+    AircraftCameraState,
+)
 from ui.theme import ThemeMode
 
 
@@ -112,6 +117,30 @@ def test_responsive_rail_actions_and_cleanup(
         root.update()
         assert rail._more_panel.winfo_ismapped()
         assert "SIM001" in rail._details.itemcget(rail._details_text, "text")
+
+        cameras = AircraftCameraState(
+            AircraftCameraMode.OVERHEAD,
+            (
+                AircraftCameraOption(AircraftCameraMode.OVERHEAD),
+                AircraftCameraOption(AircraftCameraMode.CHASE),
+                AircraftCameraOption(AircraftCameraMode.COCKPIT, "3D map unavailable"),
+            ),
+        )
+        rail.set_aircraft_details_state(replace(state, camera=cameras))
+        rail._show_more_page(True)
+        root.update()
+        controls = rail._camera_controls
+        assert (
+            controls._buttons[AircraftCameraMode.OVERHEAD].cget("bg") == rail._theme.control_active
+        )
+        assert controls._buttons[AircraftCameraMode.COCKPIT].cget("state") == tk.DISABLED
+        assert controls._buttons[AircraftCameraMode.CHASE].winfo_ismapped()
+        controls._buttons[AircraftCameraMode.CHASE].invoke()
+        controls._buttons[None].invoke()
+        assert [call.args for call in handler.request_aircraft_camera.call_args_list] == [
+            (AircraftCameraMode.CHASE,),
+            (None,),
+        ]
 
         other = replace(first, icao="ABC456", callsign=None, last_seen=3)
         rail.set_aircraft_details_state(replace(state, aircraft=other, following=False))

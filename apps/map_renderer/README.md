@@ -224,3 +224,22 @@ does not rebuild Valhalla or download map data.
 
 Close ORC before updating the executable, then restart it. The build directory
 must have been configured by `development/termux/build_navigation_stack.sh`.
+
+
+## Tracked aircraft camera protocol
+
+A running renderer publishes `map.camera.aircraft` heartbeat version 1 with a
+process generation and the last applied sequence. `set_aircraft_camera` uses
+degrees for latitude, longitude, bearing, and pitch from nadir. It accepts an
+altitude in metres for a native free camera. A null altitude selects overhead
+centering at the supplied zoom. The renderer checks camera readback before
+acknowledging a frame. The ordinary `set_camera` command resumes map camera
+state, and vehicle motion data remains on the existing `set_position` path.
+
+Run the smoke test under X11 after rebuilding on Linux. It uses an offline
+style and private endpoints.
+
+```bash
+git switch feature/flight-camera
+python apps/map_renderer/component_test/aircraft_camera_smoke.py   /opt/openroadcode/navigation/bin/openroadcode-map-renderer
+```

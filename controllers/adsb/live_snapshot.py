@@ -4,6 +4,7 @@
 """
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from math import isfinite, pi
 from time import monotonic
 
@@ -147,7 +148,10 @@ class LiveAircraftSnapshots:
             # SDRForge observations and publication timestamps use the same producer clock.
             received_at = _number(payload.get("received_at"))
             aircraft = tuple(
-                _aircraft(record, received_at, simulated=publisher.startswith("simulation-"))
+                replace(
+                    _aircraft(record, received_at, simulated=publisher.startswith("simulation-")),
+                    publisher_id=publisher,
+                )
                 for record in records
                 if isinstance(record, dict)
             )

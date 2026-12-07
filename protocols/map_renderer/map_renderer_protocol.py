@@ -13,6 +13,7 @@ class MapRendererCommand(StrEnum):
 
     SET_CENTER = "set_center"
     SET_CAMERA = "set_camera"
+    SET_AIRCRAFT_CAMERA = "set_aircraft_camera"
     SET_FOLLOW = "set_follow"
     SET_ZOOM = "set_zoom"
     SET_BEARING = "set_bearing"

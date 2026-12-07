@@ -34,6 +34,7 @@ class AircraftPoint:
     selected_heading_rad: float | None = None
     simulated: bool = False
     stale: bool = False
+    publisher_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

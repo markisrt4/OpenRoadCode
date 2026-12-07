@@ -101,9 +101,6 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._radar_state = RadarUiState()
         self._panel: NavigationPanel | None = None
         self._flight_bar: VirtualFlightBar | None = None
-        self._aircraft_chase_requested = False
-        self._native_track_requested = False
-        self._overhead_pending = False
         self._aircraft_handler = aircraft_handler
         self._aircraft_source = aircraft_source
         self._aircraft_rail: AircraftDetailsRail | None = None
@@ -226,9 +223,6 @@ class NavigationScreen(TkScreen, RadarControlsIf):
                 self._panel,
                 self._aircraft_handler,
                 theme=self._theme_bundle().ui,
-                on_overhead=lambda: self._request_aircraft_camera(MapPlatform.MAPLIBRE),
-                on_chase=lambda: self._request_aircraft_camera(MapPlatform.CESIUM),
-                on_exit=lambda: self._request_aircraft_camera(None),
             )
             self._aircraft_handler.set_ui(self._aircraft_rail)
             self._poll_aircraft_selection(self._platform_generation)
@@ -249,68 +243,13 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             for delay_ms in (300, 700, 1200, 2500, 5000, 10000):
                 self._host.schedule_ui_callback(delay_ms, self._refresh_map_radar)
 
-    def _request_aircraft_camera(self, platform: MapPlatform | None) -> None:
-        """Route aircraft camera actions through the existing map runtime."""
-        if self._aircraft_handler is None or self._map_platform is None:
-            return
-        self._overhead_pending = False
-        if platform is MapPlatform.MAPLIBRE and self._native_track_requested:
-            self._native_track_requested = False
-            self._aircraft_handler.set_overhead_center(None)
-            self._aircraft_handler.request_selected_aircraft_follow(False)
-            if self._aircraft_rail is not None:
-                self._aircraft_rail.set_camera_mode(None)
-            return
-        if platform is None:
-            self._native_track_requested = False
-            if self._aircraft_rail is not None:
-                self._aircraft_rail.set_camera_mode(None)
-            self._aircraft_handler.set_overhead_center(None)
-            self._aircraft_chase_requested = False
-            self._aircraft_handler.request_selected_aircraft_follow(False)
-            self.request_map_platform(MapPlatform.MAPLIBRE)
-            return
-        if platform not in self._map_platform.state.available_platforms:
-            self._host.set_screen_status(f"{platform.value} aircraft camera unavailable")
-            return
-        self._native_track_requested = platform is MapPlatform.MAPLIBRE
-        self._aircraft_chase_requested = platform is MapPlatform.CESIUM
-        if self._aircraft_rail is not None:
-            self._aircraft_rail.set_camera_mode(
-                "Track" if self._native_track_requested else "Chase"
-            )
-        self._aircraft_handler.set_overhead_center(None)
-        self._aircraft_handler.request_selected_aircraft_follow(True)
-        if platform is MapPlatform.MAPLIBRE:
-            self._map_platform.request_follow(False)
-            self._map_request_handler.request_follow(False)
-        if self._map_platform.state.active is not platform or self._map_platform.state.busy:
-            self.request_map_platform(platform)
-        if platform is MapPlatform.MAPLIBRE:
-            self._overhead_pending = True
-            self._activate_overhead_camera()
-
-    def _activate_overhead_camera(self) -> None:
-        """Apply overhead camera settings only after MapLibre is ready."""
-        if not self._overhead_pending or self._map_platform is None:
-            return
-        state = self._map_platform.state
-        if state.busy or state.active is not MapPlatform.MAPLIBRE:
-            return
-        if self._aircraft_handler is None:
-            return
-        self._overhead_pending = False
-        self._map_platform.request_follow(False)
-        self._map_request_handler.request_follow(False)
-        self._map_request_handler.request_pitch(0.0)
-        self._map_request_handler.request_bearing(0.0)
-        self._map_request_handler.request_zoom(12.0)
-        self._aircraft_handler.set_overhead_center(self._map_request_handler.request_center_on)
-
     def _poll_aircraft_selection(self, generation: int) -> None:
         if generation != self._platform_generation or self._panel is None:
             return
-        if self._aircraft_source is None or self._aircraft_handler is None:
+        if self._aircraft_handler is None:
+            return
+        self._aircraft_handler.poll_aircraft_camera()
+        if self._aircraft_source is None:
             return
         for _ in range(32):
             icao = self._aircraft_source.poll()
@@ -320,11 +259,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._host.schedule_ui_callback(100, lambda: self._poll_aircraft_selection(generation))
 
     def _detach_aircraft_rail(self) -> None:
-        self._native_track_requested = False
-        self._overhead_pending = False
-        self._aircraft_chase_requested = False
         if self.__dict__.get("_aircraft_handler") is not None:
-            self._aircraft_handler.set_overhead_center(None)
             self._aircraft_handler.set_ui(None)
         if self.__dict__.get("_aircraft_rail") is not None:
             self._aircraft_rail.destroy()
@@ -339,6 +274,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
 
     def hide(self) -> None:
         """Stop transient navigation resources when navigating away."""
+        self._detach_aircraft_rail()
         if self._map_platform is not None and self._panel is not None:
             self._last_platform = self._map_platform.state.requested
         self._map_started = False
@@ -355,7 +291,6 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             self._route_weather.hide()
         self._close_places_session()
         self._map_runtime.stop()
-        self._detach_aircraft_rail()
         self._panel = None
         drawer_controller = self.__dict__.get("_drawer_controller")
         if drawer_controller is not None:
@@ -365,6 +300,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
     def close(self) -> None:
         """Disconnect transient weather widgets when the application exits."""
         self._platform_generation = self.__dict__.get("_platform_generation", 0) + 1
+        self._detach_aircraft_rail()
         if self.__dict__.get("_map_platform") is not None:
             self._map_platform.close()
         if self._panel is not None:
@@ -372,7 +308,6 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             self._panel.close_places()
             self._panel.close_tooltips()
         self._close_places_session()
-        self._detach_aircraft_rail()
         self._panel = None
         drawer_controller = self.__dict__.get("_drawer_controller")
         if drawer_controller is not None:
@@ -411,12 +346,11 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._map_platform.resize(width, height, self._panel.winfo_toplevel().winfo_id())
         state = self._map_platform.state
         self._panel.apply_map_platform_state(state)
-        self._activate_overhead_camera()
         if self._flight_bar is not None:
             if (
                 state.active is MapPlatform.CESIUM
                 and not state.busy
-                and not self._aircraft_chase_requested
+                and (self._aircraft_rail is None or not self._aircraft_rail.camera_active)
             ):
                 if not self._flight_bar.winfo_manager():
                     self._flight_bar.place(relx=0, rely=1, anchor="sw", relwidth=1)

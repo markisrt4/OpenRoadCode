@@ -340,7 +340,9 @@ def create_orc_ui_composition(
         )
         if waze is not None:
             cleanup.callback(waze.close)
-        aircraft_source = MapAircraftSelectionSource()
+        aircraft_source = MapAircraftSelectionSource(
+            secondary=navigation_maps.poll_selected_aircraft
+        )
         cleanup.callback(aircraft_source.close)
         navigation = NavigationScreen(
             app,

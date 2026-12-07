@@ -2,12 +2,11 @@
 """Toolkit-independent aircraft details presentation and selection requests."""
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
 from ui.adsb.aircraft_overlay_state import AircraftPoint
-from ui.navigation import GeoPoint
+from ui.navigation.aircraft_camera_if import AircraftCameraMode, AircraftCameraState
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,6 +21,7 @@ class AircraftDetailsState:
     bearing_rad: float | None = None
     status: str = ""
     trail_visible: bool = True
+    camera: AircraftCameraState = AircraftCameraState()
 
 
 class AircraftDetailsUiIf(ABC):
@@ -34,9 +34,6 @@ class AircraftDetailsUiIf(ABC):
 
 
 class AircraftDetailsRequestHandlerIf(ABC):
-    def set_overhead_center(self, center: Callable[[GeoPoint], None] | None) -> None:
-        """Bind an optional overhead camera position sink."""
-
     @abstractmethod
     def set_ui(self, ui: AircraftDetailsUiIf | None) -> None:
         """Bind or detach the transient aircraft details presentation.
@@ -70,6 +67,18 @@ class AircraftDetailsRequestHandlerIf(ABC):
         """Show or hide the selected aircraft's retained map trail.
         @param visible Whether the selected trail should be drawn.
         """
+        ...
+
+    @abstractmethod
+    def request_aircraft_camera(self, mode: AircraftCameraMode | None) -> None:
+        """Select a camera mode, or return to ordinary navigation.
+        @param mode Desired view, or None to restore navigation.
+        """
+        ...
+
+    @abstractmethod
+    def poll_aircraft_camera(self) -> None:
+        """Advance tracked camera presentation on the navigation UI tick."""
         ...
 
 

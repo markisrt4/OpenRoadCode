@@ -450,3 +450,116 @@ def test_flight_renderer_disconnect_clears_session(mounted):
     assert runtime.state.active is MapPlatform.MAPLIBRE
     assert "renderer disconnected" in runtime.state.status
     native.launch.assert_called_with(100)
+
+
+def test_tracked_cockpit_and_free_look_share_viewer_then_restore_native(mounted):
+    from dataclasses import replace
+
+    from ui.navigation.aircraft_camera_if import AircraftCameraFrame, AircraftCameraMode
+
+    runtime, _, viewer = mounted
+    camera = Mock()
+    runtime._aircraft_camera = camera
+    origin = AircraftCameraFrame(AircraftCameraMode.COCKPIT, GeoPoint(0.7, -1.4, 3000))
+    runtime.begin_aircraft_camera(origin.mode)
+    flush(runtime)
+    assert runtime.state.active is MapPlatform.CESIUM
+    assert runtime.update_aircraft_camera(origin) == ""
+    runtime._worker.submit(runtime._tick, runtime._generation).result(timeout=3)
+    viewer.update_aircraft_camera.assert_called_with(origin)
+    viewer.update_flight.assert_not_called()
+    viewer.update_position.assert_not_called()
+    free = replace(origin, mode=AircraftCameraMode.FREE_LOOK)
+    runtime.begin_aircraft_camera(free.mode)
+    assert runtime.update_aircraft_camera(free) == ""
+    runtime._worker.submit(runtime._tick, runtime._generation).result(timeout=3)
+    viewer.update_aircraft_camera.assert_called_with(free)
+    viewer.consume_aircraft_camera_cancel.return_value = True
+    runtime._worker.submit(runtime._tick, runtime._generation).result(timeout=3)
+    flush(runtime)
+    viewer.update_aircraft_camera.assert_called_with(None)
+    assert runtime.state.active is MapPlatform.MAPLIBRE
+    camera.restore_aircraft_camera.assert_called_once()
+
+
+def test_cesium_failure_cancels_tracked_mode_and_preserves_native(mounted):
+    from ui.navigation.aircraft_camera_if import AircraftCameraFrame, AircraftCameraMode
+
+    runtime, _, viewer = mounted
+    camera = Mock()
+    runtime._aircraft_camera = camera
+    viewer.open.side_effect = RuntimeError("browser offline")
+    runtime.begin_aircraft_camera(AircraftCameraMode.COCKPIT)
+    flush(runtime)
+    frame = AircraftCameraFrame(AircraftCameraMode.COCKPIT, GeoPoint(0.7, -1.4, 3000))
+    assert "browser offline" in runtime.update_aircraft_camera(frame)
+    runtime.end_aircraft_camera()
+    assert runtime.state.active is MapPlatform.MAPLIBRE
+    camera.restore_aircraft_camera.assert_called_once()
+
+
+def test_switch_from_cockpit_to_native_orbit_requires_fresh_native_capability(mounted):
+    from ui.navigation.aircraft_camera_if import AircraftCameraFrame, AircraftCameraMode
+
+    runtime, _, viewer = mounted
+    camera = Mock()
+    camera.supports_aircraft_altitude = True
+    camera.previously_reported_aircraft_altitude = True
+    camera.render_aircraft_camera.return_value = ""
+    runtime._aircraft_camera = camera
+    cockpit = AircraftCameraFrame(AircraftCameraMode.COCKPIT, GeoPoint(0.7, -1.4, 3000))
+    runtime.begin_aircraft_camera(cockpit.mode)
+    flush(runtime)
+    runtime.update_aircraft_camera(cockpit)
+    runtime._worker.submit(runtime._tick, runtime._generation).result(timeout=3)
+    camera.supports_aircraft_altitude = False
+    assert runtime.aircraft_camera_limit(AircraftCameraMode.ORBIT) == ""
+    orbit = AircraftCameraFrame(AircraftCameraMode.ORBIT, GeoPoint(0.7, -1.4, 3300))
+    runtime.begin_aircraft_camera(orbit.mode)
+    flush(runtime)
+    camera.invalidate_aircraft_renderer.assert_called_once()
+    viewer.update_aircraft_camera.assert_called_with(None)
+    assert runtime.update_aircraft_camera(orbit) == ""
+    camera.render_aircraft_camera.assert_not_called()
+    camera.supports_aircraft_altitude = True
+    assert runtime.update_aircraft_camera(orbit) == ""
+    camera.render_aircraft_camera.assert_called_once_with(orbit)
+
+
+def test_chase_reuses_prewarmed_cesium_without_native_altitude_capability(monkeypatch):
+    from ui.navigation.aircraft_camera_if import AircraftCameraFrame, AircraftCameraMode
+
+    monkeypatch.setenv("ORC_CESIUM_PREWARM", "1")
+    native, viewer, camera = Mock(), Mock(), Mock()
+    viewer.tick.return_value = True
+    camera.supports_aircraft_altitude = False
+    runtime = CesiumMapRuntime(native, viewer, aircraft_camera=camera)
+    try:
+        runtime.launch(100)
+        flush(runtime)
+        viewer.open.assert_not_called()
+        position = GeoPoint(0.7, -1.4)
+        runtime.update_position(position)
+        flush(runtime)
+        viewer.open.assert_called_once()
+        assert viewer.open.call_args.args[0].destination == position
+        viewer.suspend.assert_called_once()
+        native.stop.assert_not_called()
+
+        assert runtime.aircraft_camera_limit(AircraftCameraMode.CHASE) == ""
+        runtime.begin_aircraft_camera(AircraftCameraMode.CHASE)
+        flush(runtime)
+        viewer.open.assert_called_once()
+        viewer.resume.assert_called_once()
+        assert runtime.state.active is MapPlatform.CESIUM
+        frame = AircraftCameraFrame(AircraftCameraMode.CHASE, GeoPoint(0.71, -1.4, 3000))
+        assert runtime.update_aircraft_camera(frame) == ""
+        runtime._worker.submit(runtime._tick, runtime._generation).result(timeout=3)
+        viewer.update_aircraft_camera.assert_called_with(frame)
+        runtime.end_aircraft_camera()
+        flush(runtime)
+        viewer.update_aircraft_camera.assert_called_with(None)
+        assert runtime.state.active is MapPlatform.MAPLIBRE
+        camera.restore_aircraft_camera.assert_called_once()
+    finally:
+        runtime.close()

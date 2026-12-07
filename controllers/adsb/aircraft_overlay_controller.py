@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: MIT
 """Toolkit-independent aircraft presentation controller."""
 
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import replace
 from math import isfinite
 
 from navigationforge.geospatial import distance_m, initial_bearing_rad
 
+from controllers.adsb.aircraft_camera_controller import AircraftCameraController
 from ui.adsb.aircraft_details_ui_if import (
     AircraftDetailsRequestHandlerIf,
     AircraftDetailsState,
@@ -16,6 +17,11 @@ from ui.adsb.aircraft_overlay_request_handler_if import AircraftOverlayRequestHa
 from ui.adsb.aircraft_overlay_state import AircraftOverlayState, AircraftPoint
 from ui.adsb.aircraft_overlay_ui_if import AircraftOverlayUiIf
 from ui.navigation import GeoPoint, MapRequestHandlerIf
+from ui.navigation.aircraft_camera_if import (
+    AircraftCameraBackend,
+    AircraftCameraMode,
+    AircraftCameraState,
+)
 
 
 class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetailsRequestHandlerIf):
@@ -28,12 +34,12 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
     ) -> None:
         self._view = view
         self._camera = camera
+        self._tracked: AircraftCameraController | None = None
+        self._published_camera = AircraftCameraState()
         self._last_follow_point: GeoPoint | None = None
         self._details_ui: AircraftDetailsUiIf | None = None
         self._details_expanded = False
         self._vehicle: GeoPoint | None = None
-        self._overhead_center: Callable[[GeoPoint], None] | None = None
-        self._last_overhead_position: GeoPoint | None = None
         self._state = AircraftOverlayState(enabled=visible)
         self._publish()
 
@@ -41,8 +47,13 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
     def state(self) -> AircraftOverlayState:
         return self._state
 
+    def attach_aircraft_camera(self, backend: AircraftCameraBackend) -> None:
+        self._tracked = AircraftCameraController(backend)
+
     def _publish(self) -> None:
-        if self._camera is not None:
+        if self._tracked is not None:
+            self._tracked.observe(self._selected())
+        elif self._camera is not None:
             point = next(
                 (
                     item.position
@@ -63,30 +74,9 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
             self._last_follow_point = point
         self._view.set_aircraft_overlay_state(self._state)
         self._publish_details()
-        if self._overhead_center is not None and self._state.enabled:
-            for item in self._state.aircraft:
-                point = item.position
-                if (
-                    item.icao.upper() == self._state.follow_icao
-                    and point is not None
-                    and isfinite(point.latitude_rad)
-                    and isfinite(point.longitude_rad)
-                    and point != self._last_overhead_position
-                ):
-                    self._overhead_center(point)
-                    self._last_overhead_position = point
-                    break
 
-    def set_overhead_center(self, center: Callable[[GeoPoint], None] | None) -> None:
-        """Bind the overhead camera sink; detach it for other camera modes."""
-        self._overhead_center = center
-        self._last_overhead_position = None
-        self._publish()
-
-    def _publish_details(self) -> None:
-        if self._details_ui is None:
-            return
-        selected = next(
+    def _selected(self) -> AircraftPoint | None:
+        return next(
             (
                 item
                 for item in self._state.aircraft
@@ -94,6 +84,13 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
             ),
             None,
         )
+
+    def _publish_details(self) -> None:
+        if self._details_ui is None:
+            return
+        selected = self._selected()
+        camera = self._tracked.state if self._tracked is not None else AircraftCameraState()
+        self._published_camera = camera
         distance, bearing = relative_position(
             self._vehicle, selected.position if selected and not selected.stale else None
         )
@@ -101,7 +98,12 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
             AircraftDetailsState(
                 aircraft=selected,
                 expanded=self._details_expanded and selected is not None,
-                following=selected is not None and self._state.follow_icao == selected.icao.upper(),
+                following=(
+                    camera.mode is AircraftCameraMode.OVERHEAD
+                    if self._tracked is not None
+                    else selected is not None and self._state.follow_icao == selected.icao.upper()
+                ),
+                camera=camera,
                 stale=selected is not None and selected.stale,
                 trail_visible=self._state.trail_visible,
                 distance_m=distance,
@@ -117,6 +119,8 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
 
     def set_ui(self, ui: AircraftDetailsUiIf | None) -> None:
         self._details_ui = ui
+        if ui is None and self._tracked is not None:
+            self._tracked.stop()
         if ui is None and self._state.follow_icao is not None:
             self.request_aircraft_follow(None)
         self._publish_details()
@@ -129,7 +133,21 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
         self._publish_details()
 
     def request_selected_aircraft_follow(self, enabled: bool) -> None:
-        self.request_aircraft_follow(self._state.selected_icao if enabled else None)
+        if self._tracked is not None:
+            self.request_aircraft_camera(AircraftCameraMode.OVERHEAD if enabled else None)
+        else:
+            self.request_aircraft_follow(self._state.selected_icao if enabled else None)
+
+    def request_aircraft_camera(self, mode: AircraftCameraMode | None) -> None:
+        if self._tracked is not None:
+            self._tracked.request(mode)
+            self._publish_details()
+
+    def poll_aircraft_camera(self) -> None:
+        if self._tracked is not None:
+            self._tracked.tick()
+            if self._tracked.state != self._published_camera:
+                self._publish_details()
 
     def request_selected_aircraft_trail(self, visible: bool) -> None:
         if self._state.selected_icao is None or self._state.trail_visible == visible:

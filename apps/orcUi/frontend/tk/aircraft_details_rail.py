@@ -18,6 +18,7 @@ from ui.adsb.emitter_category import emitter_label
 from ui.theme import UiTheme
 from ui.ui_widget import UiWidget
 
+from .aircraft_camera_controls import AircraftCameraControls
 from .aircraft_instruments import (
     FEET_PER_METRE,
     INSTRUMENTS,
@@ -123,9 +124,30 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         self._more_panel = tk.Frame(self, bg=theme.background)
         self._more_panel.grid(row=1, column=0, sticky="nsew", padx=11)
         self._more_panel.columnconfigure(0, weight=1)
-        self._more_panel.rowconfigure(0, weight=1)
-        self._details = tk.Canvas(
+        self._more_panel.rowconfigure(1, weight=1)
+        tabs = tk.Frame(self._more_panel, bg=theme.background)
+        tabs.grid(row=0, column=0, sticky="ew", pady=(0, 4))
+        for index, (text, cameras) in enumerate((("Cameras", True), ("Aircraft", False))):
+            tabs.columnconfigure(index, weight=1)
+            self._button(tabs, text, partial(self._show_more_page, cameras)).grid(
+                row=0,
+                column=index,
+                sticky="ew",
+                ipady=6,
+                padx=2,
+            )
+        information = self._information = tk.Frame(self._more_panel, bg=theme.background)
+        information.grid(row=1, column=0, sticky="nsew")
+        information.rowconfigure(0, weight=1)
+        self._camera_controls = AircraftCameraControls(
             self._more_panel,
+            theme,
+            handler.request_aircraft_camera,
+        )
+        self._camera_controls.grid(row=1, column=0, sticky="new")
+        self._camera_controls.grid_remove()
+        self._details = tk.Canvas(
+            information,
             bg=theme.surface,
             highlightthickness=0,
             yscrollincrement=34,
@@ -141,9 +163,9 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         self._details.bind("<Configure>", self._layout_more)
         self._details.bind("<MouseWheel>", self._scroll_more)
         for column, (label, direction) in enumerate((("↑ Previous", -1), ("↓ Next", 1))):
-            self._more_panel.columnconfigure(column, weight=1)
+            information.columnconfigure(column, weight=1)
             self._button(
-                self._more_panel,
+                information,
                 label,
                 partial(self._details.yview_scroll, direction, "pages"),
             ).grid(row=1, column=column, sticky="ew", ipady=8, padx=2, pady=(4, 0))
@@ -288,9 +310,18 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         else:
             self._overview.grid_remove()
             self._more_panel.grid()
+            self._show_more_page(bool(self._state.camera.options))
             self._update_more()
             self._details.yview_moveto(0)
         self._more.set_state(not visible)
+
+    def _show_more_page(self, cameras: bool) -> None:
+        if cameras:
+            self._information.grid_remove()
+            self._camera_controls.grid()
+        else:
+            self._camera_controls.grid_remove()
+            self._information.grid()
 
     def _layout_more(self, _event: tk.Event[tk.Misc] | None = None) -> None:
         self._details.itemconfigure(
@@ -369,6 +400,11 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
     def _draw_history(self) -> None:
         draw_history(self._chart, self._history, self._theme)
 
+    @property
+    def camera_active(self) -> bool:
+        """Allow the map host to hide the separate virtual flight controls."""
+        return self._state.camera.mode is not None
+
     def set_aircraft_details_state(self, state: AircraftDetailsState) -> None:
         """Present the latest selected aircraft without replacing rail widgets."""
         aircraft = state.aircraft
@@ -415,6 +451,8 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
             or (aircraft.position is not None and not (state.stale or aircraft.stale)),
         )
         self._trail.set_state(state.trail_visible)
+        if switched or state.camera != previous.camera:
+            self._camera_controls.update_state(state.camera)
         if not self._overview_visible and (
             aircraft != previous_aircraft or state.stale != previous.stale
         ):

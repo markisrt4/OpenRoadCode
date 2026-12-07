@@ -65,9 +65,11 @@ class MapPlatformRequests(MapRequestHandlerIf):
         self._request("request_zoom", zoom_level)
 
     def request_bearing(self, bearing_rad):
+        self._on_camera_takeover()
         self._request("request_bearing", bearing_rad)
 
     def request_pitch(self, pitch_rad):
+        self._on_camera_takeover()
         self._request("request_pitch", pitch_rad)
 
     def request_poi_focus(self, category):

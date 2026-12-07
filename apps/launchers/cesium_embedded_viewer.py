@@ -18,7 +18,7 @@ from navigationforge.geospatial import AltitudeReference
 from navigationforge.geospatial import GeoPoint as NavigationPoint
 
 from apps.launchers.browser_launcher import BrowserKioskLauncher
-from apps.launchers.cesium_sdk import sdk_directory
+from apps.launchers.cesium_sdk import require_sdk, sdk_directory
 from apps.launchers.cesium_viewer_server import CesiumViewerServer
 from apps.launchers.local_building_pack import detroit_building_directory, load_buildings
 from apps.launchers.local_imagery_pack import (
@@ -33,11 +33,11 @@ from apps.launchers.local_road_overlay import LocalRoadOverlay
 from apps.launchers.local_terrain_pack import load_installed_terrain_catalog
 from apps.launchers.state_boundary_overlay import load_state_boundary_overlay
 from common.logging.logging_paths import logging_file_path
-from controllers.adsb.aircraft_camera_controller import AircraftCameraController
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from protocols.chromium.chromium_devtools_client import ChromiumDevToolsClient
 from ui.adsb.aircraft_overlay_state import AircraftOverlayState
 from ui.navigation import GeoPoint
+from ui.navigation.aircraft_camera_if import AircraftCameraFrame
 from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControl, MapLayerControls
 from ui.navigation.map_platform_if import ExplorationCameraAction
 from ui.navigation.poi_overlay_state import PoiOverlayState
@@ -94,8 +94,6 @@ class CesiumEmbeddedViewer:
         self, *, embedder=None, aircraft_state: Callable[[], AircraftOverlayState] | None = None
     ):
         self._aircraft_state = aircraft_state
-        self._aircraft_camera = AircraftCameraController()
-        self._sent_aircraft_pose: CameraPose | None = None
         self._sent_aircraft: AircraftOverlayState | None = None
         self._embedder = embedder or X11WindowEmbedder(timeout_seconds=0.5)
         self._resources = None
@@ -109,6 +107,18 @@ class CesiumEmbeddedViewer:
         self._poi_selection = None
         self._sent_aircraft = None
         self._flight_actions: tuple[FlightAction, ...] = ()
+        self._cancel_aircraft_camera = False
+        self._aircraft_selection: str | None = None
+
+    def aircraft_camera_requirement(self) -> str:
+        """Check local prerequisites before offering the 3D aircraft views."""
+        if not self._embedder.supported():
+            return "Install xdotool to use the 3D aircraft cameras"
+        try:
+            require_sdk(sdk_directory())
+        except RuntimeError as error:
+            return str(error)
+        return ""
 
     def open(self, state, parent_window_id, size, current=lambda: True):
         self.close()
@@ -375,7 +385,7 @@ class CesiumEmbeddedViewer:
             self._target,
             "Runtime.evaluate",
             {
-                "expression": "({flight:window.ORCConsumeFlightActions?.()||[],revision:window.ORCManualCameraRevision||0,poi:window.ORCConsumePoiSelection?window.ORCConsumePoiSelection():null,controls:window.ORCMapLayerState?window.ORCMapLayerState():[]})",
+                "expression": "({flight:window.ORCConsumeFlightActions?.()||[],revision:window.ORCManualCameraRevision||0,aircraftCancel:window.ORCConsumeAircraftCameraCancel?.()||false,aircraft:window.ORCConsumeAircraftSelection?.()||null,poi:window.ORCConsumePoiSelection?window.ORCConsumePoiSelection():null,controls:window.ORCMapLayerState?window.ORCMapLayerState():[]})",
                 "returnByValue": True,
             },
         )
@@ -396,6 +406,10 @@ class CesiumEmbeddedViewer:
             for action in value.get("flight", ())
             if isinstance(action, str) and action in FlightAction and action != FlightAction.START
         )
+        self._cancel_aircraft_camera = value.get("aircraftCancel") is True
+        selection = value.get("aircraft")
+        if isinstance(selection, str) and re.fullmatch("[0-9a-fA-F]{6}", selection):
+            self._aircraft_selection = selection.upper()
         revision = value.get("revision", 0)
         if type(revision) is int and revision != self._manual_revision:
             self._manual_pending = True
@@ -404,7 +418,6 @@ class CesiumEmbeddedViewer:
         if isinstance(marker_id, str) and marker_id:
             self._poi_selection = marker_id
         self._update_aircraft()
-        self._update_aircraft_camera()
         return True
 
     def consume_manual_camera(self):
@@ -469,24 +482,40 @@ class CesiumEmbeddedViewer:
             raise RuntimeError("3D renderer rejected the traffic snapshot")
         self._sent_aircraft = state
 
-    def _update_aircraft_camera(self) -> None:
-        if self._aircraft_state is None or self._devtools is None:
-            return
-        pose = self._aircraft_camera.update(self._aircraft_state(), time.monotonic())
-        if pose == self._sent_aircraft_pose:
-            return
-        document = None if pose is None else _camera_document(pose)
+    def consume_aircraft_selection(self) -> str | None:
+        selected, self._aircraft_selection = self._aircraft_selection, None
+        return selected
+
+    def consume_aircraft_camera_cancel(self) -> bool:
+        cancelled, self._cancel_aircraft_camera = self._cancel_aircraft_camera, False
+        return cancelled
+
+    def update_aircraft_camera(self, frame: AircraftCameraFrame | None) -> None:
+        if self._devtools is None:
+            raise RuntimeError("3D aircraft camera is not ready")
+        payload = (
+            None
+            if frame is None
+            else {
+                "mode": frame.mode.value,
+                "latitude_rad": frame.position.latitude_rad,
+                "longitude_rad": frame.position.longitude_rad,
+                "altitude_m": frame.position.altitude_m,
+                "heading_rad": frame.heading_rad,
+                "pitch_rad": frame.pitch_rad,
+                "roll_rad": frame.roll_rad,
+            }
+        )
         result = self._devtools.command(
             self._target,
             "Runtime.evaluate",
             {
-                "expression": f"window.ORCUpdateTrafficCamera({json.dumps(document, allow_nan=False)})",
+                "expression": f"window.ORCUpdateAircraftCamera({json.dumps(payload, allow_nan=False)})",
                 "returnByValue": True,
             },
         )
         if result.get("exceptionDetails") or result.get("result", {}).get("value") is not True:
-            raise RuntimeError("3D renderer rejected the traffic camera")
-        self._sent_aircraft_pose = pose
+            raise RuntimeError("3D renderer rejected the aircraft camera pose")
 
     def update_flight(self, frame: VirtualFlightFrame | None) -> None:
         if self._devtools is None:
@@ -566,8 +595,6 @@ class CesiumEmbeddedViewer:
         self._manual_pending = False
         self._poi_selection = None
         self._sent_aircraft = None
-        self._sent_aircraft_pose = None
-        self._aircraft_camera = AircraftCameraController()
         try:
             if resources is not None:
                 # Close the browser while attached, before the Tk host is destroyed.

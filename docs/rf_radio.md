@@ -77,17 +77,65 @@ starting NOAA or ADS-B. The on-demand `libsdrforge-adsb@.service` uses the assig
 
 ### Aircraft details on the navigation map
 
-Tap an aircraft on the native map to open its instrument rail. Follow keeps the
-camera centered on new fixes for that aircraft. Drag the map, recenter on the vehicle, or close the rail to release the
-aircraft camera. Trail controls visibility of the amber path
-while the selected track continues accumulating fixes. More shows the available
-flight and receiver fields. The overview uses nautical miles, knots and feet.
+Tap an aircraft to open its information rail. **Follow** opens the overhead
+map view. **More → Cameras** lists the available views and explains why a view
+is unavailable. **More → Aircraft** shows the flight and receiver fields.
+**Trail** toggles the selected path. The overview uses nautical miles, knots
+and feet.
+
+- **Track** follows the selected aircraft overhead in MapLibre. Tap Track
+  again to exit and restore the previous view.
+- **Orbit** uses the altitude-aware MapLibre camera. The rebuilt renderer
+  advertises this capability after opening. Its traffic symbol is projected
+  onto the map surface.
+- **Chase**, **Cockpit**, and **Free-look** use the embedded Cesium map. Drag in Free-look to
+  change the viewing direction while the camera continues to track the aircraft
+  position. ADS-B pitch and bank are labeled as estimated.
+- **Exit camera** restores the previous navigation view. Escape also exits
+  the tracked camera in the 3D viewer. Selecting another aircraft, closing the
+  rail, or losing the feed ends the camera session.
 
 The header uses a bundled generic aircraft illustration and marks simulated
-feeds. A silhouette is available when the artwork cannot load.
-Missing or stale readings display an em dash. The altitude history uses
-observation times, keeps up to 120 samples from the last five minutes of
-observations, and resets when the selection changes or closes.
+feeds. A silhouette is available when the artwork cannot load. Missing or
+stale readings display an em dash. The altitude history keeps up to 120
+observations from the last five minutes and resets on selection changes.
+
+#### Linux development acceptance
+
+Close ORC before installing the new native renderer. From the checkout:
+
+```bash
+git switch feature/flight-camera
+git pull --ff-only
+./scripts/installers/install_navigation_stack.sh --target linux-dev --mode source
+```
+
+Start the synthetic feed in a terminal with the ORC environment active:
+
+```bash
+git switch feature/flight-camera
+python scripts/simulate_adsb.py
+```
+
+Launch the UI in a second terminal:
+
+```bash
+git switch feature/flight-camera
+ORC_ADSB_SIMULATION=1 ./runOrcUi
+```
+
+Open Navigation and select one of the simulated aircraft near Detroit.
+Set `ORC_CESIUM_PREWARM=1` when launching ORC to prepare Cesium in the
+background after the first usable vehicle position.
+Exercise the five camera modes and **Exit camera**. Verify that the vehicle
+marker stays at its GPS fix, the camera climbs with the aircraft in the
+altitude-aware modes, and Free-look retains a drag offset as new fixes arrive.
+While a camera is active, switch aircraft and then repeat with the simulator
+stopped to check restoration. If 3D is unavailable, verify that Cockpit and
+Free-look explain the missing capability and that Overhead remains usable.
+
+The rebuilt native executable can also be tested against a minimal offline
+style under X11 with the renderer smoke test in the map renderer guide.
 
 #### Raspberry Pi 5 acceptance
 

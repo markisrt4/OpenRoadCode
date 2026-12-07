@@ -150,8 +150,10 @@ if TYPE_CHECKING:
         return view
 
     from apps.orcUi.frontend.tk.aircraft_details_rail import AircraftDetailsRail
+    from apps.orcUi.tracked_camera_runtime import TrackedCameraRuntimeMixin
     from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
     from ui.adsb.aircraft_details_ui_if import AircraftDetailsRequestHandlerIf, AircraftDetailsUiIf
+    from ui.navigation.aircraft_camera_if import AircraftCameraBackend
 
     def aircraft_details_view(rail: AircraftDetailsRail) -> AircraftDetailsUiIf:
         return rail
@@ -160,3 +162,6 @@ if TYPE_CHECKING:
         controller: AircraftOverlayController,
     ) -> AircraftDetailsRequestHandlerIf:
         return controller
+
+    def tracked_camera_runtime(runtime: TrackedCameraRuntimeMixin) -> AircraftCameraBackend:
+        return runtime

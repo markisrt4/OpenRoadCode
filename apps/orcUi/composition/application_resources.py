@@ -239,11 +239,15 @@ def create_navigation_maps(
     core: CoreComposition, cleanup: ResourceCleanup, aircraft: AircraftOverlayController
 ) -> tuple[CesiumMapRuntime, MapPlatformRequests]:
     """Own the map runtime and bind the retained position, route, and POI overlays."""
+    embedded_viewer = CesiumEmbeddedViewer(aircraft_state=lambda: aircraft.state)
     navigation_maps = CesiumMapRuntime(
         core.map_runtime,
-        CesiumEmbeddedViewer(aircraft_state=lambda: aircraft.state),
+        embedded_viewer,
         initial_view=initial_terrain_view,
+        aircraft_camera=core.map_camera,
+        aircraft_terrain_requirement=embedded_viewer.aircraft_camera_requirement(),
     )
+    aircraft.attach_aircraft_camera(navigation_maps)
     cleanup.callback(navigation_maps.close)
     navigation_map_requests = MapPlatformRequests(
         core.map_camera.request_handler,
