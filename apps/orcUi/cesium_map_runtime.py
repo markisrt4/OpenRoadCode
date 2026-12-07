@@ -30,7 +30,7 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
         )
         self._initial_view = initial_view or (
             lambda: CesiumViewerState(
-                GeoPoint(math.radians(42.3314), math.radians(-83.0458)),
+                GeoPoint(0.0, 0.0),
                 label="3D map",
                 destination_marker_visible=False,
             )
@@ -39,6 +39,8 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
         self._retained_view = None
         self._retained_host = None
         self._position = None
+        self._last_position = None
+        self._prewarm_pending = False
         self._position_received = 0.0
         self._position_revision = 0
         self._poll_timeouts = 0
@@ -88,7 +90,7 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
                 if os.environ.get("ORC_CESIUM_PREWARM") == "1":
                     with self._lock:
                         if MapPlatform.CESIUM in self._platforms:
-                            self._worker.submit(self._prewarm, self._generation)
+                            self._schedule_prewarm()
             except (OSError, RuntimeError) as error:
                 with self._lock:
                     self._state = replace(
@@ -96,6 +98,28 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
                     )
         else:
             self.request_platform(platform)
+
+    def _schedule_prewarm(self):
+        """Schedule only after a usable position and native host exist."""
+        if (
+            os.environ.get("ORC_CESIUM_PREWARM") == "1"
+            and MapPlatform.CESIUM in self._platforms
+            and self._host is not None
+            and self._last_position is not None
+            and self._state.requested is MapPlatform.MAPLIBRE
+            and not self._state.busy
+            and self._retained_view is None
+            and not self._prewarm_pending
+        ):
+            self._prewarm_pending = True
+            self._worker.submit(self._run_prewarm, self._generation)
+
+    def _run_prewarm(self, generation):
+        try:
+            self._prewarm(generation)
+        finally:
+            with self._lock:
+                self._prewarm_pending = False
 
     def _prewarm(self, generation):
         """Prepare a retained browser without stopping the native renderer."""
@@ -105,9 +129,9 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             host, size = self._host, self._size
             view = self._view or (
                 CesiumViewerState(
-                    self._position, label="3D map", destination_marker_visible=False
+                    self._last_position, label="3D map", destination_marker_visible=False
                 )
-                if self._position is not None
+                if self._last_position is not None
                 else self._initial_view()
             )
         started = time.monotonic()
@@ -155,11 +179,11 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             if platform is MapPlatform.CESIUM and self._view is None:
                 self._view = (
                     CesiumViewerState(
-                        self._position,
+                        self._last_position,
                         label="3D map",
                         destination_marker_visible=False,
                     )
-                    if self._position is not None
+                    if self._last_position is not None
                     else self._initial_view()
                 )
             self._generation += 1
@@ -223,8 +247,11 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             if self._closed:
                 return
             self._position = position
+            if position is not None:
+                self._last_position = position
             self._position_received = time.monotonic()
             self._position_revision += 1
+            self._schedule_prewarm()
 
     def update_poi_overlay(self, state):
         if not isinstance(state, PoiOverlayState):
