@@ -4,6 +4,7 @@ import math
 import tkinter as tk
 
 from ui.navigation.virtual_flight_if import FlightAction, VirtualFlightControlIf
+from ui.theme import UiTheme
 from ui.ui_widget import UiWidget
 
 _CONTROLS = (
@@ -25,17 +26,36 @@ _CONTROLS = (
 class VirtualFlightBar(tk.Frame, UiWidget):
     """Send semantic commands and render the latest flight snapshot."""
 
-    def __init__(self, parent: tk.Misc, handler: VirtualFlightControlIf) -> None:
+    def __init__(
+        self, parent: tk.Misc, handler: VirtualFlightControlIf, *, theme: UiTheme | None = None
+    ) -> None:
         super().__init__(parent)
+        if theme is not None:
+            self.configure(bg=theme.background)
         self._handler = handler
         self._instruments = tk.StringVar(master=self)
-        tk.Label(self, textvariable=self._instruments).pack(fill=tk.X)
+        instruments = tk.Label(self, textvariable=self._instruments)
+        instruments.pack(fill=tk.X)
         controls = tk.Frame(self)
+        if theme is not None:
+            instruments.configure(bg=theme.surface, fg=theme.text)
+            controls.configure(bg=theme.background)
         controls.pack(fill=tk.X)
         self._buttons: dict[FlightAction, tk.Button] = {}
         for label, action in _CONTROLS:
             button = tk.Button(controls, text=label, pady=7, command=lambda a=action: self._send(a))
-            button.pack(side=tk.LEFT, fill=tk.X, expand=True)
+            if theme is not None:
+                button.configure(
+                    bg=theme.control_background,
+                    fg=theme.control_text,
+                    activebackground=theme.control_active,
+                    activeforeground=theme.text,
+                    disabledforeground=theme.text_muted,
+                    relief=tk.FLAT,
+                )
+            row, column = divmod(len(self._buttons), 6)
+            button.grid(row=row, column=column, sticky="ew", padx=1, pady=1)
+            controls.columnconfigure(column, weight=1, uniform="flight")
             self._buttons[action] = button
 
     def _send(self, action: FlightAction) -> None:
