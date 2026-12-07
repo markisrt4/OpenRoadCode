@@ -41,6 +41,7 @@ def _camera_runtime() -> tuple[MapCameraRuntime, Mock]:
     runtime._renderer_client = renderer
     runtime._position_observers = []
     runtime._location_observers = []
+    runtime._manual_camera_observers = []
     runtime._last_dispatch_error = None
     runtime._current_position = GeoPoint(0.0, 0.0)
     runtime._course_reference = runtime._current_position
@@ -317,3 +318,15 @@ def test_callbacks_after_close_do_not_send_commands() -> None:
     runtime._on_motion_message(_motion(12.0, math.pi / 2))
     runtime._on_position_message(_position(0.0, 0.0))
     assert renderer.mock_calls == []
+
+
+def test_native_gesture_releases_external_camera_observers() -> None:
+    runtime, renderer = _camera_runtime()
+    takeover = Mock()
+    runtime.observe_manual_camera(takeover)
+    runtime._on_manual_camera_interaction({})
+    renderer.set_follow.assert_called_once_with(False)
+    takeover.assert_called_once_with()
+    runtime._closed = True
+    runtime._on_manual_camera_interaction({})
+    takeover.assert_called_once_with()

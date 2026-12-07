@@ -148,3 +148,15 @@ if TYPE_CHECKING:
 
     def spotify_account_dialog(view: SpotifyAccountDialog) -> SpotifyAccountUi:
         return view
+
+    from apps.orcUi.frontend.tk.aircraft_details_rail import AircraftDetailsRail
+    from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
+    from ui.adsb.aircraft_details_ui_if import AircraftDetailsRequestHandlerIf, AircraftDetailsUiIf
+
+    def aircraft_details_view(rail: AircraftDetailsRail) -> AircraftDetailsUiIf:
+        return rail
+
+    def aircraft_details_requests(
+        controller: AircraftOverlayController,
+    ) -> AircraftDetailsRequestHandlerIf:
+        return controller

@@ -64,6 +64,7 @@ class MapCameraRuntime:
         initial_position = self._load_cached_center(DEFAULT_POSITION_CACHE_DIRECTORY)
         self._current_position = initial_position
         self._position_observers: list[Callable[[GeoPoint | None], None]] = []
+        self._manual_camera_observers: list[Callable[[], None]] = []
         self._location_observers: list[Callable[[LocationSnapshot], None]] = []
         self._last_dispatch_error: tuple[str, str, str] | None = None
         self._logged_live_fix = False
@@ -154,6 +155,7 @@ class MapCameraRuntime:
         self._dispatcher.close()
         self._position_observers.clear()
         self._location_observers.clear()
+        self._manual_camera_observers.clear()
         self._renderer_client.close()
 
     @staticmethod
@@ -310,11 +312,17 @@ class MapCameraRuntime:
         if self._current_position is not None:
             observer(LocationSnapshot(self._current_position, source="cache", is_cached=True))
 
+    def observe_manual_camera(self, observer: Callable[[], None]) -> None:
+        """Notify subscribers when a gesture takes control of the native map."""
+        self._manual_camera_observers.append(observer)
+
     def _on_manual_camera_interaction(self, _payload: object) -> None:
         """Suspend follow when the user directly manipulates the native map."""
         if self._closed:
             return
         self._handler.request_follow(False)
+        for observer in self._manual_camera_observers:
+            observer()
 
     def _on_motion_message(self, message: MotionStateMessage) -> None:
         """Keep a followed map course-up while the vehicle is moving."""

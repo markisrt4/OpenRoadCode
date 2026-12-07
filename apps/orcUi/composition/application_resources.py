@@ -249,6 +249,7 @@ def create_navigation_maps(
         core.map_camera.request_handler,
         lambda _name, _args, _kwargs: None,
         navigation_maps.update_poi_overlay,
+        on_camera_takeover=lambda: aircraft.request_selected_aircraft_follow(False),
     )
     core.map_camera.observe_position(navigation_maps.update_position)
     route_overlay = RouteOverlayController(navigation_maps.update_route_overlay)
@@ -303,10 +304,16 @@ def create_aircraft_overlay(
     """Compose aircraft presentation and the navigation action."""
     app = core.app
     aircraft_overlay = AircraftOverlayController(
-        MapAircraftOverlayUi(core.map_camera.renderer_client)
+        MapAircraftOverlayUi(core.map_camera.renderer_client),
+        camera=core.map_camera.request_handler,
     )
     core.map_camera.observe_location(
-        lambda snapshot: aircraft_overlay.update_vehicle_position(snapshot.point)
+        lambda snapshot: app.dispatch_ui(
+            lambda: aircraft_overlay.update_vehicle_position(snapshot.point)
+        )
+    )
+    core.map_camera.observe_manual_camera(
+        lambda: app.dispatch_ui(lambda: aircraft_overlay.request_selected_aircraft_follow(False))
     )
 
     def open_aircraft_map() -> None:

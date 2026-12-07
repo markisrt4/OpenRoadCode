@@ -15,12 +15,20 @@ from ui.adsb.aircraft_details_ui_if import (
 from ui.adsb.aircraft_overlay_request_handler_if import AircraftOverlayRequestHandlerIf
 from ui.adsb.aircraft_overlay_state import AircraftOverlayState, AircraftPoint
 from ui.adsb.aircraft_overlay_ui_if import AircraftOverlayUiIf
-from ui.navigation import GeoPoint
+from ui.navigation import GeoPoint, MapRequestHandlerIf
 
 
 class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetailsRequestHandlerIf):
-    def __init__(self, view: AircraftOverlayUiIf, *, visible: bool = True) -> None:
+    def __init__(
+        self,
+        view: AircraftOverlayUiIf,
+        *,
+        visible: bool = True,
+        camera: MapRequestHandlerIf | None = None,
+    ) -> None:
         self._view = view
+        self._camera = camera
+        self._last_follow_point: GeoPoint | None = None
         self._details_ui: AircraftDetailsUiIf | None = None
         self._details_expanded = False
         self._vehicle: GeoPoint | None = None
@@ -34,6 +42,25 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
         return self._state
 
     def _publish(self) -> None:
+        if self._camera is not None:
+            point = next(
+                (
+                    item.position
+                    for item in self._state.aircraft
+                    if self._state.enabled
+                    and item.icao.upper() == self._state.follow_icao
+                    and not item.stale
+                ),
+                None,
+            )
+            if (
+                point is not None
+                and point != self._last_follow_point
+                and isfinite(point.latitude_rad)
+                and isfinite(point.longitude_rad)
+            ):
+                self._camera.request_center_on(point)
+            self._last_follow_point = point
         self._view.set_aircraft_overlay_state(self._state)
         self._publish_details()
         if self._overhead_center is not None and self._state.enabled:
@@ -68,13 +95,15 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
             None,
         )
         distance, bearing = relative_position(
-            self._vehicle, selected.position if selected else None
+            self._vehicle, selected.position if selected and not selected.stale else None
         )
         self._details_ui.set_aircraft_details_state(
             AircraftDetailsState(
                 aircraft=selected,
                 expanded=self._details_expanded and selected is not None,
                 following=selected is not None and self._state.follow_icao == selected.icao.upper(),
+                stale=selected is not None and selected.stale,
+                trail_visible=self._state.trail_visible,
                 distance_m=distance,
                 bearing_rad=bearing,
                 status=self._state.status,
@@ -88,14 +117,25 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
 
     def set_ui(self, ui: AircraftDetailsUiIf | None) -> None:
         self._details_ui = ui
+        if ui is None and self._state.follow_icao is not None:
+            self.request_aircraft_follow(None)
         self._publish_details()
 
     def request_aircraft_details_expanded(self, expanded: bool) -> None:
-        self._details_expanded = expanded and self._state.selected_icao is not None
+        if not expanded:
+            self.request_aircraft_selection(None)
+            return
+        self._details_expanded = self._state.selected_icao is not None
         self._publish_details()
 
     def request_selected_aircraft_follow(self, enabled: bool) -> None:
         self.request_aircraft_follow(self._state.selected_icao if enabled else None)
+
+    def request_selected_aircraft_trail(self, visible: bool) -> None:
+        if self._state.selected_icao is None or self._state.trail_visible == visible:
+            return
+        self._state = replace(self._state, trail_visible=visible)
+        self._publish()
 
     def set_aircraft(self, aircraft: Iterable[AircraftPoint]) -> None:
         """Replace the full snapshot, dropping selections that have expired."""
@@ -114,7 +154,14 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
         self._publish()
 
     def request_aircraft_visible(self, visible: bool) -> None:
-        self._state = replace(self._state, enabled=bool(visible))
+        if not visible:
+            self._details_expanded = False
+        self._state = replace(
+            self._state,
+            enabled=visible,
+            selected_icao=self._state.selected_icao if visible else None,
+            follow_icao=self._state.follow_icao if visible else None,
+        )
         self._publish()
 
     def request_aircraft_selection(self, icao: str | None) -> None:
@@ -133,8 +180,10 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
         icao = icao.upper() if icao else None
         if icao and icao not in {item.icao.upper() for item in self._state.aircraft}:
             icao = None
-        self._state = replace(self._state, follow_icao=icao)
-        self._publish()
+        if self._state.follow_icao != icao:
+            self._last_follow_point = None
+            self._state = replace(self._state, follow_icao=icao)
+            self._publish()
 
     def request_aircraft_replay(self) -> None:
         self._publish()

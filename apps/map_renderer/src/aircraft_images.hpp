@@ -56,7 +56,7 @@ inline mbgl::PremultipliedImage aircraftImage(bool selected, unsigned kind = 0)
     mbgl::PremultipliedImage image({aircraftImageSize, aircraftImageSize});
     const std::array<unsigned, 3> color = selected
         ? std::array<unsigned, 3>{255, 202, 85}
-        : std::array<unsigned, 3>{255, 77, 216};
+        : std::array<unsigned, 3>{0, 191, 255};
     for (unsigned y = 0; y < aircraftImageSize; ++y)
     {
         for (unsigned x = 0; x < aircraftImageSize; ++x)

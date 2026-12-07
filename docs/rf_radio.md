@@ -75,6 +75,19 @@ assigned the same serial and uses a separate supervised instance when assigned a
 different serial. To free a shared radio receiver, stop reception before
 starting NOAA or ADS-B. The on-demand `libsdrforge-adsb@.service` uses the assigned USB serial and runs with the desktop user's permissions. Use the aircraft tracking control to start or stop tracking. ORC consumes REST snapshots on port 5574 and ZeroMQ updates on port 5575.
 
+### Aircraft details on the navigation map
+
+Tap an aircraft on the native map to open its instrument rail. Follow keeps the
+camera centered on new fixes for that aircraft. Drag the map, recenter on the vehicle, or close the rail to release the
+aircraft camera. Trail controls visibility of the amber path
+while the selected track continues accumulating fixes. More shows the available
+flight and receiver fields. The overview uses nautical miles, knots and feet.
+
+The header uses an offline generic silhouette and marks simulated feeds.
+Missing or stale readings display an em dash. The altitude history uses
+observation times, keeps up to 120 samples from the last five minutes of
+observations, and resets when the selection changes or closes.
+
 #### Raspberry Pi 5 acceptance
 
 From the OpenRoadCode checkout, with the UI closed:

@@ -21,6 +21,7 @@ class AircraftDetailsState:
     distance_m: float | None = None
     bearing_rad: float | None = None
     status: str = ""
+    trail_visible: bool = True
 
 
 class AircraftDetailsUiIf(ABC):
@@ -61,6 +62,13 @@ class AircraftDetailsRequestHandlerIf(ABC):
     def request_selected_aircraft_follow(self, enabled: bool) -> None:
         """Request overhead following of the selected aircraft.
         @param enabled Whether aircraft following is requested.
+        """
+        ...
+
+    @abstractmethod
+    def request_selected_aircraft_trail(self, visible: bool) -> None:
+        """Show or hide the selected aircraft's retained map trail.
+        @param visible Whether the selected trail should be drawn.
         """
         ...
 

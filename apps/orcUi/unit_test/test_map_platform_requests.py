@@ -60,3 +60,17 @@ def test_native_zoom_and_pan_reach_original_handler():
     requests.request_pan_screen(right_px=120, up_px=-60)
     native.request_zoom.assert_called_once_with(5.5)
     native.request_pan_screen.assert_called_once_with(120, -60)
+
+
+def test_map_controls_release_aircraft_camera_except_when_zooming() -> None:
+    native = Mock()
+    camera = Mock()
+    requests = MapPlatformRequests(native, Mock(), on_camera_takeover=camera)
+    requests.request_zoom(12)
+    camera.assert_not_called()
+    requests.request_recenter()
+    requests.request_center_on(GeoPoint(0, 0))
+    requests.request_pan_screen(20, 30)
+    requests.request_follow(True)
+    assert camera.call_count == 4
+    native.request_follow.assert_called_once_with(True)

@@ -1,81 +1,83 @@
 # SPDX-License-Identifier: MIT
-"""Draw the generic aircraft illustration for the details rail."""
+"""Draw a generic aircraft silhouette and vector instrument icons."""
 
 import tkinter as tk
 
 from ui.theme import UiTheme
 
+from .aircraft_instruments import blend
 
-def draw_aircraft(canvas: tk.Canvas, theme: UiTheme) -> None:
-    canvas.delete("all")
-    width = canvas.winfo_width()
-    height = canvas.winfo_height()
-    if width < 40:
-        return
-    scale = min(width / 280, height / 100)
 
-    def points(*coords: float) -> list[float]:
-        return [
-            (width / 2 if index % 2 == 0 else height / 2) + value * scale
-            for index, value in enumerate(coords)
-        ]
-
-    for offset in (-35, -15, 5, 25):
-        canvas.create_line(*points(-135, offset, 135, offset), fill=theme.border)
-    canvas.create_polygon(
-        *points(
-            -105,
-            7,
-            -70,
-            -5,
-            -12,
-            -9,
-            -48,
-            -40,
-            -32,
-            -43,
-            24,
-            -11,
-            83,
-            -8,
-            111,
-            0,
-            120,
-            8,
-            95,
-            14,
-            25,
-            15,
-            -30,
-            43,
-            -49,
-            40,
-            -14,
-            15,
-            -72,
-            17,
-            -105,
-            24,
-            -115,
-            20,
-            -92,
-            9,
-            -117,
-            -15,
-            -106,
-            -17,
-        ),
-        fill="#a8bac8",
-        outline="#e0eaf0",
-        width=1,
-    )
-    canvas.create_line(*points(-70, 6, 99, 6), fill="#526b80", width=2)
-    canvas.create_polygon(*points(83, -5, 103, 0, 93, 4, 77, 1), fill="#203a50")
-    canvas.create_text(
+def draw_aircraft(canvas: tk.Canvas, theme: UiTheme, x: float, y: float, scale: float) -> None:
+    """Draw a generic planform at a specified location inside the header."""
+    outline = (
+        0,
+        -34,
+        4,
+        -28,
+        6,
+        -10,
+        35,
         8,
-        height - 7,
-        anchor="sw",
-        text="GENERIC AIRCRAFT",
-        fill=theme.text_muted,
-        font=("TkDefaultFont", 8),
+        35,
+        14,
+        7,
+        5,
+        6,
+        21,
+        15,
+        28,
+        15,
+        32,
+        0,
+        27,
+        -15,
+        32,
+        -15,
+        28,
+        -6,
+        21,
+        -7,
+        5,
+        -35,
+        14,
+        -35,
+        8,
+        -6,
+        -10,
+        -4,
+        -28,
     )
+    points = [(x if index % 2 == 0 else y) + number * scale for index, number in enumerate(outline)]
+    canvas.create_polygon(
+        *points,
+        fill=blend(canvas, theme.surface, theme.accent_primary, 0.36),
+        outline=theme.text_muted,
+        width=1,
+        tags="artwork",
+    )
+    canvas.create_line(
+        x,
+        y - 21 * scale,
+        x,
+        y + 22 * scale,
+        fill=theme.text_muted,
+        tags="artwork",
+    )
+
+
+def draw_instrument_icon(canvas: tk.Canvas, index: int, color: str) -> None:
+    paths = (
+        ((0, 13, 4, 6, 7, 10, 11, 2, 16, 13, 0, 13),),
+        ((0, 12, 2, 6, 8, 3, 14, 6, 16, 12), (8, 12, 12, 7)),
+        ((3, 13, 7, 2, 15, 6, 3, 13),),
+        ((8, 1, 8, 14), (4, 5, 8, 1, 12, 5), (4, 10, 8, 14, 12, 10)),
+        ((1, 8, 15, 8), (5, 4, 1, 8, 5, 12), (11, 4, 15, 8, 11, 12)),
+        (
+            (8, 1, 14, 4, 16, 8, 13, 13, 8, 15, 3, 13, 0, 8, 3, 3, 8, 1),
+            (5, 11, 8, 5, 11, 5, 8, 11, 5, 11),
+        ),
+    )
+    for path in paths[index]:
+        coords = [number + (10 if i % 2 == 0 else 6) for i, number in enumerate(path)]
+        canvas.create_line(*coords, fill=color, width=1.4)
