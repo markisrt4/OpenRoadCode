@@ -102,6 +102,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._panel: NavigationPanel | None = None
         self._flight_bar: VirtualFlightBar | None = None
         self._aircraft_chase_requested = False
+        self._overhead_pending = False
         self._aircraft_handler = aircraft_handler
         self._aircraft_source = aircraft_source
         self._aircraft_rail: AircraftDetailsRail | None = None
@@ -251,6 +252,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         """Route aircraft camera actions through the existing map runtime."""
         if self._aircraft_handler is None or self._map_platform is None:
             return
+        self._overhead_pending = False
         if platform is None:
             self._aircraft_handler.set_overhead_center(None)
             self._aircraft_chase_requested = False
@@ -263,10 +265,31 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._aircraft_chase_requested = platform is MapPlatform.CESIUM
         self._aircraft_handler.set_overhead_center(None)
         self._aircraft_handler.request_selected_aircraft_follow(True)
-        self.request_map_platform(platform)
         if platform is MapPlatform.MAPLIBRE:
+            self._map_platform.request_follow(False)
             self._map_request_handler.request_follow(False)
-            self._aircraft_handler.set_overhead_center(self._map_request_handler.request_center_on)
+        if self._map_platform.state.active is not platform or self._map_platform.state.busy:
+            self.request_map_platform(platform)
+        if platform is MapPlatform.MAPLIBRE:
+            self._overhead_pending = True
+            self._activate_overhead_camera()
+
+    def _activate_overhead_camera(self) -> None:
+        """Apply overhead camera settings only after MapLibre is ready."""
+        if not self._overhead_pending or self._map_platform is None:
+            return
+        state = self._map_platform.state
+        if state.busy or state.active is not MapPlatform.MAPLIBRE:
+            return
+        if self._aircraft_handler is None:
+            return
+        self._overhead_pending = False
+        self._map_platform.request_follow(False)
+        self._map_request_handler.request_follow(False)
+        self._map_request_handler.request_pitch(0.0)
+        self._map_request_handler.request_bearing(0.0)
+        self._map_request_handler.request_zoom(12.0)
+        self._aircraft_handler.set_overhead_center(self._map_request_handler.request_center_on)
 
     def _poll_aircraft_selection(self, generation: int) -> None:
         if generation != self._platform_generation or self._panel is None:
@@ -369,6 +392,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._map_platform.resize(width, height, self._panel.winfo_toplevel().winfo_id())
         state = self._map_platform.state
         self._panel.apply_map_platform_state(state)
+        self._activate_overhead_camera()
         if self._flight_bar is not None:
             if (
                 state.active is MapPlatform.CESIUM
