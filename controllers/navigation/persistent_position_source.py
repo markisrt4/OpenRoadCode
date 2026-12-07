@@ -64,8 +64,8 @@ class PersistentPositionSource(PositionSourceIf):
         if (
             not state.is_cached
             and state.has_fix
-            and state.latitude_deg is not None
-            and state.longitude_deg is not None
+            and state.latitude_rad is not None
+            and state.longitude_rad is not None
             and self._cache_write_due()
         ):
             try:
