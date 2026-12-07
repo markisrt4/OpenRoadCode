@@ -282,7 +282,11 @@ class _Handler(BaseHTTPRequestHandler):
                 self.send_error(404)
             else:
                 content_type = "image/jpeg" if parts[1] == "imagery.jpg" else "application/json"
-                self._send(candidate.read_bytes(), content_type)
+                self._send(
+            candidate.read_bytes(),
+            content_type,
+            cache_control="private, max-age=3600" if path.startswith("/sdk/") else "no-store",
+        )
             return
         if path.startswith("/sdk/"):
             root, relative = self.owner._sdk, path.removeprefix("/sdk/")
@@ -306,11 +310,11 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(b"{}", "application/json")
         self.owner.close_requested.set()
 
-    def _send(self, body, content_type):
+    def _send(self, body, content_type, *, cache_control="no-store"):
         self.send_response(200)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache_control)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         try:
