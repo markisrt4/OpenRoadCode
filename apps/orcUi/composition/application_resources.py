@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import math
 import os
 import sys
 from collections.abc import Callable
@@ -182,9 +181,9 @@ def _report(
 
 
 def initial_terrain_view() -> CesiumViewerState:
-    """Use the current position, retaining the existing Detroit fallback."""
+    """Use the current position or a neutral globe when no fix exists."""
     return CesiumViewerState(
-        get_current_position() or GeoPoint(math.radians(42.3314), math.radians(-83.0458)),
+        get_current_position() or GeoPoint(0.0, 0.0),
         label="3D map",
         destination_marker_visible=False,
     )
