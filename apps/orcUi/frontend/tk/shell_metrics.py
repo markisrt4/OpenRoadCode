@@ -31,9 +31,8 @@ def default_window_geometry(target: str | None, screen_width: int, screen_height
     """Size the startup window using the display's logical pixel dimensions."""
     if target == "termux":
         # Reserve room for X11 window borders, the title bar and desktop panels.
-        preferred_width = 840 if screen_height > screen_width else 1050
-        width = max(1, min(preferred_width, screen_width - 16))
-        height = max(1, min(600, screen_height - 64))
+        width = max(1, min(1050, screen_width - 16))
+        height = max(1, min(TARGET_HEIGHT, screen_height - 64))
     else:
         width = min(TARGET_WIDTH, screen_width)
         height = min(TARGET_HEIGHT, screen_height)

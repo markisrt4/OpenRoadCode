@@ -47,10 +47,11 @@ def test_escape_restores_decorations_without_closing_orc() -> None:
 @pytest.mark.parametrize(
     ("width", "height", "expected"),
     [
-        (960, 1600, "840x600"),
-        (1050, 730, "1034x600"),
-        (800, 1600, "784x600"),
-        (1280, 720, "1050x600"),
+        (1080, 2017, "1050x720"),
+        (960, 1600, "944x720"),
+        (1050, 730, "1034x666"),
+        (800, 1600, "784x720"),
+        (1280, 720, "1050x656"),
         (1280, 600, "1050x536"),
     ],
 )
@@ -64,12 +65,12 @@ def test_termux_refits_after_the_x11_display_changes(monkeypatch: pytest.MonkeyP
     root.winfo_screenwidth.side_effect = [1280, 860]
     root.winfo_screenheight.side_effect = [720, 1600]
     root.winfo_width.return_value = 1050
-    root.winfo_height.return_value = 600
+    root.winfo_height.return_value = 656
     root.winfo_rootx.return_value = 50
     root.winfo_rooty.return_value = 30
 
     configure_window(root, "termux", False, False, Mock())
-    root.geometry.assert_called_once_with("1050x600")
+    root.geometry.assert_called_once_with("1050x656")
     _, refit, window = root.after.call_args.args
     refit(window)
-    root.geometry.assert_called_with("840x600+0+0")
+    root.geometry.assert_called_with("844x656+0+0")
