@@ -62,8 +62,12 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         self._label(title, "Radar timeline", bold=True).pack(side=tk.LEFT)
         self._button(title, "Close  ×", on_close, width=100).pack(side=tk.RIGHT)
         summary = tk.Frame(
-            self._body, bg=ui.surface_alt, padx=10, pady=5,
-            highlightthickness=1, highlightbackground=ui.border,
+            self._body,
+            bg=ui.surface_alt,
+            padx=10,
+            pady=5,
+            highlightthickness=1,
+            highlightbackground=ui.border,
         )
         summary.grid(row=1, column=0, sticky="ew", pady=3)
         self._visibility = self._button(summary, "Radar off", on_toggle, width=126)
@@ -91,8 +95,12 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
             self._tab_buttons[key] = button
         self._pages = {
             key: tk.Frame(
-                self._body, bg=ui.surface_alt, padx=8, pady=5,
-                highlightthickness=1, highlightbackground=ui.border,
+                self._body,
+                bg=ui.surface_alt,
+                padx=8,
+                pady=5,
+                highlightthickness=1,
+                highlightbackground=ui.border,
             )
             for key in ("playback", "display")
         }
@@ -464,9 +472,7 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
             label = frame_time
         mode_label = " · ".join(filter(None, (mode, detail, "Loading…" if loading else "")))
         self._frame_mode.configure(text=mode_label)
-        self._timestamp.configure(
-            text=label, font=("Sans", -27 if frame_time else -15, "bold")
-        )
+        self._timestamp.configure(text=label, font=("Sans", -27 if frame_time else -15, "bold"))
         self._compact_timestamp.configure(text=f"{mode_label}  ·  {label}")
         self._oldest.configure(
             text=datetime.fromtimestamp(times[0]).strftime("%I:%M %p").lstrip("0")

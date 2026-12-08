@@ -29,9 +29,7 @@ class CityWeatherDetailsPopup(tk.Toplevel, UiWidget):
         body.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         header = tk.Frame(body, bg=ui.surface)
         header.pack(fill=tk.X)
-        self._title = tk.Label(
-            header, bg=ui.surface, fg=ui.text, font=("Sans", 18, "bold")
-        )
+        self._title = tk.Label(header, bg=ui.surface, fg=ui.text, font=("Sans", 18, "bold"))
         self._title.pack(side=tk.LEFT)
         TouchButton(header, "Close  ×", on_close, ui, width=110).pack(side=tk.RIGHT)
         self._time = tk.Label(

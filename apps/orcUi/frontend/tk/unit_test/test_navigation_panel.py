@@ -122,7 +122,8 @@ def test_first_views_click_allocates_drawer_and_controls_return_below_views(
             root.update()
             assert panel._map_control_pages[page].winfo_viewable()
             back = next(
-                widget for widget in panel._map_control_pages[page].winfo_children()
+                widget
+                for widget in panel._map_control_pages[page].winfo_children()
                 if isinstance(widget, tk.Button)
             )
             back.invoke()

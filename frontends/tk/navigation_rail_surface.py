@@ -8,8 +8,8 @@ from dataclasses import replace
 
 from ui.theme.ui_theme import UiTheme
 
-
 NAVIGATION_TOOLBAR_FONT = ("Sans", 10, "bold")
+
 
 def navigation_rail_theme(parent: tk.Misc, ui: UiTheme) -> UiTheme:
     """Use the aircraft rail's navy palette when the application's theme is dark."""
@@ -43,12 +43,35 @@ def draw_rail_backdrop(parent: tk.Misc, theme: Callable[[], UiTheme]) -> Callabl
         if radius < 2:
             return
         canvas.create_polygon(
-            radius, 1, right - radius, 1, right, 1,
-            right, radius, right, bottom - radius, right, bottom,
-            right - radius, bottom, radius, bottom, 1, bottom,
-            1, bottom - radius, 1, radius, 1, 1,
-            smooth=True, fill=ui.surface, outline=ui.accent_primary,
-            width=2, tags="outline",
+            radius,
+            1,
+            right - radius,
+            1,
+            right,
+            1,
+            right,
+            radius,
+            right,
+            bottom - radius,
+            right,
+            bottom,
+            right - radius,
+            bottom,
+            radius,
+            bottom,
+            1,
+            bottom,
+            1,
+            bottom - radius,
+            1,
+            radius,
+            1,
+            1,
+            smooth=True,
+            fill=ui.surface,
+            outline=ui.accent_primary,
+            width=2,
+            tags="outline",
         )
 
     canvas.bind("<Configure>", lambda _event: repaint())

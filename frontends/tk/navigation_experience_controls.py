@@ -17,7 +17,6 @@ from ui.navigation.navigation_experience_if import (
 from ui.navigation.poi_models import PoiCategory, TransitMode
 from ui.navigation.waze_gesture_if import WazeGesture
 
-
 _VIEW_COPY = {
     NavigationExperience.ROAD: ("Road Map", "Streets, routes, and nearby places"),
     NavigationExperience.WAZE: ("Waze", "Live traffic and navigation"),
@@ -86,7 +85,9 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self._canvas.pack(fill=tk.BOTH, expand=True, padx=7, pady=(0, 7))
         self._content = tk.Frame(self._canvas, bg=rail.surface)
         window = self._canvas.create_window(0, 0, window=self._content, anchor="nw")
-        self._canvas.bind("<Configure>", lambda e: self._canvas.itemconfigure(window, width=e.width))
+        self._canvas.bind(
+            "<Configure>", lambda e: self._canvas.itemconfigure(window, width=e.width)
+        )
         self._content.bind(
             "<Configure>", lambda e: self._canvas.configure(scrollregion=self._canvas.bbox("all"))
         )
@@ -298,9 +299,12 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         button = self._button(parent, text, command)
         rail = self._rail_ui
         button.configure(
-            bg=rail.control_background, fg=rail.control_text,
-            activebackground=rail.control_active, activeforeground=rail.text,
-            highlightthickness=1, highlightbackground=rail.border,
+            bg=rail.control_background,
+            fg=rail.control_text,
+            activebackground=rail.control_active,
+            activeforeground=rail.text,
+            highlightthickness=1,
+            highlightbackground=rail.border,
             highlightcolor=rail.accent_primary,
         )
         return button
@@ -325,8 +329,12 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
                     detail = "Not available on this device"
                 card.configure(
                     text=("✓  " if selected else "") + title + "\n" + detail,
-                    highlightbackground=self._rail_ui.accent_primary if selected else self._rail_ui.border,
-                    bg=self._rail_ui.control_active if selected else self._rail_ui.control_background,
+                    highlightbackground=self._rail_ui.accent_primary
+                    if selected
+                    else self._rail_ui.border,
+                    bg=self._rail_ui.control_active
+                    if selected
+                    else self._rail_ui.control_background,
                     fg=self._rail_ui.control_text,
                     activebackground=self._rail_ui.control_active,
                     activeforeground=self._rail_ui.control_text,
@@ -410,8 +418,12 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
                 self._previews[experience] = preview
         left = kind == "places"
         self._drawer.place(
-            relx=0.0 if left else 1.0, x=x if left else 0, y=y,
-            anchor="nw" if left else "ne", width=width, height=max(1, height),
+            relx=0.0 if left else 1.0,
+            x=x if left else 0,
+            y=y,
+            anchor="nw" if left else "ne",
+            width=width,
+            height=max(1, height),
         )
         self._drawer.lift()
         self._canvas.yview_moveto(0)
@@ -432,17 +444,26 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
                     widget.configure(fg=ui.text)
             elif isinstance(widget, (tk.Button, tk.Menubutton, tk.Menu)):
                 widget.configure(
-                    bg=ui.control_background, fg=ui.control_text, activebackground=ui.control_active,
+                    bg=ui.control_background,
+                    fg=ui.control_text,
+                    activebackground=ui.control_active,
                 )
                 if not isinstance(widget, tk.Menu) and widget.cget("highlightthickness"):
-                    widget.configure(highlightbackground=ui.border, highlightcolor=ui.accent_primary)
+                    widget.configure(
+                        highlightbackground=ui.border, highlightcolor=ui.accent_primary
+                    )
             for child in widget.winfo_children():
                 repaint(child, ui)
 
         repaint(self)
         repaint(self._drawer)
         for surface in (
-            self._drawer, self._title.master, self._title, self._canvas, self._content, self._views
+            self._drawer,
+            self._title.master,
+            self._title,
+            self._canvas,
+            self._content,
+            self._views,
         ):
             surface.configure(bg=rail.surface)
         self._title.configure(fg=rail.text)

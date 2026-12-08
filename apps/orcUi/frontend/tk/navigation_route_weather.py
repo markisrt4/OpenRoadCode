@@ -25,7 +25,7 @@ from ui.weather.weather_overlay_state import (
 
 from .city_weather_controls import CityWeatherControls
 from .city_weather_details_popup import CityWeatherDetailsPopup
-from .navigation_weather_popup import WeatherPopupPositioning
+from .navigation_weather_popup import WeatherPopupPositioning, weather_panel_label
 
 
 class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, UiWidget):
@@ -35,8 +35,10 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         self._host, self._theme, self._unit_system = host, theme, unit_system
         self._handler: WeatherOverlayRequestHandlerIf | None = None
         self._city_state = CityWeatherOverlayState()
-        self._model_state = ModelWeatherOverlayState()
-        self._route_state = RouteWeatherOverlayState()
+        self._model_state, self._route_state = (
+            ModelWeatherOverlayState(),
+            RouteWeatherOverlayState(),
+        )
         self._panel = self._popup = self._city_banner = None
         self._city_details_popup = None
         self._city_controls = None
@@ -170,20 +172,7 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         body.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         body.grid_columnconfigure(0, weight=1)
 
-        def label(parent, text, *, height=0, primary=False):
-            item = tk.Label(
-                parent,
-                text=text,
-                bg=parent.cget("bg"),
-                fg=ui.text,
-                font=("Sans", 13, "bold") if primary else ("Sans", 11),
-                anchor="w",
-                justify=tk.LEFT,
-                wraplength=580,
-                height=height,
-            )
-            item.pack(fill=tk.X, pady=3)
-            return item
+        label = partial(weather_panel_label, foreground=ui.text)
 
         def button(parent, text, command, *, width=None):
             widget = TouchButton(parent, text, command, ui, width, outlined=True)
@@ -203,8 +192,7 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         button(title, "Close  ×", self._close_popup, width=110).pack(side=tk.RIGHT)
         tabs = tk.Frame(body, bg=ui.surface)
         tabs.grid(row=1, column=0, sticky="ew", pady=(0, 6))
-        self._weather_tabs = {}
-        self._weather_pages = {}
+        self._weather_tabs, self._weather_pages = {}, {}
         for column, (key, caption) in enumerate(
             (("map", "Map"), ("route", "Route"), ("cities", "Cities"))
         ):
@@ -213,12 +201,18 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             tab.grid(row=0, column=column, sticky="ew", padx=3)
             self._weather_tabs[key] = tab
             page = tk.Frame(
-                body, bg=ui.surface_alt, padx=8, pady=6,
-                highlightthickness=1, highlightbackground=ui.border,
+                body,
+                bg=ui.surface_alt,
+                padx=8,
+                pady=6,
+                highlightthickness=1,
+                highlightbackground=ui.border,
             )
             page.grid(row=2, column=0, sticky="nsew")
             self._weather_pages[key] = page
-        map_tab, route_tab, city_tab = (self._weather_pages[key] for key in ("map", "route", "cities"))
+        map_tab, route_tab, city_tab = (
+            self._weather_pages[key] for key in ("map", "route", "cities")
+        )
         self._map_status = label(map_tab, "", height=2, primary=True)
         self._legend = tk.Frame(map_tab, bg=ui.surface_alt)
         self._legend.pack(fill=tk.X, pady=4)

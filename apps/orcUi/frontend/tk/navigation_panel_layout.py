@@ -172,25 +172,56 @@ def _build_map_controls(panel, body: tk.Frame) -> None:
         radius = 14
         outline.delete("outline")
         outline.create_polygon(
-            radius, 1, right - radius, 1, right, 1,
-            right, radius, right, bottom - radius, right, bottom,
-            right - radius, bottom, radius, bottom, 1, bottom,
-            1, bottom - radius, 1, radius, 1, 1,
-            smooth=True, fill=ui.surface, outline=ui.accent_primary, width=2, tags="outline",
+            radius,
+            1,
+            right - radius,
+            1,
+            right,
+            1,
+            right,
+            radius,
+            right,
+            bottom - radius,
+            right,
+            bottom,
+            right - radius,
+            bottom,
+            radius,
+            bottom,
+            1,
+            bottom,
+            1,
+            bottom - radius,
+            1,
+            radius,
+            1,
+            1,
+            smooth=True,
+            fill=ui.surface,
+            outline=ui.accent_primary,
+            width=2,
+            tags="outline",
         )
 
     outline.bind("<Configure>", draw_outline)
     header = tk.Frame(controls, bg=ui.surface)
     header.pack(fill=tk.X, padx=8, pady=(6, 1))
     tk.Label(
-        header, text="Navigation Controls", anchor="w", bg=ui.surface, fg=ui.text,
+        header,
+        text="Navigation Controls",
+        anchor="w",
+        bg=ui.surface,
+        fg=ui.text,
         font=("Sans", -14, "bold"),
     ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(3, 4))
     panel._map_controls_toggle = panel._control(
         header, "×", panel._toggle_map_controls_drawer, ui.accent_primary
     )
     panel._map_controls_toggle.configure(
-        font=("Sans", -20, "bold"), width=3, height=1, pady=7,
+        font=("Sans", -20, "bold"),
+        width=3,
+        height=1,
+        pady=7,
     )
     panel._map_controls_toggle.pack(side=tk.RIGHT)
     panel._add_tooltip(panel._map_controls_toggle, "Hide navigation controls")
@@ -216,7 +247,10 @@ def _build_map_controls(panel, body: tk.Frame) -> None:
 
     def card(row, columns, *, gap=5):
         frame = tk.Frame(
-            content, bg=ui.surface_alt, highlightthickness=1, highlightbackground=ui.border,
+            content,
+            bg=ui.surface_alt,
+            highlightthickness=1,
+            highlightbackground=ui.border,
         )
         frame.grid(row=row, column=0, sticky="nsew", pady=(0, gap))
         for column in range(columns):
@@ -226,8 +260,12 @@ def _build_map_controls(panel, body: tk.Frame) -> None:
 
     def caption(parent, row, text):
         tk.Label(
-            parent, text=text, bg=ui.surface_alt, fg=ui.text_muted,
-            font=("Sans", -12, "bold"), anchor="w",
+            parent,
+            text=text,
+            bg=ui.surface_alt,
+            fg=ui.text_muted,
+            font=("Sans", -12, "bold"),
+            anchor="w",
         ).grid(row=row, column=0, columnspan=3, sticky="ew", padx=6)
 
     orientation = card(0, 2)
@@ -252,8 +290,13 @@ def _build_map_controls(panel, body: tk.Frame) -> None:
         (3, 1, "↓", -1, 0, "down"),
     ):
         widget = button(
-            pan, label, lambda u=up, r=right: panel._pan(u, r), row, column,
-            ui.accent_primary, icon=True,
+            pan,
+            label,
+            lambda u=up, r=right: panel._pan(u, r),
+            row,
+            column,
+            ui.accent_primary,
+            icon=True,
         )
         panel._add_tooltip(widget, f"Pan the map {direction} on screen (turns follow off)")
     center = button(pan, "⌖", panel._recenter, 2, 1, ui.accent_primary, icon=True)
@@ -266,19 +309,33 @@ def _build_map_controls(panel, body: tk.Frame) -> None:
         view.grid_rowconfigure(row, weight=1, uniform="view")
     for column, label, delta, tooltip in ((0, "−", -1, "Zoom out"), (2, "+", 1, "Zoom in")):
         widget = button(
-            view, label, lambda d=delta: panel._change_zoom(d), 1, column,
-            ui.accent_primary, icon=True,
+            view,
+            label,
+            lambda d=delta: panel._change_zoom(d),
+            1,
+            column,
+            ui.accent_primary,
+            icon=True,
         )
         panel._add_tooltip(widget, tooltip)
     readout = tk.Label(
-        view, textvariable=panel._zoom_text, bg=ui.surface_alt, fg=ui.text, font=("Sans", -13, "bold")
+        view,
+        textvariable=panel._zoom_text,
+        bg=ui.surface_alt,
+        fg=ui.text,
+        font=("Sans", -13, "bold"),
     )
     readout.grid(row=1, column=1, sticky="nsew")
     panel._add_tooltip(readout, "Current map zoom level")
     for column, label, delta, direction in ((0, "↘", -5, "Decrease"), (2, "↗", 5, "Increase")):
         widget = button(
-            view, label, lambda d=delta: panel._change_pitch(d), 3, column,
-            ui.accent_primary, icon=True,
+            view,
+            label,
+            lambda d=delta: panel._change_pitch(d),
+            3,
+            column,
+            ui.accent_primary,
+            icon=True,
         )
         panel._add_tooltip(widget, f"{direction} map tilt (turns follow off)")
     dimension = button(view, "2D / 3D", panel._toggle_map_dimension, 3, 1)

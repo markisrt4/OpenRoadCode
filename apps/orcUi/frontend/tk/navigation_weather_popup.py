@@ -3,6 +3,24 @@
 
 """Geometry and outside-tap handling for the navigation Weather popup."""
 
+import tkinter as tk
+
+
+def weather_panel_label(parent, text, *, foreground, height=0, primary=False):
+    item = tk.Label(
+        parent,
+        text=text,
+        bg=parent.cget("bg"),
+        fg=foreground,
+        font=("Sans", 13, "bold") if primary else ("Sans", 11),
+        anchor="w",
+        justify=tk.LEFT,
+        wraplength=580,
+        height=height,
+    )
+    item.pack(fill=tk.X, pady=3)
+    return item
+
 
 class WeatherPopupPositioning:
     """Keep placement separate from weather state rendering and requests."""
