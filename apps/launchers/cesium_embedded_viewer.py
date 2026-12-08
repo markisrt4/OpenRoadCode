@@ -33,6 +33,7 @@ from apps.launchers.local_road_overlay import LocalRoadOverlay
 from apps.launchers.local_terrain_pack import load_installed_terrain_catalog
 from apps.launchers.state_boundary_overlay import load_state_boundary_overlay
 from common.logging.logging_paths import logging_file_path
+from common.xdg_paths import openroadcode_data_dir
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from protocols.chromium.chromium_devtools_client import ChromiumDevToolsClient
 from ui.adsb.aircraft_overlay_state import AircraftOverlayState
@@ -69,6 +70,21 @@ def _diagnostic(stage, **details):
         pass  # Diagnostic storage must not prevent rendering or cleanup.
 
 
+def _catalog_signature() -> tuple[tuple[str, str, int, int, int], ...]:
+    """Fingerprint installed pack manifests, including atomic pack replacements."""
+    root = openroadcode_data_dir("map-packs")
+    entries = []
+    for manifest in sorted(root.glob("*/manifest.json")):
+        try:
+            stat = manifest.stat()
+            entries.append(
+                (str(manifest), str(manifest.resolve()), stat.st_ino, stat.st_mtime_ns, stat.st_size)
+            )
+        except FileNotFoundError:
+            continue
+    return tuple(entries)
+
+
 def _rendering_arguments():
     """Opt-in diagnostic path; retain the default graphics backend otherwise."""
     mode = os.environ.get("OPENROAD_CESIUM_RENDERER", "default")
@@ -95,6 +111,7 @@ class CesiumEmbeddedViewer:
     ):
         self._aircraft_state = aircraft_state
         self._catalogs = None
+        self._catalog_signature = None
         self._sent_aircraft: AircraftOverlayState | None = None
         self._embedder = embedder or X11WindowEmbedder(timeout_seconds=0.5)
         self._resources = None
@@ -134,12 +151,14 @@ class CesiumEmbeddedViewer:
         if not current():
             return
         _diagnostic("imagery-catalog-start")
-        if self._catalogs is None:
+        signature = _catalog_signature()
+        if self._catalogs is None or signature != self._catalog_signature:
             imagery_layers = load_imagery_stack()
             _diagnostic("terrain-catalog-start")
             terrain = load_installed_terrain_catalog()
             _diagnostic("terrain-catalog-ready")
             self._catalogs = (imagery_layers, terrain)
+            self._catalog_signature = signature
         else:
             _diagnostic("catalog-cache-hit")
         imagery_layers, terrain = self._catalogs
