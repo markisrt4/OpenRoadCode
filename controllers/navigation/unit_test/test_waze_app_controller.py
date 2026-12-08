@@ -137,3 +137,29 @@ def test_destination_completion_is_ignored_after_cancel(action: str) -> None:
         queued.pop()()
     view.request_show_android_app.assert_not_called()
     fallback.assert_not_called()
+
+
+@pytest.mark.parametrize("key", ["home", "work"])
+def test_saved_destination_uses_si_coordinates(key: str) -> None:
+    launcher, view, status = Mock(), Mock(), Mock()
+    queued: list[Callable[[], None]] = []
+    saved = Mock(return_value=GeoPoint(math.radians(-33.5), math.radians(151.25)))
+    instance = WazeAppController(
+        launcher,
+        view,
+        dispatch_ui=queued.append,
+        online=lambda: True,
+        fallback=Mock(),
+        status=status,
+        saved_destination=saved,
+    )
+    launcher.launch_installed_app.return_value = "Waze"
+    with patch("controllers.navigation.waze_app_controller.Thread") as thread:
+        instance.request_navigate_saved_destination(key)
+        run_worker(thread)
+    saved.assert_called_once_with(key)
+    launcher.launch_installed_app.assert_called_once_with(
+        "com.waze", uri="waze://?ll=-33.5000000,151.2500000&navigate=yes"
+    )
+    queued.pop()()
+    view.request_show_android_app.assert_called_once_with("Waze", "com.waze")
