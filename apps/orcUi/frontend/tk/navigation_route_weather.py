@@ -12,7 +12,7 @@ from frontends.common.weather_overlay_format import (
     model_status,
     route_weather_label,
 )
-from frontends.tk.navigation_rail_surface import draw_rail_backdrop, navigation_rail_theme
+from frontends.tk import navigation_rail_surface
 from frontends.tk.touch_button import TouchButton
 from ui.ui_widget import UiWidget
 from ui.weather.weather_overlay_controls_if import WeatherOverlayControlsIf
@@ -26,7 +26,6 @@ from ui.weather.weather_overlay_state import (
 from .city_weather_controls import CityWeatherControls
 from .city_weather_details_popup import CityWeatherDetailsPopup
 from .navigation_weather_popup import WeatherPopupPositioning
-from .shell_metrics import FONT_CONTROL
 
 
 class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, UiWidget):
@@ -78,7 +77,7 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             relief=tk.FLAT,
             bd=0,
             highlightthickness=0,
-            font=("Sans", FONT_CONTROL),
+            font=navigation_rail_surface.NAVIGATION_TOOLBAR_FONT,
             padx=6,
         )
         self._button.pack(side=tk.RIGHT, padx=4)
@@ -159,10 +158,10 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         if self._panel is None:
             return
         self._panel.close_radar_menu()
-        ui = navigation_rail_theme(self._panel, self._theme().ui)
+        ui = navigation_rail_surface.navigation_rail_theme(self._panel, self._theme().ui)
         popup = self._popup = tk.Toplevel(self._panel, bg=ui.surface)
         popup.withdraw()
-        draw_rail_backdrop(popup, lambda: ui)
+        navigation_rail_surface.draw_rail_backdrop(popup, lambda: ui)
         popup.overrideredirect(True)
         root = self._panel.winfo_toplevel()
         popup.transient(root)

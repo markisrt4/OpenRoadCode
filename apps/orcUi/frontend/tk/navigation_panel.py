@@ -260,21 +260,18 @@ class NavigationPanel(
         else:
             self._map_controls_rail.pack_forget()
             self._map_controls.place_forget()
-        self._map_controls_handle.configure(
-            text="HIDE CONTROLS ‹" if state.expanded else "CONTROLS ›"
-        )
-        self._map_controls_handle.place(
-            in_=self._map_host,
-            relx=1.0,
-            rely=0.0,
-            y=4,
-            anchor="ne",
-            width=140,
-            height=44,
-        )
-        if self.__dict__.get("_navigation_drawer_visible", False):
+        if state.expanded or self.__dict__.get("_navigation_drawer_visible", False):
             self._map_controls_handle.place_forget()
         else:
+            self._map_controls_handle.place(
+                in_=self._map_host,
+                relx=1.0,
+                rely=0.0,
+                y=4,
+                anchor="ne",
+                width=140,
+                height=44,
+            )
             self._map_controls_handle.lift()
         self.after_idle(self._refresh_renderer_state)
         self.after_idle(self._log_map_allocation)

@@ -180,13 +180,19 @@ def _build_map_controls(panel, body: tk.Frame) -> None:
         )
 
     outline.bind("<Configure>", draw_outline)
+    header = tk.Frame(controls, bg=ui.surface)
+    header.pack(fill=tk.X, padx=8, pady=(6, 1))
+    tk.Label(
+        header, text="Navigation Controls", anchor="w", bg=ui.surface, fg=ui.text,
+        font=("Sans", -14, "bold"),
+    ).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(3, 4))
     panel._map_controls_toggle = panel._control(
-        controls, "Navigation\nControls", panel._toggle_map_controls_drawer, ui.text
+        header, "×", panel._toggle_map_controls_drawer, ui.accent_primary
     )
     panel._map_controls_toggle.configure(
-        bg=ui.surface, anchor="w", justify=tk.LEFT, font=("Sans", -12, "bold"), height=0, pady=3,
+        font=("Sans", -20, "bold"), width=3, height=1, pady=7,
     )
-    panel._map_controls_toggle.pack(anchor="w", padx=8, pady=(4, 1))
+    panel._map_controls_toggle.pack(side=tk.RIGHT)
     panel._add_tooltip(panel._map_controls_toggle, "Hide navigation controls")
     rail = tk.Frame(controls, bg=ui.surface)
     panel._map_controls_rail = rail

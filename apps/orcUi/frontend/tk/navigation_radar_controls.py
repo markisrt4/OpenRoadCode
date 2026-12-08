@@ -5,6 +5,7 @@
 
 import tkinter as tk
 
+from frontends.tk.navigation_rail_surface import NAVIGATION_TOOLBAR_FONT
 from ui.weather.radar_ui_if import RadarPalette
 
 from .radar_replay_panel import RadarReplayPanel
@@ -75,7 +76,7 @@ class NavigationRadarControls:
             relief=tk.FLAT,
             bd=0,
             highlightthickness=0,
-            font=("Sans", 10, "bold"),
+            font=NAVIGATION_TOOLBAR_FONT,
             padx=8,
             pady=4,
             command=self._toggle_radar_menu,
@@ -92,7 +93,7 @@ class NavigationRadarControls:
             bd=0,
             highlightthickness=1,
             highlightcolor=ui.accent_primary,
-            font=("Sans", 10, "bold"),
+            font=NAVIGATION_TOOLBAR_FONT,
             width=9,
             padx=6,
             pady=3,

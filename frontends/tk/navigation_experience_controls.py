@@ -2,7 +2,11 @@
 
 import tkinter as tk
 
-from frontends.tk.navigation_rail_surface import draw_rail_backdrop, navigation_rail_theme
+from frontends.tk.navigation_rail_surface import (
+    NAVIGATION_TOOLBAR_FONT,
+    draw_rail_backdrop,
+    navigation_rail_theme,
+)
 from frontends.tk.navigation_view_preview import draw_view_preview
 from ui import UiWidget
 from ui.navigation.navigation_experience_if import (
@@ -41,25 +45,23 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self._on_close = on_close
         self._drawer_parent = drawer_parent
         self._drawer_row, self._drawer_column = drawer_row, drawer_column
-        self._drawer_kind = None
-        self._last_state = None
+        self._drawer_kind = self._last_state = None
         self._places_state = NavigationPlacesDrawerState()
-        self._poll_job = None
-        self._surface_loading = False
+        self._poll_job, self._surface_loading = None, False
         toolbar = tk.Frame(self, bg=ui.surface_alt)
         toolbar.pack(fill=tk.X)
-        for text, key in (("⌂ HOME", "home"), ("▣ WORK", "work")):
+        for text, key in (("⌂ Home", "home"), ("▣ Work", "work")):
             self._button(
                 toolbar, text, lambda key=key: handler.request_saved_destination(key)
             ).pack(side=tk.LEFT, padx=(0, 4), pady=3)
-        self.places_button = self._button(toolbar, "PLACES ▾", handler.request_places)
+        self.places_button = self._button(toolbar, "Places ▾", handler.request_places)
         self.places_button.pack(side=tk.LEFT, padx=2, pady=3)
         right = tk.Frame(toolbar, bg=ui.surface_alt)
         right.pack(side=tk.RIGHT, padx=4)
         self.views_button = self._button(right, "Views", lambda: self.toggle_drawer("views"))
         self.views_button.pack(fill=tk.X, pady=3)
         self.gestures_button = self._button(
-            right, "WAZE CONTROLS ▾", lambda: self.toggle_drawer("gestures")
+            right, "Waze Controls ▾", lambda: self.toggle_drawer("gestures")
         )
         self._loading_label = tk.Label(
             self,
@@ -84,15 +86,12 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self._canvas.pack(fill=tk.BOTH, expand=True, padx=7, pady=(0, 7))
         self._content = tk.Frame(self._canvas, bg=rail.surface)
         window = self._canvas.create_window(0, 0, window=self._content, anchor="nw")
-        self._canvas.bind(
-            "<Configure>", lambda e: self._canvas.itemconfigure(window, width=e.width)
-        )
+        self._canvas.bind("<Configure>", lambda e: self._canvas.itemconfigure(window, width=e.width))
         self._content.bind(
             "<Configure>", lambda e: self._canvas.configure(scrollregion=self._canvas.bbox("all"))
         )
         self._views = tk.Frame(self._content, bg=rail.surface)
-        self._cards = {}
-        self._previews = {}
+        self._cards, self._previews = {}, {}
         self._compact_previews = False
         for experience, (title, detail) in _VIEW_COPY.items():
             card = self._button(
@@ -119,27 +118,31 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self._close_waze_button = self._button(self._views, "CLOSE WAZE", self._close_waze)
         self.overlay_frame = tk.Frame(toolbar, bg=ui.surface_alt)
         self.overlay_frame.pack(side=tk.LEFT, expand=True, padx=4)
-        self._places = tk.Frame(self._content, bg=ui.surface_alt)
-        categories = tk.Frame(self._places, bg=ui.surface_alt)
+        self._places = tk.Frame(self._content, bg=rail.surface)
+        categories = tk.Frame(self._places, bg=rail.surface)
         categories.pack(fill=tk.X, padx=8)
         categories.columnconfigure((0, 1), weight=1)
         for index, (label, category) in enumerate(
             (
-                ("Food", PoiCategory.FOOD),
-                ("Fuel", PoiCategory.FUEL),
-                ("Groceries", PoiCategory.GROCERY),
-                ("Transit", PoiCategory.TRANSIT),
+                ("◉  Food", PoiCategory.FOOD),
+                ("◈  Fuel", PoiCategory.FUEL),
+                ("▦  Groceries", PoiCategory.GROCERY),
+                ("▤  Transit", PoiCategory.TRANSIT),
             )
         ):
-            self._button(
+            tile = self._place_button(
                 categories, label, lambda value=category: handler.request_search_places(value)
-            ).grid(row=index // 2, column=index % 2, sticky="ew", padx=2, pady=3)
+            )
+            tile.grid(row=index // 2, column=index % 2, sticky="ew", padx=2, pady=3)
         transit = tk.Menubutton(
             self._places,
             text="Transit filters ▾",
-            bg=ui.control_background,
-            fg=ui.text,
-            font=("Sans", 10, "bold"),
+            bg=rail.control_background,
+            fg=rail.text,
+            font=NAVIGATION_TOOLBAR_FONT,
+            highlightthickness=1,
+            highlightbackground=rail.border,
+            highlightcolor=rail.accent_primary,
             pady=8,
         )
         menu = tk.Menu(transit, tearoff=False, bg=ui.control_background, fg=ui.text)
@@ -157,19 +160,21 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             )
         transit.configure(menu=menu)
         transit.pack(fill=tk.X, padx=10, pady=3)
-        self._button(self._places, "CLEAR RESULTS", handler.request_clear_places).pack(
+        self._place_button(self._places, "Clear results", handler.request_clear_places).pack(
             fill=tk.X, padx=10, pady=3
         )
         self._status = tk.Label(
             self._places,
-            bg=ui.surface_alt,
-            fg=ui.text_muted,
+            bg=rail.surface_alt,
+            fg=rail.text,
+            padx=8,
+            pady=6,
             wraplength=220,
             justify=tk.LEFT,
             anchor="w",
         )
         self._status.pack(fill=tk.X, padx=12, pady=8)
-        self._results = tk.Frame(self._places, bg=ui.surface_alt)
+        self._results = tk.Frame(self._places, bg=rail.surface)
         self._results.pack(fill=tk.X)
         self._gestures = tk.Frame(self._content, bg=ui.surface_alt)
         tk.Label(
@@ -283,11 +288,22 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             relief=tk.FLAT,
             bd=0,
             highlightthickness=0,
-            font=("Sans", 10, "bold"),
+            font=NAVIGATION_TOOLBAR_FONT,
             padx=10,
             pady=9,
             cursor="hand2",
         )
+
+    def _place_button(self, parent, text, command):
+        button = self._button(parent, text, command)
+        rail = self._rail_ui
+        button.configure(
+            bg=rail.control_background, fg=rail.control_text,
+            activebackground=rail.control_active, activeforeground=rail.text,
+            highlightthickness=1, highlightbackground=rail.border,
+            highlightcolor=rail.accent_primary,
+        )
+        return button
 
     def _poll(self):
         state = self._handler.state
@@ -382,7 +398,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         )
         width = max(230, min(310, int(self._drawer_parent.winfo_width() * 0.42)))
         self._drawer_parent.update_idletasks()
-        _, y, _, height = self._drawer_parent.grid_bbox(
+        x, y, _, height = self._drawer_parent.grid_bbox(
             0, self._drawer_row, self._drawer_column - 1, self._drawer_row
         )
         compact = self.winfo_toplevel().winfo_height() <= 520
@@ -392,7 +408,11 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
                 preview = draw_view_preview(self, experience, compact=compact)
                 card.configure(image=preview, pady=7 if compact else 10)
                 self._previews[experience] = preview
-        self._drawer.place(relx=1.0, y=y, anchor="ne", width=width, height=max(1, height))
+        left = kind == "places"
+        self._drawer.place(
+            relx=0.0 if left else 1.0, x=x if left else 0, y=y,
+            anchor="nw" if left else "ne", width=width, height=max(1, height),
+        )
         self._drawer.lift()
         self._canvas.yview_moveto(0)
 
@@ -405,17 +425,19 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self._ui = ui = theme.ui
         self._rail_ui = rail = navigation_rail_theme(self._drawer, ui)
 
-        def repaint(widget):
+        def repaint(widget, ui=ui):
             if isinstance(widget, (tk.Frame, tk.Canvas, tk.Label)):
                 widget.configure(bg=ui.surface_alt)
                 if isinstance(widget, tk.Label):
                     widget.configure(fg=ui.text)
             elif isinstance(widget, (tk.Button, tk.Menubutton, tk.Menu)):
                 widget.configure(
-                    bg=ui.control_background, fg=ui.control_text, activebackground=ui.control_active
+                    bg=ui.control_background, fg=ui.control_text, activebackground=ui.control_active,
                 )
+                if not isinstance(widget, tk.Menu) and widget.cget("highlightthickness"):
+                    widget.configure(highlightbackground=ui.border, highlightcolor=ui.accent_primary)
             for child in widget.winfo_children():
-                repaint(child)
+                repaint(child, ui)
 
         repaint(self)
         repaint(self._drawer)
@@ -425,6 +447,8 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             surface.configure(bg=rail.surface)
         self._title.configure(fg=rail.text)
         self._paint_drawer_backdrop()
+        repaint(self._places, rail)
+        self._status.configure(bg=rail.surface_alt, fg=rail.text)
         for card in self._cards.values():
             card.configure(highlightcolor=rail.accent_primary, disabledforeground=rail.text_muted)
         self._last_state = None
@@ -446,7 +470,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             child.destroy()
         for place in state.places:
             text = place.name + ("\n" + place.address if place.address else "")
-            button = self._button(
+            button = self._place_button(
                 self._results, text, lambda value=place: self._handler.request_select_place(value)
             )
             button.configure(wraplength=220, anchor="w", justify=tk.LEFT)

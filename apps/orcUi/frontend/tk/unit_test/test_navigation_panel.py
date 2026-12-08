@@ -92,7 +92,14 @@ def test_first_views_click_allocates_drawer_and_controls_return_below_views(
         handle.invoke()
         root.update()
         assert panel._map_controls.winfo_manager() == "place"
-        assert handle.winfo_ismapped()
+        assert not handle.winfo_ismapped()
+        close = panel._map_controls_toggle
+        assert close.winfo_viewable()
+        assert close.winfo_rooty() >= panel._map_controls.winfo_rooty() + 4
+        assert (
+            close.winfo_rootx() + close.winfo_width()
+            < panel._map_controls.winfo_rootx() + panel._map_controls.winfo_width()
+        )
         assert panel._map_controls.winfo_height() > 100
         assert (
             panel._map_controls.winfo_rootx() + panel._map_controls.winfo_width()
@@ -412,8 +419,8 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._map_host.master.grid_columnconfigure.assert_not_called()
         panel._map_controls.lift.assert_called_once_with()
         panel._map_host.grid_configure.assert_not_called()
-        panel._map_controls_handle.place_forget.assert_not_called()
-        panel._map_controls_handle.configure.assert_called_with(text="HIDE CONTROLS ‹")
+        panel._map_controls_handle.place_forget.assert_called_once_with()
+        panel._map_controls_handle.place.assert_not_called()
 
     def test_gas_shortcut_starts_fuel_search(self) -> None:
         panel = self._panel()

@@ -9,6 +9,8 @@ from dataclasses import replace
 from ui.theme.ui_theme import UiTheme
 
 
+NAVIGATION_TOOLBAR_FONT = ("Sans", 10, "bold")
+
 def navigation_rail_theme(parent: tk.Misc, ui: UiTheme) -> UiTheme:
     """Use the aircraft rail's navy palette when the application's theme is dark."""
     if max(parent.winfo_rgb(ui.background)) > 32767:

@@ -65,6 +65,8 @@ def test_drawer_overlays_viewport_without_resizing(layout):
     root.update()
     assert not bar._views.winfo_ismapped()
     assert bar._places.winfo_ismapped()
+    assert bar._drawer.winfo_rootx() == viewer.winfo_rootx()
+    assert viewer.winfo_width() == full_width
     bar.close_drawer()
     root.update()
     assert viewer.winfo_width() == full_width
@@ -82,6 +84,22 @@ def test_selection_closes_drawer_and_results_emit_semantic_requests(layout):
     root.update()
     bar._results.winfo_children()[0].invoke()
     handler.request_select_place.assert_called_once_with(place)
+
+
+def test_home_and_work_keep_their_direct_shortcuts(layout):
+    _, _, bar, handler = layout
+    toolbar = bar.places_button.master
+    buttons = {
+        widget.cget("text"): widget
+        for widget in toolbar.winfo_children()
+        if isinstance(widget, tk.Button)
+    }
+    for label, destination in (("⌂ Home", "home"), ("▣ Work", "work")):
+        buttons[label].invoke()
+        handler.request_saved_destination.assert_called_with(destination)
+        assert bar._drawer_kind is None
+        assert buttons[label].cget("font") == bar.views_button.cget("font")
+    handler.request_places.assert_not_called()
 
 
 def test_destroy_cancels_poll_and_releases_sibling_drawer(layout):

@@ -226,7 +226,8 @@ Timeline puts the frame time and mode above playback, with palette and map
 zoom on its Display tab. Weather leads with the active map overlay and legend,
 route conditions, or city weather status on its respective tab. The Views
 picker uses schematic street, traffic, and terrain previews, with shorter
-previews on compact displays.
+previews on compact displays. The Places browser opens on the left. Home and
+Work use the saved destination action for the current view.
 
 Navigation's right-side map controls use `MapControlsDrawerState` and
 `MapControlsDrawerRequestHandlerIf`. A small controller owns expanded/collapsed
@@ -237,7 +238,8 @@ without importing or constructing the concrete drawer controller. The panel
 continues to emit camera actions through the existing map request contract. In
 both states, the map host occupies the full body width. The expanded drawer is
 a 224-pixel overlay at the right edge and covers part of the map without resizing
-its host. The camera page groups orientation, Pan, Zoom, and Tilt, with Layers,
+its host. A close button inside the drawer header replaces the floating handle
+while the drawer is expanded. The camera page groups orientation, Pan, Zoom, and Tilt, with Layers,
 Terrain, and Reset View below. The reopen handle sits at the upper-right edge
 of the map. The native renderer polls its exact X11 parent allocation every 100 ms,
 resizes the actual X11 child, and reconciles both MapLibre's map size and backend
