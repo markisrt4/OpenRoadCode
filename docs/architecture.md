@@ -6,6 +6,9 @@ OpenRoadCode separates **domain behavior**, **process ownership**, **messaging**
 
 Applications use controller or request interfaces when they need behavior such as changing a radio frequency, controlling lighting, calculating a route, or requesting navigation calibration.
 
+See the [lighting UI contracts](lighting_ui_contracts.md) for lighting
+presentation, command ordering, connection recovery and runtime ownership.
+
 <div class="forge-diagram-legend orc-diagram-legend" aria-label="Architecture diagram legend">
   <strong>Diagram key</strong>
   <span><i class="orc-legend-swatch orc-legend-app"></i>App / UI</span>
