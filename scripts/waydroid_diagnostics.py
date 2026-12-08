@@ -56,7 +56,16 @@ def collect(*, include_logs: bool = False) -> None:
         print(f"Compositor check unavailable: {error}")
     commands = [
         ("waydroid", "status"),
-        ("systemctl", "--user", "is-active", "openroadcode-waydroid.service"),
+        (
+            "systemctl",
+            "--user",
+            "show",
+            "openroadcode-waydroid.service",
+            "--property=ActiveState,SubState,Result,NRestarts,StatusText,"
+            "ExecMainStartTimestampMonotonic,ActiveEnterTimestampMonotonic,"
+            "MemoryCurrent,CPUUsageNSec",
+        ),
+        ("systemctl", "--user", "is-active", "openroadcode-ui.service"),
         ("systemctl", "is-active", "waydroid-container.service"),
         ("sudo", "-n", "lxc-info", "-P", "/var/lib/waydroid/lxc", "-n", "waydroid", "-sH"),
         ("sudo", "-n", "waydroid", "shell", "--", "getprop", "sys.boot_completed"),
