@@ -237,6 +237,7 @@ def test_stale_fix_hides_vehicle_and_waits_without_using_cached_origin(mounted, 
 def test_position_updates_are_coalesced_and_old_generation_cannot_follow(mounted):
     runtime, native, viewer = mounted
     explore(runtime)
+    viewer.update_position.reset_mock()
     old_generation = runtime._generation
     for index in range(100):
         runtime.update_position(GeoPoint(0.7, -1.4 + index / 10000))
@@ -346,6 +347,7 @@ def test_road_terrain_round_trip_reuses_browser_and_replays_latest_overlays(moun
     runtime, native, viewer = mounted
     explore(runtime)
     viewer.close.reset_mock()
+    viewer.resume.reset_mock()
     runtime.request_platform(MapPlatform.MAPLIBRE)
     flush(runtime)
     viewer.suspend.assert_called_once_with()
@@ -365,7 +367,7 @@ def test_failed_retained_browser_restarts_once(mounted):
     explore(runtime)
     runtime.request_platform(MapPlatform.MAPLIBRE)
     flush(runtime)
-    viewer.resume.side_effect = RuntimeError("Chromium exited")
+    viewer.resume.side_effect = [RuntimeError("Chromium exited"), None]
     runtime.request_platform(MapPlatform.CESIUM)
     flush(runtime)
     assert viewer.open.call_count == 2
@@ -380,7 +382,7 @@ def test_new_destination_does_not_resume_stale_exploration(mounted):
     flush(runtime)
     runtime.request_explore(CesiumViewerState(GeoPoint(0.8, -1.3), label="Another place"))
     flush(runtime)
-    viewer.resume.assert_not_called()
+    assert viewer.resume.call_count == 2
     assert viewer.open.call_count == 2
     assert viewer.open.call_args.args[0].label == "Another place"
 
@@ -396,7 +398,7 @@ def test_leaving_navigation_closes_hidden_retained_browser(mounted):
     runtime.launch(200)
     runtime.request_platform(MapPlatform.CESIUM)
     flush(runtime)
-    viewer.resume.assert_not_called()
+    assert viewer.resume.call_count == 2
     assert viewer.open.call_count == 2
 
 
@@ -563,3 +565,21 @@ def test_chase_reuses_prewarmed_cesium_without_native_altitude_capability(monkey
         camera.restore_aircraft_camera.assert_called_once()
     finally:
         runtime.close()
+
+
+def test_native_stays_running_until_cesium_is_revealed(mounted):
+    runtime, native, viewer = mounted
+
+    def opening(*args):
+        native.stop.assert_not_called()
+        viewer.resume.assert_not_called()
+
+    def reveal(*args):
+        native.stop.assert_not_called()
+        viewer.update_position.assert_called()
+
+    viewer.open.side_effect = opening
+    viewer.resume.side_effect = reveal
+    explore(runtime)
+    native.stop.assert_called_once_with()
+    assert runtime.state.active is MapPlatform.CESIUM
