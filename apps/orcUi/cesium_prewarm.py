@@ -56,7 +56,8 @@ class CesiumPrewarmMixin:
                 if self._last_position is not None
                 else self._initial_view()
             )
-        def still_needed():
+
+        def still_needed() -> bool:
             with self._lock:
                 return self._current(generation) or (
                     not self._closed
@@ -74,9 +75,13 @@ class CesiumPrewarmMixin:
                 return
             self._viewer.suspend()
             with self._lock:
-                if still_needed():
+                adopted = still_needed()
+                if adopted:
                     self._view = view
                     self._retained_view, self._retained_host = view, host
+            if not adopted:
+                self._close_viewer()
+                return
             logging.getLogger(__name__).info(
                 "Cesium prewarm completed in %.2f seconds", time.monotonic() - started
             )
