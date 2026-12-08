@@ -4,11 +4,14 @@
 
 from __future__ import annotations
 
+import os
+import tkinter as tk
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from ui.theme import ThemeBundle, ThemeMode
 
+from .shell_metrics import default_window_geometry
 from .shell_view import OrcUiShellView
 
 if TYPE_CHECKING:
@@ -72,3 +75,44 @@ def leave_native_waze(app: OrcUiApp) -> None:
     """Return to the map only when the Waze screen is still foregrounded."""
     if app._active_nav in {"WAZE", "WAZE_NATIVE"}:
         app.navigate_to("NAVIGATION")
+
+
+def configure_window(
+    root: tk.Tk,
+    target: str | None,
+    fullscreen: bool,
+    borderless: bool,
+    restore_decorations: Callable[[object], None],
+) -> None:
+    """Set startup geometry and account for Termux:X11's late display resize."""
+    if fullscreen:
+        root.attributes("-fullscreen", True)
+        return
+
+    screen_width, screen_height = root.winfo_screenwidth(), root.winfo_screenheight()
+    override = os.environ.get("ORCUI_GEOMETRY")
+    root.geometry(
+        default_window_geometry(target, screen_width, screen_height)
+        if override is None
+        else override
+    )
+    root.resizable(True, True)
+    if target != "termux":
+        root.minsize(min(800, screen_width), min(480, screen_height))
+    elif override is None:
+        root.after(750, _fit_termux_startup_window, root)
+    if borderless:
+        root.overrideredirect(True)
+        root.bind("<Escape>", restore_decorations)
+
+
+def _fit_termux_startup_window(root: tk.Tk) -> None:
+    screen_width, screen_height = root.winfo_screenwidth(), root.winfo_screenheight()
+    geometry = default_window_geometry("termux", screen_width, screen_height)
+    width, height = map(int, geometry.split("x"))
+    current_width, current_height = root.winfo_width(), root.winfo_height()
+    width, height = min(width, current_width), min(height, current_height)
+    if root.winfo_rootx() + width > screen_width or root.winfo_rooty() + height > screen_height:
+        root.geometry(f"{width}x{height}+0+0")
+    elif (width, height) != (current_width, current_height):
+        root.geometry(f"{width}x{height}")

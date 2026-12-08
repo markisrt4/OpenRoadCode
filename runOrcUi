@@ -105,19 +105,19 @@ if ! "$is_termux"; then
     exec "$python_bin" -m apps.orcUi "$@"
 fi
 
+# Let Termux:X11 update the screen geometry before ORC creates its window.
+am_bin="$(command -v am || true)"
+am_bin="${am_bin:-/system/bin/am}"
+if ! x11_launch_output="$("$am_bin" start -W --user 0 -n com.termux.x11/com.termux.x11.MainActivity 2>&1)"; then
+    printf '%s\n' "$x11_launch_output" >&2
+    echo "[!] Could not bring Termux:X11 to the foreground; open it manually." >&2
+fi
+
 "$python_bin" -m apps.orcUi "$@" &
 ui_pid=$!
 trap 'kill "$ui_pid" 2>/dev/null || true' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-
-# Start the UI first, then show the existing Termux:X11 display.
-am_bin="$(command -v am || true)"
-am_bin="${am_bin:-/system/bin/am}"
-if ! x11_launch_output="$("$am_bin" start --user 0 -n com.termux.x11/com.termux.x11.MainActivity 2>&1)"; then
-    printf '%s\n' "$x11_launch_output" >&2
-    echo "[!] Could not bring Termux:X11 to the foreground; open it manually." >&2
-fi
 
 wait "$ui_pid"
 trap - EXIT

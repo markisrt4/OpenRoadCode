@@ -33,8 +33,8 @@ from .error_dialog import ErrorDialog
 from .performance_overlay import PerformanceOverlay
 from .power_dialog import PowerDialog
 from .screen_builders import build_placeholder
-from .shell_construction import build_shell, format_volume, toggle_shell_theme
-from .shell_metrics import TARGET_HEIGHT, TARGET_WIDTH, default_window_geometry
+from .shell_construction import build_shell, configure_window, format_volume, toggle_shell_theme
+from .shell_metrics import TARGET_HEIGHT, TARGET_WIDTH
 from .shell_view import OrcUiShellView
 from .software_update_dialog import SoftwareUpdateDialog
 from .ui_callback_mixin import UiCallbackMixin
@@ -78,20 +78,9 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
             target = installed_target()
             fullscreen = orcui_fullscreen_default()
             self._borderless = orcui_borderless_default() and not fullscreen
-            screen_width = self._root.winfo_screenwidth()
-            screen_height = self._root.winfo_screenheight()
-            default_geometry = default_window_geometry(target, screen_width, screen_height)
-            geometry = os.environ.get("ORCUI_GEOMETRY", default_geometry)
-            if fullscreen:
-                self._root.attributes("-fullscreen", True)
-            else:
-                self._root.geometry(geometry)
-                self._root.resizable(True, True)
-                if target != "termux":
-                    self._root.minsize(min(800, screen_width), min(480, screen_height))
-                if self._borderless:
-                    self._root.overrideredirect(True)
-                    self._root.bind("<Escape>", self._restore_window_decorations)
+            configure_window(
+                self._root, target, fullscreen, self._borderless, self._restore_window_decorations
+            )
             self._root.configure(bg=ui.background)
             self._adsb_enabled = False
             self._adsb_simulation = False
