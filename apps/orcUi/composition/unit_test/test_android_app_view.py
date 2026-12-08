@@ -269,3 +269,20 @@ def test_failed_external_embed_restores_safe_parent():
         commands = [call.args[0] for call in run.call_args_list]
         assert ["xdotool", "windowreparent", "12", "42"] in commands
         assert embedder.window_id is None
+
+
+def test_latest_android_presentation_supersedes_queued_requests():
+    app = Mock()
+    with patch("apps.orcUi.composition.android_app_view.AndroidAppScreen") as screen:
+        view = AndroidAppView(app, map_runtime=Mock(), map_platform=Mock())
+        view.request_show_android_app("Panera", "com.panera.bread")
+        older = app.dispatch_ui.call_args.args[0]
+        view.request_show_android_app("Maps", "com.google.android.apps.maps")
+        newer = app.dispatch_ui.call_args.args[0]
+        newer()
+        older()
+        screen.return_value.present.assert_called_once()
+        assert screen.return_value.present.call_args.args[0].package == (
+            "com.google.android.apps.maps"
+        )
+        app.navigate_to.assert_called_once_with("ANDROID_APP")
