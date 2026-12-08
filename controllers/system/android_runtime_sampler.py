@@ -30,7 +30,11 @@ def _measure(properties: dict[str, str], key: str) -> int | None:
 
 def parse_service(output: str) -> tuple[dict[str, str], AndroidServiceMetrics]:
     """Decode systemd properties and normalize counters and timestamps to SI."""
-    properties = dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
+    properties = {
+        key: value
+        for key, separator, value in (line.partition("=") for line in output.splitlines())
+        if separator
+    }
     start = _measure(properties, "ExecMainStartTimestampMonotonic")
     ready = _measure(properties, "ActiveEnterTimestampMonotonic")
     cpu = _measure(properties, "CPUUsageNSec")
