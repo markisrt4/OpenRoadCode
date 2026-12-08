@@ -223,7 +223,13 @@ class CesiumEmbeddedViewer:
                     raise RuntimeError("Embedded Chromium exited during startup")
                 try:
                     self._embedder.embed(
-                        0, parent_window_id, *size, window_class=window_class, relax_size_hints=True
+                        0,
+                        parent_window_id,
+                        *size,
+                        window_class=window_class,
+                        relax_size_hints=True,
+                        concealed=True,
+                        cancelled=lambda: not current(),
                     )
                     break
                 except RuntimeError:
@@ -329,7 +335,7 @@ class CesiumEmbeddedViewer:
             raise RuntimeError("Retained Chromium exited")
         if self._server.close_requested.is_set():
             raise RuntimeError("Retained 3D viewer was closed")
-        self._embedder.resize(*size)
+        self._embedder.reveal(*size)
         self._set_visible(True)
         self._size = size
         if not self.tick(size):
