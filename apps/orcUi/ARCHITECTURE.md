@@ -221,8 +221,12 @@ serializes transitions with polling so stale observations cannot win.
 
 Navigation, Vehicle, Games, and Calendar share screen toolbar typography,
 focus and selection colors, and a 48-pixel baseline rail underneath the global
-header. Games catalog messages sit below the filter rail. Calendar separates
+header. Their buttons use the same subtle gradient as shell controls. Games catalog messages sit below the filter rail. Calendar separates
 date navigation from view and settings controls.
+
+Card and list screens without a toolbar begin below the global header,
+using an 8-pixel content inset. Full-bleed camera and video surfaces use the
+available viewport directly.
 
 The navigation toolbar names the active Road Map, Waze, or 3D Terrain view.
 Weather, Radar On/Off, and Timeline share the middle of the toolbar.

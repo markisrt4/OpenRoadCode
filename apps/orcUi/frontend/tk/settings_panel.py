@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 from apps.orcUi.theme_runtime import theme_bundle as packaged_theme_bundle
 from common.units import UnitSystem
+from frontends.tk.tk_screen import SCREEN_CONTENT_INSET
 from ui.automotive.vehicle_configuration import EngineInductionType, VehicleConfiguration
 from ui.navigation.host_location_ui_if import HostLocationRequestHandlerIf, HostLocationState
 from ui.radio.radio_visualization_config import RadioVisualizationSettingsIf
@@ -73,7 +74,9 @@ class SettingsPanel(RfSettingsMixin, tk.Frame, UiWidget):
             highlightthickness=1,
             highlightbackground=ui.border,
         )
-        header.grid(row=0, column=0, sticky="ew", padx=6, pady=(6, 8))
+        header.grid(
+            row=0, column=0, sticky="ew", padx=SCREEN_CONTENT_INSET, pady=(SCREEN_CONTENT_INSET, 8)
+        )
         tk.Label(
             header,
             text="SETTINGS",
@@ -98,7 +101,13 @@ class SettingsPanel(RfSettingsMixin, tk.Frame, UiWidget):
         ).pack(side=tk.RIGHT, padx=10, pady=8)
 
         body = tk.Frame(self, bg=ui.background)
-        body.grid(row=1, column=0, sticky="nsew", padx=6, pady=(0, 6))
+        body.grid(
+            row=1,
+            column=0,
+            sticky="nsew",
+            padx=SCREEN_CONTENT_INSET,
+            pady=(0, SCREEN_CONTENT_INSET),
+        )
         body.grid_columnconfigure(1, weight=1)
         body.grid_rowconfigure(0, weight=1)
 

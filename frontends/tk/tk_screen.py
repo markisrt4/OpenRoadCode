@@ -6,6 +6,8 @@ from abc import abstractmethod
 from ui.screen_ui_if import ScreenId, ScreenUiIf
 from ui.ui_action import UiAction
 
+SCREEN_CONTENT_INSET = 8
+
 
 class TkScreen(ScreenUiIf):
     """Shared Tkinter base for objects that compose navigable screens.

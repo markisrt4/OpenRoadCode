@@ -10,7 +10,7 @@ from collections.abc import Callable
 from apps.orcUi.frontend.tk.presentation_state import OrcUiPresentationState
 from apps.orcUi.navigation_presenter import AttitudePresentationState, PositionPresentationState
 from frontends.tk.automotive import OffroadDashboardPanel
-from frontends.tk.tk_screen import TkScreen
+from frontends.tk.tk_screen import SCREEN_CONTENT_INSET, TkScreen
 from frontends.tk.tk_screen_host_if import TkScreenHostIf
 from ui.screen_ui_if import ScreenId
 from ui.theme import ThemeBundle
@@ -51,7 +51,7 @@ class OffRoadScreen(TkScreen):
             request_handler=None,
         )
         panel.set_style_sheet(self._theme_bundle().style_sheet)
-        panel.pack(fill="both", expand=True)
+        panel.pack(fill="both", expand=True, padx=SCREEN_CONTENT_INSET, pady=SCREEN_CONTENT_INSET)
         self._panel = panel
         self._apply_navigation_state()
 

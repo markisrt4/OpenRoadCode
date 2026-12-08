@@ -102,6 +102,25 @@ def test_home_and_work_keep_their_direct_shortcuts(layout):
     handler.request_places.assert_not_called()
 
 
+def test_toolbar_gradient_keeps_native_action_and_label(layout):
+    root, _, bar, _ = layout
+    button = bar.views_button
+    assert isinstance(button, tk.Button)
+    assert button.cget("text") == "Views · Road Map"
+    face = button._face
+    assert face is not None
+    assert face.get(0, 0) != face.get(0, face.height() - 1)
+    width = button.winfo_reqwidth()
+    button.configure(text="Views · 3D Terrain")
+    root.update()
+    assert button.winfo_reqwidth() > width
+    button.invoke()
+    assert bar._drawer_kind == "views"
+    button.configure(state=tk.DISABLED)
+    button.invoke()
+    assert bar._drawer_kind == "views"
+
+
 def test_destroy_cancels_poll_and_releases_sibling_drawer(layout):
     root, _, bar, _ = layout
     bar.show_drawer("views")

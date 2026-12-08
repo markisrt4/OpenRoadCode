@@ -5,6 +5,7 @@
 
 import tkinter as tk
 
+from frontends.tk.gradient import gradient_shades
 from ui.ui_widget import UiWidget
 
 
@@ -70,12 +71,7 @@ class GradientControl(tk.Canvas, UiWidget):
         self.delete("all")
         width, height = self.winfo_width(), self.winfo_height()
         rgb = self.winfo_rgb(self._active if self._hover else self._base)
-        for index in range(16):
-            # A restrained bottom highlight fading upward into the theme surface.
-            amount = 0.09 * index / 15
-            color = "#" + "".join(
-                f"{round(value / 257 + (255 - value / 257) * amount):02x}" for value in rgb
-            )
+        for index, color in enumerate(gradient_shades(rgb)):
             self.create_rectangle(
                 0, height * index / 16, width, height * (index + 1) / 16 + 1, fill=color, outline=""
             )

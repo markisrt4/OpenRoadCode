@@ -13,6 +13,7 @@ from frontends.common.weather_overlay_format import (
     route_weather_label,
 )
 from frontends.tk import navigation_rail_surface
+from frontends.tk.screen_toolbar import toolbar_button
 from frontends.tk.touch_button import TouchButton
 from ui.ui_widget import UiWidget
 from ui.weather.weather_overlay_controls_if import WeatherOverlayControlsIf
@@ -70,19 +71,10 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         self._panel = panel
         panel.set_weather_menu_callbacks(self._render, self._close_popup)
         ui = self._theme().ui
-        self._button = tk.Button(
-            panel.weather_controls_parent,
-            text="Weather ▾",
-            command=self._toggle_popup,
-            bg=ui.control_background,
-            fg=ui.text,
-            relief=tk.FLAT,
-            bd=0,
-            highlightthickness=0,
-            font=navigation_rail_surface.NAVIGATION_TOOLBAR_FONT,
-            padx=6,
+        self._button = toolbar_button(
+            panel.weather_controls_parent, ui, "Weather ▾", self._toggle_popup
         )
-        self._button.pack(side=tk.RIGHT, padx=4)
+        self._button.pack(side=tk.RIGHT, padx=4, pady=3)
         self._city_banner = tk.Label(
             panel.weather_caption_parent,
             bg=ui.control_background,

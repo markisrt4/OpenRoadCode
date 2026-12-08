@@ -5,7 +5,7 @@
 
 import tkinter as tk
 
-from frontends.tk.navigation_rail_surface import NAVIGATION_TOOLBAR_FONT
+from frontends.tk.screen_toolbar import toolbar_button
 from ui.weather.radar_ui_if import RadarPalette
 
 from .radar_replay_panel import RadarReplayPanel
@@ -66,38 +66,10 @@ class NavigationRadarControls:
             return
         self._radar_replay_panel = None
         self._radar_loading = False
-        self._radar_button = tk.Button(
-            bar,
-            text="Timeline ▾",
-            bg=ui.control_background,
-            fg=ui.text,
-            activebackground=ui.control_active,
-            activeforeground=ui.control_text,
-            relief=tk.FLAT,
-            bd=0,
-            highlightthickness=0,
-            font=NAVIGATION_TOOLBAR_FONT,
-            padx=8,
-            pady=4,
-            command=self._toggle_radar_menu,
-        )
+        self._radar_button = toolbar_button(bar, ui, "Timeline ▾", self._toggle_radar_menu)
         self._classic_radar_var = tk.BooleanVar(value=self._radar_palette is RadarPalette.CLASSIC)
-        self._radar_quick_toggle = tk.Button(
-            bar,
-            text="Radar Off",
-            command=self._toggle_radar,
-            bg=ui.control_background,
-            activebackground=ui.control_active,
-            activeforeground=ui.control_text,
-            relief=tk.FLAT,
-            bd=0,
-            highlightthickness=1,
-            highlightcolor=ui.accent_primary,
-            font=NAVIGATION_TOOLBAR_FONT,
-            width=9,
-            padx=6,
-            pady=3,
-            cursor="hand2",
+        self._radar_quick_toggle = toolbar_button(
+            bar, ui, "Radar Off", self._toggle_radar, minimum_chars=9
         )
         self._radar_button.pack(side=tk.RIGHT, padx=(4, 0), pady=3)
         self._radar_quick_toggle.pack(side=tk.RIGHT, padx=(4, 0), pady=3)

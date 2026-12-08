@@ -11,7 +11,7 @@ from collections.abc import Callable
 from typing import cast
 
 from frontends.tk.offline_card import OfflineCardAppearance
-from frontends.tk.tk_screen import TkScreen
+from frontends.tk.tk_screen import SCREEN_CONTENT_INSET, TkScreen
 from frontends.tk.tk_screen_host_if import TkScreenHostIf
 from ui.media.media_preview_if import MediaPreviewIf
 from ui.media.spotify_account_if import (
@@ -114,7 +114,7 @@ class MediaScreen(TkScreen):
         root.pack(fill=tk.BOTH, expand=True)
 
         heading = tk.Frame(root, bg=theme.background)
-        heading.pack(fill=tk.X, padx=12, pady=(8, 6))
+        heading.pack(fill=tk.X, padx=SCREEN_CONTENT_INSET, pady=(SCREEN_CONTENT_INSET, 6))
         identity = tk.Frame(heading, bg=theme.background)
         identity.pack(side=tk.LEFT, fill=tk.X, expand=True)
         tk.Label(
@@ -133,7 +133,9 @@ class MediaScreen(TkScreen):
         ).pack(anchor="w")
 
         grid = tk.Frame(root, bg=theme.background)
-        grid.pack(fill=tk.BOTH, expand=True, padx=6, pady=(2, 8))
+        grid.pack(
+            fill=tk.BOTH, expand=True, padx=SCREEN_CONTENT_INSET, pady=(2, SCREEN_CONTENT_INSET)
+        )
         for column in range(2):
             grid.grid_columnconfigure(column, weight=1, uniform="media")
         grid.grid_rowconfigure(0, weight=1, uniform="media")

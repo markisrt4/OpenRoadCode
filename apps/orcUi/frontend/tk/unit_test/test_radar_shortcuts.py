@@ -50,19 +50,15 @@ def test_radar_menu_opens_collapsible_timeline_and_keeps_visibility_toggle():
     panel._radar_speed = 1.0
     panel._on_radar_source = Mock()
     panel._add_tooltip = Mock()
-    button = Mock()
-    with patch.multiple(
-        "apps.orcUi.frontend.tk.navigation_radar_controls.tk",
-        BooleanVar=Mock(),
-        Button=button,
+    with (
+        patch("apps.orcUi.frontend.tk.navigation_radar_controls.tk.BooleanVar"),
+        patch("apps.orcUi.frontend.tk.navigation_radar_controls.toolbar_button") as button,
     ):
         panel._render_radar_state = Mock()
         panel._build_radar_controls(Mock())
-        timeline, visibility = [call.kwargs for call in button.call_args_list]
-        assert timeline["text"] == "Timeline ▾"
-        assert timeline["command"] == panel._toggle_radar_menu
-        assert visibility["text"] == "Radar Off"
-        assert visibility["command"] == panel._toggle_radar
+        timeline, visibility = [call.args[2:] for call in button.call_args_list]
+        assert timeline == ("Timeline ▾", panel._toggle_radar_menu)
+        assert visibility == ("Radar Off", panel._toggle_radar)
     with patch("apps.orcUi.frontend.tk.navigation_radar_controls.RadarReplayPanel") as popup:
         panel._toggle_radar_menu()
         callbacks = popup.call_args.kwargs
