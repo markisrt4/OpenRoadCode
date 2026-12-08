@@ -73,7 +73,14 @@ class WaydroidLocationProvider(AndroidLocationProviderIf):
                 "providers", "add-test-provider", "gps", "--requiresSatellite", "--accuracy", "1"
             )
             self._owns_provider = True
-            self._command("providers", "set-test-provider-enabled", "gps", "true")
+            try:
+                self._command("providers", "set-test-provider-enabled", "gps", "true")
+            except RuntimeError:
+                try:
+                    self.clear_location()
+                except RuntimeError:
+                    pass
+                raise
         self._command(
             "providers",
             "set-test-provider-location",
