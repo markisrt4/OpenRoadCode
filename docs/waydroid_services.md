@@ -98,7 +98,7 @@ The installer also accepts `install --autostart-orc` for image provisioning.
 Disabling that unit removes ORC autostart without disabling Waydroid.
 
 At login the XDG entry imports the available `WAYLAND_DISPLAY`, `DISPLAY` and `XAUTHORITY` into the user
-manager and starts `openroadcode-session.target`. This also supports X11 desktops
+manager and queues `openroadcode-session.target` without blocking the desktop login. This also supports X11 desktops
 that do not automatically activate systemd's `graphical-session.target`.
 No linger, graphical root process, hard-coded `:0`, or manual sudo refresh is
 required. The dedicated Wayland socket defaults to `wayland-orc`, separate from the parent compositor; a conflicting compositor
@@ -113,8 +113,8 @@ causes a visible service failure rather than being replaced.
   sending systemd `READY=1`, including installed Waze's fine/coarse permissions.
   It discovers the address directly inside the
   container, even when `waydroid status` omits it.
-- `openroadcode-ui.service` starts after that readiness check. It can still show
-  ORC's own map if Waydroid fails. Restarting or stopping ORC leaves Waze/Android
+- `openroadcode-ui.service` starts independently of that readiness check. It can show
+  ORC's own map while Android initializes or if Waydroid fails. Restarting or stopping ORC leaves Waze/Android
   running. Android location forwarding currently belongs to ORC, so it resumes
   when ORC restarts and receives a fresh host fix.
 
@@ -139,6 +139,9 @@ journalctl --user -u openroadcode-waydroid.service -n 60 --no-pager
 ```
 
 For a diagnostic snapshot without restarting services or resetting ADB:
+The snapshot includes systemd lifecycle state, restart count, readiness timestamps
+(monotonic microseconds), and memory/CPU counters when available. Unavailable
+counters do not imply zero usage.
 
 ```bash
 python -m scripts.waydroid_diagnostics
