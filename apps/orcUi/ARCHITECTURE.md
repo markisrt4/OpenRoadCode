@@ -184,6 +184,9 @@ flowchart TD
 
 The top-bar Bluetooth control opens the existing Audio / Bluetooth settings page. The Linux audio settings controller observes BlueZ connection status off the UI thread and supplies the shell with a connected state for the button icon and label.
 
+On Linux VMs detected by `systemd-detect-virt --vm`, `./runOrcUi` defaults to
+a 1280×720 window. Explicit launcher settings take precedence.
+
 Desktop development may select an exact client size with `ORCUI_GEOMETRY`,
 force or disable fullscreen with `ORCUI_FULLSCREEN`, and request an undecorated
 window with `ORCUI_BORDERLESS=1`. Fullscreen takes precedence over borderless.

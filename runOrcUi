@@ -15,6 +15,13 @@ if [[ -n "${TERMUX_VERSION:-}" || "${PREFIX:-}" == *com.termux* ]]; then
 else
     export DISPLAY="${DISPLAY:-:0}"
     default_venv="$PROJECT_ROOT/../.venv"
+
+    # Give Linux development VMs a predictable window without overriding caller settings.
+    if [[ "$OSTYPE" == linux* ]] && command -v systemd-detect-virt >/dev/null 2>&1 &&
+        systemd-detect-virt --vm --quiet; then
+        export ORCUI_GEOMETRY="${ORCUI_GEOMETRY-1280x720}"
+        export ORCUI_FULLSCREEN="${ORCUI_FULLSCREEN-0}"
+    fi
 fi
 
 # Tk OpenGL surfaces use GLX, including under Xwayland.
