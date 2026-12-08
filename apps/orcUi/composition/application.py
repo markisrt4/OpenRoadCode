@@ -40,6 +40,7 @@ from apps.orcUi.composition.calendar import (
 )
 from apps.orcUi.composition.core import create_core_composition
 from apps.orcUi.composition.games import configure_games
+from apps.orcUi.composition.lighting import configure_lighting
 from apps.orcUi.composition.media import configure_media
 from apps.orcUi.composition.navigation_places import NavigationPlacesFactory
 from apps.orcUi.composition.radio import configure_radio
@@ -103,6 +104,8 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
         games = configure_games(app)
         cleanup.callback(games.shutdown)
         _report(progress, "games", "Games subsystem loaded")
+        close_lighting = configure_lighting(app)
+        cleanup.callback(close_lighting)
         vision = None
         if os.environ.get("ORC_NO_CAMERA") == "1":
             _report(progress, "vision", "Vision subsystem intentionally disabled")
@@ -239,7 +242,6 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
 
         def saved_waze_destination(key):
             return waze.request_navigate_saved_destination(key) if waze is not None else None
-
         experiences = NavigationExperienceController(
             platform=navigation_maps,
             navigation_state=lambda: navigation_view.state,
@@ -467,6 +469,7 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             media=media,
             games=games,
             weather=weather,
+            close_lighting=close_lighting,
             vision=vision,
             home=home,
             appointment_monitor=calendar_factory.monitor,

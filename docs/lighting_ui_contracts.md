@@ -165,7 +165,7 @@ power and connection commands form barriers. A running command is never
 superseded. Shutdown rejects new work, cancels queued work, gives the running
 command a bounded opportunity to finish, then disconnects and stops the loop.
 
-The Car UI composition creates one presenter for its controller. Showing the
+The ORC UI and Car UI compositions each create one presenter for their controller. Showing the
 screen attaches the presenter, and hiding it unbinds the handler and stops
 refresh. Frontend shutdown closes the presenter before destroying Tk. Runtime
 cleanup closes the controller. The Web UI stops audio fanout before closing the
