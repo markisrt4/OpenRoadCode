@@ -104,6 +104,8 @@ class TrackedCameraRuntimeMixin:
             expected = _camera_platform(frame.mode)
             if self._state.requested is not expected or self._state.error:
                 return self._state.error or self._state.status
+            if expected is MapPlatform.CESIUM:
+                self._aircraft_frame = frame
             if self._state.busy:
                 if time.monotonic() - self._aircraft_requested_at > 30:
                     return "Aircraft camera renderer did not open"
