@@ -304,6 +304,9 @@ class CesiumMapRuntime(
                         self._close_viewer()
                 if not resumed:
                     self._close_viewer()
+                    with self._lock:
+                        if self._aircraft_frame is not None:
+                            self._view = replace(self._view, destination=self._aircraft_frame.position)
                     self._viewer.open(
                         self._view, self._host, self._size, lambda: self._current(generation)
                     )
@@ -311,6 +314,7 @@ class CesiumMapRuntime(
                     self._close_viewer()
                     return
                 if not resumed:
+                    self._deliver_aircraft_camera(generation)
                     self._viewer.resume(self._size)
                 self._native.stop()
                 self._retained_view, self._retained_host = self._view, self._host
