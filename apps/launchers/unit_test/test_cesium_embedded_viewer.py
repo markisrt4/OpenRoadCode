@@ -24,6 +24,7 @@ def native(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "load_installed_terrain_catalog", lambda *args: None)
     monkeypatch.setattr(module, "installed_imagery_pyramids", lambda: ())
     monkeypatch.setattr(module, "load_imagery_stack", lambda: ())
+    monkeypatch.setattr(module, "openroadcode_data_dir", lambda *args: tmp_path / "packs")
     roads = Mock(name="roads")
     monkeypatch.setattr(module.LocalRoadOverlay, "installed", lambda: roads)
     monkeypatch.setattr(module, "sdk_directory", lambda: tmp_path / "sdk")
@@ -38,7 +39,7 @@ def native(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "CesiumViewerServer", servers)
 
     def make_browser(**kwargs):
-        assert kwargs["url"] == server.url + "embedded-start.html"
+        assert kwargs["url"] == "about:blank"
         assert "--no-first-run" in kwargs["extra_arguments"]
         assert "--no-default-browser-check" in kwargs["extra_arguments"]
         (Path(kwargs["profile_path"]) / "DevToolsActivePort").write_text("54321\n/path\n")
@@ -51,7 +52,7 @@ def native(tmp_path, monkeypatch):
     devtools.system_info.return_value = {
         "gpu": {"auxAttributes": {"glRenderer": "ANGLE SwiftShader fixture"}}
     }
-    devtools.targets.return_value = [SimpleNamespace(url=server.url + "embedded-start.html")]
+    devtools.targets.return_value = [SimpleNamespace(url="about:blank")]
 
     def command(*args):
         if args[1] == "Page.navigate":
@@ -357,7 +358,7 @@ def test_suspend_and_resume_only_unmap_and_map_owned_window(native, monkeypatch)
         ["xdotool", "windowunmap", "1234"],
         ["xdotool", "windowmap", "1234"],
     ]
-    native.embedder.resize.assert_called_with(800, 400)
+    native.embedder.reveal.assert_called_once_with(800, 400)
     native.embedder.embed.assert_not_called()
     assert native.browsers.call_count == 1
     native.browser.stop.assert_not_called()
@@ -368,3 +369,42 @@ def test_resume_rejects_dead_browser_before_mapping(native):
     native.browser.is_running.return_value = False
     with pytest.raises(RuntimeError, match="Retained Chromium exited"):
         native.viewer.resume((640, 320))
+
+
+def test_browser_launch_precedes_catalog_discovery(native, monkeypatch):
+    native.browser.launch.side_effect = lambda *args: native.events.append("browser.launch")
+
+    def imagery():
+        native.events.append("catalog.load")
+        return ()
+
+    monkeypatch.setattr(module, "load_imagery_stack", imagery)
+    native.viewer.open(state(), 100, (640, 320))
+    assert native.events.index("browser.launch") < native.events.index("catalog.load")
+    assert native.embedder.embed.call_args.kwargs["concealed"] is True
+
+
+def test_catalog_cache_invalidates_on_pack_install_and_removal(native, monkeypatch, tmp_path):
+    loader = Mock(return_value=())
+    monkeypatch.setattr(module, "load_imagery_stack", loader)
+    native.viewer.open(state(), 100, (640, 320))
+    native.viewer.open(state(), 100, (640, 320))
+    loader.assert_called_once_with()
+    manifest = tmp_path / "packs" / "test-imagery-active" / "manifest.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text("{}")
+    native.viewer.open(state(), 100, (640, 320))
+    assert loader.call_count == 2
+    manifest.unlink()
+    native.viewer.open(state(), 100, (640, 320))
+    assert loader.call_count == 3
+
+
+def test_catalog_failure_stops_early_browser(native, monkeypatch):
+    monkeypatch.setattr(
+        module, "load_imagery_stack", Mock(side_effect=ValueError("invalid catalog"))
+    )
+    with pytest.raises(ValueError, match="invalid catalog"):
+        native.viewer.open(state(), 100, (640, 320))
+    native.browser.stop.assert_called_once()
+    native.servers.assert_not_called()
