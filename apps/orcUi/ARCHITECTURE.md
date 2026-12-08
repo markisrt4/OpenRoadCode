@@ -227,11 +227,12 @@ binds and releases the transient view through the toolkit-independent contract,
 without importing or constructing the concrete drawer controller. The panel
 continues to emit camera actions through the existing map request contract. In
 both states, the map host occupies the full body width. The expanded drawer is
-a 140-pixel overlay at the right edge and covers part of the map without resizing
-its host. When hidden, its vertically centered reopen handle floats over the map. The
-native renderer polls its exact X11 parent allocation every 100 ms, resizes the
-actual X11 child, and reconciles both MapLibre's map size and backend framebuffer
-size directly. This also repairs stale sizes when GLFW resize callbacks are
+a 224-pixel overlay at the right edge and covers part of the map without resizing
+its host. The camera page groups orientation, Pan, Zoom, and Tilt, with Layers,
+Terrain, and Reset View below. The reopen handle sits at the upper-right edge
+of the map. The native renderer polls its exact X11 parent allocation every 100 ms,
+resizes the actual X11 child, and reconciles both MapLibre's map size and backend
+framebuffer size directly. This also repairs stale sizes when GLFW resize callbacks are
 missing. The embedded-resize component check covers repeated drawer cycles and
 independent stale sizes. Native changes require rebuilding and installing the
 renderer, followed by a complete ORC restart.

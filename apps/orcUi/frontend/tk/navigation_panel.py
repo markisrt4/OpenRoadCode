@@ -241,10 +241,12 @@ class NavigationPanel(
 
     def set_follow_enabled(self, enabled: bool) -> None:
         self._follow_enabled = enabled
-        ui = self._theme_bundle.ui
+        ui = self._drawer_theme
         self._follow_button.configure(
-            text="◉  Follow" if enabled else "○  Follow",
-            fg=ui.accent_success if enabled else ui.text,
+            text="◉  Follow  On" if enabled else "○  Follow  Off",
+            fg=ui.accent_primary if enabled else ui.control_text,
+            bg=ui.control_active if enabled else ui.control_background,
+            highlightbackground=ui.accent_primary if enabled else ui.border,
         )
 
     def set_map_controls_drawer_state(self, state: MapControlsDrawerState) -> None:
@@ -253,7 +255,7 @@ class NavigationPanel(
             return
         if state.expanded:
             self._map_controls.place(relx=1.0, anchor="ne", width=224, relheight=1.0)
-            self._map_controls_rail.pack(fill=tk.BOTH, expand=True, padx=5, pady=(2, 5))
+            self._map_controls_rail.pack(fill=tk.BOTH, expand=True, padx=8, pady=(4, 8))
             self._map_controls.lift()
         else:
             self._map_controls_rail.pack_forget()
@@ -375,7 +377,7 @@ class NavigationPanel(
     def _control(
         self, parent: tk.Misc, text: str, command: Callable[[], None], foreground: str
     ) -> tk.Button:
-        ui = self._theme_bundle.ui
+        ui = self._drawer_theme
         return tk.Button(
             parent,
             text=text,
@@ -383,14 +385,17 @@ class NavigationPanel(
             bg=ui.control_background,
             fg=foreground,
             activebackground=ui.control_active,
-            activeforeground="#ffffff",
+            activeforeground=ui.control_text,
+            disabledforeground=ui.text_muted,
             relief=tk.FLAT,
-            highlightthickness=0,
-            font=("Sans", 11, "bold"),
+            highlightthickness=1,
+            highlightbackground=ui.border,
+            highlightcolor=ui.accent_primary,
+            font=("Sans", -14, "bold"),
             borderwidth=0,
-            padx=4,
-            pady=4,
-            height=1,
+            padx=3,
+            pady=0,
+            cursor="hand2",
         )
 
     def _schedule_renderer_refresh(self) -> None:

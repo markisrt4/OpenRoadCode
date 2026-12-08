@@ -6,6 +6,7 @@
 import logging
 import os
 import tkinter as tk
+from dataclasses import replace
 
 from common.logging.structured import event
 from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControls
@@ -124,6 +125,28 @@ def build_navigation_panel(panel) -> None:
     else:
         panel._build_radar_controls(bar)
 
+    _build_map_controls(panel, body)
+
+
+def _build_map_controls(panel, body: tk.Frame) -> None:
+    """Build the camera and layer pages in the existing map overlay."""
+    base = panel._theme_bundle.ui
+    ui = base
+    if max(body.winfo_rgb(base.background)) <= 32767:
+        # Match the aircraft rail in dark mode and retain the configured light palette.
+        ui = replace(
+            base,
+            surface="#07141f",
+            surface_alt="#0b202d",
+            border="#365466",
+            text="#f1f5f9",
+            text_muted="#a9c4d4",
+            accent_primary="#00bfff",
+            control_background="#152936",
+            control_active="#12445b",
+            control_text="#f1f5f9",
+        )
+    panel._drawer_theme = ui
     panel._map_controls_handle = tk.Button(
         body,
         text="CONTROLS ›",
@@ -138,126 +161,131 @@ def build_navigation_panel(panel) -> None:
         font=("Sans", 9, "bold"),
         cursor="hand2",
     )
-    controls = tk.Frame(
-        body,
-        bg=ui.surface_alt,
-        width=224,
-        highlightbackground=ui.control_background,
-        highlightthickness=1,
-    )
+    controls = tk.Frame(body, bg=base.background, width=224)
     controls.pack_propagate(False)
-    controls.grid_propagate(False)
-    panel._map_controls = controls
-    panel._native_camera_controls = controls
+    panel._map_controls = panel._native_camera_controls = controls
+    outline = tk.Canvas(controls, bg=base.background, bd=0, highlightthickness=0)
+    outline.place(relwidth=1, relheight=1)
+
+    def draw_outline(event):
+        right, bottom = event.width - 2, event.height - 2
+        radius = 14
+        outline.delete("outline")
+        outline.create_polygon(
+            radius, 1, right - radius, 1, right, 1,
+            right, radius, right, bottom - radius, right, bottom,
+            right - radius, bottom, radius, bottom, 1, bottom,
+            1, bottom - radius, 1, radius, 1, 1,
+            smooth=True, fill=ui.surface, outline=ui.accent_primary, width=2, tags="outline",
+        )
+
+    outline.bind("<Configure>", draw_outline)
     panel._map_controls_toggle = panel._control(
-        controls, "Map controls   ⌃", panel._toggle_map_controls_drawer, ui.text
+        controls, "Navigation\nControls", panel._toggle_map_controls_drawer, ui.text
     )
-    panel._map_controls_toggle.configure(anchor="w", font=("Sans", 10, "bold"), pady=7)
-    panel._map_controls_toggle.pack(fill=tk.X, padx=4, pady=4)
-    rail = tk.Frame(controls, bg=ui.surface_alt)
+    panel._map_controls_toggle.configure(
+        bg=ui.surface, anchor="w", justify=tk.LEFT, font=("Sans", -12, "bold"), height=0, pady=3,
+    )
+    panel._map_controls_toggle.pack(anchor="w", padx=8, pady=(4, 1))
+    panel._add_tooltip(panel._map_controls_toggle, "Hide navigation controls")
+    rail = tk.Frame(controls, bg=ui.surface)
     panel._map_controls_rail = rail
     rail.grid_rowconfigure(0, weight=1)
     rail.grid_columnconfigure(0, weight=1)
-    pages = {name: tk.Frame(rail, bg=ui.surface_alt) for name in ("camera", "layers", "terrain")}
+    pages = {name: tk.Frame(rail, bg=ui.surface) for name in ("camera", "layers", "terrain")}
     panel._map_control_pages = pages
     panel._map_controls_page = "camera"
     content = pages["camera"]
     content.grid_columnconfigure(0, weight=1)
-    for row, weight in ((0, 2), (1, 3), (2, 1), (3, 1), (4, 1)):
+    for row, weight in enumerate((2, 3, 2, 2)):
         content.grid_rowconfigure(row, weight=weight)
     drawer_buttons = []
     drawer_groups = []
 
-    def button(parent, text, command, row, column, accent=ui.control_text):
+    def button(parent, text, command, row, column, accent=ui.control_text, *, icon=False, span=1):
         widget = panel._control(parent, text, command, accent)
-        widget.configure(
-            font=("Sans", 9, "bold"),
-            pady=6,
-            highlightthickness=1,
-            highlightbackground=ui.control_background,
-        )
-        widget.grid(row=row, column=column, sticky="nsew", padx=2, pady=2)
-        drawer_buttons.append(widget)
+        widget.grid(row=row, column=column, columnspan=span, sticky="nsew", padx=2, pady=1)
+        drawer_buttons.append((widget, icon))
         return widget
 
-    orientation = tk.Frame(content, bg=ui.surface_alt)
-    orientation.grid(row=0, column=0, sticky="nsew")
-    drawer_groups.append(orientation)
+    def card(row, columns, *, gap=5):
+        frame = tk.Frame(
+            content, bg=ui.surface_alt, highlightthickness=1, highlightbackground=ui.border,
+        )
+        frame.grid(row=row, column=0, sticky="nsew", pady=(0, gap))
+        for column in range(columns):
+            frame.grid_columnconfigure(column, weight=1, uniform="camera")
+        drawer_groups.append(frame)
+        return frame
+
+    def caption(parent, row, text):
+        tk.Label(
+            parent, text=text, bg=ui.surface_alt, fg=ui.text_muted,
+            font=("Sans", -12, "bold"), anchor="w",
+        ).grid(row=row, column=0, columnspan=3, sticky="ew", padx=6)
+
+    orientation = card(0, 2)
     for row in range(2):
-        orientation.grid_rowconfigure(row, weight=1)
-    for column in range(2):
-        orientation.grid_columnconfigure(column, weight=1, uniform="orientation")
-    panel._follow_button = button(
-        orientation, "◉ Follow", panel._toggle_follow, 0, 0, ui.accent_success
-    )
+        orientation.grid_rowconfigure(row, weight=1, uniform="orientation")
+    panel._follow_button = button(orientation, "Follow", panel._toggle_follow, 0, 0, span=2)
     panel._add_tooltip(panel._follow_button, "Toggle following the vehicle")
-    recenter = button(orientation, "⌖ Recenter", panel._recenter, 0, 1)
-    panel._add_tooltip(recenter, "Center on the vehicle and enable following")
-    north = button(orientation, "↑ North up", panel._north_up, 1, 0)
+    north = button(orientation, "↑ North Up", panel._north_up, 1, 0)
     panel._add_tooltip(north, "Rotate north to the top (turns follow off)")
-    dimension = button(orientation, "2D / 3D", panel._toggle_map_dimension, 1, 1)
-    panel._add_tooltip(dimension, "Switch between overhead 2D and tilted 3D view")
+    recenter = button(orientation, "⌖ Recenter", panel._recenter, 1, 1)
+    panel._add_tooltip(recenter, "Center on the vehicle and enable following")
     panel.set_follow_enabled(panel._follow_enabled)
 
-    movement = tk.Frame(content, bg=ui.surface_alt)
-    movement.grid(row=1, column=0, sticky="nsew")
-    drawer_groups.append(movement)
-    movement.grid_rowconfigure(0, weight=1)
-    movement.grid_columnconfigure(0, weight=3)
-    movement.grid_columnconfigure(1, weight=1)
-    pan = tk.Frame(movement, bg=ui.surface_alt)
-    pan.grid(row=0, column=0, sticky="nsew")
-    for column in range(3):
-        pan.grid_columnconfigure(column, weight=1, uniform="pan")
-        pan.grid_rowconfigure(column, weight=1, uniform="pan")
-    for row, column, label, up, right in (
-        (0, 1, "↑", 1, 0),
-        (1, 0, "←", 0, -1),
-        (1, 2, "→", 0, 1),
-        (2, 1, "↓", -1, 0),
+    pan = card(1, 3)
+    caption(pan, 0, "Pan")
+    for row in (1, 2, 3):
+        pan.grid_rowconfigure(row, weight=1, uniform="pan")
+    for row, column, label, up, right, direction in (
+        (1, 1, "↑", 1, 0, "up"),
+        (2, 0, "←", 0, -1, "left"),
+        (2, 2, "→", 0, 1, "right"),
+        (3, 1, "↓", -1, 0, "down"),
     ):
-        widget = button(pan, label, lambda u=up, r=right: panel._pan(u, r), row, column)
-        direction = {(1, 0): "up", (-1, 0): "down", (0, -1): "left", (0, 1): "right"}[(up, right)]
-        panel._add_tooltip(widget, f"Pan the map {direction} on screen (turns follow off)")
-    center = button(pan, "⌖", panel._recenter, 1, 1, ui.accent_primary)
-    panel._add_tooltip(center, "Recenter on the vehicle")
-    zoom = tk.Frame(movement, bg=ui.surface_alt)
-    zoom.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
-    zoom.grid_columnconfigure(0, weight=1)
-    zoom.grid_rowconfigure(0, weight=1)
-    zoom.grid_rowconfigure(1, weight=1)
-    for row, text, delta in ((0, "＋", 1), (1, "−", -1)):
         widget = button(
-            zoom, text, lambda d=delta: panel._change_zoom(d), row, 0, ui.accent_primary
+            pan, label, lambda u=up, r=right: panel._pan(u, r), row, column,
+            ui.accent_primary, icon=True,
         )
-        widget.configure(font=("Sans", 15, "bold"))
-        panel._add_tooltip(widget, "Zoom in" if delta > 0 else "Zoom out")
+        panel._add_tooltip(widget, f"Pan the map {direction} on screen (turns follow off)")
+    center = button(pan, "⌖", panel._recenter, 2, 1, ui.accent_primary, icon=True)
+    panel._add_tooltip(center, "Recenter on the vehicle")
+
+    view = card(2, 3)
+    caption(view, 0, "Zoom")
+    caption(view, 2, "Tilt")
+    for row in (1, 3):
+        view.grid_rowconfigure(row, weight=1, uniform="view")
+    for column, label, delta, tooltip in ((0, "−", -1, "Zoom out"), (2, "+", 1, "Zoom in")):
+        widget = button(
+            view, label, lambda d=delta: panel._change_zoom(d), 1, column,
+            ui.accent_primary, icon=True,
+        )
+        panel._add_tooltip(widget, tooltip)
     readout = tk.Label(
-        zoom, textvariable=panel._zoom_text, bg=ui.surface_alt, fg=ui.text_muted, font=("Sans", 8)
+        view, textvariable=panel._zoom_text, bg=ui.surface_alt, fg=ui.text, font=("Sans", -13, "bold")
     )
-    readout.grid(row=2, column=0)
+    readout.grid(row=1, column=1, sticky="nsew")
     panel._add_tooltip(readout, "Current map zoom level")
-    tilt = tk.Frame(content, bg=ui.surface_alt)
-    tilt.grid(row=2, column=0, sticky="nsew")
-    drawer_groups.append(tilt)
-    tilt.grid_rowconfigure(0, weight=1)
-    for column in range(2):
-        tilt.grid_columnconfigure(column, weight=1, uniform="tilt")
-    for column, text, delta in ((0, "↘ Less tilt", -5), (1, "↗ More tilt", 5)):
-        widget = button(tilt, text, lambda d=delta: panel._change_pitch(d), 0, column)
-        panel._add_tooltip(
-            widget, ("Increase" if delta > 0 else "Decrease") + " map tilt (turns follow off)"
+    for column, label, delta, direction in ((0, "↘", -5, "Decrease"), (2, "↗", 5, "Increase")):
+        widget = button(
+            view, label, lambda d=delta: panel._change_pitch(d), 3, column,
+            ui.accent_primary, icon=True,
         )
+        panel._add_tooltip(widget, f"{direction} map tilt (turns follow off)")
+    dimension = button(view, "2D / 3D", panel._toggle_map_dimension, 3, 1)
+    panel._add_tooltip(dimension, "Switch between overhead 2D and tilted 3D view")
 
     panel._layer_buttons = {}
-    navigation = tk.Frame(content, bg=ui.surface_alt)
-    navigation.grid(row=3, column=0, sticky="nsew")
-    navigation.grid_rowconfigure(0, weight=1)
-    drawer_groups.append(navigation)
-    for column in range(2):
-        navigation.grid_columnconfigure(column, weight=1, uniform="pages")
+    navigation = card(3, 2, gap=0)
+    for row in (0, 1):
+        navigation.grid_rowconfigure(row, weight=1, uniform="pages")
     button(navigation, "Layers ›", lambda: panel._show_map_controls_page("layers"), 0, 0)
     button(navigation, "Terrain ›", lambda: panel._show_map_controls_page("terrain"), 0, 1)
+    reset = button(navigation, "⟳ Reset view", panel._reset_map_view, 1, 0, span=2)
+    panel._add_tooltip(reset, "Reset Terrain view; in Map mode recenter on the vehicle")
 
     def section(name, title, actions):
         page = pages[name]
@@ -306,25 +334,17 @@ def build_navigation_panel(panel) -> None:
             (MapLayerAction.GRID, "Grid"),
         ),
     )
-    reset = button(content, "⟳ Reset view", panel._reset_map_view, 4, 0)
-    panel._add_tooltip(reset, "Reset Terrain view; in Map mode recenter on the vehicle")
-
     last_compact = None
 
     def fit_controls(_event):
         nonlocal last_compact
-        # Base this on the fixed outer drawer, not the body whose height changes
-        # when the header shrinks, to avoid a compact/regular geometry loop.
-        compact = controls.winfo_height() < 320
+        compact = controls.winfo_height() < 450
         if compact == last_compact:
             return
         last_compact = compact
-        for widget in drawer_buttons:
-            widget.configure(font=("Sans", 8 if compact else 9, "bold"), pady=0 if compact else 6)
-            widget.grid_configure(pady=0 if compact else 2, padx=1 if compact else 2)
-        panel._map_controls_toggle.configure(
-            font=("Sans", 8 if compact else 10, "bold"), pady=0 if compact else 7
-        )
+        for widget, icon in drawer_buttons:
+            size = (18 if compact else 22) if icon else (12 if compact else 14)
+            widget.configure(font=("Sans", -size, "bold"), pady=0)
         # Prevent hidden pages' requested sizes from setting the viewport size.
         for page in pages.values():
             page.grid_propagate(False)

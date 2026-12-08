@@ -24,8 +24,21 @@ from ui.navigation.poi_models import (
 from ui.navigation.route_types import TravelMode
 
 
+@pytest.fixture(scope="module")
+def navigation_tk_root():
+    """Keep one Tcl/Tk interpreter for this module's display tests."""
+    root = tk.Tk()
+    try:
+        yield root
+    finally:
+        root.destroy()
+
+
 @pytest.mark.skipif(not os.environ.get("DISPLAY"), reason="native host layout needs X11")
-def test_first_views_click_allocates_drawer_and_controls_return_below_views():
+@pytest.mark.parametrize("width,height", [(1280, 720), (800, 480)])
+def test_first_views_click_allocates_drawer_and_controls_return_below_views(
+    navigation_tk_root, width, height
+):
     from apps.orcUi.theme_runtime import theme_bundle
     from controllers.navigation.map_controls_drawer_controller import MapControlsDrawerController
     from ui.navigation import MapRequestHandlerStub
@@ -33,8 +46,8 @@ def test_first_views_click_allocates_drawer_and_controls_return_below_views():
     from ui.navigation.navigation_places_request_handler_if import NavigationPlacesRequestHandlerIf
     from ui.theme import ThemeMode
 
-    root = tk.Tk()
-    root.geometry("1200x600")
+    root = navigation_tk_root
+    root.geometry(f"{width}x{height}")
     places = Mock(spec=NavigationPlacesRequestHandlerIf)
     places.poll_search_result.return_value = None
     places.poll_selected.return_value = None
@@ -85,24 +98,47 @@ def test_first_views_click_allocates_drawer_and_controls_return_below_views():
             panel._map_controls.winfo_rootx() + panel._map_controls.winfo_width()
             == panel._map_host.winfo_rootx() + panel._map_host.winfo_width()
         )
+        camera = panel._map_control_pages["camera"]
+        buttons = {
+            widget.cget("text"): widget
+            for card in camera.winfo_children()
+            for widget in card.winfo_children()
+            if isinstance(widget, tk.Button)
+        }
+        for label in ("↑", "←", "→", "↓", "+", "−", "↘", "↗", "2D / 3D", "⟳ Reset view"):
+            widget = buttons[label]
+            assert widget.winfo_viewable()
+            assert widget.winfo_height() >= 23
+            assert widget.winfo_y() + widget.winfo_height() <= widget.master.winfo_height()
+        for label, page in (("Layers ›", "layers"), ("Terrain ›", "terrain")):
+            buttons[label].invoke()
+            root.update()
+            assert panel._map_control_pages[page].winfo_viewable()
+            back = next(
+                widget for widget in panel._map_control_pages[page].winfo_children()
+                if isinstance(widget, tk.Button)
+            )
+            back.invoke()
+            root.update()
+            assert camera.winfo_viewable()
         panel._map_controls_toggle.invoke()
         root.update()
         assert panel._map_host.winfo_width() == full_width
     finally:
         panel.destroy()
-        root.destroy()
 
 
 @pytest.mark.skipif(not os.environ.get("DISPLAY"), reason="popup layout requires X11")
 @pytest.mark.parametrize(
     "name,source", [("Home", "saved-destination"), ("Work", "saved-destination"), ("Panera", "osm")]
 )
-def test_destination_popup_has_visible_themed_waze_action(name, source):
+def test_destination_popup_has_visible_themed_waze_action(navigation_tk_root, name, source):
     from apps.orcUi.frontend.tk.navigation_panel_layout import show_poi_card
     from apps.orcUi.theme_runtime import theme_bundle
     from ui.theme import ThemeMode
 
-    root = tk.Tk()
+    root = navigation_tk_root
+    root.geometry("800x600")
     panel = tk.Frame(root, width=800, height=600)
     panel.pack()
     panel._theme_bundle = theme_bundle(ThemeMode.DARK)
@@ -129,7 +165,7 @@ def test_destination_popup_has_visible_themed_waze_action(name, source):
         button.invoke()
         panel._navigate_to_poi_with_waze.assert_called_once_with(poi)
     finally:
-        root.destroy()
+        panel.destroy()
 
 
 class NavigationPanelControlTest(unittest.TestCase):
@@ -220,11 +256,13 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._map_platform = None
         panel._waze_handler = None
         panel._experience_handler = None
+        frame = Mock()
+        frame.return_value.winfo_rgb.return_value = (65535, 65535, 65535)
         label = Mock()
         label.return_value.winfo_reqheight.return_value = 18
         with patch.multiple(
             "apps.orcUi.frontend.tk.navigation_panel_layout.tk",
-            Frame=Mock(),
+            Frame=frame,
             Button=Mock(),
             Label=label,
             Canvas=Mock(),
@@ -316,6 +354,20 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._toggle_follow()
         panel.set_follow_enabled.assert_called_once_with(False)
         panel._request_handler.request_follow.assert_called_once_with(False)
+
+    def test_follow_indicator_tracks_camera_state(self) -> None:
+        panel = self._panel()
+        panel._drawer_theme = Mock()
+        panel._follow_button = Mock()
+
+        for enabled, text, background in (
+            (True, "◉  Follow  On", panel._drawer_theme.control_active),
+            (False, "○  Follow  Off", panel._drawer_theme.control_background),
+        ):
+            NavigationPanel.set_follow_enabled(panel, enabled)
+            self.assertEqual(panel._follow_enabled, enabled)
+            self.assertEqual(panel._follow_button.configure.call_args.kwargs["text"], text)
+            self.assertEqual(panel._follow_button.configure.call_args.kwargs["bg"], background)
 
     def test_collapsed_map_controls_release_rail_and_float_handle(self) -> None:
         panel = self._panel()
@@ -661,13 +713,15 @@ def test_failed_map_has_visible_error_cover_and_retry_control():
 
 
 @pytest.mark.skipif(not os.environ.get("DISPLAY"), reason="real map error overlay needs X11")
-def test_map_failure_overlay_and_retry_are_visible_and_actionable_in_tk():
+def test_map_failure_overlay_and_retry_are_visible_and_actionable_in_tk(navigation_tk_root):
     from ui.navigation.map_platform_if import MapPlatformState
 
-    root = tk.Tk()
+    root = navigation_tk_root
     root.geometry("800x500")
-    root.grid_rowconfigure(0, weight=1)
-    root.grid_columnconfigure(0, weight=1)
+    host = tk.Frame(root)
+    host.pack(fill=tk.BOTH, expand=True)
+    host.grid_rowconfigure(0, weight=1)
+    host.grid_columnconfigure(0, weight=1)
     retry = Mock()
     panel = object.__new__(NavigationPanel)
     panel._theme_bundle = Mock()
@@ -676,10 +730,10 @@ def test_map_failure_overlay_and_retry_are_visible_and_actionable_in_tk():
     panel._terrain_active = False
     panel._follow_enabled = True
     panel._follow_button = Mock()
-    panel._map_host = tk.Frame(root)
+    panel._map_host = tk.Frame(host)
     panel._map_host.grid(row=0, column=0, sticky="nsew")
-    panel._loading_cover = tk.Label(root)
-    panel._map_retry_button = tk.Button(root, text="RETRY MAP", command=retry)
+    panel._loading_cover = tk.Label(host)
+    panel._map_retry_button = tk.Button(host, text="RETRY MAP", command=retry)
     panel._zoom_text, panel._dimension_text = Mock(), Mock()
     panel._zoom_level, panel._pitch_rad = 16.5, 0
     try:
@@ -698,7 +752,7 @@ def test_map_failure_overlay_and_retry_are_visible_and_actionable_in_tk():
         assert not panel._loading_cover.winfo_ismapped()
         assert not panel._map_retry_button.winfo_ismapped()
     finally:
-        root.destroy()
+        host.destroy()
 
 
 def test_layer_presentation_uses_reported_state_and_disables_native_map_options():
