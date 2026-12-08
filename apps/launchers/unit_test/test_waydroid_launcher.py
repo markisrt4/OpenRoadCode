@@ -106,6 +106,20 @@ class WaydroidLauncherTest(unittest.TestCase):
             timeout=5,
         )
 
+    def test_launch_and_intent_reject_session_errors_even_with_zero_exit(self):
+        launcher = WaydroidLauncher()
+        with patch.object(
+            launcher,
+            "_run",
+            return_value=subprocess.CompletedProcess(
+                [], 0, "", "Failed to access IPlatform service"
+            ),
+        ):
+            with self.assertRaises(WaydroidLauncherError):
+                launcher.launch_app("com.example.food")
+            with self.assertRaises(WaydroidLauncherError):
+                launcher.launch_uri("waze://?ll=42.5,-83&navigate=yes")
+
     @patch("apps.launchers.waydroid_launcher.shutil.which", return_value=None)
     def test_missing_waydroid_reports_error(self, _which) -> None:
         with self.assertRaises(WaydroidLauncherError):
