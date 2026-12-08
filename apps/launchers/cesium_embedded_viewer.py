@@ -150,63 +150,12 @@ class CesiumEmbeddedViewer:
             raise RuntimeError("xdotool is required for the embedded 3D map")
         if not current():
             return
-        _diagnostic("imagery-catalog-start")
-        signature = _catalog_signature()
-        if self._catalogs is None or signature != self._catalog_signature:
-            imagery_layers = load_imagery_stack()
-            _diagnostic("terrain-catalog-start")
-            terrain = load_installed_terrain_catalog()
-            _diagnostic("terrain-catalog-ready")
-            self._catalogs = (imagery_layers, terrain)
-            self._catalog_signature = signature
-        else:
-            _diagnostic("catalog-cache-hit")
-        imagery_layers, terrain = self._catalogs
-        imagery_dir = (
-            detroit_pack_directory()
-            if imagery_layers
-            else preferred_imagery_directory(state.destination)
-        )
-        building_dir = detroit_building_directory()
-        tile_dir = preferred_tiles_directory(state.destination)
-        tiles = load_viewer_tiles(tile_dir) if tile_dir.exists() else None
-        imagery = (
-            LocalImageryPack.load(imagery_dir)
-            if not imagery_layers
-            and imagery_dir.exists()
-            and (tiles is None or not any(t.imagery_available for t in tiles.state.tiles))
-            else None
-        )
-        buildings = (
-            load_buildings(building_dir) if tiles is None and building_dir.exists() else None
-        )
-        _diagnostic("buildings-ready")
-        roads = LocalRoadOverlay.installed()
-        _diagnostic(
-            "datasets-ready",
-            latitude=state.destination.latitude_rad,
-            longitude=state.destination.longitude_rad,
-            distance_m=state.distance_m,
-        )
         display = os.environ.get("DISPLAY", ":1")
         resources = ExitStack()
         try:
-            server = CesiumViewerServer(
-                sdk_directory(),
-                replace(state, embedded=True),
-                imagery=imagery,
-                imagery_layers=imagery_layers,
-                imagery_pyramids=installed_imagery_pyramids(),
-                terrain=terrain,
-                buildings=buildings,
-                tiles=tiles,
-                roads=roads,
-                boundaries=load_state_boundary_overlay(),
-            )
-            resources.callback(server.close)
             profile = resources.enter_context(TemporaryDirectory(prefix="orc-cesium-embedded-"))
             window_class = "orc-cesium-" + uuid.uuid4().hex
-            startup_url = server.url + "embedded-start.html"
+            startup_url = "about:blank"
             browser = BrowserKioskLauncher(
                 url=startup_url,
                 profile_path=profile,
@@ -230,12 +179,66 @@ class CesiumEmbeddedViewer:
                 log_file=logging_file_path("openroadcode", "cesium-embedded.log"),
             )
             resources.callback(browser.stop, display, None, owned_process_only=True)
-            server.start()
             if not current():
                 resources.close()
                 return
             _diagnostic("browser-launch")
             browser.launch(display, None)
+            _diagnostic("imagery-catalog-start")
+            signature = _catalog_signature()
+            if self._catalogs is None or signature != self._catalog_signature:
+                imagery_layers = load_imagery_stack()
+                _diagnostic("terrain-catalog-start")
+                terrain = load_installed_terrain_catalog()
+                _diagnostic("terrain-catalog-ready")
+                self._catalogs = (imagery_layers, terrain)
+                self._catalog_signature = signature
+            else:
+                _diagnostic("catalog-cache-hit")
+            imagery_layers, terrain = self._catalogs
+            imagery_dir = (
+                detroit_pack_directory()
+                if imagery_layers
+                else preferred_imagery_directory(state.destination)
+            )
+            building_dir = detroit_building_directory()
+            tile_dir = preferred_tiles_directory(state.destination)
+            tiles = load_viewer_tiles(tile_dir) if tile_dir.exists() else None
+            imagery = (
+                LocalImageryPack.load(imagery_dir)
+                if not imagery_layers
+                and imagery_dir.exists()
+                and (tiles is None or not any(t.imagery_available for t in tiles.state.tiles))
+                else None
+            )
+            buildings = (
+                load_buildings(building_dir) if tiles is None and building_dir.exists() else None
+            )
+            _diagnostic("buildings-ready")
+            roads = LocalRoadOverlay.installed()
+            _diagnostic(
+                "datasets-ready",
+                latitude=state.destination.latitude_rad,
+                longitude=state.destination.longitude_rad,
+                distance_m=state.distance_m,
+            )
+            server = CesiumViewerServer(
+                sdk_directory(),
+                replace(state, embedded=True),
+                imagery=imagery,
+                imagery_layers=imagery_layers,
+                imagery_pyramids=installed_imagery_pyramids(),
+                terrain=terrain,
+                buildings=buildings,
+                tiles=tiles,
+                roads=roads,
+                boundaries=load_state_boundary_overlay(),
+            )
+            resources.callback(server.close)
+            server.start()
+            if not current():
+                resources.close()
+                return
             deadline = time.monotonic() + 10
             while current() and time.monotonic() < deadline:
                 if not browser.is_running():
