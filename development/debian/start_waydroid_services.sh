@@ -13,4 +13,4 @@ for variable in DISPLAY WAYLAND_DISPLAY XAUTHORITY; do
     fi
 done
 systemctl --user import-environment "${variables[@]}"
-exec systemctl --user start openroadcode-session.target
+exec systemctl --user --no-block start openroadcode-session.target
