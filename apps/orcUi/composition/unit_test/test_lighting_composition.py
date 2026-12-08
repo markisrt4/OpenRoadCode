@@ -16,6 +16,7 @@ def test_lighting_destination_shows_controls_and_releases_controller() -> None:
     app._screen_registry = {}
     app._shell = Mock()
     app._root = Mock()
+    app._content = Mock()
     app._active_screen = None
     controller = DummyLightingController()
     with (
