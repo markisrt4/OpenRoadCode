@@ -10,6 +10,7 @@ import pytest
 
 from apps.orcUi.display_connection import DisplayUnavailableError
 from apps.orcUi.frontend.tk.orc_ui_app import OrcUiApp
+from apps.orcUi.frontend.tk.shell_metrics import default_window_geometry
 
 
 def test_escape_restores_decorations_without_closing_orc() -> None:
@@ -39,3 +40,17 @@ def test_escape_restores_decorations_without_closing_orc() -> None:
         assert app._root.winfo_exists()
     finally:
         app._root.destroy()
+
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "expected"),
+    [
+        (960, 1600, "944x600"),
+        (1050, 730, "1034x600"),
+        (1280, 720, "1050x600"),
+        (1280, 600, "1050x536"),
+    ],
+)
+def test_termux_startup_window_fits_the_display(width: int, height: int, expected: str) -> None:
+    assert default_window_geometry("termux", width, height) == expected

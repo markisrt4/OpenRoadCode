@@ -34,7 +34,7 @@ from .performance_overlay import PerformanceOverlay
 from .power_dialog import PowerDialog
 from .screen_builders import build_placeholder
 from .shell_construction import build_shell, format_volume, toggle_shell_theme
-from .shell_metrics import TARGET_GEOMETRY, TARGET_HEIGHT, TARGET_WIDTH
+from .shell_metrics import TARGET_HEIGHT, TARGET_WIDTH, default_window_geometry
 from .shell_view import OrcUiShellView
 from .software_update_dialog import SoftwareUpdateDialog
 from .ui_callback_mixin import UiCallbackMixin
@@ -80,11 +80,7 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
             self._borderless = orcui_borderless_default() and not fullscreen
             screen_width = self._root.winfo_screenwidth()
             screen_height = self._root.winfo_screenheight()
-            default_geometry = "1024x600" if target == "termux" else TARGET_GEOMETRY
-            if target != "termux":
-                default_geometry = (
-                    f"{min(TARGET_WIDTH, screen_width)}x{min(TARGET_HEIGHT, screen_height)}"
-                )
+            default_geometry = default_window_geometry(target, screen_width, screen_height)
             geometry = os.environ.get("ORCUI_GEOMETRY", default_geometry)
             if fullscreen:
                 self._root.attributes("-fullscreen", True)

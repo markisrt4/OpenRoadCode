@@ -25,3 +25,16 @@ FONT_STATUS = 14
 FONT_CLOCK = 20
 FONT_BRAND = 24
 FONT_POWER = 19
+
+
+
+def default_window_geometry(target: str | None, screen_width: int, screen_height: int) -> str:
+    """Size the startup window using the display's logical pixel dimensions."""
+    if target == "termux":
+        # Reserve room for X11 window borders, the title bar and desktop panels.
+        width = max(1, min(1050, screen_width - 16))
+        height = max(1, min(600, screen_height - 64))
+    else:
+        width = min(TARGET_WIDTH, screen_width)
+        height = min(TARGET_HEIGHT, screen_height)
+    return f"{width}x{height}"
