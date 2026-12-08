@@ -260,9 +260,7 @@ def test_navigation_change_during_android_launch_suppresses_presentation(_exists
     waydroid, view = Mock(), Mock()
     waydroid.list_apps.return_value = (AndroidApp("Panera", "com.panera.bread"),)
     revision = Mock(side_effect=(1, 2))
-    launcher = AndroidAppLauncher(
-        waydroid=waydroid, app_view=view, navigation_revision=revision
-    )
+    launcher = AndroidAppLauncher(waydroid=waydroid, app_view=view, navigation_revision=revision)
     assert launcher.open_android_app("com.panera.bread") == "Panera"
     view.request_show_android_app.assert_not_called()
 

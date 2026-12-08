@@ -30,7 +30,8 @@ class AndroidPoiActionExecutor(PoiActionExecutorIf):
     def app_availability(self, poi: PointOfInterest) -> PoiAppAvailability:
         action = next(
             (
-                a for a in poi.actions
+                a
+                for a in poi.actions
                 if a.kind in (PoiActionKind.ORDER, PoiActionKind.OPEN_ANDROID_APP)
             ),
             None,

@@ -59,9 +59,16 @@ def test_worker_reports_failure_and_recovery_once_without_telemetry(caplog, stag
         success,
         success,
     ]
-    runtime._stop = Mock()
-    runtime._stop.is_set.side_effect = [False] * 4 + [True]
-    runtime._run()
+    # Stop after four sampling intervals regardless of how often the
+    # worker checks for shutdown while processing an individual sample.
+    intervals = iter((False, False, False, True))
+
+    def wait_for_interval(_seconds: float) -> None:
+        if next(intervals):
+            runtime._stop.set()
+
+    with patch.object(runtime._stop, "wait", side_effect=wait_for_interval):
+        runtime._run()
     emitted = records(caplog)
     assert [r["event"] for r in emitted] == ["sampler.failed", "sampler.recovered"]
     assert [r["level"] for r in emitted] == ["WARNING", "INFO"]

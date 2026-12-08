@@ -317,7 +317,6 @@ def create_aircraft_overlay(
     return aircraft_overlay, open_aircraft_map
 
 
-
 def create_system_performance_monitor() -> SystemPerformanceMonitor:
     """Include Waydroid runtime health when the desktop integration is enabled."""
     return SystemPerformanceMonitor(

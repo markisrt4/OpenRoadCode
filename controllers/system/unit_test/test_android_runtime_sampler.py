@@ -56,22 +56,17 @@ def test_host_audio_uses_native_session_socket_and_default_sink(
 ) -> None:
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
     monkeypatch.delenv("PULSE_RUNTIME_PATH", raising=False)
-    active = (
-        "LoadState=loaded\nActiveState=active\n"
-        "StatusText=Waydroid and location transport ready"
-    )
+    active = "LoadState=loaded\nActiveState=active\nStatusText=location transport ready"
     read = Mock(side_effect=[active + "\nMemoryCurrent=10", active + "\nMemoryCurrent=20", "sink"])
-    connectable = Mock(return_value=host_socket_ready)
-    sampler = AndroidRuntimeSampler(
-        True, read=read, available=lambda: True, connectable=connectable
-    )
+    connect = Mock(return_value=host_socket_ready)
+    sampler = AndroidRuntimeSampler(True, read=read, available=lambda: True, connectable=connect)
     state = sampler.sample()
     assert state.user_service.memory_bytes == 10
     assert state.container_service.memory_bytes == 20
     assert state.adb_ready is True and state.location_ready is True
     assert state.audio_socket_ready is host_socket_ready
     assert state.host_audio_sink == ("sink" if host_socket_ready else None)
-    connectable.assert_called_once_with(tmp_path / "pulse/native")
+    connect.assert_called_once_with(tmp_path / "pulse/native")
     if host_socket_ready:
         assert read.call_args.args == (
             "pactl",

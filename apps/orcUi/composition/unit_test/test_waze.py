@@ -287,7 +287,6 @@ def test_waze_theme_update_preserves_browser_and_route_instead_of_restarting():
         player.play.assert_not_called()
 
 
-
 def test_explicit_waze_close_leaves_a_foreground_poi_app_alone():
     app = Mock(_active_nav="ANDROID_APP")
     leave_native_waze(app)

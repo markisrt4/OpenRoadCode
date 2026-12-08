@@ -134,7 +134,10 @@ class SystemPerformanceMonitorTest(unittest.TestCase):
     @patch("services.common.system_performance_monitor.sample_sdr_rest_health", return_value="off")
     @patch("services.common.system_performance_monitor.collect_inventory", return_value={})
     def test_shutdown_discards_android_result_from_inflight_sample(
-        self, _inventory, _sdr, _calendar
+        self,
+        _inventory,
+        _sdr,
+        _calendar,
     ) -> None:
         entered, release = threading.Event(), threading.Event()
         controller = Mock(snapshot=Mock(return_value=SystemDiagnosticsSnapshot()))
