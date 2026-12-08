@@ -34,12 +34,25 @@ bash development/debian/start_waydroid_services.sh
 ./runOrcUi
 ```
 
-At runtime the existing service prepares the bridge/network rules, authorizes
-this user's ADB key, applies kiosk settings, and configures Android location
-sharing. Install Waze inside Android through a trusted app source and complete
-its first-run prompts. ORC needs a fresh GPS/host position to deliver real
-location; configuring Android alone does not supply a GPS fix. No manual ADB
-pairing should be needed for this local container.
+The service prepares the bridge, authorizes this user's ADB key, and applies
+kiosk settings. Install Waze inside Android and complete its first-run prompts.
+Host location forwarding is optional. Enable it from the desktop account after
+Android starts, then grant the apps you use permission to access location:
+
+```bash
+git switch feature/android-integration
+python3 -m scripts.setup_waydroid_location enable
+```
+
+An existing location configuration remains opted in after upgrade. Android and
+ORC start independently when the configuration is absent or location setup
+fails. ORC reads the selected Waydroid serial and consent while running. A
+retained Waze session continues to receive fresh fixes while its view is hidden.
+Browser-sourced fixes still require browser consent. Cached, stale, invalid and
+simulated fixes cannot be injected. ORC checks the guest identity and its mock
+GPS attribution tag before updating or removing the provider. Android's shell
+API does not combine the ownership check and mutation into one transaction.
+Use only one host location injector for a guest.
 
 ## Install or upgrade
 
@@ -126,7 +139,7 @@ permits three startup attempts within five minutes. A runtime restart closes the
 Android session and its apps; it does not erase data or restart the host ADB
 server. UI restarts have their own bounded retry policy.
 
-Readiness means the runtime/location **transport** is ready. Browser consent or
+Readiness means the runtime is ready. Location transport is reported separately. Browser consent or
 a real live GNSS source is still needed; this does not fabricate a position or
 declare Waze has acquired GPS. The service never stores coordinates in its
 readiness configuration or journal messages.
@@ -188,6 +201,39 @@ This stops/removes this user's units, login entry and sudo grant. It preserves
 the shared root helper, system container service and Android data for other
 users/workflows. Existing location configuration can be reversed separately
 with `python3 -m scripts.setup_waydroid_location disable` while Android is running.
+
+## System diagnostics and host audio
+
+Open **System → Android** to see Waydroid service and location transport health.
+Compositor, Android boot and ADB readiness reflect the service's latest
+supervision cycle. The container service and ORC's Waydroid user service have
+separate systemd accounting scopes. A distribution may report some or all
+container usage outside its service unit. CPU time is cumulative per service
+activation and is displayed in seconds. Disabled, uninstalled and unreadable
+services are shown without invoking sudo.
+
+Waydroid uses the desktop session's native Pulse socket at
+`$XDG_RUNTIME_DIR/pulse/native` or the directory selected by
+`PULSE_RUNTIME_PATH`. On the Pi this is normally `pipewire-pulse`. A Linux
+desktop using PulseAudio uses the same local transport. ORC's existing default
+sink selection, volume and mute controls apply to the host output. The Android
+tab reports whether the host socket accepts connections and, when available,
+the default host sink. Check the host mixer for the actual playback stream
+when validating a particular Android image.
+
+Keep the desktop audio server's socket activation enabled where supported so
+the listener survives daemon restarts. Waydroid binds a socket inode at guest
+startup. If the host audio service was missing at that point or replaces the
+socket, reopen Android after restoring the host audio session. Restart the
+Waydroid runtime from the desktop when a guest still has the stale socket
+mount. The audio check does not trigger an Android restart or start a second
+audio transport. Switching outputs while a stream is already playing remains
+subject to the host's PipeWire or PulseAudio stream policy.
+
+Waze announcements share the Android audio output with other Android audio.
+The host stream provides no reliable announcement start and end events. ORC
+leaves ongoing radio and music levels alone. Announcement-level ducking
+requires a trusted Android-side signal with matching start and end events.
 
 ## Validation
 

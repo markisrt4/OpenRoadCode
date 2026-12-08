@@ -42,6 +42,7 @@ from controllers.navigation.host_location_settings_controller import HostLocatio
 from controllers.navigation.location_sharing_controller import LocationSharingController
 from controllers.navigation.route_overlay_controller import RouteOverlayController
 from controllers.navigation.waze_gesture_controller import WazeGestureController
+from controllers.system.android_runtime_sampler import AndroidRuntimeSampler
 from controllers.system.software_update import CheckoutUpdates, SoftwareUpdateController
 from controllers.weather.radar_replay_controller import RadarReplayController
 from controllers.weather.weather_overlay_controller import WeatherOverlayController
@@ -314,3 +315,14 @@ def create_aircraft_overlay(
         focus_aircraft(core.map_camera.request_handler, aircraft_overlay.state.aircraft)
 
     return aircraft_overlay, open_aircraft_map
+
+
+
+def create_system_performance_monitor() -> SystemPerformanceMonitor:
+    """Include Waydroid runtime health when the desktop integration is enabled."""
+    return SystemPerformanceMonitor(
+        android_sampler=AndroidRuntimeSampler(
+            enabled=os.environ.get("ORC_WAYDROID_PANEL", "1") == "1"
+            and not os.path.exists("/system/bin/am"),
+        ),
+    )

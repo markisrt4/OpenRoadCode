@@ -14,6 +14,7 @@ from collections import deque
 from dataclasses import asdict, replace
 
 from common.logging.structured import event, operation
+from controllers.system.android_runtime_sampler import AndroidRuntimeSampler
 from controllers.system.calendar_health_sampler import sample_calendar_health
 from controllers.system.orc_process_sampler import OrcProcessSampler
 from controllers.system.service_socket_sampler import ServiceSocketSampler
@@ -21,7 +22,11 @@ from controllers.system.system_diagnostics_controller import SystemDiagnosticsCo
 from services.common.network_usb_inventory import collect_inventory
 from services.common.sensor_health_monitor import SensorHealthMonitor
 from services.common.termux_battery_monitor import TermuxBatteryMonitor
-from ui.system_diagnostics import OrcWorkloadSnapshot, SystemDiagnosticsSnapshot
+from ui.system_diagnostics import (
+    AndroidRuntimeSnapshot,
+    OrcWorkloadSnapshot,
+    SystemDiagnosticsSnapshot,
+)
 
 LOGGER = logging.getLogger("runtime.performance")
 
@@ -62,6 +67,7 @@ class SystemPerformanceMonitor:
         sensor_monitor: SensorHealthMonitor | None = None,
         service_sampler: ServiceSocketSampler | None = None,
         battery_monitor: TermuxBatteryMonitor | None = None,
+        android_sampler: AndroidRuntimeSampler | None = None,
     ) -> None:
         if interval_seconds <= 0 or history_samples <= 0:
             raise ValueError("Sampling interval and history size must be positive")
@@ -70,6 +76,7 @@ class SystemPerformanceMonitor:
         self._service_sampler = service_sampler or ServiceSocketSampler()
         self._battery_monitor = battery_monitor or TermuxBatteryMonitor()
         self._sensor_monitor = sensor_monitor or SensorHealthMonitor()
+        self._android_sampler = android_sampler
         self._interval = interval_seconds
         self._history: deque[SystemDiagnosticsSnapshot] = deque(maxlen=history_samples)
         self._lock = threading.Lock()
@@ -170,6 +177,8 @@ class SystemPerformanceMonitor:
         }
 
     def _run(self) -> None:
+        android = AndroidRuntimeSnapshot()
+        android_sample_at = float("-inf")
         while not self._stop.is_set():
             started = time.monotonic()
             try:
@@ -206,6 +215,9 @@ class SystemPerformanceMonitor:
                 if started - self._sdr_rest_sample_at >= 5:
                     self._sdr_rest_health = sample_sdr_rest_health()
                     self._sdr_rest_sample_at = started
+                if self._android_sampler is not None and started - android_sample_at >= 5:
+                    android = self._android_sampler.sample()
+                    android_sample_at = started
                 sample = replace(
                     sample,
                     network_usb=self._inventory,
@@ -217,6 +229,7 @@ class SystemPerformanceMonitor:
                     services=services,
                     service_monitor_status=service_status,
                     battery=self._battery_monitor.snapshot(),
+                    android=android,
                 )
             except Exception as error:
                 self._observe_failure("host", error)
@@ -225,6 +238,8 @@ class SystemPerformanceMonitor:
             else:
                 self._observe_failure("host")
                 with self._lock:
+                    if self._stop.is_set():
+                        return
                     self._history.append(sample)
                     self._sample_monotonic = time.monotonic()
                     self._error = None

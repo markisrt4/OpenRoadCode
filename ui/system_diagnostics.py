@@ -102,6 +102,35 @@ class BatterySnapshot:
 
 
 @dataclass(frozen=True, slots=True)
+class AndroidServiceMetrics:
+    """Resource accounting for one systemd unit in SI units."""
+
+    startup_seconds: float | None = None
+    restarts: int | None = None
+    memory_bytes: int | None = None
+    cpu_seconds: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AndroidRuntimeSnapshot:
+    """Waydroid runtime health as last observed by the diagnostics worker."""
+
+    enabled: bool = False
+    available: bool | None = None
+    runtime_state: str = "unknown"
+    container_state: str = "unknown"
+    compositor_ready: bool | None = None
+    android_ready: bool | None = None
+    adb_ready: bool | None = None
+    location_ready: bool | None = None
+    audio_socket_ready: bool | None = None
+    host_audio_sink: str | None = None
+    user_service: AndroidServiceMetrics = field(default_factory=AndroidServiceMetrics)
+    container_service: AndroidServiceMetrics = field(default_factory=AndroidServiceMetrics)
+    detail: str = "Waydroid integration disabled."
+
+
+@dataclass(frozen=True, slots=True)
 class SystemDiagnosticsSnapshot:
     """One read-only host snapshot; unavailable measurements remain None."""
 
@@ -155,6 +184,7 @@ class SystemDiagnosticsSnapshot:
     network_usb: dict[str, object] = field(default_factory=dict)
     calendar_health: dict[str, object] = field(default_factory=dict)
     sdr_rest_health: str | None = None
+    android: AndroidRuntimeSnapshot = field(default_factory=AndroidRuntimeSnapshot)
 
 
 class SystemDiagnosticsProviderIf(Protocol):

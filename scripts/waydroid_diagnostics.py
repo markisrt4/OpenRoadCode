@@ -7,6 +7,7 @@ import platform
 import subprocess
 from pathlib import Path
 
+from controllers.system.android_runtime_sampler import PROPERTIES, SERVICE
 from scripts.waydroid_vm import WaydroidVM
 
 MAX_OUTPUT = 16000
@@ -60,10 +61,8 @@ def collect(*, include_logs: bool = False) -> None:
             "systemctl",
             "--user",
             "show",
-            "openroadcode-waydroid.service",
-            "--property=ActiveState,SubState,Result,NRestarts,StatusText,"
-            "ExecMainStartTimestampMonotonic,ActiveEnterTimestampMonotonic,"
-            "MemoryCurrent,CPUUsageNSec",
+            SERVICE,
+            "--property=" + PROPERTIES,
         ),
         ("systemctl", "--user", "is-active", "openroadcode-ui.service"),
         ("systemctl", "is-active", "waydroid-container.service"),

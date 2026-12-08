@@ -12,6 +12,7 @@ from ui.system_diagnostics import SystemDiagnosticsSnapshot
 from ui.theme import ThemeBundle
 from ui.ui_widget import UiWidget
 
+from .android_runtime_panel import AndroidRuntimePanel
 from .diagnostics_table import DiagnosticsTable
 from .diagnostics_tabs import DiagnosticsTabs
 from .network_usb_panel import NetworkUsbPanel
@@ -39,6 +40,8 @@ class DiagnosticsPanel(tk.Frame, UiWidget):
         tabs.add(services, text="Services")
         inventory = NetworkUsbPanel(tabs, theme=theme)
         tabs.add(inventory, text="Network & USB")
+        self._android = AndroidRuntimePanel(tabs, theme=theme)
+        tabs.add(self._android, text="Android")
         self._inventory_panel = inventory
         self._system = system
 
@@ -219,6 +222,7 @@ class DiagnosticsPanel(tk.Frame, UiWidget):
     def apply_snapshot(self, snapshot: SystemDiagnosticsSnapshot) -> None:
         """Refresh tables using cached samples without sampling on the Tk thread."""
         self._system.apply_snapshot(snapshot)
+        self._android.render(snapshot.android)
         self._inventory_panel.render(snapshot.network_usb or {})
         health = snapshot.calendar_health
         status = health.get("status", "unavailable")

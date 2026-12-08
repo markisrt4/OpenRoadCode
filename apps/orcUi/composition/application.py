@@ -27,6 +27,7 @@ from apps.orcUi.composition.application_resources import (
     create_audio_settings,
     create_navigation_maps,
     create_software_update,
+    create_system_performance_monitor,
     register_navigation_destinations,
 )
 from apps.orcUi.composition.business_apps import (
@@ -69,7 +70,6 @@ from controllers.weather.radar_replay_controller import RadarReplayController
 from frontends.tk.system.diagnostics_screen import DiagnosticsScreen
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from protocols.map_renderer.map_aircraft_selection_source import MapAircraftSelectionSource
-from services.common.system_performance_monitor import SystemPerformanceMonitor
 from ui.navigation.map_platform_if import MapPlatform
 from ui.navigation.waze_request_handler_if import WazeSessionState
 
@@ -326,6 +326,8 @@ def create_orc_ui_composition(
             installed_apps=installed_business_apps,
             viewport_search_enabled=lambda: navigation_maps.state.active is MapPlatform.MAPLIBRE,
             marker_selection_source=navigation_maps,
+            navigation_revision=lambda: app.navigation_revision,
+            waydroid_enabled=waydroid_enabled,
         )
         cleanup.callback(navigation_places.close)
         waze = configure_waze(
@@ -420,7 +422,7 @@ def create_orc_ui_composition(
         settings.set_host_location_request_handler(host_location)
         host_location.restore_if_running()
         location_sharing.start()
-        performance = SystemPerformanceMonitor()
+        performance = create_system_performance_monitor()
         cleanup.callback(performance.close)
         diagnostics = DiagnosticsScreen(
             app,

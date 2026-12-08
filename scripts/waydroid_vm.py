@@ -84,7 +84,11 @@ class WaydroidVM:
         if self.display in {".", ".."} or not re.fullmatch(r"[A-Za-z0-9_.-]+", self.display):
             raise RuntimeError("ORC_WAYDROID_DISPLAY must be a socket name, not a path.")
         self.environment = dict(
-            os.environ, WAYLAND_DISPLAY=self.display, ADB_LOCAL_TRANSPORT_MAX_PORT="5555"
+            os.environ,
+            XDG_RUNTIME_DIR=str(self.runtime),
+            WAYLAND_DISPLAY=self.display,
+            PULSE_RUNTIME_PATH=os.environ.get("PULSE_RUNTIME_PATH") or str(self.runtime / "pulse"),
+            ADB_LOCAL_TRANSPORT_MAX_PORT="5555",
         )
 
     def out(self, *arguments, **kwargs):
