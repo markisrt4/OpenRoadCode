@@ -152,6 +152,7 @@ class CesiumEmbeddedViewer:
             return
         display = os.environ.get("DISPLAY", ":1")
         resources = ExitStack()
+        server_resources = resources.enter_context(ExitStack())
         try:
             profile = resources.enter_context(TemporaryDirectory(prefix="orc-cesium-embedded-"))
             window_class = "orc-cesium-" + uuid.uuid4().hex
@@ -234,7 +235,7 @@ class CesiumEmbeddedViewer:
                 roads=roads,
                 boundaries=load_state_boundary_overlay(),
             )
-            resources.callback(server.close)
+            server_resources.callback(server.close)
             server.start()
             if not current():
                 resources.close()
