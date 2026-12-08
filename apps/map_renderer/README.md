@@ -224,3 +224,39 @@ does not rebuild Valhalla or download map data.
 
 Close ORC before updating the executable, then restart it. The build directory
 must have been configured by `development/termux/build_navigation_stack.sh`.
+
+
+## Native quality validation
+
+The headless component workflow, `map-native-baseline.yml`, builds a single
+OCI image and certifies it across GCC and Clang with no sanitizer,
+AddressSanitizer, and UndefinedBehaviorSanitizer. Nine CTest programs exercise
+renderer contracts without a display. Clang-format and Clang-tidy are mandatory.
+Formatting corrections are generated in a disposable checkout and uploaded as
+`format.patch`; review the patch before applying it.
+
+The certified image from the initial publication is:
+
+```text
+ghcr.io/markisrt4/openroadcode-native@sha256:390a5e4551d99eafb81dde3439e96ed915a63752fbf588d74351ca11e4e96c0a
+```
+
+Explicit workflow dispatch publishes only after all matrix jobs pass and
+verifies the pulled image identity. Use the digest reported by the publication
+job for subsequent certified images.
+
+The separate `map-renderer-full.yml` workflow builds the pinned MapLibre
+dependency, compiles and links the complete renderer, and runs Clang-tidy on
+ORC translation units. Its artifacts include the executable, compilation
+database, and analyzer log. The graphics toolchain currently uses Debian
+packages; it is not a hermetically pinned toolchain.
+
+These gates do not establish graphical runtime or Raspberry Pi compatibility.
+Before deployment, verify startup, map display, touch interaction, resizing,
+vehicle position and heading, route overlays, weather overlays, and clean
+shutdown on the target hardware. Exercise the Raspberry Pi Touch Display 2
+at 1280×720 and record the device, graphics driver and source revision.
+
+Python quality workflows remain separate until Forge CI mixed-language
+dispatch supports the existing application-specific validation arguments.
+Do not interpret a green native run as a complete application regression.
