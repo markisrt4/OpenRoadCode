@@ -23,6 +23,7 @@ from apps.orcUi.composition.core import CoreComposition
 from apps.orcUi.composition.media import MediaComposition
 from apps.orcUi.composition.navigation_places import NavigationPlacesFactory
 from apps.orcUi.composition.radio import RadioComposition
+from apps.orcUi.composition.road_speed_limit import RoadSpeedLimitComposition
 from apps.orcUi.composition.waze import WazeComposition
 from apps.orcUi.composition.weather import WeatherComposition
 from apps.orcUi.frontend.tk.home_screen import HomeScreen
@@ -58,6 +59,9 @@ if TYPE_CHECKING:
     from apps.orcUi.composition.vision import VisionComposition
 
 
+StartupProgress = Callable[[str, str], None]
+
+
 @dataclass(slots=True)
 class OrcUiComposition:
     """Own every top-level object created for one ORC UI process."""
@@ -77,6 +81,7 @@ class OrcUiComposition:
     settings: SettingsScreen | None = None
     weather_overlays: WeatherOverlayController | None = None
     radar_replay: RadarReplayController | None = None
+    road_speed_limit: RoadSpeedLimitComposition | None = None
     navigation_places: NavigationPlacesFactory | None = None
     performance: SystemPerformanceMonitor | None = None
     diagnostics: DiagnosticsScreen | None = None
@@ -85,13 +90,14 @@ class OrcUiComposition:
     host_location_session: HostLocationSession | None = None
     host_location_permission: HostLocationPermission | None = None
     location_sharing: LocationSharingController | None = None
-    startup_progress: Callable[[str, str], None] | None = None
+    startup_progress: StartupProgress | None = None
     software_update: SoftwareUpdateController | None = None
     audio_settings: LinuxAudioSettings | None = None
     waze: WazeComposition | None = None
     android_app_view: AndroidAppView | None = None
     waze_app_view: AndroidAppView | None = None
     waze_gestures: WazeGestureController | None = None
+    close_lighting: Callable[[], None] | None = None
 
     _closed: bool = field(default=False, init=False)
 
@@ -140,6 +146,8 @@ class OrcUiComposition:
         self._closed = True
         close_resources(
             *([self.software_update.close] if self.software_update is not None else []),
+            *([self.road_speed_limit.close] if self.road_speed_limit is not None else []),
+            *([self.close_lighting] if self.close_lighting is not None else []),
             self.app.shutdown,
             *(
                 resource.close
@@ -174,7 +182,7 @@ class OrcUiComposition:
 
 
 def _report(
-    progress: Callable[[str, str], None] | None,
+    progress: StartupProgress | None,
     stage: str,
     message: str,
 ) -> None:

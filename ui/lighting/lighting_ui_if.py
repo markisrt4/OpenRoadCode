@@ -7,57 +7,100 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from ui.lighting.lighting_values import (
+    CustomPatternMode,
+    LightingCapabilities,
+    LightingConnection,
+    LightingMode,
+    LightingOperation,
+    LightingValidity,
+    validate_settings,
+)
+from ui.lighting.lighting_values import (
+    LightingColor as LightingColor,
+)
+
 if TYPE_CHECKING:
     from ui.lighting.lighting_request_handler_if import LightingRequestHandlerIf
 
 
 @dataclass(frozen=True, slots=True)
-class LightingColor:
-    """Represent an RGB color with channels in the range 0..255.
-
-    @param red Red channel value.
-    @param green Green channel value.
-    @param blue Blue channel value.
-    """
-
-    red: int
-    green: int
-    blue: int
-
-    def __post_init__(self) -> None:
-        for name, value in (
-            ("red", self.red),
-            ("green", self.green),
-            ("blue", self.blue),
-        ):
-            if not isinstance(value, int) or isinstance(value, bool):
-                raise TypeError(f"{name} must be an integer")
-            if not 0 <= value <= 255:
-                raise ValueError(f"{name} must be in range 0..255")
-
-
-@dataclass(frozen=True, slots=True)
 class LightingState:
-    """Contain one complete lighting presentation snapshot.
+    """Contain one complete snapshot of lighting settings and request status.
 
-    @param connected Whether a lighting controller is connected.
-    @param power_enabled Whether lighting output is enabled.
-    @param color Selected RGB color.
-    @param brightness_percent Selected brightness from 0 through 100.
-    @param pattern_index Selected controller pattern.
-    @param music_mode Selected music-reactive mode.
-    @param status_message Optional user-visible status.
-    @param error_message Optional user-visible error.
+    Missing settings have no known value. Pending operations may repeat when
+    multiple requests of the same kind are outstanding.
     """
 
-    connected: bool = False
-    power_enabled: bool = False
-    color: LightingColor = LightingColor(255, 255, 255)
-    brightness_percent: int = 100
-    pattern_index: int = 0
-    music_mode: int = 0
+    connection: LightingConnection = LightingConnection.UNAVAILABLE
+    device_address: str | None = None
+    device_name: str | None = None
+    power_enabled: bool | None = None
+    color: LightingColor | None = None
+    brightness_percent: int | None = None
+    color_temperature_percent: int | None = None
+    pattern_index: int | None = None
+    music_mode: int | None = None
+    custom_pattern_mode: CustomPatternMode | None = None
+    custom_pattern_forward: bool | None = None
+    active_mode: LightingMode = LightingMode.UNKNOWN
+    validity: LightingValidity = LightingValidity.UNAVAILABLE
+    capabilities: LightingCapabilities = LightingCapabilities()
+    pending_operations: tuple[LightingOperation, ...] = ()
     status_message: str | None = None
     error_message: str | None = None
+    connection_error: str | None = None
+
+    @property
+    def connected(self) -> bool:
+        """Report whether the controller is connected.
+
+        @return True when connected.
+        """
+        return self.connection is LightingConnection.CONNECTED
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.connection, LightingConnection):
+            raise TypeError("invalid lighting connection")
+        if not isinstance(self.validity, LightingValidity):
+            raise TypeError("invalid lighting validity")
+        if not isinstance(self.capabilities, LightingCapabilities):
+            raise TypeError("invalid lighting capabilities")
+        if not isinstance(self.pending_operations, tuple) or not all(
+            isinstance(item, LightingOperation) for item in self.pending_operations
+        ):
+            raise TypeError("pending operations must be a tuple of operations")
+        if self.validity is LightingValidity.CONFIRMED and (
+            not self.connected or not self.capabilities.device_reported_state
+        ):
+            raise ValueError("confirmed settings require connected readback support")
+        if self.validity is LightingValidity.UNAVAILABLE:
+            if self.connection is not LightingConnection.UNAVAILABLE:
+                raise ValueError("unavailable settings require an unavailable controller")
+        elif self.connection is LightingConnection.UNAVAILABLE:
+            raise ValueError("unavailable controller requires unavailable settings")
+        if self.validity is LightingValidity.COMMANDED and not self.connected:
+            raise ValueError("disconnected commanded settings are last known")
+        for value in (
+            self.device_address,
+            self.device_name,
+            self.status_message,
+            self.error_message,
+            self.connection_error,
+        ):
+            if value is not None and not isinstance(value, str):
+                raise TypeError("lighting identity and messages must be strings")
+        validate_settings(
+            power_enabled=self.power_enabled,
+            color=self.color,
+            brightness_percent=self.brightness_percent,
+            color_temperature_percent=self.color_temperature_percent,
+            pattern_index=self.pattern_index,
+            music_mode=self.music_mode,
+            custom_pattern_mode=self.custom_pattern_mode,
+            custom_pattern_forward=self.custom_pattern_forward,
+            active_mode=self.active_mode,
+        )
 
 
 class LightingUiIf(ABC):

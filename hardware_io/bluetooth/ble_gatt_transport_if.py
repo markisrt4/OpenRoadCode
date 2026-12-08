@@ -25,6 +25,8 @@ class BleGattState:
     status: BleGattStatus = BleGattStatus.DISCONNECTED
     address: str | None = None
     last_error: str | None = None
+    device_name: str | None = None
+    generation: int = 0
 
     @property
     def connected(self) -> bool:

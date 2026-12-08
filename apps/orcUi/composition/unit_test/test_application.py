@@ -254,9 +254,11 @@ class OrcUiCompositionTest(unittest.TestCase):
                 runtime.close.assert_called_once_with()
                 core.lifecycle.execute_requested_action.assert_not_called()
 
+    @patch("apps.orcUi.composition.application.configure_road_speed_limit")
     @patch("apps.orcUi.composition.application.configure_weather")
     @patch("apps.orcUi.composition.application.configure_media")
     @patch("apps.orcUi.composition.vision.configure_vision")
+    @patch("apps.orcUi.composition.application.configure_lighting")
     @patch("apps.orcUi.composition.application.configure_games")
     @patch("apps.orcUi.composition.application.configure_radio")
     @patch("apps.orcUi.composition.application.create_core_composition")
@@ -267,9 +269,11 @@ class OrcUiCompositionTest(unittest.TestCase):
         create_core: Mock,
         configure_radio: Mock,
         configure_games: Mock,
+        configure_lighting: Mock,
         configure_vision: Mock,
         configure_media: Mock,
         configure_weather: Mock,
+        configure_road_speed_limit: Mock,
     ) -> None:
         runtime = create_runtime.return_value
         core = create_core.return_value
@@ -296,6 +300,10 @@ class OrcUiCompositionTest(unittest.TestCase):
         self.assertIs(composition.vision, vision)
         self.assertIs(composition.media, media)
         self.assertIs(composition.weather, weather)
+        self.assertIs(composition.road_speed_limit, configure_road_speed_limit.return_value)
+        configure_road_speed_limit.assert_called_once_with(
+            app, composition.home, core.map_camera.observe_location
+        )
         app.set_theme_change_handler.assert_called_once_with(core.map_runtime.set_theme)
         core.map_runtime.set_theme.assert_called_once_with(app.theme_mode)
         core.presentation.observe_weather_alert.assert_called_once_with(app.present_weather_alert)
@@ -303,6 +311,8 @@ class OrcUiCompositionTest(unittest.TestCase):
             app, runtime, ANY, publish_aircraft=ANY, open_aircraft_map=ANY
         )
         configure_games.assert_called_once_with(app)
+        configure_lighting.assert_called_once_with(app)
+        self.assertIs(composition.close_lighting, configure_lighting.return_value)
         configure_vision.assert_called_once_with(app)
         configure_media.assert_called_once_with(app, runtime)
         configure_weather.assert_called_once()

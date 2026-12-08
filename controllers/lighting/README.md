@@ -3,6 +3,9 @@
 The `controllers.lighting` package provides application-agnostic interfaces,
 state models, test doubles, and hardware adapters for lighting devices.
 
+See the [lighting UI contracts](../../docs/lighting_ui_contracts.md) for state
+provenance, modes, request completion, lifecycle ownership and hardware acceptance.
+
 ## Package layout
 
 ```text
@@ -16,7 +19,7 @@ controllers/lighting/
 │   └── leddmx_bluetooth_controller.py
 ├── parsers/
 │   └── leddmx_config_parser.py
-└── component_test/
+└── unit_test/
     └── test_dummy_lighting_controller.py
 
 protocols/leddmx/

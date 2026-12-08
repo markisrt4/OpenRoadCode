@@ -217,6 +217,16 @@ Native aircraft presentation uses the map renderer and aircraft details rail.
 the composition drains their results on its scheduled UI callback and
 serializes transitions with polling so stale observations cannot win.
 
+The navigation toolbar names the active Road Map, Waze, or 3D Terrain view.
+Weather, Radar On/Off, and Timeline share the middle of the toolbar.
+Radar toggles the overlay directly and displays green text when enabled.
+Timeline puts the frame time and mode above playback, with palette and map
+zoom on its Display tab. Weather leads with the active map overlay and legend,
+route conditions, or city weather status on its respective tab. The Views
+picker uses schematic street, traffic, and terrain previews, with shorter
+previews on compact displays. The Places browser opens on the left. Home and
+Work use the saved destination action for the current view.
+
 Navigation's right-side map controls use `MapControlsDrawerState` and
 `MapControlsDrawerRequestHandlerIf`. A small controller owns expanded/collapsed
 state; application composition injects its drawer handler. The Tk panel renders
@@ -225,11 +235,13 @@ binds and releases the transient view through the toolkit-independent contract,
 without importing or constructing the concrete drawer controller. The panel
 continues to emit camera actions through the existing map request contract. In
 both states, the map host occupies the full body width. The expanded drawer is
-a 140-pixel overlay at the right edge and covers part of the map without resizing
-its host. When hidden, its vertically centered reopen handle floats over the map. The
-native renderer polls its exact X11 parent allocation every 100 ms, resizes the
-actual X11 child, and reconciles both MapLibre's map size and backend framebuffer
-size directly. This also repairs stale sizes when GLFW resize callbacks are
+a 224-pixel overlay at the right edge and covers part of the map without resizing
+its host. A close button inside the drawer header replaces the floating handle
+while the drawer is expanded. The camera page groups orientation, Pan, Zoom, and Tilt, with Layers,
+Terrain, and Reset View below. The reopen handle sits at the upper-right edge
+of the map. The native renderer polls its exact X11 parent allocation every 100 ms,
+resizes the actual X11 child, and reconciles both MapLibre's map size and backend
+framebuffer size directly. This also repairs stale sizes when GLFW resize callbacks are
 missing. The embedded-resize component check covers repeated drawer cycles and
 independent stale sizes. Native changes require rebuilding and installing the
 renderer, followed by a complete ORC restart.
@@ -714,3 +726,54 @@ application resource helpers, POI card construction in
 `frontend/tk/navigation_poi_card_layout.py`, and shell widget construction in
 `frontend/tk/shell_construction.py`. The original frontend entry points delegate
 to these helpers, retaining their lifecycle and request contracts.
+
+
+### Home cockpit card layout
+
+Home reserves a compact lower strip for Radio and Media and keeps the shared
+spectrum beneath both cards. The existing visualizer runtime owns capture;
+rebuilding Home does not create an analyzer or bypass its request contracts.
+The map receives the remaining space. The primary layout target is 1280×720.
+
+The automotive context panel gives speed and gear the strongest hierarchy,
+with RPM, boost and a low-fuel-aware bar below. Coolant remains available in
+the detailed vehicle views. Page changes clear the digital label references
+before replacing their widgets. Automotive/Personal tabs and page controls
+use the shell's existing gradient control; calendar polling remains unchanged.
+
+The Home media summary measures track and artist text against actual available
+width, preserves the original metadata for resize, and reserves space for raised
+transport controls and a Media shortcut. Composition supplies that shortcut;
+provider state, playback progress and shared visualizer notifications retain
+their existing presentation lifecycle.
+
+
+### Mapped road speed limits on Home
+
+`ui/navigation/road_speed_limit_ui_if.py` defines an immutable SI limit and
+`RoadSpeedLimitUiIf`. HomeScreen and ContextRail consume that presentation
+contract; their widgets never query routing data. A compact MAPPED LIMIT badge
+appears beside MPH and uses the same muted amber accent as the speed readout
+when measured vehicle speed exceeds a known mapped limit. Unknown limits show
+an em dash and remove the overspeed accent. Frontend formatting owns MPH conversion.
+
+The existing MapCameraRuntime location observation supplies timestamped SI
+LocationSnapshot values. Composition marshals them to the UI dispatcher before
+RoadSpeedLimitController handles them. The controller bounds the position trail,
+allows one lookup at a time, and throttles requests to at most one every two
+seconds. ValhallaSpeedLimitProvider implements RoadLimitProvider using the
+existing ValhallaHttpClient and local routing configuration, with a two-second
+HTTP timeout. It reads edge.speed_limit, never inferred routing speed, and rejects
+weak, distant, discontinuous or ambiguous matches. No new service is introduced.
+
+Cached positions, missing timestamps/accuracy, accuracy worse than 25 metres,
+and fixes older than eight seconds leave the limit unknown. Stale completions,
+GPS jumps, and movement away from the matched point cannot restore an old sign.
+A UI timer expires limits when GPS or map matches stop refreshing. Home retains
+the latest snapshot while hidden and reapplies it after rebuilding; calendar,
+theme and context-page rebuilds preserve the same state. Road-limit shutdown
+retires callbacks and cancels the timer before the application closes Tk, then
+releases its single worker without blocking on HTTP. Disabled or non-Valhalla
+routing creates no worker. New contracts and implementations have strict mypy
+coverage and structural binding witnesses. Focused tests cover provider parsing,
+HTTP transport, GPS expiry, retired results, shutdown order and Home lifetimes.

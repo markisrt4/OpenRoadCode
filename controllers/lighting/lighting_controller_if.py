@@ -41,6 +41,13 @@ class LightingControllerIf(Protocol):
         """
         ...
 
+    def reconnect(self) -> Future[None]:
+        """Reconnect to the current device without changing configuration.
+
+        @return Future completed when the reconnection attempt finishes.
+        """
+        ...
+
     def disconnect(self) -> Future[None]:
         """Begin disconnecting from the lighting device.
 

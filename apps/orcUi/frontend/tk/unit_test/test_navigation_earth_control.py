@@ -189,7 +189,16 @@ class EarthPoiControlTest(unittest.TestCase):
             self.assertEqual(page.winfo_height(), self.panel._map_controls_rail.winfo_height())
 
             def inspect(widget):
-                self.assertNotIsInstance(widget, (tk.Scrollbar, tk.Canvas))
+                self.assertNotIsInstance(widget, tk.Scrollbar)
+                if isinstance(widget, tk.Canvas):
+                    self.assertIs(widget.master, self.panel._map_controls)
+                    self.assertFalse(widget.winfo_children())
+                    self.assertFalse(widget.cget("scrollregion"))
+                    self.assertFalse(widget.cget("xscrollcommand"))
+                    self.assertFalse(widget.cget("yscrollcommand"))
+                    self.assertTrue(widget.find_all())
+                    for item in widget.find_all():
+                        self.assertEqual(widget.type(item), "polygon")
                 for child in widget.winfo_children():
                     inspect(child)
 

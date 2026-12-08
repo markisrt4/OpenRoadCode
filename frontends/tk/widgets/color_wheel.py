@@ -33,6 +33,7 @@ class ColorWheel(tk.Canvas, UiWidget):
         parent: tk.Misc,
         *,
         on_color: Callable[[Rgb], None],
+        on_preview: Callable[[Rgb], None] | None = None,
         diameter: int = 180,
         background: str = "#111111",
     ) -> None:
@@ -45,33 +46,59 @@ class ColorWheel(tk.Canvas, UiWidget):
             bd=0,
         )
         self._on_color = on_color
-        self._center = diameter / 2
-        self._radius = self._center - 8
+        self._on_preview = on_preview
+        self._enabled = True
+        self._background = bytes(channel // 257 for channel in self.winfo_rgb(background))
+        self._center = 0.0
+        self._radius = 0.0
         self._marker: int | None = None
         self._selected: Rgb | None = None
-        step = 3
-        for y in range(0, diameter, step):
-            for x in range(0, diameter, step):
-                color = color_at(
-                    x + step / 2 - self._center,
-                    y + step / 2 - self._center,
-                    self._radius,
-                )
-                if color is not None:
-                    fill = "#%02x%02x%02x" % color
-                    self.create_rectangle(x, y, x + step, y + step, fill=fill, outline=fill)
+        self._displayed: Rgb | None = None
+        self._wheel_image: tk.PhotoImage | None = None
+        self.resize(diameter)
         self.bind("<Button-1>", self._preview)
         self.bind("<B1-Motion>", self._preview)
         self.bind("<ButtonRelease-1>", self._commit)
 
-    def set_color(self, color: Rgb) -> None:
-        """Update the marker without emitting a user request."""
+    def set_enabled(self, enabled: bool) -> None:
+        """Enable pointer interaction and clear any interrupted gesture."""
+        self._enabled = enabled
+        if not enabled:
+            self._selected = None
+        self.configure(state="normal" if enabled else "disabled")
+
+    def resize(self, diameter: int) -> None:
+        """Redraw the wheel and retain its marker at the new size."""
+        self.configure(width=diameter, height=diameter)
+        self._center = diameter / 2
+        self._radius = self._center - 8
+        raster = bytearray()
+        for y in range(diameter):
+            for x in range(diameter):
+                color = color_at(x + 0.5 - self._center, y + 0.5 - self._center, self._radius)
+                raster.extend(color if color is not None else self._background)
+        header = f"P6 {diameter} {diameter} 255\n".encode("ascii")
+        self._wheel_image = tk.PhotoImage(master=self, data=header + raster, format="PPM")
+        self.delete("wheel")
+        self.create_image(0, 0, image=self._wheel_image, anchor="nw", tags=("wheel",))
+        self.tag_lower("wheel")
+        displayed, self._displayed = self._displayed, None
+        self.set_color(displayed)
+
+    def set_color(self, color: Rgb | None) -> None:
+        """Synchronize the marker without emitting a user request."""
+        if color == self._displayed:
+            return
+        self._displayed = color
+        if self._marker is not None:
+            self.delete(self._marker)
+            self._marker = None
+        if color is None:
+            return
         hue, saturation, _ = colorsys.rgb_to_hsv(*(channel / 255 for channel in color))
         distance = saturation * self._radius
         x = self._center + math.cos(hue * math.tau) * distance
         y = self._center + math.sin(hue * math.tau) * distance
-        if self._marker is not None:
-            self.delete(self._marker)
         self._marker = self.create_oval(
             x - 6,
             y - 6,
@@ -82,10 +109,14 @@ class ColorWheel(tk.Canvas, UiWidget):
         )
 
     def _preview(self, event: tk.Event[tk.Misc]) -> None:
+        if not self._enabled:
+            return
         color = color_at(event.x - self._center, event.y - self._center, self._radius)
         if color is not None:
             self._selected = color
             self.set_color(color)
+            if self._on_preview is not None:
+                self._on_preview(color)
 
     def _commit(self, event: tk.Event[tk.Misc]) -> None:
         self._preview(event)

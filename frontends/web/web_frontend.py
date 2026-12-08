@@ -26,6 +26,7 @@ from markupsafe import Markup
 
 from frontends.web.screen_catalog import WebScreen, create_web_screens
 from frontends.web.spotify_screen import render_spotify_screen
+from ui.lighting.host_music_request_if import HostMusicRequestIf
 from ui.menu import MenuPage
 
 STYLE = """
@@ -47,7 +48,7 @@ def create_web_frontend(
     music_analysis_session: Any | None = None,
     linux_music_analysis_session: Any | None = None,
     audio_session: Any | None = None,
-    music_reactive_lighting_session: Any | None = None,
+    music_reactive_lighting_session: HostMusicRequestIf | None = None,
     song_recognition_session: Any | None = None,
 ) -> Flask:
     if root_page not in pages:

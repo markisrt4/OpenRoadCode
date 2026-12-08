@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import tkinter as tk
+import tkinter.font as tkfont
 from collections.abc import Callable
 
 from PIL import Image, ImageOps, ImageTk
@@ -20,8 +21,10 @@ from ui.media.spotify_presentation_if import (
 from ui.theme import ThemeBundle
 from ui.ui_widget import UiWidget
 
+from .metadata_text import fit_metadata_text
+
 GREEN = "#1DB954"
-ART_SIZE = 94
+ART_SIZE = 64
 
 
 class SpotifyNowPlaying(tk.Frame, UiWidget):
@@ -35,6 +38,7 @@ class SpotifyNowPlaying(tk.Frame, UiWidget):
         theme_bundle: Callable[[], ThemeBundle],
         online_allowed: Callable[[], bool] = lambda: True,
         on_playback_changed: Callable[[bool], None] | None = None,
+        on_open_media: Callable[[], None] | None = None,
     ) -> None:
         self._online_allowed = online_allowed
         self._on_playback_changed = on_playback_changed
@@ -47,14 +51,17 @@ class SpotifyNowPlaying(tk.Frame, UiWidget):
         self._closed = False
         self._requests: SpotifyRequestHandler | None = None
         self._playing = False
-        self._title = tk.StringVar(value="Spotify • YouTube • Netflix")
-        self._artist = tk.StringVar(value="Media hub")
+        self._title = tk.StringVar(value="Music & video")
+        self._artist = tk.StringVar(value="Open Media to browse")
         self._status = tk.StringVar(value="")
+        self._title_text = "Music & video"
+        self._artist_text = "Open Media to browse"
+        self._title_font = tkfont.Font(root=self, family="Sans", size=14, weight="bold")
+        self._artist_font = tkfont.Font(root=self, family="Sans", size=10)
         self._artwork_uri: str | None = None
         self._artwork_photo: ImageTk.PhotoImage | None = None
         self._artwork_payload: bytes | None = None
         self._body = tk.Frame(self, bg=ui.surface)
-        self._body.pack(fill=tk.BOTH, expand=True, padx=9, pady=(1, 1))
         self._body.grid_columnconfigure(1, weight=1)
         self._body.grid_rowconfigure(0, weight=1)
 
@@ -65,9 +72,9 @@ class SpotifyNowPlaying(tk.Frame, UiWidget):
             text="♫",
             fg=GREEN,
             bg=ui.control_active,
-            font=("Sans", 23, "bold"),
-            width=4,
-            height=2,
+            font=("Sans", 20, "bold"),
+            width=3,
+            height=1,
             anchor="center",
         )
         self._art_label.pack()
@@ -88,10 +95,11 @@ class SpotifyNowPlaying(tk.Frame, UiWidget):
             textvariable=self._title,
             fg=ui.text,
             bg=ui.surface,
-            font=("Sans", 12, "bold"),
-            anchor="w",
+            font=self._title_font,
+            anchor="nw",
             justify=tk.LEFT,
-            wraplength=128,
+            width=1,
+            height=2,
         )
         self._title_label.grid(row=0, column=0, sticky="ew", pady=(0, 2))
         self._artist_label = tk.Label(
@@ -99,10 +107,11 @@ class SpotifyNowPlaying(tk.Frame, UiWidget):
             textvariable=self._artist,
             fg=ui.text_muted,
             bg=ui.surface,
-            font=("Sans", 9),
+            font=self._artist_font,
             anchor="w",
             justify=tk.LEFT,
-            wraplength=128,
+            width=1,
+            height=1,
         )
         self._artist_label.grid(row=1, column=0, sticky="ew")
         self._provider = tk.Frame(self._text, bg=ui.surface)
@@ -136,17 +145,18 @@ class SpotifyNowPlaying(tk.Frame, UiWidget):
         )
         self._footer_text.pack_forget()
         self._controls = tk.Frame(self._footer, bg=ui.surface)
-        self._controls.pack(side=tk.RIGHT)
+        self._controls.pack(fill=tk.X, expand=True)
         self._previous = tk.Button(
             self._controls,
             text="⏮",
             command=self._previous_track,
-            font=("Sans", 13, "bold"),
+            font=("Sans", 16, "bold"),
             width=3,
             padx=2,
-            pady=5,
-            relief=tk.FLAT,
-            bd=0,
+            pady=10,
+            relief=tk.RAISED,
+            bd=2,
+            highlightthickness=0,
             bg=ui.control_background,
             fg=ui.text,
             activebackground=ui.control_active,
@@ -155,38 +165,57 @@ class SpotifyNowPlaying(tk.Frame, UiWidget):
             self._controls,
             text="▶",
             command=self._toggle_playback,
-            font=("Sans", 12, "bold"),
+            font=("Sans", 16, "bold"),
             width=3,
             padx=1,
-            pady=3,
-            relief=tk.FLAT,
-            bd=0,
-            bg=GREEN,
-            fg="#ffffff",
+            pady=10,
+            relief=tk.RAISED,
+            bd=2,
+            highlightthickness=0,
+            bg=ui.control_background,
+            fg=ui.text,
             activebackground=ui.control_active,
         )
         self._next = tk.Button(
             self._controls,
             text="⏭",
             command=self._next_track,
-            font=("Sans", 12, "bold"),
+            font=("Sans", 16, "bold"),
             width=3,
             padx=1,
-            pady=3,
-            relief=tk.FLAT,
-            bd=0,
+            pady=10,
+            relief=tk.RAISED,
+            bd=2,
+            highlightthickness=0,
             bg=ui.control_background,
             fg=ui.text,
             activebackground=ui.control_active,
         )
-        for button in (self._previous, self._toggle, self._next):
-            button.pack(side=tk.LEFT, padx=(2, 0))
+        for column, button in enumerate((self._previous, self._toggle, self._next)):
+            self._controls.grid_columnconfigure(column, weight=1, uniform="home-transport")
+            button.grid(row=0, column=column, sticky="ew", padx=2)
+        self._media_button = tk.Button(
+            self._controls,
+            text="MEDIA ›",
+            command=on_open_media or on_open,
+            bg=ui.surface,
+            fg=ui.accent_primary,
+            activebackground=ui.control_active,
+            activeforeground=ui.text,
+            font=("Sans", 10, "bold"),
+            relief=tk.FLAT,
+            bd=0,
+            highlightthickness=0,
+            padx=6,
+        )
+        self._media_button.grid(row=0, column=3, sticky="nsew", padx=(4, 0))
         self._update_controls()
         self._progress = tk.Canvas(self, height=4, bg=ui.surface, highlightthickness=0, bd=0)
         self._progress.pack(side=tk.BOTTOM, fill=tk.X, expand=False, padx=10, pady=(0, 2))
         self._progress.pack_forget()
         self._progress_fraction: float | None = None
         self._progress.bind("<Configure>", lambda _event: self._paint_progress())
+        self._body.pack(fill=tk.BOTH, expand=True, padx=9, pady=3)
         self._bind_open(self)
 
     def destroy(self) -> None:
@@ -216,7 +245,15 @@ class SpotifyNowPlaying(tk.Frame, UiWidget):
             button.configure(
                 bg=ui.control_background, fg=ui.text, activebackground=ui.control_active
             )
-        self._toggle.configure(activebackground=ui.control_active)
+        self._toggle.configure(
+            bg=ui.control_background, fg=ui.text, activebackground=ui.control_active
+        )
+        self._media_button.configure(
+            bg=ui.surface,
+            fg=ui.accent_primary,
+            activebackground=ui.control_active,
+            activeforeground=ui.text,
+        )
         if self._artwork_photo is None:
             self._art_label.configure(bg=ui.control_active, fg=GREEN)
 
@@ -246,10 +283,23 @@ class SpotifyNowPlaying(tk.Frame, UiWidget):
                 )
             canvas.create_line(points, fill="#10271b", width=1.4, smooth=True, capstyle=tk.ROUND)
 
-    def _resize_text_wrap(self, event: tk.Event[tk.Misc]) -> None:
-        available = max(64, event.width - 4)
-        self._title_label.configure(wraplength=available)
-        self._artist_label.configure(wraplength=available)
+    def _resize_text_wrap(self, _event: tk.Event[tk.Misc]) -> None:
+        self._render_metadata()
+
+    def _set_metadata(self, title: str, artist: str) -> None:
+        self._title_text, self._artist_text = title, artist
+        self._render_metadata()
+
+    def _render_metadata(self) -> None:
+        width = max(1, self._text.winfo_width() - 4)
+        if width <= 4:
+            return
+        self._title.set(
+            fit_metadata_text(self._title_text, width, self._title_font.measure, lines=2)
+        )
+        self._artist.set(
+            fit_metadata_text(self._artist_text, width, self._artist_font.measure, lines=1)
+        )
 
     def _paint_progress(self) -> None:
         self._progress.delete("all")
@@ -329,22 +379,19 @@ class SpotifyNowPlaying(tk.Frame, UiWidget):
         self._paint_progress()
         self.configure(cursor="hand2" if presentation.online else "arrow")
         if not presentation.online:
-            self._title.set("Streaming media unavailable")
-            self._artist.set("Offline mode")
+            self._set_metadata("Streaming media unavailable", "Offline mode")
             self._status.set("")
             self._provider.grid_remove()
             self._show_artwork_placeholder()
         elif state.playback in (PlaybackState.PLAYING, PlaybackState.PAUSED) and state.title:
-            self._title.set(state.title)
-            artist = state.artist or ""
-            self._artist.set(artist)
+            self._set_metadata(state.title, state.artist or "")
             self._status.set("Spotify · Playing" if playing else "Spotify · Paused")
             self._provider.grid()
             self._art_loading.configure(text="LOADING" if presentation.artwork_loading else "")
             if presentation.artwork != self._artwork_payload:
                 self._artwork_payload = presentation.artwork
                 self._artwork_photo = None
-                self._art_label.configure(image="", text="♫", width=4, height=2)
+                self._art_label.configure(image="", text="♫", width=3, height=1)
                 if presentation.artwork:
                     try:
                         with Image.open(io.BytesIO(presentation.artwork)) as source:
@@ -359,8 +406,7 @@ class SpotifyNowPlaying(tk.Frame, UiWidget):
                     except (OSError, ValueError):
                         pass
         else:
-            self._title.set("Spotify • YouTube • Netflix")
-            self._artist.set("Media hub")
+            self._set_metadata("Music & video", "Open Media to browse")
             self._status.set("")
             self._show_artwork_placeholder()
 
@@ -368,5 +414,5 @@ class SpotifyNowPlaying(tk.Frame, UiWidget):
         self._artwork_payload = None
         self._artwork_photo = None
         self._art_loading.configure(text="")
-        self._art_label.configure(image="", text="♫", width=4, height=2)
+        self._art_label.configure(image="", text="♫", width=3, height=1)
         self._art_label.configure(bg=self._theme.ui.control_active, fg=GREEN)

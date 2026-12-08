@@ -1,560 +1,468 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
+"""Render the lighting workspace and translate touch actions into requests."""
+
 from __future__ import annotations
 
 import tkinter as tk
 from collections.abc import Callable
-from tkinter import ttk
+from functools import partial
 from typing import Any
 
+from frontends.tk.lighting.lighting_level_control import LightingLevelControl
+from frontends.tk.lighting.lighting_option_picker import LightingOptionPicker
 from frontends.tk.widgets.color_wheel import ColorWheel, Rgb
 from ui.lighting import (
+    CustomPatternMode,
     LightingColor,
+    LightingMode,
+    LightingOperation,
+    LightingOption,
     LightingRequestHandlerIf,
     LightingState,
+    LightingValidity,
 )
 from ui.ui_widget import UiWidget
 
+_MODE_LABELS = {
+    LightingMode.UNKNOWN: "Mode unknown",
+    LightingMode.STATIC_RGB: "Static color",
+    LightingMode.COLOR_TEMPERATURE: "White balance",
+    LightingMode.BUILTIN_PATTERN: "Built-in effect",
+    LightingMode.CUSTOM_PATTERN: "Custom effect",
+    LightingMode.DEVICE_MUSIC: "Device music",
+    LightingMode.HOST_MUSIC: "Host music",
+    LightingMode.EFFECT_OFF: "Effect off",
+}
+
 
 class LightingControlsPanel(tk.Frame, UiWidget):
-    """Render lighting state and emit semantic lighting requests."""
+    """Show color, power, and controller-supported modes in two touch panels."""
 
-    def __init__(
-        self,
-        parent: tk.Misc,
-        *,
-        theme: dict[str, Any],
-    ) -> None:
-        self._handler: LightingRequestHandlerIf | None = None
+    def __init__(self, parent: tk.Misc, *, theme: dict[str, Any]) -> None:
+        super().__init__(parent, bg=theme["background"])
         self._theme = theme
-        self._colors = theme["colors"]
-        self._layout = theme["layout"]
-        self._style = theme["profiles"]["default"]
-        self._presets = theme["color_presets"]
-        self._patterns = theme["patterns"]
-        self._music_modes = theme["music_modes"]
+        self._state = LightingState()
+        self._handler: LightingRequestHandlerIf | None = None
+        self._controls: dict[LightingOperation, list[tk.Button]] = {}
+        self._slider_callbacks: dict[LightingOperation, str] = {}
+        self._active_page = "Effects"
+        self._wheel_diameter = 0
+        self._previewing = False
 
-        super().__init__(parent, bg=self._colors["background"])
+        self.columnconfigure(0, weight=5, uniform="lighting")
+        self.columnconfigure(1, weight=5, uniform="lighting")
+        self.rowconfigure(1, weight=1)
+        self._build_header()
+        self._build_color(self._card(0))
+        self._build_output(self._card(1))
+        self.bind("<Configure>", self._resize, add="+")
+        self._render()
 
-        initial_brightness = self._layout["initial_brightness"]
-        self._brightness = tk.IntVar(value=initial_brightness)
-        self._brightness_text = tk.StringVar(value=f"{initial_brightness}%")
-        self._status = tk.StringVar(value=self._layout["connecting_text"])
-        self._pattern_name = tk.StringVar(value=self._patterns[0][0])
-        self._music_name = tk.StringVar(value=self._music_modes[0][0])
-        self._brightness_after_id: str | None = None
-        self._status_label: tk.Label | None = None
-
-        self._build_ui()
-
-    def set_lighting_request_handler(
-        self,
-        handler: LightingRequestHandlerIf | None,
-    ) -> None:
+    def set_lighting_request_handler(self, handler: LightingRequestHandlerIf | None) -> None:
         self._handler = handler
+        if handler is None:
+            self._cancel_sliders()
+            self._previewing = False
+        self._render()
 
     def set_lighting_state(self, state: LightingState | None) -> None:
-        if state is None:
-            self._set_status(self._layout["connecting_text"], self._colors["muted_text"])
-            return
+        self._state = state if state is not None else LightingState()
+        self._render()
 
-        if state.error_message:
-            self._set_status(state.error_message, self._colors["error"])
-        else:
-            self._set_status(
-                state.status_message
-                or (
-                    self._layout["connected_text"]
-                    if state.connected
-                    else self._layout["connecting_text"]
-                ),
-                self._colors["ok"] if state.connected else self._colors["muted_text"],
+    def _build_header(self) -> None:
+        header = tk.Frame(self, bg=self._theme["background"])
+        header.grid(row=0, column=0, columnspan=2, sticky="ew", padx=12, pady=(5, 8))
+        header.columnconfigure(0, weight=1)
+        self._label(header, "Lighting", 24).grid(row=0, column=0, sticky="w")
+        self._status = self._label(header, "", 12, muted=True)
+        self._status.grid(row=0, column=1, sticky="e", padx=(8, 10))
+        self._reconnect = self._button(
+            header, "Reconnect", lambda: self._request(lambda handler: handler.request_reconnect())
+        )
+        self._reconnect.grid(row=0, column=2, sticky="e")
+
+    def _card(self, column: int) -> tk.Frame:
+        card = tk.Frame(
+            self,
+            bg=self._theme["surface"],
+            highlightbackground=self._theme["border"],
+            highlightthickness=1,
+            padx=12,
+            pady=8,
+        )
+        card.grid(row=1, column=column, sticky="nsew", padx=(12, 5) if column == 0 else (5, 12))
+        return card
+
+    def _build_color(self, card: tk.Frame) -> None:
+        card.columnconfigure(0, weight=1)
+        card.rowconfigure(1, weight=1)
+        self._label(card, "Color", 15).grid(row=0, column=0, sticky="w")
+        self._wheel = ColorWheel(
+            card,
+            on_color=self._commit_color,
+            on_preview=self._preview_color,
+            diameter=154,
+            background=self._theme["surface"],
+        )
+        self._wheel.grid(row=1, column=0, pady=(2, 0))
+        readout = tk.Frame(card, bg=self._theme["surface"])
+        readout.grid(row=2, column=0, pady=(2, 8))
+        self._swatch = tk.Frame(
+            readout,
+            width=25,
+            height=25,
+            highlightthickness=1,
+            highlightbackground=self._theme["border"],
+        )
+        self._swatch.pack(side="left", padx=(0, 8))
+        self._color_value = self._label(readout, "", 15)
+        self._color_value.pack(side="left")
+        presets = tk.Frame(card, bg=self._theme["surface"])
+        presets.grid(row=3, column=0, sticky="ew")
+        for column in range(3):
+            presets.columnconfigure(column, weight=1, uniform="preset")
+        for index, (name, rgb) in enumerate(self._theme["presets"]):
+            button = self._button(
+                presets, name, partial(self._commit_color, rgb), LightingOperation.COLOR
             )
-        self._color_wheel.set_color((state.color.red, state.color.green, state.color.blue))
-        self._brightness.set(state.brightness_percent)
-        self._brightness_text.set(f"{state.brightness_percent}%")
+            color = "#%02x%02x%02x" % rgb
+            button.configure(highlightthickness=2, highlightbackground=color, highlightcolor=color)
+            button.grid(row=index // 3, column=index % 3, sticky="ew", padx=3, pady=3)
 
-    def _build_ui(self) -> None:
-        self.columnconfigure(
-            self._layout["main_column"],
-            weight=self._layout["fill_weight"],
+    def _build_output(self, card: tk.Frame) -> None:
+        card.columnconfigure(0, weight=1)
+        output = tk.Frame(card, bg=self._theme["inset"], padx=10, pady=6)
+        output.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        output.columnconfigure(0, weight=1)
+        self._label(output, "Output", 15).grid(row=0, column=0, sticky="w")
+        self._mode = self._label(output, "", 10, muted=True)
+        self._mode.grid(row=1, column=0, sticky="w")
+        self._power = self._button(output, "Turn on", self._toggle_power, LightingOperation.POWER)
+        self._power.grid(row=0, column=1, rowspan=2, sticky="e", padx=(5, 0))
+        self._brightness_value, self._brightness = self._slider(
+            output, 2, "Brightness", self._change_brightness
         )
-        self.rowconfigure(
-            self._layout["body_row"],
-            weight=self._layout["fill_weight"],
-        )
+        tabs = tk.Frame(card, bg=self._theme["inset"], padx=3, pady=3)
+        tabs.grid(row=1, column=0, sticky="ew", pady=(0, 7))
+        self._tabs: dict[str, tk.Button] = {}
+        for column, name in enumerate(("Effects", "Custom", "Music", "White")):
+            tabs.columnconfigure(column, weight=1, uniform="tabs")
+            button = self._button(tabs, name, partial(self._select_page, name))
+            button.configure(padx=3)
+            button.grid(row=0, column=column, sticky="ew", padx=1)
+            self._tabs[name] = button
 
-        header = tk.Frame(self, bg=self._colors["background"])
-        header.grid(
-            row=self._layout["header_row"],
-            column=self._layout["main_column"],
-            sticky=self._layout["horizontal_sticky"],
-            padx=self._style["outer_padx"],
-            pady=self._style["header_pady"],
-        )
-        header.columnconfigure(
-            self._layout["header_title_column"],
-            weight=self._layout["fill_weight"],
-        )
+        body = tk.Frame(card, bg=self._theme["surface"])
+        body.grid(row=2, column=0, sticky="nsew")
+        body.columnconfigure(0, weight=1)
+        self._pages: dict[str, tk.Frame] = {}
+        for name in self._tabs:
+            page = tk.Frame(body, bg=self._theme["surface"])
+            page.columnconfigure(0, weight=1)
+            page.grid(row=0, column=0, sticky="nsew")
+            self._pages[name] = page
 
-        tk.Label(
-            header,
-            text=self._layout["title"],
-            bg=self._colors["background"],
-            fg=self._colors["text"],
-            font=self._style["title_font"],
-        ).grid(
-            row=self._layout["row_zero"],
-            column=self._layout["header_title_column"],
-            sticky=self._layout["left_sticky"],
+        effects = self._pages["Effects"]
+        self._effects = self._picker(effects, 0, self._request_effect)
+        shortcuts = tk.Frame(effects, bg=self._theme["surface"])
+        shortcuts.grid(row=1, column=0, sticky="ew", pady=(7, 0))
+        self._effect_shortcuts: dict[str, tk.Button] = {}
+        for column, (label, option) in enumerate(
+            (("Rainbow", "7 Color Flow"), ("Strobe", "Strobe 7 Color"))
+        ):
+            shortcuts.columnconfigure(column, weight=1, uniform="shortcuts")
+            button = self._button(shortcuts, label, partial(self._request_named_effect, option))
+            button.grid(row=0, column=column, sticky="ew", padx=2)
+            self._effect_shortcuts[option] = button
+        custom = self._pages["Custom"]
+        self._custom = self._picker(custom, 0, self._request_custom)
+        self._direction = self._button(
+            custom, "Direction · Forward", self._toggle_direction, LightingOperation.DIRECTION
         )
-
-        self._status_label = tk.Label(
-            header,
-            textvariable=self._status,
-            bg=self._colors["background"],
-            fg=self._colors["muted_text"],
-            font=self._style["status_font"],
-        )
-        self._status_label.grid(
-            row=self._layout["row_zero"],
-            column=self._layout["header_status_column"],
-            sticky=self._layout["right_sticky"],
-        )
-
-        power = self._section(self, self._layout["power_title"])
-        power.grid(
-            row=self._layout["power_row"],
-            column=self._layout["main_column"],
-            sticky=self._layout["horizontal_sticky"],
-            padx=self._style["outer_padx"],
-            pady=self._style["section_gap"],
-        )
-        for column in range(self._layout["power_columns"]):
-            power.columnconfigure(column, weight=self._layout["fill_weight"])
-
-        self._button(
-            power,
-            self._layout["power_on_text"],
-            lambda: self._request(
-                lambda handler: handler.request_power(True),
-            ),
-        ).grid(
-            row=self._layout["control_row"],
-            column=self._layout["left_column"],
-            sticky=self._layout["horizontal_sticky"],
-            padx=(self._layout["zero"], self._style["split_gap"]),
-            pady=self._style["button_pady"],
-            ipady=self._style["power_button_ipady"],
+        self._direction.grid(row=1, column=0, sticky="ew", pady=(4, 0))
+        self._music = self._picker(self._pages["Music"], 0, self._request_music)
+        self._temperature_value, self._temperature = self._slider(
+            self._pages["White"], 0, "Color temperature", self._change_temperature
         )
 
-        self._button(
-            power,
-            self._layout["power_off_text"],
-            lambda: self._request(
-                lambda handler: handler.request_power(False),
-            ),
-        ).grid(
-            row=self._layout["control_row"],
-            column=self._layout["right_column"],
-            sticky=self._layout["horizontal_sticky"],
-            padx=(self._style["split_gap"], self._layout["zero"]),
-            pady=self._style["button_pady"],
-            ipady=self._style["power_button_ipady"],
-        )
-
-        body = tk.Frame(self, bg=self._colors["background"])
-        body.grid(
-            row=self._layout["body_row"],
-            column=self._layout["main_column"],
-            sticky=self._layout["fill_sticky"],
-            padx=self._style["outer_padx"],
-            pady=self._style["body_pady"],
-        )
-        body.columnconfigure(
-            self._layout["left_column"],
-            weight=self._layout["fill_weight"],
-        )
-        body.columnconfigure(
-            self._layout["right_column"],
-            weight=self._layout["fill_weight"],
-        )
-        body.rowconfigure(
-            self._layout["row_zero"],
-            weight=self._layout["fill_weight"],
-        )
-
-        left = tk.Frame(body, bg=self._colors["background"])
-        left.grid(
-            row=self._layout["row_zero"],
-            column=self._layout["left_column"],
-            sticky=self._layout["fill_sticky"],
-            padx=(self._layout["zero"], self._style["split_gap"]),
-        )
-        left.columnconfigure(
-            self._layout["main_column"],
-            weight=self._layout["fill_weight"],
-        )
-
-        right = tk.Frame(body, bg=self._colors["background"])
-        right.grid(
-            row=self._layout["row_zero"],
-            column=self._layout["right_column"],
-            sticky=self._layout["fill_sticky"],
-            padx=(self._style["split_gap"], self._layout["zero"]),
-        )
-        right.columnconfigure(
-            self._layout["main_column"],
-            weight=self._layout["fill_weight"],
-        )
-
-        self._build_brightness(left).grid(
-            row=self._layout["row_zero"],
-            column=self._layout["main_column"],
-            sticky=self._layout["horizontal_sticky"],
-            pady=(self._layout["zero"], self._style["section_bottom_gap"]),
-        )
-        self._build_colors(left).grid(
-            row=self._layout["colors_row"],
-            column=self._layout["main_column"],
-            sticky=self._layout["fill_sticky"],
-        )
-        self._build_modes(right).grid(
-            row=self._layout["row_zero"],
-            column=self._layout["main_column"],
-            sticky=self._layout["fill_sticky"],
-        )
-
-    def _build_brightness(self, parent: tk.Misc) -> tk.Frame:
-        frame = self._section(parent, self._layout["brightness_title"])
-        frame.columnconfigure(
-            self._layout["left_column"],
-            weight=self._layout["fill_weight"],
-        )
-
-        tk.Label(
-            frame,
-            textvariable=self._brightness_text,
-            bg=self._colors["card_background"],
-            fg=self._colors["accent"],
-            font=self._style["brightness_font"],
-        ).grid(
-            row=self._layout["row_zero"],
-            column=self._layout["right_column"],
-            sticky=self._layout["right_sticky"],
-            padx=(self._style["split_gap"], self._layout["zero"]),
-        )
-
-        scale = tk.Scale(
-            frame,
-            from_=self._layout["brightness_min"],
-            to=self._layout["brightness_max"],
-            orient=self._layout["horizontal_orientation"],
-            variable=self._brightness,
-            command=self._on_brightness_changed,
-            bg=self._colors["card_background"],
-            fg=self._colors["text"],
-            troughcolor=self._colors["accent_dark"],
-            activebackground=self._colors["accent"],
-            highlightthickness=self._layout["zero"],
-            bd=self._layout["zero"],
-            length=self._style["brightness_length"],
-            showvalue=False,
-        )
-        scale.grid(
-            row=self._layout["brightness_scale_row"],
-            column=self._layout["left_column"],
-            columnspan=self._layout["brightness_columnspan"],
-            sticky=self._layout["horizontal_sticky"],
-            pady=self._style["brightness_scale_pady"],
-        )
-        return frame
-
-    def _build_colors(self, parent: tk.Misc) -> tk.Frame:
-        frame = self._section(parent, self._layout["colors_title"])
-        columns = self._layout["color_columns"]
-
-        for column in range(columns):
-            frame.columnconfigure(column, weight=self._layout["fill_weight"])
-
-        for index, preset in enumerate(self._presets):
-            name = preset["name"]
-            color_hex = preset["hex"]
-            rgb = LightingColor(*preset["rgb"])
-            row = (index // columns) + self._layout["color_start_row"]
-            column = index % columns
-            foreground = (
-                self._colors["light_button_text"]
-                if preset.get("use_dark_text", False)
-                else self._colors["text"]
-            )
-
-            tk.Button(
-                frame,
-                text=name,
-                bg=color_hex,
-                fg=foreground,
-                activebackground=color_hex,
-                activeforeground=foreground,
-                relief=self._layout["flat_relief"],
-                bd=self._layout["zero"],
-                font=self._style["color_button_font"],
-                cursor=self._layout["cursor"],
-                command=lambda c=rgb: self._request(
-                    lambda handler: handler.request_color(c),
-                ),
-                highlightthickness=0,
-            ).grid(
-                row=row,
-                column=column,
-                sticky=self._layout["horizontal_sticky"],
-                padx=self._style["color_button_padx"],
-                pady=self._style["color_button_pady"],
-                ipady=self._style["color_button_ipady"],
-            )
-
-        self._color_wheel = ColorWheel(
-            frame,
-            on_color=self._on_wheel_color,
-            background=self._colors["card_background"],
-        )
-        self._color_wheel.grid(
-            row=self._layout["color_start_row"] + (len(self._presets) + columns - 1) // columns,
-            column=0,
-            columnspan=columns,
-        )
-        return frame
-
-    def _on_wheel_color(self, color: Rgb) -> None:
-        self._request(lambda handler: handler.request_color(LightingColor(*color)))
-
-    def _build_modes(self, parent: tk.Misc) -> tk.Frame:
-        frame = self._section(parent, self._layout["modes_title"])
-        frame.columnconfigure(
-            self._layout["main_column"],
-            weight=self._layout["fill_weight"],
-        )
-
-        self._mode_label(
-            frame,
-            self._layout["effect_label"],
-            self._layout["effect_label_row"],
-            self._style["effect_label_pady"],
-        )
-
-        pattern = ttk.Combobox(
-            frame,
-            textvariable=self._pattern_name,
-            values=[name for name, _ in self._patterns],
-            state=self._layout["readonly_state"],
-            font=self._style["combobox_font"],
-        )
-        pattern.grid(
-            row=self._layout["effect_combo_row"],
-            column=self._layout["main_column"],
-            sticky=self._layout["horizontal_sticky"],
-            ipady=self._style["combobox_ipady"],
-        )
-        pattern.bind(
-            self._layout["combobox_event"],
-            lambda _event: self._on_pattern_selected(),
-        )
-
-        self._mode_label(
-            frame,
-            self._layout["music_label"],
-            self._layout["music_label_row"],
-            self._style["music_label_pady"],
-        )
-
-        music = ttk.Combobox(
-            frame,
-            textvariable=self._music_name,
-            values=[name for name, _ in self._music_modes],
-            state=self._layout["readonly_state"],
-            font=self._style["combobox_font"],
-        )
-        music.grid(
-            row=self._layout["music_combo_row"],
-            column=self._layout["main_column"],
-            sticky=self._layout["horizontal_sticky"],
-            ipady=self._style["combobox_ipady"],
-        )
-        music.bind(
-            self._layout["combobox_event"],
-            lambda _event: self._on_music_selected(),
-        )
-
-        quick = tk.Frame(frame, bg=self._colors["card_background"])
-        quick.grid(
-            row=self._layout["quick_row"],
-            column=self._layout["main_column"],
-            sticky=self._layout["horizontal_sticky"],
-            pady=self._style["quick_pady"],
-        )
-        for column in range(self._layout["quick_columns"]):
-            quick.columnconfigure(column, weight=self._layout["fill_weight"])
-
-        self._button(
-            quick,
-            self._layout["rainbow_text"],
-            lambda: self._set_pattern_by_name(self._layout["rainbow_pattern"]),
-        ).grid(
-            row=self._layout["row_zero"],
-            column=self._layout["left_column"],
-            sticky=self._layout["horizontal_sticky"],
-            padx=(self._layout["zero"], self._style["quick_gap"]),
-            ipady=self._style["quick_button_ipady"],
-        )
-
-        self._button(
-            quick,
-            self._layout["strobe_text"],
-            lambda: self._set_pattern_by_name(self._layout["strobe_pattern"]),
-        ).grid(
-            row=self._layout["row_zero"],
-            column=self._layout["right_column"],
-            sticky=self._layout["horizontal_sticky"],
-            padx=(self._style["quick_gap"], self._layout["zero"]),
-            ipady=self._style["quick_button_ipady"],
-        )
-
-        return frame
-
-    def _mode_label(
-        self,
-        parent: tk.Misc,
-        text: str,
-        row: int,
-        pady: tuple[int, int],
-    ) -> None:
-        tk.Label(
+    def _label(self, parent: tk.Misc, text: str, size: int, *, muted: bool = False) -> tk.Label:
+        return tk.Label(
             parent,
             text=text,
-            bg=self._colors["card_background"],
-            fg=self._colors["muted_text"],
-            font=self._style["mode_label_font"],
-        ).grid(
-            row=row,
-            column=self._layout["main_column"],
-            sticky=self._layout["left_sticky"],
-            pady=pady,
+            bg=parent.cget("bg"),
+            fg=self._theme["muted" if muted else "text"],
+            font=(self._theme["font"], size, "bold"),
+            padx=0,
+            pady=0,
         )
-
-    def _section(self, parent: tk.Misc, title: str) -> tk.Frame:
-        frame = tk.Frame(
-            parent,
-            bg=self._colors["card_background"],
-            padx=self._style["section_padx"],
-            pady=self._style["section_pady"],
-            highlightbackground=self._colors["card_border"],
-            highlightcolor=self._colors["card_border"],
-            highlightthickness=self._layout["card_border_width"],
-            bd=self._layout["zero"],
-        )
-        tk.Label(
-            frame,
-            text=title,
-            bg=self._colors["card_background"],
-            fg=self._colors["text"],
-            font=self._style["section_title_font"],
-        ).grid(
-            row=self._layout["row_zero"],
-            column=self._layout["main_column"],
-            sticky=self._layout["left_sticky"],
-            columnspan=self._layout["section_columnspan"],
-        )
-        return frame
 
     def _button(
         self,
         parent: tk.Misc,
         text: str,
-        command: Callable[[], None],
+        action: Callable[[], None],
+        kind: LightingOperation | None = None,
     ) -> tk.Button:
-        return tk.Button(
+        button = tk.Button(
             parent,
             text=text,
-            command=command,
-            bg=self._colors["accent_dark"],
-            fg=self._colors["text"],
-            activebackground=self._colors["accent"],
-            activeforeground=self._colors["text"],
-            relief=self._layout["flat_relief"],
-            bd=self._layout["zero"],
-            font=self._style["button_font"],
-            cursor=self._layout["cursor"],
+            command=action,
+            bg=self._theme["control"],
+            fg=self._theme["text"],
+            activebackground=self._theme["accent"],
+            activeforeground=self._theme["accent_text"],
+            disabledforeground=self._theme["muted"],
+            font=(self._theme["font"], 11, "bold"),
+            relief="flat",
+            bd=0,
             highlightthickness=0,
+            padx=7,
+            pady=7,
+            takefocus=True,
         )
+        if kind is not None:
+            self._controls.setdefault(kind, []).append(button)
+        return button
 
-    def _on_brightness_changed(self, value: str) -> None:
-        brightness = int(float(value))
-        self._brightness.set(brightness)
-        self._brightness_text.set(f"{brightness}%")
-
-        if self._brightness_after_id is not None:
-            self.after_cancel(self._brightness_after_id)
-
-        self._brightness_after_id = self.after(
-            self._layout["brightness_debounce_ms"],
-            lambda b=brightness: self._request(
-                lambda handler: handler.request_brightness(b),
-            ),
-        )
-
-    def _on_pattern_selected(self) -> None:
-        selected = self._pattern_name.get()
-        for name, index in self._patterns:
-            if name == selected:
-                self._request(
-                    lambda handler, value=index: handler.request_pattern(value),
-                )
-                return
-
-    def _on_music_selected(self) -> None:
-        selected = self._music_name.get()
-        for name, index in self._music_modes:
-            if name == selected:
-                self._request(
-                    lambda handler, value=index: handler.request_music_mode(value),
-                )
-                return
-
-    def _set_pattern_by_name(self, name: str) -> None:
-        self._pattern_name.set(name)
-        self._on_pattern_selected()
-
-    def _request(
+    def _slider(
         self,
+        parent: tk.Frame,
+        row: int,
+        label: str,
+        callback: Callable[[int], None],
+    ) -> tuple[tk.Label, LightingLevelControl]:
+        background = parent.cget("bg")
+        heading = tk.Frame(parent, bg=background)
+        heading.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        self._label(heading, label, 11, muted=True).pack(side="left")
+        readout = self._label(heading, "", 14)
+        readout.configure(fg=self._theme["accent"])
+        readout.pack(side="right")
+        slider = LightingLevelControl(
+            parent,
+            background=background,
+            track=self._theme["control"],
+            accent=self._theme["accent"],
+            muted=self._theme["muted"],
+            change=callback,
+        )
+        slider.grid(row=row + 1, column=0, columnspan=2, sticky="ew")
+        return readout, slider
+
+    def _picker(
+        self, parent: tk.Frame, row: int, apply: Callable[[int], None]
+    ) -> LightingOptionPicker:
+        picker = LightingOptionPicker(
+            parent,
+            background=self._theme["inset"],
+            foreground=self._theme["text"],
+            muted=self._theme["muted"],
+            font=self._theme["font"],
+            button=self._button,
+            apply=apply,
+        )
+        picker.grid(row=row, column=0, sticky="ew", pady=(2, 2))
+        return picker
+
+    def _resize(self, event: tk.Event[tk.Misc]) -> None:
+        diameter = min(300, max(128, event.height - 228), max(128, event.width // 2 - 60))
+        diameter = diameter // 12 * 12
+        if diameter != self._wheel_diameter:
+            self._wheel_diameter = diameter
+            self._wheel.resize(diameter)
+
+    def _render(self) -> None:
+        state = self._state
+        caps = state.capabilities
+        attached = self._handler is not None
+        status = state.connection.value.replace("_", " ").capitalize()
+        if state.device_name and state.connected:
+            status = f"{state.device_name} · {status}"
+        if state.pending_operations:
+            status = f"{status} · Working…"
+        elif state.error_message and state.connected:
+            status = f"{status} · Request failed"
+        self._status.configure(
+            text=status, fg=self._theme["connected" if state.connected else "muted"]
+        )
+        self._reconnect.configure(state="normal" if attached and caps.reconnect else "disabled")
+        power_status = {None: "", False: "Off · ", True: "On · "}[state.power_enabled]
+        self._mode.configure(
+            text=power_status
+            + _MODE_LABELS[state.active_mode]
+            + (" · Last known" if state.validity is LightingValidity.LAST_KNOWN else "")
+        )
+        self._power.configure(
+            text="Turn off" if state.power_enabled is True else "Turn on",
+            bg=self._theme["accent" if state.power_enabled is True else "control"],
+            fg=self._theme["accent_text" if state.power_enabled is True else "text"],
+        )
+        self._direction.configure(
+            text="Direction · "
+            + {None: "Unknown", False: "Reverse", True: "Forward"}[state.custom_pattern_forward],
+        )
+        for kind, supported in (
+            (LightingOperation.POWER, caps.power),
+            (LightingOperation.COLOR, caps.rgb),
+            (LightingOperation.DIRECTION, caps.pattern_direction),
+        ):
+            for widget in self._controls.get(kind, ()):
+                widget.configure(state="normal" if attached and supported else "disabled")
+        if not attached or not caps.rgb:
+            self._previewing = False
+        self._wheel.set_enabled(attached and caps.rgb)
+        if not self._previewing and LightingOperation.COLOR not in state.pending_operations:
+            color = state.color
+            rgb = None if color is None else (color.red, color.green, color.blue)
+            self._show_color(rgb)
+            self._wheel.set_color(rgb)
+        for kind, control, readout, value, supported in (
+            (
+                LightingOperation.BRIGHTNESS,
+                self._brightness,
+                self._brightness_value,
+                state.brightness_percent,
+                caps.brightness,
+            ),
+            (
+                LightingOperation.TEMPERATURE,
+                self._temperature,
+                self._temperature_value,
+                state.color_temperature_percent,
+                caps.color_temperature,
+            ),
+        ):
+            if kind not in self._slider_callbacks and kind not in state.pending_operations:
+                control.show_level(value, enabled=attached and supported)
+                readout.configure(text=f"{value}%" if value is not None else "—")
+            else:
+                control.set_available(attached and supported)
+        self._effects.update_options(caps.patterns, state.pattern_index, enabled=attached)
+        effect_labels = {option.label for option in caps.patterns}
+        for label, shortcut in self._effect_shortcuts.items():
+            shortcut.configure(
+                state="normal" if attached and label in effect_labels else "disabled"
+            )
+        self._music.update_options(caps.music_modes, state.music_mode, enabled=attached)
+        self._custom.update_options(
+            tuple(
+                LightingOption(mode.value, f"Custom · {mode.name.title()}")
+                for mode in caps.custom_pattern_modes
+            ),
+            state.custom_pattern_mode.value if state.custom_pattern_mode is not None else None,
+            enabled=attached,
+        )
+        if caps.custom_pattern_modes or caps.pattern_direction:
+            self._tabs["Custom"].grid()
+        else:
+            self._tabs["Custom"].grid_remove()
+            if self._active_page == "Custom":
+                self._active_page = "Effects"
+        if caps.pattern_direction:
+            self._direction.grid()
+        else:
+            self._direction.grid_remove()
+        self._select_page(self._active_page)
+
+    def _select_page(self, page: str) -> None:
+        self._active_page = page
+        for name, tab in self._tabs.items():
+            selected = name == page
+            tab.configure(
+                bg=self._theme["accent"] if selected else self._theme["inset"],
+                fg=self._theme["accent_text"] if selected else self._theme["muted"],
+            )
+            if selected:
+                self._pages[name].grid()
+            else:
+                self._pages[name].grid_remove()
+
+    def _show_color(self, color: Rgb | None) -> None:
+        value = "#%02X%02X%02X" % color if color is not None else None
+        self._color_value.configure(text=value or "Color unknown")
+        self._swatch.configure(bg=value or self._theme["control"])
+
+    def _preview_color(self, color: Rgb) -> None:
+        self._previewing = True
+        self._show_color(color)
+
+    def _commit_color(self, color: Rgb) -> None:
+        self._previewing = False
+        self._wheel.set_color(color)
+        self._show_color(color)
+        self._request(lambda handler: handler.request_color(LightingColor(*color)))
+
+    def _toggle_power(self) -> None:
+        enabled = self._state.power_enabled is not True
+        self._request(lambda handler: handler.request_power(enabled))
+
+    def _toggle_direction(self) -> None:
+        forward = self._state.custom_pattern_forward is not True
+        self._request(lambda handler: handler.request_pattern_direction(forward))
+
+    def _request_effect(self, identifier: int) -> None:
+        self._request(lambda handler: handler.request_pattern(identifier))
+
+    def _request_named_effect(self, label: str) -> None:
+        for option in self._state.capabilities.patterns:
+            if option.label == label:
+                self._request_effect(option.identifier)
+                return
+
+    def _request_custom(self, identifier: int) -> None:
+        for mode in self._state.capabilities.custom_pattern_modes:
+            if mode.value == identifier:
+                self._request(partial(self._apply_custom, mode))
+                return
+
+    @staticmethod
+    def _apply_custom(mode: CustomPatternMode, handler: LightingRequestHandlerIf) -> None:
+        handler.request_custom_pattern(mode)
+
+    def _request_music(self, identifier: int) -> None:
+        self._request(lambda handler: handler.request_music_mode(identifier))
+
+    def _change_brightness(self, percent: int) -> None:
+        self._brightness_value.configure(text=f"{percent}%")
+        self._debounce(
+            LightingOperation.BRIGHTNESS, lambda handler: handler.request_brightness(percent)
+        )
+
+    def _change_temperature(self, percent: int) -> None:
+        self._temperature_value.configure(text=f"{percent}%")
+        self._debounce(
+            LightingOperation.TEMPERATURE,
+            lambda handler: handler.request_color_temperature(percent),
+        )
+
+    def _debounce(
+        self,
+        kind: LightingOperation,
         request: Callable[[LightingRequestHandlerIf], None],
     ) -> None:
-        self._set_status(
-            self._layout["working_text"],
-            self._colors["muted_text"],
-        )
-        handler = self._handler
-        if handler is None:
+        if self._handler is None:
             return
-        try:
-            request(handler)
-        except Exception as exc:
-            self._set_status(
-                f"Lighting request failed: {exc}",
-                self._colors["error"],
-            )
+        previous = self._slider_callbacks.pop(kind, None)
+        if previous is not None:
+            self.after_cancel(previous)
 
-    def _set_status(self, text: str, color: str) -> None:
-        self._status.set(text)
-        if self._status_label is not None:
-            self._status_label.configure(fg=color)
+        def submit() -> None:
+            del self._slider_callbacks[kind]
+            self._request(request)
+
+        self._slider_callbacks[kind] = self.after(180, submit)
+
+    def _request(self, request: Callable[[LightingRequestHandlerIf], None]) -> None:
+        if self._handler is not None:
+            request(self._handler)
+
+    def _cancel_sliders(self) -> None:
+        for token in self._slider_callbacks.values():
+            self.after_cancel(token)
+        self._slider_callbacks.clear()
 
     def destroy(self) -> None:
-        if self._brightness_after_id is not None:
-            try:
-                self.after_cancel(self._brightness_after_id)
-            except tk.TclError:
-                pass
-            self._brightness_after_id = None
-
+        self._cancel_sliders()
         super().destroy()

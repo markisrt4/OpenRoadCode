@@ -1,12 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-
 """Top-level composition for the complete ORC UI application."""
 
 from __future__ import annotations
 
 import os
-from collections.abc import Callable
 
 from adapters.radio.json_radio_visualization_settings import JsonRadioVisualizationSettings
 from adapters.radio.sdrforge_rf_hardware_config import SdrForgeRfHardwareConfig
@@ -20,6 +18,7 @@ from apps.orcUi.application_runtime import create_orc_ui_application_runtime
 from apps.orcUi.composition.android_app_view import AndroidAppView
 from apps.orcUi.composition.application_resources import (
     OrcUiComposition,
+    StartupProgress,
     _report,
     bind_screen_telemetry,
     bind_settings_navigation,
@@ -41,9 +40,11 @@ from apps.orcUi.composition.calendar import (
 )
 from apps.orcUi.composition.core import create_core_composition
 from apps.orcUi.composition.games import configure_games
+from apps.orcUi.composition.lighting import configure_lighting
 from apps.orcUi.composition.media import configure_media
 from apps.orcUi.composition.navigation_places import NavigationPlacesFactory
 from apps.orcUi.composition.radio import configure_radio
+from apps.orcUi.composition.road_speed_limit import configure_road_speed_limit
 from apps.orcUi.composition.tooltips import TooltipFactory
 from apps.orcUi.composition.waze import configure_waze
 from apps.orcUi.composition.weather import configure_weather
@@ -74,10 +75,7 @@ from ui.navigation.map_platform_if import MapPlatform
 from ui.navigation.waze_request_handler_if import WazeSessionState
 
 
-def create_orc_ui_composition(
-    *,
-    progress: Callable[[str, str], None] | None = None,
-) -> OrcUiComposition:
+def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> OrcUiComposition:
     """Create all shell, runtime, and feature dependencies in one place."""
     with ResourceCleanup() as cleanup:
         runtime = create_orc_ui_application_runtime()
@@ -105,6 +103,8 @@ def create_orc_ui_composition(
         games = configure_games(app)
         cleanup.callback(games.shutdown)
         _report(progress, "games", "Games subsystem loaded")
+        close_lighting = configure_lighting(app)
+        cleanup.callback(close_lighting)
         vision = None
         if os.environ.get("ORC_NO_CAMERA") == "1":
             _report(progress, "vision", "Vision subsystem intentionally disabled")
@@ -179,6 +179,9 @@ def create_orc_ui_composition(
             on_radar_toggle=lambda enabled: navigation.set_radar_enabled(enabled),
             refresh_radar=refresh_radar_map_state,
         )
+        road_speed_limit = configure_road_speed_limit(app, home, core.map_camera.observe_location)
+        if road_speed_limit is not None:
+            cleanup.callback(road_speed_limit.close)
         weather_view = NavigationRouteWeather(
             app, lambda: theme_bundle(app.theme_mode), unit_system
         )
@@ -468,6 +471,7 @@ def create_orc_ui_composition(
             media=media,
             games=games,
             weather=weather,
+            close_lighting=close_lighting,
             vision=vision,
             home=home,
             appointment_monitor=calendar_factory.monitor,
@@ -477,6 +481,7 @@ def create_orc_ui_composition(
             settings=settings,
             weather_overlays=overlays,
             radar_replay=radar_replay,
+            road_speed_limit=road_speed_limit,
             navigation_places=navigation_places,
             performance=performance,
             diagnostics=diagnostics,
