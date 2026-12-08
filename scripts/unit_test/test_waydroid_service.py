@@ -137,7 +137,9 @@ def test_units_keep_ui_and_runtime_lifecycles_separate():
     assert "scripts.waydroid_service" in runtime
     assert "runOrcUi" not in runtime
     assert "Restart=on-failure" in runtime
-    assert "After=openroadcode-waydroid.service" in ui
+    assert "Wants=openroadcode-waydroid.service" in ui
+    assert "After=openroadcode-waydroid.service" not in ui
+    assert "Environment=WAYLAND_DISPLAY=" not in ui
     assert "runOrcUi" in ui
     assert "BindsTo=" not in ui and "Requires=" not in ui
     assert "openroadcode-ui" not in runtime
