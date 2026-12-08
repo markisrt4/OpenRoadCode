@@ -1,6 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-
 """Top-level composition for the complete ORC UI application."""
 
 from __future__ import annotations
@@ -242,6 +241,7 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
 
         def saved_waze_destination(key):
             return waze.request_navigate_saved_destination(key) if waze is not None else None
+
         experiences = NavigationExperienceController(
             platform=navigation_maps,
             navigation_state=lambda: navigation_view.state,

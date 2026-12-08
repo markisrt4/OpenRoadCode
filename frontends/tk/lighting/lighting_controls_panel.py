@@ -290,7 +290,8 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         self._reconnect.configure(state="normal" if attached and caps.reconnect else "disabled")
         power_status = {None: "", False: "Off · ", True: "On · "}[state.power_enabled]
         self._mode.configure(
-            text=power_status + _MODE_LABELS[state.active_mode]
+            text=power_status
+            + _MODE_LABELS[state.active_mode]
             + (" · Last known" if state.validity is LightingValidity.LAST_KNOWN else "")
         )
         self._power.configure(
