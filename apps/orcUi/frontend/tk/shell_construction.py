@@ -66,3 +66,10 @@ def toggle_shell_theme(
         set_theme_mode(app._theme_mode)
     elif active_screen is not None:
         app.navigate_to(app._active_nav)
+
+
+
+def leave_native_waze(app: OrcUiApp) -> None:
+    """Return to the map only when the Waze screen is still foregrounded."""
+    if app._active_nav in {"WAZE", "WAZE_NATIVE"}:
+        app.navigate_to("NAVIGATION")

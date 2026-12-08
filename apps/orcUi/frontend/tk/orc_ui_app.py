@@ -43,6 +43,7 @@ from .ui_callback_mixin import UiCallbackMixin
 class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
     """Own the integrated Tk application shell."""
 
+    navigation_revision = 0
     def __init__(
         self,
         *,
@@ -244,6 +245,7 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
         if self._shell is not None:
             self._shell.set_back_action(None)
         self._active_nav = nav_name
+        self.navigation_revision += 1
         self._paint_nav()
         screen = self._screen_registry.get(nav_name)
         if screen is not None:

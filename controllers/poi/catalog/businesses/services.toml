@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+
+[business.shell]
+name = "Shell"
+aliases = ["Shell"]
+categories = ["fuel"]
+
+[business.chargepoint]
+name = "ChargePoint"
+aliases = ["ChargePoint"]
+categories = ["fuel", "other"]
+
+[business.parkmobile]
+name = "ParkMobile"
+aliases = ["ParkMobile"]
+categories = ["other"]
+
+[business.organic-maps]
+name = "Organic Maps"
+aliases = ["Organic Maps"]
+categories = ["other"]

@@ -77,13 +77,22 @@ class WaydroidLauncher:
         package = package.strip()
         if not package:
             raise ValueError("Android package name must not be empty")
+        self._require_running_session()
         result = self._run("app", "launch", package)
         self._check_session_response(result)
 
     def launch_uri(self, uri: str) -> None:
         """Use Waydroid's session service for an Android VIEW deep link."""
+        self._require_running_session()
         result = self._run("app", "intent", "android.intent.action.VIEW", uri)
         self._check_session_response(result)
+
+    def _require_running_session(self) -> None:
+        # The Waydroid CLI may start its own session if app launch is invoked
+        # before the managed session exists. Leave startup to the runtime owner.
+        status = self._run("status").stdout
+        if not re.search(r"(?mi)^Session:[ \t]*RUNNING[ \t]*$", status):
+            raise WaydroidLauncherError("Waydroid session is unavailable or still starting")
 
     @staticmethod
     def _check_session_response(result: subprocess.CompletedProcess[str]) -> None:
@@ -95,6 +104,7 @@ class WaydroidLauncher:
                 "not running",
                 "session is stopped",
                 "not initialized",
+                "starting waydroid session",
             )
         ):
             raise WaydroidLauncherError("Waydroid session is unavailable")

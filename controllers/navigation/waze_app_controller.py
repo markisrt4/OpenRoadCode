@@ -27,6 +27,7 @@ class WazeAppController(WazeRequestHandlerIf):
         session_changed: Callable[[WazeSessionState], None] = lambda _state: None,
         session_closed: Callable[[], None] = lambda: None,
         saved_destination: Callable[[str], GeoPoint | None] = lambda _key: None,
+        navigation_revision: Callable[[], int] = lambda: 0,
     ) -> None:
         self._launcher, self._view = launcher, view
         self._dispatch_ui, self._online = dispatch_ui, online
@@ -41,6 +42,7 @@ class WazeAppController(WazeRequestHandlerIf):
         self._session_changed = session_changed
         self._session_closed = session_closed
         self._saved_destination = saved_destination
+        self._navigation_revision = navigation_revision
 
     def request_navigate_saved_destination(self, key: str) -> None:
         with self._lock:
@@ -88,15 +90,20 @@ class WazeAppController(WazeRequestHandlerIf):
             self._status("Waze requires online mode")
             return
         with self._lock:
-            if self._closed or self._pending:
+            if self._closed or self._state.closing or (self._pending and uri is None):
                 return
+            self._generation += 1
             self._pending = True
             self._state = WazeSessionState(self._state.active, launching=True)
             generation = self._generation
         self._status("Opening Waze…")
-        Thread(target=self._launch, args=(generation, uri), daemon=True).start()
+        Thread(
+            target=self._launch,
+            args=(generation, uri, self._navigation_revision()),
+            daemon=True,
+        ).start()
 
-    def _launch(self, generation: int, uri: str | None = None) -> None:
+    def _launch(self, generation: int, uri: str | None, revision: int) -> None:
         failure = None
         with self._operation_lock:
             with self._lock:
@@ -119,27 +126,30 @@ class WazeAppController(WazeRequestHandlerIf):
         with self._lock:
             if self._closed or generation != self._generation:
                 return
-        self._dispatch_ui(lambda: self._finish(generation, name, uri is not None, failure))
+        self._dispatch_ui(
+            lambda: self._finish(generation, name, uri is not None, failure, revision)
+        )
 
     def _finish(
         self,
         generation: int,
         name: str | None,
-        navigating: bool = False,
-        failure: str | None = None,
+        navigating: bool,
+        failure: str | None,
+        revision: int,
     ) -> None:
         with self._lock:
             if self._closed or generation != self._generation:
                 return
             self._pending = False
-            self._state = WazeSessionState(self._state.active)
-        if not self._online() and not self.state.active:
+            if name:
+                self._session_name = name
+            self._state = WazeSessionState(self._state.active or bool(name))
+        if name:
+            self._session_changed(self.state)
+        if revision != self._navigation_revision() or (navigating and not self._online()):
             return
         if name:
-            with self._lock:
-                self._session_name = name
-                self._state = WazeSessionState(active=True)
-            self._session_changed(self.state)
             event(
                 logging.getLogger("navigation.waze"),
                 logging.INFO,
@@ -176,6 +186,9 @@ class WazeAppController(WazeRequestHandlerIf):
     def _stop_session(self, generation: int) -> None:
         error = None
         with self._operation_lock:
+            with self._lock:
+                if self._closed or generation != self._generation:
+                    return
             try:
                 self._launcher.stop_installed_app("com.waze")
             except (OSError, RuntimeError) as caught:

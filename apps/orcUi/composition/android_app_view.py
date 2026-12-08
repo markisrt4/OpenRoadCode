@@ -93,10 +93,15 @@ class AndroidAppView(AndroidAppViewRequestHandlerIf):
                 generation = self._generation
             else:
                 return
-        self._app.dispatch_ui(lambda: self._show(state, generation))
+        revision = self._app.navigation_revision
+        self._app.dispatch_ui(lambda: self._show(state, generation, revision))
 
-    def _show(self, state, generation):
-        if self._closed or generation != self._generation:
+    def _show(self, state, generation, revision):
+        if (
+            self._closed
+            or generation != self._generation
+            or revision != self._app.navigation_revision
+        ):
             return
         self._state = state
         if self._prepare_app is not None:

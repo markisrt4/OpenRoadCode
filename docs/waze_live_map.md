@@ -201,3 +201,26 @@ python -m pytest controllers/navigation/unit_test/test_waze_location_player.py f
 
 For the native Android alternative, see the
 [Termux/Pi 5 Android Waze investigation](waze_android_investigation.md).
+
+
+## Android application acceptance
+
+From Navigation, confirm Home, Work and a POI reach native Waze with their actual
+coordinates. Repeat with a route active and with offline mode enabled. While
+Waze is navigating, visit Home and open a POI app, then return to Waze before
+explicitly closing it. The close action should leave any other Android app and
+the runtime running. Recheck the route after interrupting ADB and restarting
+the Waydroid user service.
+
+The POI app catalog includes ordering apps, Shell, ChargePoint, ParkMobile and
+Organic Maps. A cataloged app opens to its usual entry point. Launcher and
+Play Store availability depend on the Android image, region and account. The
+Open / Install App action explicitly hands off to Android. Waze destination
+intents remain the coordinate-specific navigation handoff.
+
+On the Raspberry Pi Touchscreen 2 at 1280×720, exercise pan, pinch, clipping,
+fullscreen, split view, rotation and Android keyboard/text entry. Cold-start
+the runtime behind ORC and watch for Weston foreground flashes, then repeat
+with Termux/scrcpy on its own device. Physical compositor, GPU, touch,
+navigation-announcement playback and audio recovery are acceptance checks
+tracked with MAR-85.

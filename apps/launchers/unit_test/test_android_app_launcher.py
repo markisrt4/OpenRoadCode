@@ -253,3 +253,25 @@ def test_filtered_local_package_lookup_is_not_proof_the_app_is_missing(_exists):
     offline = Mock(returncode=1, stdout="", stderr="adb: no devices/emulators found")
     with patch("apps.launchers.android_app_launcher.subprocess.run", side_effect=[local, offline]):
         assert AndroidAppLauncher().package_installed("com.panera.bread") is None
+
+
+@patch("apps.launchers.android_app_launcher.os.path.exists", return_value=False)
+def test_navigation_change_during_android_launch_suppresses_presentation(_exists) -> None:
+    waydroid, view = Mock(), Mock()
+    waydroid.list_apps.return_value = (AndroidApp("Panera", "com.panera.bread"),)
+    revision = Mock(side_effect=(1, 2))
+    launcher = AndroidAppLauncher(
+        waydroid=waydroid, app_view=view, navigation_revision=revision
+    )
+    assert launcher.open_android_app("com.panera.bread") == "Panera"
+    view.request_show_android_app.assert_not_called()
+
+
+@patch("apps.launchers.android_app_launcher.os.path.exists", return_value=False)
+def test_disabled_waydroid_preserves_business_web_ordering(_exists) -> None:
+    waydroid, browser = Mock(), Mock()
+    launcher = AndroidAppLauncher(waydroid=waydroid, browser=browser, waydroid_enabled=False)
+    assert launcher.package_installed("com.panera.bread") is None
+    assert launcher.open_package_or_uri("com.panera.bread", "https://example.com/") == "browser"
+    browser.open_uri.assert_called_once_with("https://example.com/")
+    waydroid.list_apps.assert_not_called()

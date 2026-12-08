@@ -163,3 +163,41 @@ def test_saved_destination_uses_si_coordinates(key: str) -> None:
     )
     queued.pop()()
     view.request_show_android_app.assert_called_once_with("Waze", "com.waze")
+
+
+def test_navigation_change_keeps_waze_session_without_reopening_its_view() -> None:
+    revision = Mock(return_value=0)
+    launcher, view = Mock(), Mock()
+    launcher.launch_installed_app.return_value = "Waze"
+    callbacks: list[Callable[[], None]] = []
+    instance = WazeAppController(
+        launcher,
+        view,
+        dispatch_ui=callbacks.append,
+        online=lambda: True,
+        fallback=Mock(),
+        status=Mock(),
+        navigation_revision=revision,
+    )
+    with patch("controllers.navigation.waze_app_controller.Thread") as thread:
+        instance.request_navigate_waze(GeoPoint(0, 0))
+        run_worker(thread)
+    revision.return_value = 1
+    callbacks.pop()()
+    assert instance.state.active
+    view.request_show_android_app.assert_not_called()
+
+
+def test_newer_destination_supersedes_a_queued_waze_launch() -> None:
+    instance, launcher, view, _, _, queued, _ = controller()
+    launcher.launch_installed_app.return_value = "Waze"
+    with patch("controllers.navigation.waze_app_controller.Thread") as thread:
+        instance.request_navigate_waze(GeoPoint(0, 0))
+        run_worker(thread)
+        instance.request_navigate_waze(GeoPoint(math.pi / 4, 0))
+        run_worker(thread)
+    queued.pop(0)()
+    view.request_show_android_app.assert_not_called()
+    queued.pop()()
+    view.request_show_android_app.assert_called_once_with("Waze", "com.waze")
+    assert "45.0000000" in launcher.launch_installed_app.call_args.kwargs["uri"]

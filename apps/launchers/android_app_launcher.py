@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+from collections.abc import Callable
 
 from apps.launchers.android_bridge_launcher import (
     AndroidBridgeLauncher,
@@ -37,18 +38,26 @@ class AndroidAppLauncher:
         browser: DesktopBrowserLauncher | None = None,
         app_view: AndroidAppViewRequestHandlerIf | None = None,
         installed_apps: InstalledAndroidAppLauncherIf | None = None,
+        navigation_revision: Callable[[], int] = lambda: 0,
+        waydroid_enabled: bool = True,
     ) -> None:
         self._browser = browser or DesktopBrowserLauncher()
         self._native = native
         self._waydroid = waydroid or WaydroidLauncher()
         self._app_view = app_view
         self._installed_apps = installed_apps
+        self._navigation_revision = navigation_revision
+        self._waydroid_enabled = waydroid_enabled
 
-    def _open_embedded_native_app(self, package: str | None) -> str | None:
+    def _present(self, name: str, package: str, revision: int) -> None:
+        if self._app_view is not None and revision == self._navigation_revision():
+            self._app_view.request_show_android_app(name, package)
+
+    def _open_embedded_native_app(self, package: str | None, revision: int) -> str | None:
         if package and self._installed_apps is not None and self._app_view is not None:
             name = self._installed_apps.launch_installed_app(package)
             if name is not None:
-                self._app_view.request_show_android_app(name, package)
+                self._present(name, package, revision)
                 return "embedded Android app"
         return None
 
@@ -57,6 +66,8 @@ class AndroidAppLauncher:
         if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+", package):
             return None
         if not self._is_native_android():
+            if not self._waydroid_enabled:
+                return None
             try:
                 return any(app.package == package for app in self._waydroid.list_apps())
             except WaydroidLauncherError:
@@ -116,8 +127,9 @@ class AndroidAppLauncher:
         uri = valid_website(uri)
         if uri is None:
             raise ValueError("POI destination must be a valid HTTP or HTTPS URL")
+        revision = self._navigation_revision()
         if self._is_native_android():
-            embedded = self._open_embedded_native_app(package)
+            embedded = self._open_embedded_native_app(package, revision)
             if embedded:
                 return embedded
             try:
@@ -125,15 +137,14 @@ class AndroidAppLauncher:
             except AndroidBridgeLauncherError as exc:
                 raise AndroidAppLauncherError(str(exc)) from exc
 
-        if package:
+        if package and self._waydroid_enabled:
             try:
                 app = next(
                     (app for app in self._waydroid.list_apps() if app.package == package), None
                 )
                 if app is not None:
                     self._waydroid.launch_app(package)
-                    if self._app_view is not None:
-                        self._app_view.request_show_android_app(app.name, package)
+                    self._present(app.name, package, revision)
                     return "Waydroid"
             except WaydroidLauncherError:
                 pass
@@ -146,8 +157,9 @@ class AndroidAppLauncher:
         if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+", package):
             raise ValueError("Invalid Android package")
         listing = "https://play.google.com/store/apps/details?id=" + package
+        revision = self._navigation_revision()
         if self._is_native_android():
-            embedded = self._open_embedded_native_app(package)
+            embedded = self._open_embedded_native_app(package, revision)
             if embedded:
                 return embedded
             try:
@@ -155,13 +167,14 @@ class AndroidAppLauncher:
             except AndroidBridgeLauncherError as error:
                 raise AndroidAppLauncherError(str(error)) from error
             return "Android app or Google Play listing"
+        if not self._waydroid_enabled:
+            raise AndroidAppLauncherError("Waydroid integration is unavailable or disabled.")
         try:
             apps = self._waydroid.list_apps()
             installed = next((app for app in apps if app.package == package), None)
             if installed is not None:
                 self._waydroid.launch_app(package)
-                if self._app_view is not None:
-                    self._app_view.request_show_android_app(installed.name, package)
+                self._present(installed.name, package, revision)
                 return installed.name
             store = next((app for app in apps if app.package == "com.android.vending"), None)
             if store is None:
@@ -169,8 +182,7 @@ class AndroidAppLauncher:
                     "This app is not installed. Enable Google Play in Waydroid, install it, then retry."
                 )
             self._waydroid.launch_uri("market://details?id=" + package)
-            if self._app_view is not None:
-                self._app_view.request_show_android_app("Google Play — install app", store.package)
+            self._present("Google Play — install app", store.package, revision)
             return "Google Play — review and install the app, then return to this POI"
         except WaydroidLauncherError as error:
             raise AndroidAppLauncherError(str(error)) from error

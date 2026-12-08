@@ -28,7 +28,13 @@ class AndroidPoiActionExecutor(PoiActionExecutorIf):
         self._launcher = launcher
 
     def app_availability(self, poi: PointOfInterest) -> PoiAppAvailability:
-        action = next((a for a in poi.actions if a.kind is PoiActionKind.ORDER), None)
+        action = next(
+            (
+                a for a in poi.actions
+                if a.kind in (PoiActionKind.ORDER, PoiActionKind.OPEN_ANDROID_APP)
+            ),
+            None,
+        )
         provider = get_business_provider(action.provider_id) if action else None
         if provider is None or not provider.android_package:
             return PoiAppAvailability.WEB_ONLY

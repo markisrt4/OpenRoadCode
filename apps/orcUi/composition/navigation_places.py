@@ -35,11 +35,18 @@ class NavigationPlacesFactory(NavigationPlacesFactoryIf):
         installed_apps=None,
         viewport_search_enabled=lambda: True,
         marker_selection_source=None,
+        navigation_revision: Callable[[], int] = lambda: 0,
+        waydroid_enabled: bool = True,
     ):
         self._favorites = favorites if favorites is not None else MapFavorites()
         platform_actions = (
             AndroidPoiActionExecutor(
-                AndroidAppLauncher(app_view=android_app_view, installed_apps=installed_apps)
+                AndroidAppLauncher(
+                    app_view=android_app_view,
+                    installed_apps=installed_apps,
+                    navigation_revision=navigation_revision,
+                    waydroid_enabled=waydroid_enabled,
+                )
             )
             if actions is None
             else None

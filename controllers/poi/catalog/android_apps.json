@@ -20,6 +20,26 @@
       "package": "com.starbucks.mobilecard",
       "source": "https://play.google.com/store/apps/details?id=com.starbucks.mobilecard",
       "verification": "Official Starbucks US Android app referenced by starbucks.com/download-app. Region, account, and participating-store requirements apply. App launch does not select a physical store; device handoff verification pending."
+    },
+    "shell": {
+      "package": "com.shell.sitibv.motorist",
+      "source": "https://play.google.com/store/apps/details?id=com.shell.sitibv.motorist",
+      "verification": "Shell fuel and rewards. Opens the app directly. Device and regional availability require verification."
+    },
+    "chargepoint": {
+      "package": "com.coulombtech",
+      "source": "https://play.google.com/store/apps/details?id=com.coulombtech",
+      "verification": "ChargePoint EV charging. Opens the app directly. Device and regional availability require verification."
+    },
+    "parkmobile": {
+      "package": "net.sharewire.parkmobilev2",
+      "source": "https://play.google.com/store/apps/details?id=net.sharewire.parkmobilev2",
+      "verification": "ParkMobile parking. Opens the app directly. Device and regional availability require verification."
+    },
+    "organic-maps": {
+      "package": "app.organicmaps",
+      "source": "https://play.google.com/store/apps/details?id=app.organicmaps",
+      "verification": "Organic Maps offline navigation. Opens the app directly. Device and regional availability require verification."
     }
   }
 }

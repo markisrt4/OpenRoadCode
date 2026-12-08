@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from apps.launchers.installed_waydroid_app import InstalledWaydroidAppLauncher
 from apps.orcUi.application_runtime import OrcUiApplicationRuntime
 from apps.orcUi.frontend.tk.orc_ui_app import OrcUiApp
+from apps.orcUi.frontend.tk.shell_construction import leave_native_waze
 from common.logging.structured import event
 from common.resource_cleanup import ResourceCleanup, close_resources
 from controllers.navigation.waze_app_controller import WazeAppController
@@ -108,8 +109,9 @@ def configure_waze(
                 fallback=unavailable,
                 status=app.set_screen_status,
                 session_changed=session_changed,
-                session_closed=lambda: app.navigate_to("NAVIGATION"),
+                session_closed=lambda: leave_native_waze(app),
                 saved_destination=saved_destination,
+                navigation_revision=lambda: app.navigation_revision,
             )
             cleanup.callback(native.close)
 
@@ -123,7 +125,7 @@ def configure_waze(
             unsubscribe,
             native,
             app.set_screen_status,
-            session_closed=lambda: app.navigate_to("NAVIGATION"),
+            session_closed=lambda: leave_native_waze(app),
         )
         app.register_screen(
             "WAZE",
