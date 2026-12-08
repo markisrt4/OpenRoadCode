@@ -89,8 +89,11 @@ class AndroidAppView(AndroidAppViewRequestHandlerIf):
                     and self._saved_destination_action is not None,
                     navigation_mode_controls=navigation_app,
                 )
+                self._generation += 1
                 generation = self._generation
-                self._app.dispatch_ui(lambda: self._show(state, generation))
+            else:
+                return
+        self._app.dispatch_ui(lambda: self._show(state, generation))
 
     def _show(self, state, generation):
         if self._closed or generation != self._generation:
