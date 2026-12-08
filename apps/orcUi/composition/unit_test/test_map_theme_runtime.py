@@ -149,3 +149,23 @@ def test_theme_upgrade_installs_missing_global_reference_sources(tmp_path):
         data = json.loads((tmp_path / "maps/boundaries" / filename).read_text())
         assert data["type"] == "FeatureCollection"
         assert data["features"]
+
+
+def test_theme_install_preserves_muted_mid_zoom_street_styles(tmp_path):
+    (tmp_path / "maps/styles").mkdir(parents=True)
+    for theme in (ThemeMode.DARK, ThemeMode.LIGHT):
+        document = json.loads(install_map_style(theme, tmp_path).read_text())
+        layers = {layer["id"]: layer["paint"] for layer in document["layers"]}
+        for layer_id in (
+            "primary-roads",
+            "primary-roads-casing",
+            "secondary-roads",
+            "secondary-roads-casing",
+        ):
+            paint = layers[layer_id]
+            widths = paint["line-width"]
+            opacities = paint["line-opacity"]
+            width = dict(zip(widths[3::2], widths[4::2], strict=True))
+            opacity = dict(zip(opacities[3::2], opacities[4::2], strict=True))
+            assert width[10] <= width[12] < width[13]
+            assert opacity[10] <= opacity[12] < opacity[13] == 1

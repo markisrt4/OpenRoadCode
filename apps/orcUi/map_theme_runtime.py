@@ -279,8 +279,6 @@ def _apply_map_palette(document: dict[str, Any], colors: dict[str, str]) -> None
             colors["building_tall"],
         ],
     )
-    _paint(layers, "primary-roads-casing", "line-width", 5.5)
-    _paint(layers, "primary-roads", "line-width", 4.5)
     _paint(layers, "waterways", "line-width", 1.35)
     _paint(layers, "waterways", "line-opacity", 0.58)
     for layer_id, key in (

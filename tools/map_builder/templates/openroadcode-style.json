@@ -557,7 +557,8 @@
       ],
       "paint": {
         "line-color": "#b9b3ac",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2.6, 12, 3.2, 13, 5]
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2.6, 12, 3.2, 13, 5],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 10, 0.32, 12, 0.40, 13, 1]
       }
     },
     {
@@ -582,7 +583,8 @@
       ],
       "paint": {
         "line-color": "#faf8f3",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.8, 12, 2.4, 13, 4]
+        "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.8, 12, 2.4, 13, 4],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 10, 0.42, 12, 0.52, 13, 1]
       }
     },
     {
@@ -601,7 +603,8 @@
       ],
       "paint": {
         "line-color": "#c4a675",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 7, 10, 4.2, 12, 4.8, 13, 7]
+        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 5.5, 10, 4.2, 12, 4.8, 13, 5.5],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 9, 1, 10, 0.44, 12, 0.52, 13, 1]
       }
     },
     {
@@ -620,7 +623,8 @@
       ],
       "paint": {
         "line-color": "#f2d59f",
-        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 6, 10, 3.4, 12, 4, 13, 6]
+        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 4.5, 10, 3.4, 12, 4, 13, 4.5],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 9, 1, 10, 0.60, 12, 0.68, 13, 1]
       }
     },
     {
