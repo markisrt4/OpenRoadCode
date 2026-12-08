@@ -202,6 +202,12 @@ the shared root helper, system container service and Android data for other
 users/workflows. Existing location configuration can be reversed separately
 with `python3 -m scripts.setup_waydroid_location disable` while Android is running.
 
+After a Waydroid runtime restart on X11, reopen Waze or the POI app to attach
+the replacement Weston surface. ORC checks the managed kiosk marker, socket and
+window identity during attachment. If the compositor is still starting or more
+than one Weston window is present, the Android view remains unavailable and
+the rest of ORC can still be used.
+
 ## System diagnostics and host audio
 
 Open **System → Android** to see Waydroid service and location transport health.

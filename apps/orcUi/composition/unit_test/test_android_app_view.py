@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+from apps.orcUi.adapters import waydroid_surface_player
 from apps.orcUi.adapters.waydroid_surface_player import WaydroidSurfacePlayer
 from apps.orcUi.composition.android_app_view import AndroidAppView
 from frontends.tk.media.browser_media_screen import BrowserMediaScreen
@@ -174,39 +175,61 @@ def test_kiosk_crop_does_not_cut_an_absent_desktop_panel(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("windows", ["", "12\n13\n"])
-def test_surface_rejects_missing_or_ambiguous_compositors(windows):
-    with (
-        patch(
-            "apps.orcUi.adapters.waydroid_surface_player.subprocess.run",
-            return_value=Mock(returncode=0, stdout=windows),
-        ),
-        patch("apps.orcUi.adapters.waydroid_surface_player.subprocess.Popen") as spawn,
-    ):
-        with pytest.raises(RuntimeError, match="exactly one dedicated Weston"):
-            WaydroidSurfacePlayer().play("android", display=":0")
-        spawn.assert_not_called()
+def test_surface_rejects_missing_or_ambiguous_compositors(monkeypatch, windows):
+    monkeypatch.setattr(waydroid_surface_player, "_managed_compositor_pid", lambda _env: 41)
+    run = Mock(return_value=Mock(returncode=0, stdout=windows))
+    monkeypatch.setattr(waydroid_surface_player.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="Dedicated Weston surface unavailable"):
+        WaydroidSurfacePlayer().play("android", display=":0")
+    run.assert_called_once()
 
 
-def test_surface_repeated_open_and_stop_never_rewrite_android_display_policy():
-    with (
-        patch(
-            "apps.orcUi.adapters.waydroid_surface_player.subprocess.run",
-            return_value=Mock(returncode=0, stdout="12\n"),
-        ) as run,
-        patch(
-            "apps.orcUi.adapters.waydroid_surface_player.subprocess.Popen",
-        ) as spawn,
-    ):
-        player = WaydroidSurfacePlayer()
-        assert player.play("android", display=":2")
-        player.request_theme_refresh()
-        spawn.assert_not_called()
-        assert player.play("android", display=":2")
-        player.stop()
-        player.stop()
-        spawn.assert_not_called()
-        assert run.call_args.kwargs["env"]["DISPLAY"] == ":2"
-        assert run.call_count == 2
+def test_surface_rejects_an_unmanaged_weston_without_querying_x11(monkeypatch):
+    monkeypatch.setattr(waydroid_surface_player, "_managed_compositor_pid", lambda _env: None)
+    run = Mock()
+    monkeypatch.setattr(waydroid_surface_player.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="Dedicated Weston surface unavailable"):
+        WaydroidSurfacePlayer().play("android", display=":0")
+    run.assert_not_called()
+
+
+def test_surface_rejects_a_window_with_a_conflicting_pid(monkeypatch):
+    monkeypatch.setattr(waydroid_surface_player, "_managed_compositor_pid", lambda _env: 41)
+    run = Mock(side_effect=[Mock(returncode=0, stdout="12\n"), Mock(stdout="42\n")])
+    monkeypatch.setattr(waydroid_surface_player.subprocess, "run", run)
+    assert waydroid_surface_player.find_managed_window({}) is None
+
+
+def test_surface_rejects_a_window_looked_up_during_a_restart(monkeypatch):
+    pid = Mock(side_effect=[41, 43])
+    monkeypatch.setattr(waydroid_surface_player, "_managed_compositor_pid", pid)
+    run = Mock(side_effect=[Mock(returncode=0, stdout="12\n"), Mock(stdout="")])
+    monkeypatch.setattr(waydroid_surface_player.subprocess, "run", run)
+    assert waydroid_surface_player.find_managed_window({}) is None
+
+
+def test_surface_reopens_after_weston_restart_without_starting_or_stopping_it(monkeypatch):
+    pid = Mock(return_value=41)
+    monkeypatch.setattr(waydroid_surface_player, "_managed_compositor_pid", pid)
+    run = Mock(
+        side_effect=[
+            Mock(returncode=0, stdout="12\n"),
+            Mock(stdout=""),
+            Mock(returncode=0, stdout="17\n"),
+            Mock(stdout="43\n"),
+        ],
+    )
+    monkeypatch.setattr(waydroid_surface_player.subprocess, "run", run)
+    spawn = Mock()
+    monkeypatch.setattr(waydroid_surface_player.subprocess, "Popen", spawn)
+    player = WaydroidSurfacePlayer()
+    assert player.play("android", display=":2")
+    player.stop()
+    pid.return_value = 43
+    assert player.play("android", display=":2")
+    spawn.assert_not_called()
+    assert run.call_args.kwargs["env"]["DISPLAY"] == ":2"
+    assert run.call_args.args[0] == ["xdotool", "getwindowpid", "17"]
 
 
 def test_external_surface_detaches_to_x_root_before_orc_window_destruction():

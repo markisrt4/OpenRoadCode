@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: MIT
 """Recover missed nested-Weston output resizes without blocking the UI."""
 
+import os
 import subprocess
 from threading import Event, RLock, Thread
 
+from apps.orcUi.adapters.waydroid_surface_player import WINDOW_CLASS, find_managed_window
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
 
 
@@ -15,6 +17,12 @@ class WaydroidWindowEmbedder(X11WindowEmbedder):
         super().__init__()
         self._resize_lock = RLock()
         self._resize_cancel = Event()
+
+    @staticmethod
+    def _find_by_class(window_class: str) -> int | None:
+        if window_class == WINDOW_CLASS:
+            return find_managed_window(dict(os.environ))
+        return X11WindowEmbedder._find_by_class(window_class)
 
     def resize(self, width, height):
         with self._resize_lock:
