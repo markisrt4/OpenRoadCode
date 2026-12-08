@@ -17,12 +17,21 @@ class CityWeatherControls(UiWidget):
     """Render city snapshots and emit explicit, toolkit-independent requests."""
 
     def __init__(
-        self, parent, handler: WeatherOverlayRequestHandlerIf, state: CityWeatherOverlayState, ui
+        self,
+        parent,
+        handler: WeatherOverlayRequestHandlerIf,
+        state: CityWeatherOverlayState,
+        ui,
+        *,
+        compact=False,
     ):
         self._handler, self._state, self._ui = handler, state, ui
+        self._compact = compact
         self._updating = False
         self._hours = tk.DoubleVar(parent, value=state.hours)
-        self._enabled = TouchButton(parent, "City weather", self._toggle_enabled, ui)
+        self._time = self._label(parent, "", primary=True)
+        self._status = self._label(parent, "", height=2)
+        self._enabled = self._button(parent, "City weather", self._toggle_enabled)
         self._enabled.pack(fill=tk.X, pady=3)
         self._fields = self._choices(
             parent,
@@ -57,15 +66,13 @@ class CityWeatherControls(UiWidget):
             activebackground=ui.border,
         )
         self._scale.pack(fill=tk.X, pady=3)
-        self._time = self._label(parent, "")
         actions = tk.Frame(parent, bg=ui.control_background)
         actions.pack(fill=tk.X, pady=3)
-        self._play = TouchButton(actions, "▶ Play", self._toggle_playback, ui)
-        self._refresh = TouchButton(actions, "Refresh cities", self._refresh_cities, ui)
+        self._play = self._button(actions, "▶ Play", self._toggle_playback)
+        self._refresh = self._button(actions, "Refresh cities", self._refresh_cities)
         for column, item in enumerate((self._play, self._refresh)):
             actions.grid_columnconfigure(column, weight=1, uniform="city-actions")
             item.grid(row=0, column=column, sticky="ew", padx=3)
-        self._status = self._label(parent, "", height=2)
         self._label(
             parent,
             "Recent history uses model estimates. Precipitation includes melted snow.\n"
@@ -73,24 +80,30 @@ class CityWeatherControls(UiWidget):
         )
         self.set_state(state)
 
+    def _button(self, parent, text, command):
+        button = TouchButton(parent, text, command, self._ui, outlined=True)
+        if self._compact:
+            button.configure(height=42)
+        return button
+
     def _choices(self, parent, choices, callback):
         row = tk.Frame(parent, bg=self._ui.control_background)
         row.pack(fill=tk.X, pady=3)
         buttons = {}
         for column, (value, caption) in enumerate(choices):
             row.grid_columnconfigure(column, weight=1, uniform="city-choices")
-            button = TouchButton(row, caption, partial(callback, value), self._ui)
+            button = self._button(row, caption, partial(callback, value))
             button.grid(row=0, column=column, sticky="ew", padx=3)
             buttons[value] = (button, caption)
         return buttons
 
-    def _label(self, parent, text, *, height=0):
+    def _label(self, parent, text, *, height=0, primary=False):
         label = tk.Label(
             parent,
             text=text,
-            bg=self._ui.control_background,
+            bg=parent.cget("bg"),
             fg=self._ui.text,
-            font=("Sans", 11),
+            font=("Sans", 13, "bold") if primary else ("Sans", 11),
             wraplength=580,
             anchor="w",
             justify=tk.LEFT,

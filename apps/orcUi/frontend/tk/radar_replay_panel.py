@@ -7,7 +7,7 @@ import tkinter as tk
 from datetime import datetime
 from functools import partial
 
-from frontends.tk.navigation_rail_surface import draw_rail_backdrop
+from frontends.tk.navigation_rail_surface import draw_rail_backdrop, navigation_rail_theme
 from frontends.tk.touch_button import TouchButton as _TouchButton
 from ui.ui_widget import UiWidget
 
@@ -36,6 +36,7 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
     ):
         super().__init__(owner, bg=ui.surface)
         self.withdraw()
+        ui = navigation_rail_theme(self, ui)
         draw_rail_backdrop(self, lambda: ui)
         self.overrideredirect(True)
         self._owner_window = owner.winfo_toplevel()
@@ -60,12 +61,19 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         title = self._row(self._body, 0)
         self._label(title, "Radar timeline", bold=True).pack(side=tk.LEFT)
         self._button(title, "Close  ×", on_close, width=100).pack(side=tk.RIGHT)
-        summary = self._row(self._body, 1)
-        self._visibility = self._button(summary, "Radar off", on_toggle, width=140)
-        self._visibility.pack(side=tk.LEFT, padx=(0, 10))
+        summary = tk.Frame(
+            self._body, bg=ui.surface_alt, padx=10, pady=5,
+            highlightthickness=1, highlightbackground=ui.border,
+        )
+        summary.grid(row=1, column=0, sticky="ew", pady=3)
+        self._visibility = self._button(summary, "Radar off", on_toggle, width=126)
+        self._visibility.pack(side=tk.RIGHT, padx=(8, 0))
+        self._frame_mode = self._label(summary, "", small=True, bold=True)
+        self._frame_mode.configure(fg=ui.accent_primary)
+        self._frame_mode.pack(fill=tk.X)
         self._timestamp = self._label(summary, "Turn radar on to load history", bold=True)
-        self._timestamp.configure(wraplength=360, justify=tk.LEFT)
-        self._timestamp.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        self._timestamp.configure(font=("Sans", -27, "bold"))
+        self._timestamp.pack(fill=tk.X)
         tabs = self._row(self._body, 2)
         self._tab_buttons = {}
         for column, (key, text) in enumerate(
@@ -313,7 +321,8 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
             self.winfo_screenwidth(),
         )
         self._data_status.configure(wraplength=max(1, width - 24))
-        self._timestamp.configure(wraplength=max(1, width - 190))
+        self._timestamp.configure(wraplength=max(1, width - 180))
+        self._compact_timestamp.configure(wraplength=max(1, width - 36))
         height = min(self.winfo_reqheight(), self.winfo_screenheight())
         x = max(
             0,
@@ -416,6 +425,8 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         )
         self._play.configure_button(
             text="Ⅱ Pause" if playing else "▶ Play",
+            selected=available and len(times) > 1,
+            fg=self._ui.accent_primary,
             state=tk.NORMAL if available and len(times) > 1 else tk.DISABLED,
         )
         self._previous.configure_button(
@@ -430,6 +441,9 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
             text="Return to now" if forecast else "Return to live radar",
             state=tk.NORMAL if enabled or forecast else tk.DISABLED,
         )
+        mode = "Forecast" if forecast else "Radar"
+        detail = ""
+        frame_time = ""
         if status and forecast and not enabled:
             label = "Futurecast unavailable · choose Radar above"
         elif not enabled:
@@ -439,20 +453,21 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         else:
             frame = datetime.fromtimestamp(times[index]).astimezone()
             delta = int((times[index] - datetime.now().timestamp()) / 60)
-            suffix = (
-                f"Forecast · +{max(0, delta)} min"
-                if forecast
-                else (
-                    "Live"
-                    if index == len(times) - 1 and not playing
-                    else f"Replay · {max(0, -delta)} min ago"
-                )
-            )
-            label = f"{suffix}  ·  {frame.strftime('%I:%M %p').lstrip('0')}"
-            if loading:
-                label += " · Loading…"
-        self._timestamp.configure(text=label)
-        self._compact_timestamp.configure(text=label)
+            if forecast:
+                detail = f"+{max(0, delta)} min"
+            elif index == len(times) - 1 and not playing:
+                mode = "Live"
+            else:
+                mode = "Replay"
+                detail = f"{max(0, -delta)} min ago"
+            frame_time = frame.strftime("%I:%M %p").lstrip("0")
+            label = frame_time
+        mode_label = " · ".join(filter(None, (mode, detail, "Loading…" if loading else "")))
+        self._frame_mode.configure(text=mode_label)
+        self._timestamp.configure(
+            text=label, font=("Sans", -27 if frame_time else -15, "bold")
+        )
+        self._compact_timestamp.configure(text=f"{mode_label}  ·  {label}")
         self._oldest.configure(
             text=datetime.fromtimestamp(times[0]).strftime("%I:%M %p").lstrip("0")
             if times

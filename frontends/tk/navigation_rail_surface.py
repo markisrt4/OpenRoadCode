@@ -4,8 +4,27 @@
 
 import tkinter as tk
 from collections.abc import Callable
+from dataclasses import replace
 
 from ui.theme.ui_theme import UiTheme
+
+
+def navigation_rail_theme(parent: tk.Misc, ui: UiTheme) -> UiTheme:
+    """Use the aircraft rail's navy palette when the application's theme is dark."""
+    if max(parent.winfo_rgb(ui.background)) > 32767:
+        return ui
+    return replace(
+        ui,
+        surface="#07141f",
+        surface_alt="#0b202d",
+        border="#365466",
+        text="#f1f5f9",
+        text_muted="#a9c4d4",
+        accent_primary="#00bfff",
+        control_background="#152936",
+        control_active="#12445b",
+        control_text="#f1f5f9",
+    )
 
 
 def draw_rail_backdrop(parent: tk.Misc, theme: Callable[[], UiTheme]) -> Callable[[], None]:

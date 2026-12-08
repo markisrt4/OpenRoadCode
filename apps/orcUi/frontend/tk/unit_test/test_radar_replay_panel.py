@@ -36,6 +36,7 @@ def panel():
         "_next",
         "_live",
         "_timestamp",
+        "_frame_mode",
         "_compact_timestamp",
         "_oldest",
         "_edge",
@@ -78,9 +79,11 @@ def test_frame_mode_is_present_in_both_timeline_layouts():
     view = panel()
     for index, forecast, mode in ((1, False, "Live"), (0, False, "Replay"), (1, True, "Forecast")):
         view.render((100, 200), index, enabled=True, playing=False, forecast=forecast)
-        label = view._timestamp.configure.call_args.kwargs["text"]
-        assert label.startswith(mode)
-        view._compact_timestamp.configure.assert_called_with(text=label)
+        frame_time = view._timestamp.configure.call_args.kwargs["text"]
+        mode_label = view._frame_mode.configure.call_args.kwargs["text"]
+        assert mode_label.startswith(mode)
+        assert frame_time.endswith(("AM", "PM"))
+        view._compact_timestamp.configure.assert_called_with(text=f"{mode_label}  ·  {frame_time}")
 
 
 def test_steps_and_scrubbing_remain_within_available_frames():

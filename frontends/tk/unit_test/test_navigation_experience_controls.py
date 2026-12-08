@@ -58,6 +58,8 @@ def test_drawer_overlays_viewport_without_resizing(layout):
     assert bar.views_button.cget("text") == "Views · Road Map"
     assert bar._cards[NavigationExperience.ROAD].cget("text").startswith("✓  Road Map\n")
     assert bar._cards[NavigationExperience.TERRAIN].cget("text").startswith("3D Terrain\n")
+    assert bar._previews[NavigationExperience.ROAD].height() == 50
+    assert bar._cards[NavigationExperience.ROAD].cget("bg") == bar._rail_ui.control_active
     assert bar._cards[NavigationExperience.WAZE].winfo_ismapped()
     bar.show_drawer("places")
     root.update()
@@ -112,6 +114,7 @@ def test_compact_layout_keeps_toolbar_and_drawer_close_reachable(layout):
     root.update()
     bar.show_drawer("views")
     root.update()
+    assert bar._previews[NavigationExperience.ROAD].height() == 40
     assert viewer.winfo_width() >= 200
     assert bar.views_button.winfo_ismapped()
     assert (

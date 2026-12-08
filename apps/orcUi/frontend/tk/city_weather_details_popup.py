@@ -7,6 +7,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from frontends.common.weather_overlay_format import city_time_label, weather_value
+from frontends.tk.navigation_rail_surface import draw_rail_backdrop, navigation_rail_theme
 from frontends.tk.touch_button import TouchButton
 from ui.ui_widget import UiWidget
 
@@ -19,15 +20,17 @@ class CityWeatherDetailsPopup(tk.Toplevel, UiWidget):
         self._closed = False
         self._on_close = on_close
         self.withdraw()
+        ui = navigation_rail_theme(self, ui)
+        draw_rail_backdrop(self, lambda: ui)
         self.overrideredirect(True)
         self.transient(owner.winfo_toplevel())
         self._owner, self._imperial = owner, imperial
-        body = tk.Frame(self, bg=ui.control_background, padx=12, pady=10)
-        body.pack(fill=tk.BOTH, expand=True)
-        header = tk.Frame(body, bg=ui.control_background)
+        body = tk.Frame(self, bg=ui.surface, padx=12, pady=8)
+        body.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        header = tk.Frame(body, bg=ui.surface)
         header.pack(fill=tk.X)
         self._title = tk.Label(
-            header, bg=ui.control_background, fg=ui.text, font=("Sans", 14, "bold")
+            header, bg=ui.surface, fg=ui.text, font=("Sans", 18, "bold")
         )
         self._title.pack(side=tk.LEFT)
         TouchButton(header, "Close  ×", on_close, ui, width=110).pack(side=tk.RIGHT)
@@ -45,10 +48,14 @@ class CityWeatherDetailsPopup(tk.Toplevel, UiWidget):
             body,
             bg=ui.control_background,
             fg=ui.text,
-            font=("Sans", 12),
+            font=("Sans", 14, "bold"),
             anchor="w",
             justify=tk.LEFT,
             wraplength=580,
+            padx=8,
+            pady=6,
+            highlightthickness=1,
+            highlightbackground=ui.border,
         )
         self._summary.pack(fill=tk.X, pady=4)
         self._source = tk.Label(

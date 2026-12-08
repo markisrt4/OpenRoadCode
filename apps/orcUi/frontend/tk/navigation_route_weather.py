@@ -12,7 +12,7 @@ from frontends.common.weather_overlay_format import (
     model_status,
     route_weather_label,
 )
-from frontends.tk.navigation_rail_surface import draw_rail_backdrop
+from frontends.tk.navigation_rail_surface import draw_rail_backdrop, navigation_rail_theme
 from frontends.tk.touch_button import TouchButton
 from ui.ui_widget import UiWidget
 from ui.weather.weather_overlay_controls_if import WeatherOverlayControlsIf
@@ -159,7 +159,7 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         if self._panel is None:
             return
         self._panel.close_radar_menu()
-        ui = self._theme().ui
+        ui = navigation_rail_theme(self._panel, self._theme().ui)
         popup = self._popup = tk.Toplevel(self._panel, bg=ui.surface)
         popup.withdraw()
         draw_rail_backdrop(popup, lambda: ui)
@@ -171,13 +171,13 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         body.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         body.grid_columnconfigure(0, weight=1)
 
-        def label(parent, text, *, height=0):
+        def label(parent, text, *, height=0, primary=False):
             item = tk.Label(
                 parent,
                 text=text,
                 bg=parent.cget("bg"),
                 fg=ui.text,
-                font=("Sans", 11),
+                font=("Sans", 13, "bold") if primary else ("Sans", 11),
                 anchor="w",
                 justify=tk.LEFT,
                 wraplength=580,
@@ -219,9 +219,10 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             )
             page.grid(row=2, column=0, sticky="nsew")
             self._weather_pages[key] = page
-        map_tab, route_tab, city_tab = (
-            self._weather_pages[key] for key in ("map", "route", "cities")
-        )
+        map_tab, route_tab, city_tab = (self._weather_pages[key] for key in ("map", "route", "cities"))
+        self._map_status = label(map_tab, "", height=2, primary=True)
+        self._legend = tk.Frame(map_tab, bg=ui.surface_alt)
+        self._legend.pack(fill=tk.X, pady=4)
         self._radar_var = tk.BooleanVar(popup, value=self._panel.radar_enabled)
         self._radar_toggle = button(
             map_tab,
@@ -230,7 +231,7 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         )
         self._radar_toggle.pack(fill=tk.X, pady=3)
         self._map_var = tk.StringVar(popup, value=self._model_state.kind)
-        label(map_tab, "Model forecast · choose one heatmap")
+        label(map_tab, "Model forecast · contiguous U.S.")
         choices = tk.Frame(map_tab, bg=ui.surface_alt)
         choices.pack(fill=tk.X, pady=3)
         self._model_buttons = {}
@@ -243,13 +244,9 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             )
             choice.grid(row=0, column=column, sticky="ew", padx=3)
             self._model_buttons[kind] = (choice, caption)
-        self._map_status = label(map_tab, "", height=2)
-        self._legend = tk.Frame(map_tab, bg=ui.surface_alt)
-        self._legend.pack(fill=tk.X, pady=4)
         button(
             map_tab, "Refresh model overlay", self._refresh_map_weather if self._handler else None
         ).pack(fill=tk.X, pady=4)
-        label(map_tab, "Model overlays cover the contiguous United States.")
         self._enabled_var = tk.BooleanVar(popup, value=self._route_state.enabled)
         self._route_toggle = button(
             route_tab,
@@ -277,7 +274,7 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             choice.grid(row=0, column=column, sticky="ew", padx=3)
             self._layer_buttons[key] = (choice, caption)
         label(route_tab, "Weather at estimated arrivals · no live traffic or stops")
-        self._status_label = label(route_tab, "", height=2)
+        self._status_label = label(route_tab, "", height=2, primary=True)
         details = tk.Frame(route_tab, bg=ui.surface_alt)
         details.pack(fill=tk.X, pady=3)
         self._details = tk.Text(
@@ -303,13 +300,17 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
                 width=56,
             ).pack()
         self._details.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self._status_label.pack_configure(before=self._route_toggle)
+        details.pack_configure(after=self._status_label)
         button(
             route_tab,
             "Refresh route forecast",
             self._refresh_route_weather if self._handler else None,
         ).pack(fill=tk.X, pady=4)
         if self._handler is not None:
-            self._city_controls = CityWeatherControls(city_tab, self._handler, self._city_state, ui)
+            self._city_controls = CityWeatherControls(
+                city_tab, self._handler, self._city_state, ui, compact=root.winfo_height() <= 520
+            )
         else:
             label(city_tab, "City weather is unavailable.")
         self._city_playback_bar = tk.Frame(popup, bg=ui.surface, padx=12, pady=6)
@@ -328,7 +329,6 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         popup.bind("<Escape>", lambda _event: self._close_popup())
         popup.bind("<Button-1>", self._outside_popup_press, add="+")
         self._show_weather_tab("map")
-        self._render()
         popup.update_idletasks()
         self._position_weather_popup()
         popup.deiconify()
@@ -426,8 +426,8 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             return
         if self._city_controls is not None:
             self._city_controls.set_state(self._city_state)
+        self._map_status.configure(text=model_status(self._model_state))
         if self._handler is not None:
-            self._map_status.configure(text=model_status(self._model_state))
             for child in self._legend.winfo_children():
                 child.destroy()
             for label, rgb in model_legend(

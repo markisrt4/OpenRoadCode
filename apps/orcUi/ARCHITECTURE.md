@@ -222,9 +222,11 @@ serializes transitions with polling so stale observations cannot win.
 The navigation toolbar names the active Road Map, Waze, or 3D Terrain view.
 Weather, Radar On/Off, and Timeline share the middle of the toolbar.
 Radar toggles the overlay directly and displays green text when enabled.
-Timeline presents the current mode and frame time beside playback, with
-palette and map zoom on its Display tab. Weather presents Map, Route, and
-Cities as separate tabs.
+Timeline puts the frame time and mode above playback, with palette and map
+zoom on its Display tab. Weather leads with the active map overlay and legend,
+route conditions, or city weather status on its respective tab. The Views
+picker uses schematic street, traffic, and terrain previews, with shorter
+previews on compact displays.
 
 Navigation's right-side map controls use `MapControlsDrawerState` and
 `MapControlsDrawerRequestHandlerIf`. A small controller owns expanded/collapsed
