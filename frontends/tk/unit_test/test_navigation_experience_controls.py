@@ -55,6 +55,9 @@ def test_drawer_overlays_viewport_without_resizing(layout):
     assert (
         bar._drawer.winfo_rootx() + bar._drawer.winfo_width() <= viewer.winfo_rootx() + full_width
     )
+    assert bar.views_button.cget("text") == "Views · Road Map"
+    assert bar._cards[NavigationExperience.ROAD].cget("text").startswith("✓  Road Map\n")
+    assert bar._cards[NavigationExperience.TERRAIN].cget("text").startswith("3D Terrain\n")
     assert bar._cards[NavigationExperience.WAZE].winfo_ismapped()
     bar.show_drawer("places")
     root.update()

@@ -8,7 +8,6 @@ import tkinter as tk
 from ui.weather.radar_ui_if import RadarPalette
 
 from .radar_replay_panel import RadarReplayPanel
-from .shell_metrics import FONT_CONTROL
 
 
 class NavigationRadarControls:
@@ -68,7 +67,7 @@ class NavigationRadarControls:
         self._radar_loading = False
         self._radar_button = tk.Button(
             bar,
-            text="☰ RADAR",
+            text="Timeline ▾",
             bg=ui.control_background,
             fg=ui.text,
             activebackground=ui.control_active,
@@ -76,7 +75,7 @@ class NavigationRadarControls:
             relief=tk.FLAT,
             bd=0,
             highlightthickness=0,
-            font=("Sans", FONT_CONTROL, "bold"),
+            font=("Sans", 10, "bold"),
             padx=8,
             pady=4,
             command=self._toggle_radar_menu,
@@ -84,21 +83,25 @@ class NavigationRadarControls:
         self._classic_radar_var = tk.BooleanVar(value=self._radar_palette is RadarPalette.CLASSIC)
         self._radar_quick_toggle = tk.Button(
             bar,
-            text="☁",
+            text="Radar Off",
             command=self._toggle_radar,
             bg=ui.control_background,
             activebackground=ui.control_active,
             activeforeground=ui.control_text,
             relief=tk.FLAT,
             bd=0,
-            highlightthickness=0,
-            font=("Sans", FONT_CONTROL + 5, "bold"),
+            highlightthickness=1,
+            highlightcolor=ui.accent_primary,
+            font=("Sans", 10, "bold"),
+            width=9,
             padx=6,
-            pady=0,
+            pady=3,
+            cursor="hand2",
         )
-        # RIGHT packs the first widget at the outer edge: cloud, then menu.
-        self._radar_quick_toggle.pack(side=tk.RIGHT, padx=(4, 0), pady=3)
         self._radar_button.pack(side=tk.RIGHT, padx=(4, 0), pady=3)
+        self._radar_quick_toggle.pack(side=tk.RIGHT, padx=(4, 0), pady=3)
+        self._add_tooltip(self._radar_button, "Open radar playback, forecast, and display options")
+        self._add_tooltip(self._radar_quick_toggle, "Show or hide radar on the map")
         self._render_radar_state()
 
     def _toggle_radar_menu(self) -> None:
@@ -191,16 +194,12 @@ class NavigationRadarControls:
         ui = self._theme_bundle.ui
         if hasattr(self, "_radar_visible_var"):
             self._radar_visible_var.set(self._radar_enabled)
-        self._radar_button.configure(
-            text="☰ RADAR ●" if self._radar_enabled else "☰ RADAR",
-            fg=ui.accent_success if self._radar_enabled else ui.text,
+        self._radar_quick_toggle.configure(
+            text="Radar On" if self._radar_enabled else "Radar Off",
+            fg=ui.text,
+            bg=ui.surface if self._radar_enabled else ui.control_background,
+            highlightbackground=ui.accent_primary if self._radar_enabled else ui.border,
         )
-
-        if hasattr(self, "_radar_quick_toggle"):
-            self._radar_quick_toggle.configure(
-                fg=ui.accent_success if self._radar_enabled else ui.text_muted,
-                relief=tk.SUNKEN if self._radar_enabled else tk.FLAT,
-            )
         popup = getattr(self, "_radar_replay_panel", None)
         if popup is not None:
             popup.render(
@@ -221,14 +220,3 @@ class NavigationRadarControls:
         callback = self.__dict__.get("_on_weather_visibility_changed")
         if callback is not None:
             callback()
-
-    def _radar_button_text(self) -> str:
-        if not self._radar_enabled:
-            return "RADAR"
-        if self._radar_frame_time is None:
-            return "RADAR • …"
-
-        from datetime import datetime
-
-        frame = datetime.fromtimestamp(self._radar_frame_time).astimezone()
-        return f"RADAR • {frame.strftime('%-I:%M %p')}"

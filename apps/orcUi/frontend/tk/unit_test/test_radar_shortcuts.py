@@ -35,7 +35,7 @@ def test_home_toggle_uses_shared_state_and_updates_label():
     assert panel._radar_button.configure.call_args.kwargs["text"] == "☁ OFF"
 
 
-def test_radar_menu_opens_collapsible_timeline_and_keeps_cloud_toggle():
+def test_radar_menu_opens_collapsible_timeline_and_keeps_visibility_toggle():
     panel = object.__new__(NavigationPanel)
     panel._theme_bundle = theme_bundle(ThemeMode.DARK)
     panel._radar_enabled = False
@@ -49,16 +49,20 @@ def test_radar_menu_opens_collapsible_timeline_and_keeps_cloud_toggle():
     panel._on_radar_speed = Mock()
     panel._radar_speed = 1.0
     panel._on_radar_source = Mock()
+    panel._add_tooltip = Mock()
+    button = Mock()
     with patch.multiple(
         "apps.orcUi.frontend.tk.navigation_radar_controls.tk",
-        Menubutton=Mock(),
-        Menu=Mock(),
         BooleanVar=Mock(),
-        Button=Mock(),
+        Button=button,
     ):
-        # Avoid a Tcl interpreter; menu contents and callback wiring are asserted below.
         panel._render_radar_state = Mock()
         panel._build_radar_controls(Mock())
+        timeline, visibility = [call.kwargs for call in button.call_args_list]
+        assert timeline["text"] == "Timeline ▾"
+        assert timeline["command"] == panel._toggle_radar_menu
+        assert visibility["text"] == "Radar Off"
+        assert visibility["command"] == panel._toggle_radar
     with patch("apps.orcUi.frontend.tk.navigation_radar_controls.RadarReplayPanel") as popup:
         panel._toggle_radar_menu()
         callbacks = popup.call_args.kwargs
@@ -73,7 +77,7 @@ def test_radar_menu_opens_collapsible_timeline_and_keeps_cloud_toggle():
         assert panel._radar_replay_panel is None
 
 
-def test_cloud_toggle_reflects_visibility_without_changing_camera():
+def test_radar_toggle_reflects_visibility_without_changing_camera():
     panel = object.__new__(NavigationPanel)
     panel._theme_bundle = theme_bundle(ThemeMode.DARK)
     panel._radar_button = Mock()
@@ -83,10 +87,13 @@ def test_cloud_toggle_reflects_visibility_without_changing_camera():
     panel._on_radar_toggle = Mock()
     panel._request_handler = Mock()
     panel._render_radar_state()
-    off = panel._radar_quick_toggle.configure.call_args.kwargs["fg"]
+    assert panel._radar_quick_toggle.configure.call_args.kwargs["text"] == "Radar Off"
     panel._toggle_radar()
-    on = panel._radar_quick_toggle.configure.call_args.kwargs["fg"]
-    assert off != on
+    assert panel._radar_quick_toggle.configure.call_args.kwargs["text"] == "Radar On"
+    assert (
+        panel._radar_quick_toggle.configure.call_args.kwargs["highlightbackground"]
+        == panel._theme_bundle.ui.accent_primary
+    )
     panel._request_handler.request_zoom.assert_not_called()
     panel._on_radar_toggle.assert_called_once_with(True)
 

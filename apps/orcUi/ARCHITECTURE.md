@@ -219,6 +219,10 @@ avoid corruption of reparented GPU surfaces.
 the composition drains their results on its scheduled UI callback and
 serializes transitions with polling so stale observations cannot win.
 
+The navigation toolbar names the active Road Map, Waze, or 3D Terrain view.
+Radar On/Off toggles the overlay directly. Timeline opens radar playback and
+display settings, and Weather opens the map, route, and city weather options.
+
 Navigation's right-side map controls use `MapControlsDrawerState` and
 `MapControlsDrawerRequestHandlerIf`. A small controller owns expanded/collapsed
 state; application composition injects its drawer handler. The Tk panel renders

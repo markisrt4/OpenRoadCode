@@ -12,6 +12,13 @@ from ui.navigation.poi_models import PoiCategory, TransitMode
 from ui.navigation.waze_gesture_if import WazeGesture
 
 
+_VIEW_COPY = {
+    NavigationExperience.ROAD: ("Road Map", "Streets, routes, and nearby places"),
+    NavigationExperience.WAZE: ("Waze", "Live traffic and navigation"),
+    NavigationExperience.TERRAIN: ("3D Terrain", "Explore elevation and terrain"),
+}
+
+
 class NavigationExperienceControls(tk.Frame, UiWidget):
     def __init__(
         self,
@@ -47,7 +54,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self.places_button.pack(side=tk.LEFT, padx=2, pady=3)
         right = tk.Frame(toolbar, bg=ui.surface_alt)
         right.pack(side=tk.RIGHT, padx=4)
-        self.views_button = self._button(right, "▱ VIEWS", lambda: self.toggle_drawer("views"))
+        self.views_button = self._button(right, "Views", lambda: self.toggle_drawer("views"))
         self.views_button.pack(fill=tk.X, pady=3)
         self.gestures_button = self._button(
             right, "WAZE CONTROLS ▾", lambda: self.toggle_drawer("gestures")
@@ -83,11 +90,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self._views = tk.Frame(self._content, bg=ui.surface_alt)
         self._cards = {}
         self._previews = {}
-        for experience, title, detail in (
-            (NavigationExperience.ROAD, "⌖  Road map", "ORC maps & places"),
-            (NavigationExperience.WAZE, "➤  Waze", "Native navigation"),
-            (NavigationExperience.TERRAIN, "△  3D terrain", "Explore with Cesium"),
-        ):
+        for experience, (title, detail) in _VIEW_COPY.items():
             card = self._button(
                 self._views, title + "\n" + detail, lambda value=experience: self._select(value)
             )
@@ -97,6 +100,8 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
                 pady=12,
                 highlightthickness=2,
                 highlightbackground=ui.border,
+                highlightcolor=ui.accent_primary,
+                disabledforeground=ui.text_muted,
                 wraplength=220,
             )
             self._previews[experience] = self._preview(experience)
@@ -312,32 +317,18 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
                     else True
                 )
                 selected = state.selected is experience
-                title, detail = {
-                    NavigationExperience.ROAD: ("⌖  Road map", "ORC maps & places"),
-                    NavigationExperience.WAZE: (
-                        "➤  Waze",
-                        "Running · Resume navigation"
-                        if state.waze_running
-                        else "Native navigation",
-                    ),
-                    NavigationExperience.TERRAIN: ("△  3D terrain", "Explore with Cesium"),
-                }[experience]
+                title, detail = _VIEW_COPY[experience]
+                if experience is NavigationExperience.WAZE and state.waze_running:
+                    detail = "Resume navigation"
                 if not available:
                     detail = "Not available on this device"
                 card.configure(
                     text=("✓  " if selected else "") + title + "\n" + detail,
                     highlightbackground=self._ui.accent_primary if selected else self._ui.border,
-                    bg=self._ui.control_active if selected else self._ui.control_background,
+                    bg=self._ui.surface if selected else self._ui.control_background,
                     state=tk.NORMAL if available and not state.busy else tk.DISABLED,
                 )
-            self.views_button.configure(
-                text="▱ VIEWS · "
-                + {
-                    NavigationExperience.ROAD: "MAP",
-                    NavigationExperience.WAZE: "WAZE",
-                    NavigationExperience.TERRAIN: "TERRAIN",
-                }[state.selected]
-            )
+            self.views_button.configure(text=f"Views · {_VIEW_COPY[state.selected][0]}")
             self._render_loading()
             if state.waze_running:
                 self._close_waze_button.pack(fill=tk.X, padx=8, pady=6)
@@ -388,6 +379,9 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             self._on_close()
         self._on_open()
         self._drawer_kind = kind
+        self._drawer.configure(
+            highlightbackground=self._ui.accent_primary if kind == "views" else self._ui.border
+        )
         self._views.pack_forget()
         self._places.pack_forget()
         self._gestures.pack_forget()
@@ -432,7 +426,11 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
 
         repaint(self)
         repaint(self._drawer)
-        self._drawer.configure(highlightbackground=ui.border)
+        self._drawer.configure(
+            highlightbackground=ui.accent_primary if self._drawer_kind == "views" else ui.border
+        )
+        for card in self._cards.values():
+            card.configure(highlightcolor=ui.accent_primary, disabledforeground=ui.text_muted)
         self._last_state = None
         self.after_cancel(self._poll_job)
         self._poll()
