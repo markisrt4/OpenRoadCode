@@ -295,7 +295,6 @@ class CesiumMapRuntime(
             return
         try:
             if platform is MapPlatform.CESIUM:
-                self._native.stop()
                 resumed = False
                 if self._retained_view == self._view and self._retained_host == self._host:
                     try:
@@ -311,6 +310,7 @@ class CesiumMapRuntime(
                 if not self._current(generation):
                     self._close_viewer()
                     return
+                self._native.stop()
                 self._retained_view, self._retained_host = self._view, self._host
                 self._sent_position = None
                 self._sent_flight = None
