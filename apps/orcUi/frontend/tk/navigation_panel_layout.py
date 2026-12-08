@@ -9,6 +9,7 @@ import tkinter as tk
 from dataclasses import replace
 
 from common.logging.structured import event
+from frontends.tk.screen_toolbar import SCREEN_TOOLBAR_HEIGHT
 from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControls
 
 from .map_disabled_placeholder import MapDisabledPlaceholder
@@ -21,7 +22,7 @@ def build_navigation_panel(panel) -> None:
     panel.grid_rowconfigure(1, weight=1)
     panel.grid_rowconfigure(2, weight=0)
     panel.grid_columnconfigure(0, weight=1)
-    bar = tk.Frame(panel, bg=ui.surface_alt, height=48, highlightthickness=0)
+    bar = tk.Frame(panel, bg=ui.surface_alt, height=SCREEN_TOOLBAR_HEIGHT, highlightthickness=0)
     bar.grid(row=0, column=0, sticky="ew", pady=(0, 4))
     bar.grid_propagate(False)
     # Drawer widgets are built after the native host so they occupy a separate

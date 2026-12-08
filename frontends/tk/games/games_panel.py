@@ -9,6 +9,11 @@ import tkinter as tk
 from collections.abc import Callable, Sequence
 from functools import partial
 
+from frontends.tk.screen_toolbar import (
+    SCREEN_TOOLBAR_HEIGHT,
+    toolbar_button,
+    toolbar_button_colors,
+)
 from ui.games import GamesRequestHandlerIf, GameStatus, GamesUiIf, GameUiState
 from ui.theme import ThemeBundle
 from ui.ui_widget import UiWidget
@@ -18,11 +23,11 @@ from .game_catalog_icons import game_icon
 
 PAGE_SIZE = 6
 FILTERS = (
-    ("ALL", "all"),
-    ("CASUAL", "casual"),
-    ("PUZZLE", "puzzle"),
-    ("CARD / BOARD", "card_board"),
-    ("ACTION", "action"),
+    ("All", "all"),
+    ("Casual", "casual"),
+    ("Puzzle", "puzzle"),
+    ("Card / Board", "card_board"),
+    ("Action", "action"),
 )
 
 
@@ -57,7 +62,8 @@ class GamesPanel(tk.Frame, GamesUiIf, UiWidget):
         if self._runtime_host is not None:
             ui = theme.ui
             self.configure(bg=ui.background)
-            self._toolbar.configure(bg=ui.background)
+            self._toolbar.configure(bg=ui.surface_alt)
+            self._filters.configure(bg=ui.surface_alt)
             self._body.configure(bg=ui.background)
             self._runtime_host.configure(
                 bg=ui.background,
@@ -93,6 +99,7 @@ class GamesPanel(tk.Frame, GamesUiIf, UiWidget):
     def show_runtime_host(self, on_resize: Callable[[int, int], None]) -> tuple[int, int, int]:
         self._clear_body()
         self._toolbar.pack_forget()
+        self._status.pack_forget()
         self._pager.pack_forget()
         ui = self._theme.ui
         host = tk.Frame(
@@ -135,7 +142,8 @@ class GamesPanel(tk.Frame, GamesUiIf, UiWidget):
             except tk.TclError:
                 pass
         self._runtime_host = None
-        self._toolbar.pack(fill=tk.X, pady=(2, 6), before=self._body)
+        self._toolbar.pack(fill=tk.X, pady=(0, 4), before=self._body)
+        self._status.pack(fill=tk.X, padx=4, before=self._body)
         self._pager.pack(side=tk.BOTTOM, fill=tk.X, pady=(4, 1), before=self._body)
         self._refresh_cards()
 
@@ -146,32 +154,24 @@ class GamesPanel(tk.Frame, GamesUiIf, UiWidget):
     def _build(self) -> None:
         ui = self._theme.ui
         self.configure(bg=ui.background)
-        self._toolbar = tk.Frame(self, bg=ui.background)
-        self._toolbar.pack(fill=tk.X, pady=(2, 6))
-        self._filters = tk.Frame(self._toolbar, bg=ui.background)
-        self._filters.pack(fill=tk.X)
+        self._toolbar = tk.Frame(self, bg=ui.surface_alt, height=SCREEN_TOOLBAR_HEIGHT)
+        self._toolbar.pack(fill=tk.X, pady=(0, 4))
+        self._toolbar.pack_propagate(False)
+        self._filters = tk.Frame(self._toolbar, bg=ui.surface_alt)
+        self._filters.pack(fill=tk.BOTH, expand=True, padx=2, pady=4)
         for label, category in FILTERS:
-            button = tk.Button(
-                self._filters,
-                text=label,
-                command=partial(self._set_filter, category),
-                relief=tk.FLAT,
-                bd=0,
-                highlightthickness=0,
-                font=("Sans", 14, "bold"),
-                padx=8,
-                pady=5,
-                cursor="hand2",
-            )
-            button.grid(row=0, column=len(self._filter_buttons), padx=(0, 5), sticky="w")
+            button = toolbar_button(self._filters, ui, label, partial(self._set_filter, category))
+            button.grid(row=0, column=len(self._filter_buttons), padx=(0, 4), sticky="nsw")
             self._filter_buttons[category] = button
         self._status = tk.Label(
-            self._toolbar,
+            self,
             text=self._status_message,
             bg=ui.background,
-            font=("Sans", 15),
+            anchor="w",
+            justify=tk.LEFT,
+            font=("Sans", 11),
         )
-        self._status.pack(fill=tk.X, padx=2)
+        self._status.pack(fill=tk.X, padx=4)
         self._toolbar.bind("<Configure>", self._resize_toolbar)
         self._body = tk.Frame(self, bg=ui.background)
         self._body.pack(fill=tk.BOTH, expand=True)
@@ -199,14 +199,16 @@ class GamesPanel(tk.Frame, GamesUiIf, UiWidget):
             return
         column = row = used = 0
         for button in self._filter_buttons.values():
-            width = button.winfo_reqwidth() + 5
-            if used and used + width > event.width:
+            width = button.winfo_reqwidth() + 4
+            if used and used + width > event.width - 4:
                 row += 1
                 column = used = 0
             button.grid_configure(row=row, column=column)
             used += width
             column += 1
-        self._status.configure(wraplength=max(1, event.width - 4))
+        self._toolbar.configure(height=SCREEN_TOOLBAR_HEIGHT + row * (SCREEN_TOOLBAR_HEIGHT - 8))
+        self._filters.grid_rowconfigure(0, weight=1)
+        self._status.configure(wraplength=max(1, event.width - 8))
 
     def _resize_catalog(self, event: tk.Event[tk.Misc]) -> None:
         if self._runtime_host is not None:
@@ -276,14 +278,7 @@ class GamesPanel(tk.Frame, GamesUiIf, UiWidget):
         ui = self._theme.ui
         for category, button in self._filter_buttons.items():
             selected = category == self._filter
-            button.configure(
-                bg=ui.control_active if selected else ui.control_background,
-                fg="#ffffff" if selected else ui.control_text,
-                activebackground=ui.control_active,
-                activeforeground="#ffffff",
-                highlightthickness=1 if selected else 0,
-                highlightbackground=ui.accent_success if selected else ui.border,
-            )
+            button.configure(**toolbar_button_colors(ui, selected=selected))
 
     def _clear_body(self) -> None:
         for child in self._body.winfo_children():

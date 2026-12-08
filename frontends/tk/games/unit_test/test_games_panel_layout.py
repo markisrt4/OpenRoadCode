@@ -113,6 +113,11 @@ class GamesPanelLayoutTest(unittest.TestCase):
         self.assertGreaterEqual(
             self.panel._status.winfo_height(), self.panel._status.winfo_reqheight()
         )
+        self.assertIs(self.panel._status.master, self.panel)
+        self.assertGreaterEqual(
+            self.panel._status.winfo_rooty(),
+            self.panel._toolbar.winfo_rooty() + self.panel._toolbar.winfo_height(),
+        )
         for button in self.panel._filter_buttons.values():
             self.assertLessEqual(
                 button.winfo_x() + button.winfo_width(), self.panel._filters.winfo_width()

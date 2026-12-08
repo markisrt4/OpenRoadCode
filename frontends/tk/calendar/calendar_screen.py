@@ -7,6 +7,7 @@ import tkinter as tk
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
+from frontends.tk.screen_toolbar import SCREEN_TOOLBAR_FONT, SCREEN_TOOLBAR_HEIGHT, toolbar_button
 from ui import UiWidget
 from ui.calendar.calendar_models import CalendarHealthView
 from ui.calendar.calendar_presentation_if import CalendarAgendaIf, CalendarSelectionIf
@@ -50,51 +51,21 @@ class CalendarScreen(tk.Frame, UiWidget):
         self._closed = False
         self._poll = None
         self._refresh_timer = None
-        bar = tk.Frame(self, bg=ui.background)
-        bar.pack(fill=tk.X, padx=8, pady=(8, 18))
-        tk.Label(
-            bar, text="CALENDAR", bg=ui.background, fg=ui.text, font=("Sans", 15, "bold")
-        ).pack(side=tk.LEFT, padx=12)
+        bar = tk.Frame(self, bg=ui.surface_alt, height=SCREEN_TOOLBAR_HEIGHT)
+        bar.pack(fill=tk.X, pady=(0, 4))
+        bar.pack_propagate(False)
         for title, delta in (("Previous", -7), ("Today", 0), ("Next", 7)):
-            tk.Button(
-                bar,
-                text=title,
-                command=lambda value=delta: self._move(value),
-                bg=ui.surface,
-                fg=ui.text,
-                font=("Sans", 12),
-                pady=6,
-                relief=tk.FLAT,
-                borderwidth=0,
-                highlightthickness=0,
-                activebackground=ui.surface,
-                activeforeground=ui.accent_primary,
-            ).pack(side=tk.LEFT, padx=4, pady=4)
-        self._toggle = tk.Button(
-            bar,
-            text="Month",
-            command=self._toggle_view,
-            bg=ui.surface,
-            fg=ui.text,
-            relief=tk.FLAT,
-            borderwidth=0,
-            highlightthickness=0,
-            font=("Sans", 12),
-            pady=6,
-        )
-        self._toggle.pack(side=tk.LEFT, padx=4)
+            toolbar_button(bar, ui, title, lambda value=delta: self._move(value)).pack(
+                side=tk.LEFT, fill=tk.Y, padx=2, pady=4
+            )
         if selection is not None or arrival_buffer is not None:
-            tk.Button(
-                bar,
-                text="⚙",
-                command=self._settings,
-                bg=ui.surface,
-                fg=ui.text,
-                relief=tk.FLAT,
-                font=("Sans", 15),
-            ).pack(side=tk.LEFT, padx=4)
-        self._status = tk.Label(bar, bg=ui.background, fg=ui.text, font=("Sans", 11))
-        self._status.pack(side=tk.RIGHT, padx=6)
+            toolbar_button(bar, ui, "Settings", self._settings).pack(
+                side=tk.RIGHT, fill=tk.Y, padx=2, pady=4
+            )
+        self._toggle = toolbar_button(bar, ui, "Month", self._toggle_view)
+        self._toggle.pack(side=tk.RIGHT, fill=tk.Y, padx=2, pady=4)
+        self._status = tk.Label(bar, bg=ui.surface_alt, fg=ui.text, font=SCREEN_TOOLBAR_FONT)
+        self._status.pack(fill=tk.BOTH, expand=True, padx=4)
         self._content = tk.Frame(self, bg=ui.background)
         self._content.pack(fill=tk.BOTH, expand=True, padx=8)
         self._week = tk.Frame(self._content, bg=ui.background)

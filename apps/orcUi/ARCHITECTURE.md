@@ -219,6 +219,11 @@ avoid corruption of reparented GPU surfaces.
 the composition drains their results on its scheduled UI callback and
 serializes transitions with polling so stale observations cannot win.
 
+Navigation, Vehicle, Games, and Calendar share screen toolbar typography,
+focus and selection colors, and a 48-pixel baseline rail underneath the global
+header. Games catalog messages sit below the filter rail. Calendar separates
+date navigation from view and settings controls.
+
 The navigation toolbar names the active Road Map, Waze, or 3D Terrain view.
 Weather, Radar On/Off, and Timeline share the middle of the toolbar.
 Radar toggles the overlay directly and displays green text when enabled.

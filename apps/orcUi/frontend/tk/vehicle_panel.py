@@ -13,6 +13,11 @@ from apps.orcUi.theme_runtime import theme_bundle as packaged_theme_bundle
 from apps.orcUi.trip_presenter import TripPresentationState
 from apps.orcUi.vehicle_presenter import VehiclePresentationState
 from frontends.tk.automotive import OffroadDashboardPanel
+from frontends.tk.screen_toolbar import (
+    SCREEN_TOOLBAR_HEIGHT,
+    toolbar_button,
+    toolbar_button_colors,
+)
 from ui.automotive.automotive_telemetry_profile import AutomotiveTelemetryProfile
 from ui.automotive.engine_analysis import (
     EngineAnalysis,
@@ -96,25 +101,19 @@ class VehiclePanel(tk.Frame, UiWidget):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
 
-        self._tabs = tk.Frame(self, bg=ui.background)
+        self._tabs = tk.Frame(self, bg=ui.surface_alt, height=SCREEN_TOOLBAR_HEIGHT)
         self._tabs.grid(row=0, column=0, sticky="ew", pady=(0, 4))
+        self._tabs.grid_propagate(False)
+        self._tabs.grid_rowconfigure(0, weight=1)
         for column, name in enumerate(self._TABS):
             self._tabs.grid_columnconfigure(column, weight=1)
-            button = tk.Button(
+            button = toolbar_button(
                 self._tabs,
-                text=name,
-                command=lambda selected=name: self._show_view(selected),
-                bg=ui.control_background,
-                fg=ui.control_text,
-                activebackground=ui.control_active,
-                activeforeground="#ffffff",
-                relief=tk.FLAT,
-                bd=0,
-                font=("Sans", 9, "bold"),
-                pady=5,
-                highlightthickness=0,
+                ui,
+                name if name == "ECU" else name.title(),
+                lambda selected=name: self._show_view(selected),
             )
-            button.grid(row=0, column=column, sticky="ew", padx=(0, 4))
+            button.grid(row=0, column=column, sticky="nsew", padx=2, pady=4)
             self._view_buttons[name] = button
 
         self._view_host = tk.Frame(self, bg=ui.background)
@@ -133,13 +132,7 @@ class VehiclePanel(tk.Frame, UiWidget):
         ui = self._theme_bundle.ui
         for view_name, button in self._view_buttons.items():
             active = view_name == name
-            button.configure(
-                bg=ui.control_active if active else ui.control_background,
-                fg="#ffffff" if active else ui.text_muted,
-                activebackground=ui.control_active,
-                activeforeground="#ffffff",
-                highlightbackground=ui.border,
-            )
+            button.configure(**toolbar_button_colors(ui, selected=active))
         if self._view_content is not None:
             self._view_content.destroy()
         self._view_content = None
@@ -293,7 +286,7 @@ class VehiclePanel(tk.Frame, UiWidget):
         self._theme_bundle = theme_bundle
         theme = theme_bundle.ui
         self.configure(bg=theme.background)
-        self._tabs.configure(bg=theme.background)
+        self._tabs.configure(bg=theme.surface_alt)
         self._view_host.configure(bg=theme.background)
 
         # Instrument widgets cache drawing colors and panel backgrounds. Rebuild

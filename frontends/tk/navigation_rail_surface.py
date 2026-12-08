@@ -6,9 +6,10 @@ import tkinter as tk
 from collections.abc import Callable
 from dataclasses import replace
 
+from frontends.tk.screen_toolbar import SCREEN_TOOLBAR_FONT
 from ui.theme.ui_theme import UiTheme
 
-NAVIGATION_TOOLBAR_FONT = ("Sans", 10, "bold")
+NAVIGATION_TOOLBAR_FONT = SCREEN_TOOLBAR_FONT
 
 
 def navigation_rail_theme(parent: tk.Misc, ui: UiTheme) -> UiTheme:

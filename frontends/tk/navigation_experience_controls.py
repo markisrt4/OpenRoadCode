@@ -8,6 +8,7 @@ from frontends.tk.navigation_rail_surface import (
     navigation_rail_theme,
 )
 from frontends.tk.navigation_view_preview import draw_view_preview
+from frontends.tk.screen_toolbar import toolbar_button
 from ui import UiWidget
 from ui.navigation.navigation_experience_if import (
     NavigationExperience,
@@ -50,17 +51,17 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         toolbar = tk.Frame(self, bg=ui.surface_alt)
         toolbar.pack(fill=tk.X)
         for text, key in (("⌂ Home", "home"), ("▣ Work", "work")):
-            self._button(
-                toolbar, text, lambda key=key: handler.request_saved_destination(key)
+            toolbar_button(
+                toolbar, ui, text, lambda key=key: handler.request_saved_destination(key)
             ).pack(side=tk.LEFT, padx=(0, 4), pady=3)
-        self.places_button = self._button(toolbar, "Places ▾", handler.request_places)
+        self.places_button = toolbar_button(toolbar, ui, "Places ▾", handler.request_places)
         self.places_button.pack(side=tk.LEFT, padx=2, pady=3)
         right = tk.Frame(toolbar, bg=ui.surface_alt)
         right.pack(side=tk.RIGHT, padx=4)
-        self.views_button = self._button(right, "Views", lambda: self.toggle_drawer("views"))
+        self.views_button = toolbar_button(right, ui, "Views", lambda: self.toggle_drawer("views"))
         self.views_button.pack(fill=tk.X, pady=3)
-        self.gestures_button = self._button(
-            right, "Waze Controls ▾", lambda: self.toggle_drawer("gestures")
+        self.gestures_button = toolbar_button(
+            right, ui, "Waze Controls ▾", lambda: self.toggle_drawer("gestures")
         )
         self._loading_label = tk.Label(
             self,
