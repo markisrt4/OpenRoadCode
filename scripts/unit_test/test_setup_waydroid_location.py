@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 import json
 import subprocess
+from unittest.mock import Mock
 
 import pytest
 
@@ -139,7 +140,10 @@ def test_explicit_setup_saves_original_permission_and_disable_restores_it(
     assert path.stat().st_mode & 0o777 == 0o600
     setup.setup("enable")
     assert json.loads(path.read_text())["previous_mock_mode"] == "default"
+    provider = Mock()
+    monkeypatch.setattr(setup, "WaydroidLocationProvider", provider)
     setup.setup("disable")
+    provider.return_value.clear_owned_provider.assert_called_once_with("192.168.240.112:5555")
     assert not path.exists()
     assert any(command[-2:] == ["android:mock_location", "default"] for command in calls)
     assert not any("set-test-provider-location" in command for command in calls)

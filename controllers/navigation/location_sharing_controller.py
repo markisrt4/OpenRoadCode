@@ -153,6 +153,9 @@ class LocationSharingController:
             self._status(*value)
 
     def close(self) -> None:
+        self._stop.set()
         self.set_active(False)
         self.set_navigation_active(False)
-        self._stop.set()
+        if self._thread is not None:
+            # Allow the worker to retire its provider before ORC exits.
+            self._thread.join(timeout=12)

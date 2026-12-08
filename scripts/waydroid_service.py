@@ -36,6 +36,8 @@ def configure_location(vm, serial):
         raise RuntimeError("Expected the Waydroid root or shell ADB identity")
     path = configuration_path()
     previous = json.loads(path.read_text()) if path.exists() else None
+    if previous is not None and not isinstance(previous, dict):
+        raise ValueError("Invalid Waydroid location configuration")
     if previous is not None and previous.get("mock_uid") != uid:
         raise RuntimeError(
             "ADB identity changed; disable the previous location setup before restarting the service"
@@ -82,8 +84,10 @@ def prepare(vm):
         raise RuntimeError(
             "An unowned Waydroid session is running. Stop it before starting the service."
         )
+    notify_status("Preparing the Waydroid container and compositor")
     privileged(vm, "container")
     vm.start_runtime(user_service=True)
+    notify_status("Authorizing the local Waydroid ADB connection")
     vm.out("adb", "start-server", env=vm.environment)
     key = Path.home() / ".android/adbkey"
     if not key.exists():
@@ -102,8 +106,13 @@ def prepare(vm):
         return vm.out("adb", "-s", serial, "get-state", check=False, timeout=4) == "device"
 
     vm.wait("authorized Waydroid ADB", connected, attempts=3, timeout_s=45)
-    configure_location(vm, serial)
+    notify_status("Checking Android boot and location transport")
     verify_android_health(vm, serial)
+    if configuration_path().is_file():
+        try:
+            configure_location(vm, serial)
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+            vm.stage(f"Optional location transport unavailable: {error}")
     return serial
 
 
@@ -119,14 +128,32 @@ def verify_android_health(vm, serial):
         raise RuntimeError("Android Binder activity service is unavailable")
 
 
-def notify_ready():
+def notify_status(message: str, *, ready: bool = False) -> None:
+    """Publish a single-line runtime status through the existing systemd socket."""
     address = os.environ.get("NOTIFY_SOCKET")
     if address:
+        message = " ".join(message.split())[:240]
+        payload = ("READY=1\n" if ready else "") + "STATUS=" + message
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
-            channel.connect("\0" + address[1:] if address.startswith("@") else address)
-            channel.sendall(
-                b"READY=1\nSTATUS=Waydroid and location transport ready; awaiting a live host fix"
-            )
+            channel.settimeout(0.1)
+            try:
+                channel.connect("\0" + address[1:] if address.startswith("@") else address)
+                channel.sendall(payload.encode())
+            except OSError:
+                # Status reporting must not interrupt an otherwise healthy runtime.
+                pass
+
+
+def notify_ready() -> None:
+    try:
+        config = json.loads(configuration_path().read_text())
+    except (OSError, ValueError):
+        config = None
+    if isinstance(config, dict) and config.get("enabled") is True:
+        status = "Waydroid and location transport ready; awaiting a live host fix"
+    else:
+        status = "Waydroid ready. Optional location transport disabled or unavailable."
+    notify_status(status, ready=True)
 
 
 def supervise(vm, stop):
@@ -141,12 +168,14 @@ def supervise(vm, stop):
         if not vm.container_ready():
             raise RuntimeError("Waydroid session or Android container is not running")
         if vm.out("adb", "-s", serial, "get-state", check=False, timeout=4) != "device":
+            notify_status("Reconnecting the local Waydroid ADB connection")
             # Reconnect only this serial; never reset the desktop ADB server.
             vm.out("adb", "disconnect", serial, check=False)
             vm.out("adb", "connect", serial, check=False, timeout=12)
             if vm.out("adb", "-s", serial, "get-state", check=False, timeout=4) != "device":
                 raise RuntimeError("Waydroid ADB connection lost; inspect the service journal")
         verify_android_health(vm, serial)
+        notify_ready()
 
 
 def main():
@@ -168,6 +197,9 @@ def main():
                 )
             try:
                 supervise(vm, stop)
+            except (RuntimeError, OSError, subprocess.SubprocessError):
+                notify_status("Waydroid failed. Inspect the user service journal for details.")
+                raise
             finally:
                 vm.stop()
     except (

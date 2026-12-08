@@ -209,7 +209,14 @@ def test_installer_refuses_to_replace_helper_while_runtime_is_active(monkeypatch
     run.assert_not_called()
 
 
-def test_prepare_uses_container_address_when_waydroid_status_omits_it(tmp_path, monkeypatch):
+@pytest.mark.parametrize("location_opt_in", [False, True])
+def test_prepare_uses_container_address_when_waydroid_status_omits_it(
+    tmp_path, monkeypatch, location_opt_in
+):
+    location = tmp_path / "location.json"
+    if location_opt_in:
+        location.write_text('{"enabled": true}')
+    monkeypatch.setattr(service, "configuration_path", lambda: location)
     key = tmp_path / ".android/adbkey"
     key.parent.mkdir()
     key.write_text("existing private key must not be read")
@@ -228,7 +235,10 @@ def test_prepare_uses_container_address_when_waydroid_status_omits_it(tmp_path, 
     monkeypatch.setattr(service, "configure_location", configure)
     assert service.prepare(vm) == "192.168.240.123:5555"
     vm.start_runtime.assert_called_once_with(user_service=True)
-    configure.assert_called_once_with(vm, "192.168.240.123:5555")
+    if location_opt_in:
+        configure.assert_called_once_with(vm, "192.168.240.123:5555")
+    else:
+        configure.assert_not_called()
     assert sum(call.args[:2] == ("waydroid", "status") for call in vm.out.call_args_list) == 1
 
 
