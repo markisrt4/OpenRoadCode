@@ -298,6 +298,11 @@ class CesiumMapRuntime(
                 resumed = False
                 if self._retained_view == self._view and self._retained_host == self._host:
                     try:
+                        self._sent_position = None
+                        if not self._deliver_aircraft_camera(generation):
+                            self._send_position(generation)
+                        if not self._current(generation):
+                            return
                         self._viewer.resume(self._size)
                         resumed = True
                     except (OSError, RuntimeError):
@@ -314,13 +319,16 @@ class CesiumMapRuntime(
                     self._close_viewer()
                     return
                 if not resumed:
-                    self._deliver_aircraft_camera(generation)
+                    if not self._deliver_aircraft_camera(generation):
+                        self._send_position(generation)
+                    if not self._current(generation):
+                        self._close_viewer()
+                        return
                     self._viewer.resume(self._size)
                 self._native.stop()
                 self._retained_view, self._retained_host = self._view, self._host
                 self._sent_position = None
                 self._sent_flight = None
-                self._sent_aircraft_frame = None
                 self._sent_poi_overlay = None
                 self._sent_route_overlay = None
                 self._send_poi_overlay(generation)
