@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import unittest
+from dataclasses import replace
 
 from controllers.lighting import (
     CustomPatternMode,
@@ -11,6 +12,8 @@ from controllers.lighting import (
     LightingState,
     RgbColor,
 )
+from controllers.lighting.lighting_capabilities import LEDDMX_CAPABILITIES
+from ui.lighting import LightingMode
 
 
 class DummyLightingControllerTest(unittest.TestCase):
@@ -30,6 +33,8 @@ class DummyLightingControllerTest(unittest.TestCase):
         self.assertEqual(
             LightingState(
                 connected=True,
+                capabilities=replace(LEDDMX_CAPABILITIES, host_music=True),
+                active_mode=LightingMode.CUSTOM_PATTERN,
                 power_enabled=True,
                 color=RgbColor(10, 20, 30),
                 brightness_percent=75,

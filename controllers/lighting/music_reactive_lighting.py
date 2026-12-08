@@ -8,12 +8,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from concurrent.futures import Future
 from dataclasses import dataclass
+from threading import Lock
 from time import monotonic
 from typing import TYPE_CHECKING
 
 from common.logging.diagnostics import ComponentLog, diagnostic_action
 from common.logging.structured import current_operation
-from controllers.lighting.lighting_controller_if import LightingControllerIf
+from controllers.lighting.host_music_lighting_if import HostMusicLightingIf
 from controllers.lighting.lighting_types import RgbColor
 
 if TYPE_CHECKING:
@@ -58,7 +59,7 @@ class MusicReactiveLighting:
 
     def __init__(
         self,
-        controller: LightingControllerIf,
+        controller: HostMusicLightingIf,
         *,
         mapper: MusicReactiveLightingMapper | None = None,
         update_interval_seconds: float = 0.05,
@@ -73,14 +74,16 @@ class MusicReactiveLighting:
         self._mapper = mapper or MusicReactiveLightingMapper()
         self._update_interval_seconds = update_interval_seconds
         self._clock = clock
-        self._enabled = bool(enabled)
+        self._lock = Lock()
+        if enabled:
+            self._controller.set_host_music_enabled(True)
         self._last_update_time: float | None = None
         self._last_state: MusicReactiveLightingState | None = None
 
     @property
     def is_enabled(self) -> bool:
         """Return whether analyzer frames may control the lighting output."""
-        return self._enabled
+        return self._controller.host_music_enabled
 
     @property
     def is_connected(self) -> bool:
@@ -89,12 +92,13 @@ class MusicReactiveLighting:
 
     def set_enabled(self, enabled: bool) -> None:
         """Enable or disable music-reactive output."""
-        enabled = bool(enabled)
-        if enabled == self._enabled:
-            return
-        self._enabled = enabled
-        self._diagnostics.changed("enabled", enabled)
-        self.reset()
+        with self._lock:
+            if enabled == self.is_enabled:
+                return
+            self._controller.set_host_music_enabled(enabled)
+            self._diagnostics.changed("enabled", enabled)
+            self._last_update_time = None
+            self._last_state = None
 
     @diagnostic_action("update")
     def update(
@@ -102,33 +106,29 @@ class MusicReactiveLighting:
         analysis: MusicAnalysisState,
     ) -> tuple[Future[None], ...]:
         """Apply one analyzer frame when reactive control is enabled."""
-        if not self._enabled or not self._controller.is_connected:
-            return ()
-
-        now = self._clock()
-        if (
-            self._last_update_time is not None
-            and now - self._last_update_time < self._update_interval_seconds
-        ):
-            return ()
-
-        derived = self._mapper.map(analysis)
-        previous = self._last_state
-        commands: list[Future[None]] = []
-
-        if previous is None or derived.color != previous.color:
-            commands.append(self._controller.set_color(derived.color))
-        if previous is None or derived.brightness_percent != previous.brightness_percent:
-            commands.append(self._controller.set_brightness(derived.brightness_percent))
+        with self._lock:
+            if not self.is_enabled or not self._controller.is_connected:
+                return ()
+            now = self._clock()
+            if (
+                self._last_update_time is not None
+                and now - self._last_update_time < self._update_interval_seconds
+            ):
+                return ()
+            derived = self._mapper.map(analysis)
+            if derived == self._last_state:
+                return ()
+            command = self._controller.apply_host_music(derived.color, derived.brightness_percent)
+            if command is None:
+                return ()
+            self._last_update_time = now
+            self._last_state = derived
 
         operation_id = current_operation()
-        for command in commands:
-            command.add_done_callback(
-                lambda completed: self._command_completed(completed, operation_id)
-            )
-        self._last_update_time = now
-        self._last_state = derived
-        return tuple(commands)
+        command.add_done_callback(
+            lambda completed: self._command_completed(completed, operation_id)
+        )
+        return (command,)
 
     def _command_completed(self, future: Future[None], operation_id: str | None) -> None:
         try:
@@ -140,8 +140,9 @@ class MusicReactiveLighting:
 
     def reset(self) -> None:
         """Forget rate-limit and last-output state."""
-        self._last_update_time = None
-        self._last_state = None
+        with self._lock:
+            self._last_update_time = None
+            self._last_state = None
 
 
 def _unit(value: float) -> float:

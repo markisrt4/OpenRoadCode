@@ -258,6 +258,7 @@ class OrcUiCompositionTest(unittest.TestCase):
     @patch("apps.orcUi.composition.application.configure_weather")
     @patch("apps.orcUi.composition.application.configure_media")
     @patch("apps.orcUi.composition.vision.configure_vision")
+    @patch("apps.orcUi.composition.application.configure_lighting")
     @patch("apps.orcUi.composition.application.configure_games")
     @patch("apps.orcUi.composition.application.configure_radio")
     @patch("apps.orcUi.composition.application.create_core_composition")
@@ -268,6 +269,7 @@ class OrcUiCompositionTest(unittest.TestCase):
         create_core: Mock,
         configure_radio: Mock,
         configure_games: Mock,
+        configure_lighting: Mock,
         configure_vision: Mock,
         configure_media: Mock,
         configure_weather: Mock,
@@ -309,6 +311,8 @@ class OrcUiCompositionTest(unittest.TestCase):
             app, runtime, ANY, publish_aircraft=ANY, open_aircraft_map=ANY
         )
         configure_games.assert_called_once_with(app)
+        configure_lighting.assert_called_once_with(app)
+        self.assertIs(composition.close_lighting, configure_lighting.return_value)
         configure_vision.assert_called_once_with(app)
         configure_media.assert_called_once_with(app, runtime)
         configure_weather.assert_called_once()

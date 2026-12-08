@@ -169,3 +169,33 @@ if TYPE_CHECKING:
 
     def spotify_account_dialog(view: SpotifyAccountDialog) -> SpotifyAccountUi:
         return view
+
+    from apps.webUi.music_reactive_lighting_session import WebMusicReactiveLightingSession
+    from controllers.lighting.adapters.leddmx_bluetooth_controller import LedDmxBluetoothController
+    from controllers.lighting.dummy_lighting_controller import DummyLightingController
+    from controllers.lighting.host_music_lighting_if import HostMusicLightingIf
+    from controllers.lighting.lighting_controller_if import LightingControllerIf
+    from controllers.lighting.lighting_controller_stub import LightingControllerStub
+    from controllers.lighting.lighting_presenter import LightingPresenter
+    from frontends.tk.lighting.lighting_screen import LightingScreen
+    from ui.lighting import LightingRequestHandlerIf, LightingRequestHandlerStub, LightingUiIf
+    from ui.lighting.host_music_request_if import HostMusicRequestIf
+
+    def lighting_backend(
+        backend: LedDmxBluetoothController | DummyLightingController | LightingControllerStub,
+    ) -> LightingControllerIf:
+        return backend
+
+    def lighting_screen(screen: LightingScreen) -> LightingUiIf:
+        return screen
+
+    def lighting_requests(
+        handler: LightingPresenter | LightingRequestHandlerStub,
+    ) -> LightingRequestHandlerIf:
+        return handler
+
+    def music_lighting_backend(backend: DummyLightingController) -> HostMusicLightingIf:
+        return backend
+
+    def web_music_lighting(session: WebMusicReactiveLightingSession) -> HostMusicRequestIf:
+        return session

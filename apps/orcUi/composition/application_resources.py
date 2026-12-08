@@ -96,6 +96,7 @@ class OrcUiComposition:
     android_app_view: AndroidAppView | None = None
     waze_app_view: AndroidAppView | None = None
     waze_gestures: WazeGestureController | None = None
+    close_lighting: Callable[[], None] | None = None
 
     _closed: bool = field(default=False, init=False)
 
@@ -145,6 +146,7 @@ class OrcUiComposition:
         close_resources(
             *([self.software_update.close] if self.software_update is not None else []),
             *([self.road_speed_limit.close] if self.road_speed_limit is not None else []),
+            *([self.close_lighting] if self.close_lighting is not None else []),
             self.app.shutdown,
             *(
                 resource.close

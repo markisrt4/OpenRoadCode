@@ -117,6 +117,7 @@ class CarUiComposition:
         self.aircraft_screen = screens.aircraft
         self.weather_screen = screens.weather
         self.lighting_screen = screens.lighting
+        self.close_lighting = screens.close_lighting
         self.fm_radio_screen = screens.fm_radio
         self.scanner_screen = screens.scanner
         self.spotify_screen = screens.spotify
