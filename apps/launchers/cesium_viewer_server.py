@@ -283,10 +283,12 @@ class _Handler(BaseHTTPRequestHandler):
             else:
                 content_type = "image/jpeg" if parts[1] == "imagery.jpg" else "application/json"
                 self._send(
-            candidate.read_bytes(),
-            content_type,
-            cache_control="private, max-age=3600" if path.startswith("/sdk/") else "no-store",
-        )
+                    candidate.read_bytes(),
+                    content_type,
+                    cache_control="private, max-age=3600"
+                    if path.startswith("/sdk/")
+                    else "no-store",
+                )
             return
         if path.startswith("/sdk/"):
             root, relative = self.owner._sdk, path.removeprefix("/sdk/")
