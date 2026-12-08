@@ -77,13 +77,27 @@ class WaydroidLauncher:
         package = package.strip()
         if not package:
             raise ValueError("Android package name must not be empty")
-        self._run("app", "launch", package)
+        result = self._run("app", "launch", package)
+        self._check_session_response(result)
 
     def launch_uri(self, uri: str) -> None:
         """Use Waydroid's session service for an Android VIEW deep link."""
         result = self._run("app", "intent", "android.intent.action.VIEW", uri)
-        if "Failed to access IPlatform service" in result.stdout + result.stderr:
-            raise WaydroidLauncherError("Waydroid could not deliver the destination intent")
+        self._check_session_response(result)
+
+    @staticmethod
+    def _check_session_response(result: subprocess.CompletedProcess[str]) -> None:
+        output = (result.stdout + result.stderr).casefold()
+        if any(
+            message in output
+            for message in (
+                "failed to access",
+                "not running",
+                "session is stopped",
+                "not initialized",
+            )
+        ):
+            raise WaydroidLauncherError("Waydroid session is unavailable")
 
     def stop_app(self, package: str) -> None:
         """Explicit user close, targeted to this local Waydroid instance only."""
@@ -114,7 +128,7 @@ class WaydroidLauncher:
                 "Exception" in result.stdout + result.stderr
                 or "Error:" in result.stdout + result.stderr
             ):
-                raise WaydroidLauncherError("Android refused to stop Waze")
+                raise WaydroidLauncherError("Android refused to stop the requested app")
         except (OSError, subprocess.SubprocessError) as error:
             raise WaydroidLauncherError(
                 "Could not stop the app in the local Waydroid session"
