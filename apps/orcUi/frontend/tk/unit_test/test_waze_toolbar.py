@@ -17,6 +17,7 @@ def test_waze_is_exposed_through_the_shared_views_selector():
             "frontends.tk.navigation_experience_controls.NavigationExperienceControls"
         ) as controls,
     ):
+        tk.Frame.return_value.winfo_rgb.return_value = (65535, 65535, 65535)
         build_navigation_panel(panel)
     assert controls.call_args.kwargs["handler"] is panel._experience_handler
     assert panel._experience_controls is controls.return_value
@@ -40,6 +41,7 @@ def test_no_waze_control_when_configuration_disabled():
     panel._waze_handler = None
     panel._experience_handler = None
     with patch("apps.orcUi.frontend.tk.navigation_panel_layout.tk") as tk:
+        tk.Frame.return_value.winfo_rgb.return_value = (65535, 65535, 65535)
         build_navigation_panel(panel)
     assert not any(call.kwargs.get("text") == "WAZE" for call in tk.Button.call_args_list)
 

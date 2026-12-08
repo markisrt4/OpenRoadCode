@@ -5,13 +5,18 @@
 
 import math
 import time
+from datetime import datetime, timedelta, timezone
 from itertools import count
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 
+from controllers.cache import PersistentCache
 from controllers.map_renderer.map_camera_runtime import MapCameraRuntime
 from controllers.map_renderer.map_request_handler import MapRequestHandler
+from controllers.navigation.navigation_state import PositionState
+from controllers.navigation.position_snapshot_cache import PositionSnapshotCache
 from messaging.contracts.common.timestamp import Timestamp
 from messaging.contracts.navigation import (
     MotionStateData,
@@ -20,6 +25,29 @@ from messaging.contracts.navigation import (
     PositionStateMessage,
 )
 from ui.navigation import GeoPoint
+
+
+@pytest.mark.parametrize("age_seconds", [30, 61, -1])
+@pytest.mark.parametrize("legacy_cache", [False, True])
+def test_cached_center_accepts_aware_and_legacy_timestamps(
+    tmp_path: Path, age_seconds: int, legacy_cache: bool
+) -> None:
+    now = datetime(2026, 1, 15, 12, tzinfo=timezone.utc)
+    received_at = now - timedelta(seconds=age_seconds)
+    if legacy_cache:
+        received_at = received_at.astimezone().replace(tzinfo=None)
+    else:
+        received_at = received_at.astimezone(timezone(timedelta(hours=-5)))
+    PositionSnapshotCache(PersistentCache(tmp_path)).store(
+        PositionState(received_at=received_at, latitude_deg=42.5, longitude_deg=-83.1, fix_mode=3)
+    )
+
+    center = MapCameraRuntime._load_cached_center(
+        tmp_path, clock=lambda: now.astimezone().replace(tzinfo=None), max_age_seconds=60
+    )
+
+    expected = GeoPoint(math.radians(42.5), math.radians(-83.1))
+    assert center == (expected if age_seconds == 30 else None)
 
 
 def test_split_renderer_replay_keeps_the_last_observed_zoom_and_camera() -> None:

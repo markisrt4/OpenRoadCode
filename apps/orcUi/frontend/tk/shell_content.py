@@ -13,7 +13,13 @@ from .shell_metrics import FONT_BODY, FONT_CONTROL, FONT_SMALL
 
 
 def panel(
-    parent: tk.Misc, title: str, accent: str, *, theme: ThemeBundle, icon: str = ""
+    parent: tk.Misc,
+    title: str,
+    accent: str,
+    *,
+    theme: ThemeBundle,
+    icon: str = "",
+    compact: bool = False,
 ) -> tk.Frame:
     ui = theme.ui
     frame = tk.Frame(
@@ -28,8 +34,8 @@ def panel(
         text=f"{icon}  {title}" if icon else title,
         fg=accent,
         bg=ui.surface,
-        font=("Sans", FONT_CONTROL + 1, "bold"),
-    ).pack(anchor="nw", padx=14, pady=(11, 4))
+        font=("Sans", FONT_CONTROL if compact else FONT_CONTROL + 1, "bold"),
+    ).pack(anchor="nw", padx=14, pady=(5, 2) if compact else (11, 4))
     return frame
 
 

@@ -438,6 +438,7 @@ def _configure_media(app: OrcUiApp, runtime, cleanup: ResourceCleanup) -> MediaC
         network_allowed=spotify_allowed,
         home_theme=lambda: theme_bundle(app.theme_mode),
         open_spotify=show_spotify,
+        open_media=media_screen.show,
         home_playback_changed=home_playback_changed,
         spotify_colors=lambda: spotify_theme(app),
         show_error=app.show_error,
