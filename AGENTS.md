@@ -10,7 +10,7 @@
 4. **Respect architectural boundaries.** Keep hardware access, protocols, business logic, and presentation properly separated.
 5. **Avoid duplication.** Do not introduce competing schedulers, transports, parsers, managers, or services without demonstrating why the existing implementations are insufficient.
 6. **Preserve working behavior.** New capabilities must not silently disrupt existing features or performance characteristics.
-7. **Verify before declaring success.** Use appropriate tests and CI, following the repository's execution and cost policies.
+7. **Verify before declaring success.** Write appropriate tests and distinguish implementation completion from maintainer-verified acceptance under the execution and cost policy below.
 
 **Enforcement:** Before implementing a feature, identify the existing components reviewed, explain what can be reused, and justify any genuinely new abstraction.
 
@@ -48,12 +48,10 @@ is an implementation prerequisite, not a merge-preparation cleanup task.
 - In the same implementation slice, register applicable contracts and typed
   implementations with strict mypy coverage and implementation witnesses,
   verify automatic architecture discovery, and update dependency manifests,
-  CI setup, test discovery, and documentation inventory as needed. Do not
+  test discovery, and documentation inventory as needed. Report any required CI setup changes for maintainer approval. Do not
   postpone these tasks until merge preparation.
 - Review the dependency direction and module-size limits before committing
-  each substantial slice. Use existing GitHub Actions checks early in branch
-  development, consistent with the asynchronous CI and Codex execution policies
-  below. Do not run checks in the Codex VM without specific authorization.
+  each substantial slice. Leave execution and review of GitHub Actions checks to the maintainer under the execution policy below.
 - A new subsystem is not complete until its contracts are actually consumed,
   its lifecycle and failure behavior are covered by tests, and applicable
   architecture, typing, documentation, and regression checks are verified.
@@ -104,9 +102,8 @@ Follow the left navigation rail's up and down controls. Do not show scrollbars.
 - Add meaningful contract and behavior tests alongside the feature, including
   hide/close and stale completion behavior when asynchronous work is involved.
   Update the affected documentation in the same change.
-- During branch development, run tests and static checks relevant to the changed
-  code and affected contracts. Do not rerun the full quality gate for every fix
-  or feature batch. The user runs `python ci/quality_gate.py` locally at the
+- During branch development, write relevant tests and statically review changed
+  code and affected contracts. Execute checks only with specific maintainer authorization. The user runs `python ci/quality_gate.py` locally at the
   end of branch development, before the branch is declared ready to merge. Do not
   run the full gate or broad test suites unless the user explicitly asks. The
   gate includes automatic project-wide dependency checks and stricter weather
@@ -137,8 +134,10 @@ When providing instructions to launch ORC UI, use `./runOrcUi` rather than
 
 - Keep responses and progress updates brief. Summarize results instead of dumping
   logs, and read only the files and output needed for the task.
-- Use focused checks when necessary to resolve a specific uncertainty or failure.
-  Avoid repeating passing checks unless subsequent changes affect their coverage.
+- Use static review to resolve uncertainties. Run focused checks only when specifically authorized.
+  Avoid repeated discovery, rereading unchanged files, unrelated refactoring,
+  redundant checks and unnecessary incremental handoffs. Complete coherent implementation
+  batches without compromising correctness or regression coverage.
   For documentation-only changes, review the diff; do not run test suites.
 - Continue adding meaningful tests for behavior changes, but leave their broad
   execution and the full quality gate to the user. Clearly distinguish checks
@@ -224,23 +223,62 @@ session working on this repository.
 
 ## Codex execution and CI cost policy
 
-- Do **not** run tests, lint, type checks, builds, quality gates, benchmarks, or validation scripts in the Codex cloud VM by default. This includes indirect invocations via Make, Gradle, npm, shell scripts, pre-commit hooks, or other wrappers.
-- Write and update meaningful tests alongside code changes, but delegate their execution to GitHub Actions. For device-dependent verification, give the user exact commands for their Linux, Raspberry Pi, or Android/Termux environment.
-- Read GitHub Actions logs, statuses, and downloadable reports to diagnose failures. Make targeted fixes and push them for CI to rerun. Do not rerun tests in the agent VM simply because CI fails.
-- Do not execute tests locally even when an existing repository instruction says to run focused checks. This section overrides such instructions for Codex cloud sessions. Static review of source and diffs without running validation tools is allowed.
-- Only run a check in the Codex VM if the user **explicitly authorizes that specific execution**. General requests such as 'fix it', 'verify', or 'make sure it works' are not authorization to consume Codex cloud execution for tests.
-- Clearly report which checks CI actually ran, which checks are pending, and which require physical hardware. Never imply unexecuted tests passed.
-- Do not install dependencies in the Codex VM solely to run checks, tests, builds, or other validation. Dependency installation needed for actual implementation must be justified separately.
-- Prefer concise CI failure summaries, JUnit XML artifacts, and the failing job's relevant log excerpt over reading entire workflow logs repeatedly.
-- Request or inspect the GitHub Actions result for the exact commit before declaring verification complete. Use the workflow's manually dispatched full gate before merge where configured; do not claim the full gate ran just because fast CI passed.
+This section governs development-agent execution and overrides conflicting
+validation instructions elsewhere in this file.
+
+### Agent responsibilities
+
+- Application architecture and implementation, interface contracts, unit and
+  integration test development, static review of source, tests and diffs,
+  documentation, focused commits and publication to the authorized branch.
+- Write meaningful tests alongside changes; leave execution to the maintainer
+  unless specifically authorized.
+- Report limitations, outstanding validation and exact maintainer validation
+  commands at handoff.
+
+### Maintainer responsibilities
+
+- Forge CI execution, remote workflow monitoring and review of CI results.
+- Full quality-gate execution, physical hardware validation, final integration
+  acceptance and merge authorization.
+
+### Prohibited activities without specific maintainer authorization
+
+Development agents must not:
+
+- Run tests, builds, lint, formatting checks, type checks, benchmarks or validation
+  scripts in the Codex cloud VM, including indirect execution through Make,
+  Gradle, npm, shell scripts, pre-commit hooks or other wrappers.
+- Install dependencies solely to execute validation. Dependencies required for
+  implementation must be justified separately.
+- Modify Forge CI configuration or infrastructure, GitHub Actions workflows,
+  quality policies or validation requirements.
+- Manually trigger remote CI workflows, poll or monitor workflow status, wait
+  for remote completion, download or analyze remote CI logs, or troubleshoot
+  remote CI infrastructure.
+- Create commits solely to retrigger CI or block implementation delivery on
+  CI completion.
+
+Normal automatic workflows triggered by authorized Git pushes are permitted.
+General requests to implement, fix or verify functionality do not authorize
+additional CI or Codex VM validation work. Authorization must cover the specific
+execution or CI activity. Static review of source code, tests and diffs is permitted.
+
+Report unexecuted checks as pending maintainer validation. Distinguish
+implementation completion from final integration acceptance. Never claim
+unexecuted tests or unverified workflows passed.
 
 ## Asynchronous CI and draft PR policy
 
-- Open draft PRs early for work in progress when useful, and continue committing without waiting for every CI run.
-- GitHub Actions owns automated unit tests, lint, packaging, and builds. Do not run installs, builds, or tests in Codex unless explicitly requested; hardware-dependent verification remains local.
-- Do not poll or block on CI after routine commits. Inspect results when diagnosing failures, preparing review, or requesting merge.
-- Draft PRs get fast unit tests; full quality checks run when marked ready for review and on subsequent ready-PR updates.
-- Verify required checks for the latest commit before declaring merge-ready. Never merge with failing required checks or without explicit authorization.
+- Open draft PRs early when useful and authorized; continue implementation
+  without waiting for routine CI runs.
+- Automatic workflows retain their existing configuration. The maintainer owns
+  execution, monitoring, failure investigation and review of required checks.
+- Draft PRs get fast unit tests; full quality checks run when marked ready for
+  review and on subsequent ready-PR updates, according to existing workflows.
+- Deliver implementation without waiting for CI. Final merge readiness requires
+  maintainer-confirmed required checks for the latest commit. Never merge with
+  failing required checks or without explicit authorization.
 
 ## Termux diagnostic output and clipboard
 
