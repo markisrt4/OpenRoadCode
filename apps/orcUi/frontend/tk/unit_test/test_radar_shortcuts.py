@@ -91,6 +91,10 @@ def test_radar_toggle_reflects_visibility_without_changing_camera():
     panel._toggle_radar()
     assert panel._radar_quick_toggle.configure.call_args.kwargs["text"] == "Radar On"
     assert (
+        panel._radar_quick_toggle.configure.call_args.kwargs["fg"]
+        == panel._theme_bundle.ui.accent_success
+    )
+    assert (
         panel._radar_quick_toggle.configure.call_args.kwargs["highlightbackground"]
         == panel._theme_bundle.ui.accent_primary
     )

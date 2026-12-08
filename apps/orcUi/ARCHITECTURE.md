@@ -220,8 +220,11 @@ the composition drains their results on its scheduled UI callback and
 serializes transitions with polling so stale observations cannot win.
 
 The navigation toolbar names the active Road Map, Waze, or 3D Terrain view.
-Radar On/Off toggles the overlay directly. Timeline opens radar playback and
-display settings, and Weather opens the map, route, and city weather options.
+Weather, Radar On/Off, and Timeline share the middle of the toolbar.
+Radar toggles the overlay directly and displays green text when enabled.
+Timeline presents the current mode and frame time beside playback, with
+palette and map zoom on its Display tab. Weather presents Map, Route, and
+Cities as separate tabs.
 
 Navigation's right-side map controls use `MapControlsDrawerState` and
 `MapControlsDrawerRequestHandlerIf`. A small controller owns expanded/collapsed

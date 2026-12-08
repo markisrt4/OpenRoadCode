@@ -2,6 +2,7 @@
 
 import tkinter as tk
 
+from frontends.tk.navigation_rail_surface import draw_rail_backdrop
 from ui import UiWidget
 from ui.navigation.navigation_experience_if import (
     NavigationExperience,
@@ -68,18 +69,19 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             pady=6,
         )
         self._drawer = tk.Frame(
-            drawer_parent, bg=ui.surface_alt, highlightthickness=1, highlightbackground=ui.border
+            drawer_parent, bg=ui.surface
         )
         self._drawer.grid_propagate(False)
         self._drawer.pack_propagate(False)
-        header = tk.Frame(self._drawer, bg=ui.surface_alt)
-        header.pack(fill=tk.X)
-        self._title = tk.Label(header, bg=ui.surface_alt, fg=ui.text, font=("Sans", 13, "bold"))
+        self._paint_drawer_backdrop = draw_rail_backdrop(self._drawer, lambda: self._ui)
+        header = tk.Frame(self._drawer, bg=ui.surface)
+        header.pack(fill=tk.X, padx=9, pady=(7, 1))
+        self._title = tk.Label(header, bg=ui.surface, fg=ui.text, font=("Sans", 13, "bold"))
         self._button(header, "×", self.close_drawer).pack(side=tk.RIGHT, padx=4)
         self._title.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=10, pady=8)
-        self._canvas = tk.Canvas(self._drawer, bg=ui.surface_alt, highlightthickness=0)
-        self._canvas.pack(fill=tk.BOTH, expand=True)
-        self._content = tk.Frame(self._canvas, bg=ui.surface_alt)
+        self._canvas = tk.Canvas(self._drawer, bg=ui.surface, highlightthickness=0)
+        self._canvas.pack(fill=tk.BOTH, expand=True, padx=7, pady=(0, 7))
+        self._content = tk.Frame(self._canvas, bg=ui.surface)
         window = self._canvas.create_window(0, 0, window=self._content, anchor="nw")
         self._canvas.bind(
             "<Configure>", lambda e: self._canvas.itemconfigure(window, width=e.width)
@@ -87,7 +89,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self._content.bind(
             "<Configure>", lambda e: self._canvas.configure(scrollregion=self._canvas.bbox("all"))
         )
-        self._views = tk.Frame(self._content, bg=ui.surface_alt)
+        self._views = tk.Frame(self._content, bg=ui.surface)
         self._cards = {}
         self._previews = {}
         for experience, (title, detail) in _VIEW_COPY.items():
@@ -97,7 +99,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             card.configure(
                 anchor="w",
                 justify=tk.LEFT,
-                pady=12,
+                pady=10,
                 highlightthickness=2,
                 highlightbackground=ui.border,
                 highlightcolor=ui.accent_primary,
@@ -106,14 +108,14 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             )
             self._previews[experience] = self._preview(experience)
             card.configure(image=self._previews[experience], compound=tk.LEFT)
-            card.pack(fill=tk.X, padx=8, pady=5)
+            card.pack(fill=tk.X, padx=4, pady=4)
             card.bind(
                 "<Configure>", lambda e: e.widget.configure(wraplength=max(90, e.width - 100))
             )
             self._cards[experience] = card
         self._close_waze_button = self._button(self._views, "CLOSE WAZE", self._close_waze)
         self.overlay_frame = tk.Frame(toolbar, bg=ui.surface_alt)
-        self.overlay_frame.pack(side=tk.RIGHT, padx=4)
+        self.overlay_frame.pack(side=tk.LEFT, expand=True, padx=4)
         self._places = tk.Frame(self._content, bg=ui.surface_alt)
         categories = tk.Frame(self._places, bg=ui.surface_alt)
         categories.pack(fill=tk.X, padx=8)
@@ -325,7 +327,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
                 card.configure(
                     text=("✓  " if selected else "") + title + "\n" + detail,
                     highlightbackground=self._ui.accent_primary if selected else self._ui.border,
-                    bg=self._ui.surface if selected else self._ui.control_background,
+                    bg=self._ui.surface_alt if selected else self._ui.control_background,
                     state=tk.NORMAL if available and not state.busy else tk.DISABLED,
                 )
             self.views_button.configure(text=f"Views · {_VIEW_COPY[state.selected][0]}")
@@ -379,9 +381,6 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             self._on_close()
         self._on_open()
         self._drawer_kind = kind
-        self._drawer.configure(
-            highlightbackground=self._ui.accent_primary if kind == "views" else self._ui.border
-        )
         self._views.pack_forget()
         self._places.pack_forget()
         self._gestures.pack_forget()
@@ -426,9 +425,11 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
 
         repaint(self)
         repaint(self._drawer)
-        self._drawer.configure(
-            highlightbackground=ui.accent_primary if self._drawer_kind == "views" else ui.border
-        )
+        for surface in (
+            self._drawer, self._title.master, self._title, self._canvas, self._content, self._views
+        ):
+            surface.configure(bg=ui.surface)
+        self._paint_drawer_backdrop()
         for card in self._cards.values():
             card.configure(highlightcolor=ui.accent_primary, disabledforeground=ui.text_muted)
         self._last_state = None

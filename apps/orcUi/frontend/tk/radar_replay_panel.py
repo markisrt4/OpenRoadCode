@@ -7,6 +7,7 @@ import tkinter as tk
 from datetime import datetime
 from functools import partial
 
+from frontends.tk.navigation_rail_surface import draw_rail_backdrop
 from frontends.tk.touch_button import TouchButton as _TouchButton
 from ui.ui_widget import UiWidget
 
@@ -33,8 +34,9 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         on_zoom=None,
         zoom_value=16.5,
     ):
-        super().__init__(owner, bg=ui.control_background)
+        super().__init__(owner, bg=ui.surface)
         self.withdraw()
+        draw_rail_backdrop(self, lambda: ui)
         self.overrideredirect(True)
         self._owner_window = owner.winfo_toplevel()
         self._owner_panel = owner
@@ -52,17 +54,16 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         self._on_close = on_close
         self._closed = False
         self._tab = "radar"
-        self._body = tk.Frame(self, bg=ui.control_background, padx=12, pady=10)
-        self._body.pack(fill=tk.BOTH, expand=True)
+        self._body = tk.Frame(self, bg=ui.surface, padx=12, pady=10)
+        self._body.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         self._body.grid_columnconfigure(0, weight=1)
         title = self._row(self._body, 0)
-        self._header = self._label(title, "Radar controls", bold=True)
-        self._header.pack(side=tk.LEFT)
+        self._label(title, "Radar timeline", bold=True).pack(side=tk.LEFT)
         self._button(title, "Close  ×", on_close, width=100).pack(side=tk.RIGHT)
         summary = self._row(self._body, 1)
         self._visibility = self._button(summary, "Radar off", on_toggle, width=140)
         self._visibility.pack(side=tk.LEFT, padx=(0, 10))
-        self._timestamp = self._label(summary, "Turn radar on to load history")
+        self._timestamp = self._label(summary, "Turn radar on to load history", bold=True)
         self._timestamp.configure(wraplength=360, justify=tk.LEFT)
         self._timestamp.pack(side=tk.LEFT, fill=tk.X, expand=True)
         tabs = self._row(self._body, 2)
@@ -81,7 +82,11 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
             button.grid(row=0, column=column, sticky="ew", padx=(0, 4) if column == 0 else (4, 0))
             self._tab_buttons[key] = button
         self._pages = {
-            key: tk.Frame(self._body, bg=ui.control_background) for key in ("playback", "display")
+            key: tk.Frame(
+                self._body, bg=ui.surface_alt, padx=8, pady=5,
+                highlightthickness=1, highlightbackground=ui.border,
+            )
+            for key in ("playback", "display")
         }
         for page in self._pages.values():
             page.grid(row=3, column=0, sticky="nsew", pady=(6, 0))
@@ -97,7 +102,7 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
             variable=self._value,
             command=self._scrub,
             resolution=1,
-            bg=ui.control_background,
+            bg=playback.cget("bg"),
             fg=ui.control_text,
             troughcolor=ui.background,
             highlightthickness=0,
@@ -141,8 +146,10 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         self._data_status = self._label(self._body, "", small=True)
         self._data_status.configure(wraplength=540, justify=tk.LEFT, height=2)
         self._data_status.grid(row=4, column=0, sticky="ew", pady=(6, 0))
-        self._compact_body = tk.Frame(self, bg=ui.control_background, padx=12, pady=6)
+        self._compact_body = tk.Frame(self, bg=ui.surface, padx=12, pady=6)
         self._compact_body.grid_columnconfigure(0, weight=1)
+        self._compact_timestamp = self._label(self._compact_body, "", small=True, bold=True)
+        self._compact_timestamp.grid(row=0, column=0, columnspan=6, sticky="ew")
         self._compact_timeline = tk.Scale(
             self._compact_body,
             from_=0,
@@ -152,7 +159,7 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
             variable=self._value,
             command=self._scrub,
             resolution=1,
-            bg=ui.control_background,
+            bg=ui.surface,
             fg=ui.control_text,
             troughcolor=ui.background,
             highlightthickness=0,
@@ -160,7 +167,7 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
             sliderlength=48,
             width=24,
         )
-        self._compact_timeline.grid(row=0, column=0, sticky="ew", padx=(0, 10))
+        self._compact_timeline.grid(row=1, column=0, sticky="ew", padx=(0, 10))
         self._compact_actions = []
         for column, (text, callback, width) in enumerate(
             (
@@ -173,7 +180,7 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
             start=1,
         ):
             button = self._button(self._compact_body, text, callback, width=width)
-            button.grid(row=0, column=column, padx=2)
+            button.grid(row=1, column=column, padx=2)
             self._compact_actions.append(button)
         self._paint_choices(self._speed_buttons, speed_value)
         self._paint_choices(self._palette_buttons, classic)
@@ -191,7 +198,7 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         self.focus_set()
 
     def _row(self, parent, row):
-        frame = tk.Frame(parent, bg=self._ui.control_background)
+        frame = tk.Frame(parent, bg=parent.cget("bg"))
         frame.grid(row=row, column=0, sticky="ew", pady=3)
         return frame
 
@@ -199,7 +206,7 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         return tk.Label(
             parent,
             text=text,
-            bg=self._ui.control_background,
+            bg=parent.cget("bg"),
             fg=self._ui.control_text,
             anchor="w",
             wraplength=540,
@@ -208,7 +215,10 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         )
 
     def _button(self, parent, text, command, *, width=None):
-        return _TouchButton(parent, text, command, self._ui, width)
+        button = _TouchButton(parent, text, command, self._ui, width, outlined=True)
+        if self._owner_window.winfo_height() <= 520:
+            button.configure(height=42)
+        return button
 
     def _choices(self, parent, row, choices, callback):
         frame = self._row(parent, row)
@@ -255,12 +265,12 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         self._compact = compact
         if compact:
             self._body.pack_forget()
-            self._compact_body.pack(fill=tk.BOTH, expand=True)
+            self._compact_body.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
             if self.grab_current() is self:
                 self.grab_release()
         else:
             self._compact_body.pack_forget()
-            self._body.pack(fill=tk.BOTH, expand=True)
+            self._body.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
             self.grab_set()
             self.focus_set()
         self.update_idletasks()
@@ -379,7 +389,6 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         )
         self._paint_choices(self._palette_buttons, classic)
         self._forecast = forecast
-        self._header.configure(text="Futurecast · next 6 hours" if forecast else "Radar controls")
         if self._tab != "display":
             self._show_tab("futurecast" if forecast else "radar")
         self._paint_choices(self._zoom_buttons, zoom_value)
@@ -433,12 +442,17 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
             suffix = (
                 f"Forecast · +{max(0, delta)} min"
                 if forecast
-                else ("Latest" if index == len(times) - 1 else f"{max(0, -delta)} min ago")
+                else (
+                    "Live"
+                    if index == len(times) - 1 and not playing
+                    else f"Replay · {max(0, -delta)} min ago"
+                )
             )
-            label = f"{frame.strftime('%I:%M %p').lstrip('0')} · {suffix}"
+            label = f"{suffix}  ·  {frame.strftime('%I:%M %p').lstrip('0')}"
             if loading:
                 label += " · Loading…"
         self._timestamp.configure(text=label)
+        self._compact_timestamp.configure(text=label)
         self._oldest.configure(
             text=datetime.fromtimestamp(times[0]).strftime("%I:%M %p").lstrip("0")
             if times

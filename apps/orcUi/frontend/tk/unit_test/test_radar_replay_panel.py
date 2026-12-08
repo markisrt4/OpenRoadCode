@@ -26,7 +26,6 @@ def panel():
     view._compact_actions = [Mock() for _ in range(5)]
     view._set_compact = Mock()
     for name in (
-        "_header",
         "_data_status",
         "_visibility",
         "_timeline",
@@ -37,6 +36,7 @@ def panel():
         "_next",
         "_live",
         "_timestamp",
+        "_compact_timestamp",
         "_oldest",
         "_edge",
     ):
@@ -72,6 +72,15 @@ def test_controller_updates_select_choices_and_do_not_seek():
     assert view._play.configure_button.call_args.kwargs["state"] == tk.DISABLED
     assert view._previous.configure_button.call_args.kwargs["state"] == tk.DISABLED
     assert view._next.configure_button.call_args.kwargs["state"] == tk.DISABLED
+
+
+def test_frame_mode_is_present_in_both_timeline_layouts():
+    view = panel()
+    for index, forecast, mode in ((1, False, "Live"), (0, False, "Replay"), (1, True, "Forecast")):
+        view.render((100, 200), index, enabled=True, playing=False, forecast=forecast)
+        label = view._timestamp.configure.call_args.kwargs["text"]
+        assert label.startswith(mode)
+        view._compact_timestamp.configure.assert_called_with(text=label)
 
 
 def test_steps_and_scrubbing_remain_within_available_frames():
@@ -144,6 +153,7 @@ def test_hover_and_selected_buttons_remain_distinct_in_both_themes():
         button._ui = theme_bundle(mode).ui
         button._button = Mock()
         button._button.cget.return_value = tk.NORMAL
+        button._outlined = False
         button._selected = False
         button._hovered = False
         button._paint_background()

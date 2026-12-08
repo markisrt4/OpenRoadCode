@@ -196,7 +196,7 @@ class NavigationRadarControls:
             self._radar_visible_var.set(self._radar_enabled)
         self._radar_quick_toggle.configure(
             text="Radar On" if self._radar_enabled else "Radar Off",
-            fg=ui.text,
+            fg=ui.accent_success if self._radar_enabled else ui.text,
             bg=ui.surface if self._radar_enabled else ui.control_background,
             highlightbackground=ui.accent_primary if self._radar_enabled else ui.border,
         )

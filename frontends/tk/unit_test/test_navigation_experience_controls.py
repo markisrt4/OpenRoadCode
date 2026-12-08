@@ -205,6 +205,18 @@ def test_weather_controls_stay_in_toolbar_and_drawer_uses_swipe(layout):
     handler.request_experience.assert_not_called()
 
 
+@pytest.mark.parametrize("size", ["1280x720", "800x480"])
+def test_weather_group_sits_between_places_and_views(layout, size):
+    root, _, bar, _ = layout
+    root.geometry(size)
+    for label in ("Weather", "Radar Off", "Timeline"):
+        tk.Button(bar.overlay_frame, text=label).pack(side=tk.LEFT)
+    root.update()
+    group = bar.overlay_frame
+    assert bar.places_button.winfo_rootx() + bar.places_button.winfo_width() < group.winfo_rootx()
+    assert group.winfo_rootx() + group.winfo_width() < bar.views_button.winfo_rootx()
+
+
 def test_close_waze_only_appears_for_retained_session(layout):
     root, _, bar, handler = layout
     bar.show_drawer("views")

@@ -21,15 +21,20 @@ class TouchButton(tk.Frame, UiWidget):
         command: Callable[[], object] | None,
         ui: UiTheme,
         width: int | None = None,
+        *,
+        outlined: bool = False,
     ) -> None:
         super().__init__(
             parent,
             bg=ui.control_background,
             height=50,
             width=width or 0,
+            highlightthickness=1 if outlined else 0,
+            highlightbackground=ui.border,
         )
         self.pack_propagate(False)
         self._ui = ui
+        self._outlined = outlined
         self._selected = False
         self._hovered = False
         self._button = tk.Button(
@@ -59,15 +64,19 @@ class TouchButton(tk.Frame, UiWidget):
     def _paint_background(self) -> None:
         enabled = self._button.cget("state") != tk.DISABLED
         selected = self._selected and enabled
+        if self._outlined:
+            self.configure(
+                highlightbackground=self._ui.accent_primary if selected else self._ui.border
+            )
         if selected:
-            background = self._ui.control_active
+            background = self._ui.surface_alt if self._outlined else self._ui.control_active
         elif self._hovered and enabled:
             background = self._ui.border
         else:
             background = self._ui.control_background
         self._button.configure(
             bg=background,
-            activebackground=self._ui.control_active if selected else self._ui.border,
+            activebackground=background if selected else self._ui.border,
         )
 
     def configure_button(self, **options: Any) -> None:

@@ -12,6 +12,7 @@ from frontends.common.weather_overlay_format import (
     model_status,
     route_weather_label,
 )
+from frontends.tk.navigation_rail_surface import draw_rail_backdrop
 from frontends.tk.touch_button import TouchButton
 from ui.ui_widget import UiWidget
 from ui.weather.weather_overlay_controls_if import WeatherOverlayControlsIf
@@ -159,21 +160,22 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             return
         self._panel.close_radar_menu()
         ui = self._theme().ui
-        popup = self._popup = tk.Toplevel(self._panel, bg=ui.control_background)
+        popup = self._popup = tk.Toplevel(self._panel, bg=ui.surface)
         popup.withdraw()
+        draw_rail_backdrop(popup, lambda: ui)
         popup.overrideredirect(True)
         root = self._panel.winfo_toplevel()
         popup.transient(root)
         self._weather_compact = False
-        body = self._popup_body = tk.Frame(popup, bg=ui.control_background, padx=12, pady=10)
-        body.pack(fill=tk.BOTH, expand=True)
+        body = self._popup_body = tk.Frame(popup, bg=ui.surface, padx=12, pady=10)
+        body.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         body.grid_columnconfigure(0, weight=1)
 
         def label(parent, text, *, height=0):
             item = tk.Label(
                 parent,
                 text=text,
-                bg=ui.control_background,
+                bg=parent.cget("bg"),
                 fg=ui.text,
                 font=("Sans", 11),
                 anchor="w",
@@ -185,19 +187,22 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             return item
 
         def button(parent, text, command, *, width=None):
-            return TouchButton(parent, text, command, ui, width)
+            widget = TouchButton(parent, text, command, ui, width, outlined=True)
+            if root.winfo_height() <= 520:
+                widget.configure(height=42)
+            return widget
 
-        title = tk.Frame(body, bg=ui.control_background)
+        title = tk.Frame(body, bg=ui.surface)
         title.grid(row=0, column=0, sticky="ew", pady=(0, 6))
         tk.Label(
             title,
-            text="Weather controls",
-            bg=ui.control_background,
+            text="Weather",
+            bg=ui.surface,
             fg=ui.text,
             font=("Sans", 14, "bold"),
         ).pack(side=tk.LEFT)
         button(title, "Close  ×", self._close_popup, width=110).pack(side=tk.RIGHT)
-        tabs = tk.Frame(body, bg=ui.control_background)
+        tabs = tk.Frame(body, bg=ui.surface)
         tabs.grid(row=1, column=0, sticky="ew", pady=(0, 6))
         self._weather_tabs = {}
         self._weather_pages = {}
@@ -208,7 +213,10 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             tab = button(tabs, caption, partial(self._show_weather_tab, key))
             tab.grid(row=0, column=column, sticky="ew", padx=3)
             self._weather_tabs[key] = tab
-            page = tk.Frame(body, bg=ui.control_background)
+            page = tk.Frame(
+                body, bg=ui.surface_alt, padx=8, pady=6,
+                highlightthickness=1, highlightbackground=ui.border,
+            )
             page.grid(row=2, column=0, sticky="nsew")
             self._weather_pages[key] = page
         map_tab, route_tab, city_tab = (
@@ -223,7 +231,7 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         self._radar_toggle.pack(fill=tk.X, pady=3)
         self._map_var = tk.StringVar(popup, value=self._model_state.kind)
         label(map_tab, "Model forecast · choose one heatmap")
-        choices = tk.Frame(map_tab, bg=ui.control_background)
+        choices = tk.Frame(map_tab, bg=ui.surface_alt)
         choices.pack(fill=tk.X, pady=3)
         self._model_buttons = {}
         for column, (kind, caption) in enumerate(
@@ -236,7 +244,7 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             choice.grid(row=0, column=column, sticky="ew", padx=3)
             self._model_buttons[kind] = (choice, caption)
         self._map_status = label(map_tab, "", height=2)
-        self._legend = tk.Frame(map_tab, bg=ui.control_background)
+        self._legend = tk.Frame(map_tab, bg=ui.surface_alt)
         self._legend.pack(fill=tk.X, pady=4)
         button(
             map_tab, "Refresh model overlay", self._refresh_map_weather if self._handler else None
@@ -252,7 +260,7 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         )
         self._route_toggle.pack(fill=tk.X, pady=3)
         self._layer_vars, self._layer_buttons = {}, {}
-        layer_row = tk.Frame(route_tab, bg=ui.control_background)
+        layer_row = tk.Frame(route_tab, bg=ui.surface_alt)
         layer_row.pack(fill=tk.X, pady=3)
         for column, (key, caption) in enumerate(
             (("temperature", "Temperature"), ("rain", "Precip %"), ("wind", "Wind"))
@@ -270,14 +278,14 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             self._layer_buttons[key] = (choice, caption)
         label(route_tab, "Weather at estimated arrivals · no live traffic or stops")
         self._status_label = label(route_tab, "", height=2)
-        details = tk.Frame(route_tab, bg=ui.control_background)
+        details = tk.Frame(route_tab, bg=ui.surface_alt)
         details.pack(fill=tk.X, pady=3)
         self._details = tk.Text(
             details,
             height=4,
             width=1,
             wrap=tk.WORD,
-            bg=ui.control_background,
+            bg=ui.surface,
             fg=ui.text,
             relief=tk.FLAT,
             font=("Sans", 12),
@@ -285,7 +293,7 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             bd=0,
             highlightthickness=0,
         )
-        arrows = tk.Frame(details, bg=ui.control_background)
+        arrows = tk.Frame(details, bg=ui.surface_alt)
         arrows.pack(side=tk.RIGHT, fill=tk.Y, padx=(6, 0))
         for text, delta in (("▲", -3), ("▼", 3)):
             button(
@@ -304,10 +312,10 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             self._city_controls = CityWeatherControls(city_tab, self._handler, self._city_state, ui)
         else:
             label(city_tab, "City weather is unavailable.")
-        self._city_playback_bar = tk.Frame(popup, bg=ui.control_background, padx=12, pady=6)
+        self._city_playback_bar = tk.Frame(popup, bg=ui.surface, padx=12, pady=6)
         self._city_playback_time = tk.Label(
             self._city_playback_bar,
-            bg=ui.control_background,
+            bg=ui.surface,
             fg=ui.text,
             font=("Sans", 13),
             anchor="w",
@@ -343,12 +351,12 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         popup = self._popup
         if compact:
             self._popup_body.pack_forget()
-            self._city_playback_bar.pack(fill=tk.BOTH, expand=True)
+            self._city_playback_bar.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
             if popup.grab_current() is popup:
                 popup.grab_release()
         else:
             self._city_playback_bar.pack_forget()
-            self._popup_body.pack(fill=tk.BOTH, expand=True)
+            self._popup_body.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
             popup.grab_set()
             popup.focus_set()
         popup.update_idletasks()
