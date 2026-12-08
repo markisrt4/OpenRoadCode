@@ -47,7 +47,7 @@ restore_installed_service() {
 if [[ "${OPENROADCODE_INSTALLED_SERVICE:-0}" != 1 ]] \
         && command -v systemctl >/dev/null 2>&1 \
         && systemctl is-active --quiet "$SERVICE_NAME"; then
-    "$PYTHON_BIN" "$PROJECT_ROOT/scripts/dependency_revisions.py" check libnavigationforge --project-root "$PROJECT_ROOT"
+    "$PYTHON_BIN" "$PROJECT_ROOT/scripts/dependency_revisions.py" check libnavigationforge --environment runtime --project-root "$PROJECT_ROOT"
     echo "Temporarily stopping installed $SERVICE_NAME for foreground navigation..."
     if ! service_control stop; then
         echo "Unable to stop $SERVICE_NAME; its command and location ports remain owned." >&2

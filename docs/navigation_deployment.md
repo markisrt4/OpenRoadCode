@@ -369,9 +369,21 @@ neither the Forge CI quality environment nor native packages for Git checks.
 For editable development, install a clean local checkout at the declared
 commit using the same interpreter and `python -m pip install --no-deps -e
 /path/to/checkout`. Its Git `origin` must match the declared repository.
-Synchronization preserves local and editable installs. Save your work and
-select the declared revision before restarting. A non-editable install from
-a local directory does not provide exact Git provenance.
+Default synchronization protects local wheels and editable installs. The startup
+diagnostic identifies the Python environment and includes `--replace-local`
+when replacement requires your approval. To preview and then apply the repair,
+substitute the interpreter path printed by the launcher.
+
+```sh
+git switch feature/flight-camera
+python scripts/dependency_revisions.py sync --python /path/to/runtime/bin/python --environment runtime --dry-run --replace-local libnavigationforge
+python scripts/dependency_revisions.py sync --python /path/to/runtime/bin/python --environment runtime --replace-local libnavigationforge
+```
+
+This installs the revision in `pyproject.toml` and verifies it afterward.
+The source checkout and its uncommitted changes are preserved. Use a separate
+runtime virtual environment to keep the editable package active for
+development. The quality environment is labeled separately in diagnostics.
 
 ```mermaid
 flowchart LR

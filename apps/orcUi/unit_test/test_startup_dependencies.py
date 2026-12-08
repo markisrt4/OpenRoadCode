@@ -164,8 +164,9 @@ def test_musicforge_installer_uses_explicit_python_without_running_real_pip(tmp_
     assert "musicforge.analysis import MusicAnalyzer" in recorded
 
 
+@pytest.mark.parametrize("local", [False, True])
 def test_stale_navigation_revision_stops_before_loading_virtual_flight_controller(
-    monkeypatch, capsys
+    monkeypatch, capsys, tmp_path, local
 ):
     from scripts.runtime_dependencies import ROOT
 
@@ -173,7 +174,9 @@ def test_stale_navigation_revision_stops_before_loading_virtual_flight_controlle
     stale = "f" * 40
     old_navigation = Mock(version="0.1.0")
     old_navigation.read_text.return_value = json.dumps(
-        {"url": "https://" + pin.source, "vcs_info": {"vcs": "git", "commit_id": stale}}
+        {"url": (tmp_path / "stale.whl").as_uri(), "archive_info": {}}
+        if local
+        else {"url": "https://" + pin.source, "vcs_info": {"vcs": "git", "commit_id": stale}}
     )
     original_distribution = dependency_revisions.metadata.distribution
 
@@ -202,9 +205,12 @@ def test_stale_navigation_revision_stops_before_loading_virtual_flight_controlle
     for text in (
         pin.name,
         pin.revision,
-        stale,
+        "unknown provenance" if local else stale,
         entry.sys.executable,
         "dependency_revisions.py sync",
     ):
         assert text in message
+    assert ("--replace-local" in message) == local
+    assert "--environment runtime libnavigationforge" in message
+    assert "Python (runtime" in message or "selected for runtime" in message
     assert "Traceback" not in message
