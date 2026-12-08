@@ -168,10 +168,17 @@ class MapCameraRuntime:
         if (
             state is None
             or not state.has_fix
-            or not 0 <= (clock() - state.received_at).total_seconds() <= max_age_seconds
             or state.latitude_deg is None
             or state.longitude_deg is None
         ):
+            return None
+        # Older snapshots store local wall time, while newer sources include an
+        # explicit UTC offset. Compare both as absolute instants.
+        try:
+            age_seconds = clock().timestamp() - state.received_at.timestamp()
+        except (OSError, OverflowError, ValueError):
+            return None
+        if not 0 <= age_seconds <= max_age_seconds:
             return None
         return GeoPoint(
             latitude_rad=math.radians(state.latitude_deg),

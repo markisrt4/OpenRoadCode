@@ -5,7 +5,7 @@
 
 import math
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -86,6 +86,23 @@ class MapCameraCacheTest(unittest.TestCase):
             )
 
             self.assertIsNone(point)
+
+    def test_utc_cached_position_can_seed_camera_with_a_local_clock(self) -> None:
+        received = datetime(2026, 9, 1, 12, tzinfo=timezone.utc)
+        with TemporaryDirectory() as directory:
+            cache_dir = Path(directory)
+            PositionSnapshotCache(PersistentCache(cache_dir)).store(
+                PositionState(
+                    received_at=received, latitude_deg=42.8, longitude_deg=-83.0, fix_mode=3
+                )
+            )
+            for age, expected in ((-1, False), (30, True), (61, False)):
+                with self.subTest(age=age):
+                    local_now = datetime.fromtimestamp(received.timestamp() + age)
+                    point = MapCameraRuntime._load_cached_center(
+                        cache_dir, clock=lambda: local_now, max_age_seconds=60
+                    )
+                    self.assertEqual(point is not None, expected)
 
     def test_cache_miss_does_not_publish_placeholder_camera(self) -> None:
         renderer = FakeRenderer()
