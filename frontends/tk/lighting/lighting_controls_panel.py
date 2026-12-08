@@ -10,7 +10,10 @@ from typing import Any
 
 from frontends.tk.widgets.color_wheel import ColorWheel, Rgb
 from ui.lighting import (
+    LightingCapabilities,
     LightingColor,
+    LightingOperation,
+    LightingOption,
     LightingRequestHandlerIf,
     LightingState,
 )
@@ -27,13 +30,14 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         theme: dict[str, Any],
     ) -> None:
         self._handler: LightingRequestHandlerIf | None = None
-        self._theme = theme
         self._colors = theme["colors"]
         self._layout = theme["layout"]
         self._style = theme["profiles"]["default"]
         self._presets = theme["color_presets"]
-        self._patterns = theme["patterns"]
-        self._music_modes = theme["music_modes"]
+        self._capabilities = LightingCapabilities()
+        self._controls: dict[LightingOperation, list[tk.Widget]] = {
+            operation: [] for operation in LightingOperation
+        }
 
         super().__init__(parent, bg=self._colors["background"])
 
@@ -41,39 +45,84 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         self._brightness = tk.IntVar(value=initial_brightness)
         self._brightness_text = tk.StringVar(value=f"{initial_brightness}%")
         self._status = tk.StringVar(value=self._layout["connecting_text"])
-        self._pattern_name = tk.StringVar(value=self._patterns[0][0])
-        self._music_name = tk.StringVar(value=self._music_modes[0][0])
+        self._pattern_name = tk.StringVar()
+        self._music_name = tk.StringVar()
         self._brightness_after_id: str | None = None
         self._status_label: tk.Label | None = None
 
         self._build_ui()
+        self._update_controls()
 
     def set_lighting_request_handler(
         self,
         handler: LightingRequestHandlerIf | None,
     ) -> None:
         self._handler = handler
+        if handler is None:
+            self._cancel_brightness()
+        self._update_controls()
 
     def set_lighting_state(self, state: LightingState | None) -> None:
+        self._capabilities = state.capabilities if state is not None else LightingCapabilities()
+        self._update_controls()
         if state is None:
             self._set_status(self._layout["connecting_text"], self._colors["muted_text"])
             return
 
-        if state.error_message:
-            self._set_status(state.error_message, self._colors["error"])
-        else:
-            self._set_status(
-                state.status_message
-                or (
-                    self._layout["connected_text"]
-                    if state.connected
-                    else self._layout["connecting_text"]
-                ),
-                self._colors["ok"] if state.connected else self._colors["muted_text"],
+        error = state.error_message or state.connection_error
+        status = (
+            error
+            or (self._layout["working_text"] if state.pending_operations else None)
+            or state.status_message
+            or state.connection.value.replace("_", " ").capitalize()
+        )
+        color = self._colors["ok"] if state.connected else self._colors["muted_text"]
+        self._set_status(status, self._colors["error"] if error else color)
+        if state.color is not None and LightingOperation.COLOR not in state.pending_operations:
+            self._color_wheel.set_color((state.color.red, state.color.green, state.color.blue))
+        if (
+            state.brightness_percent is not None
+            and self._brightness_after_id is None
+            and LightingOperation.BRIGHTNESS not in state.pending_operations
+        ):
+            self._brightness.set(state.brightness_percent)
+            self._brightness_text.set(f"{state.brightness_percent}%")
+        if LightingOperation.PATTERN not in state.pending_operations:
+            self._select_option(self._pattern, self._capabilities.patterns, state.pattern_index)
+        if LightingOperation.MUSIC not in state.pending_operations:
+            self._select_option(self._music, self._capabilities.music_modes, state.music_mode)
+
+    def _update_controls(self) -> None:
+        capabilities = self._capabilities
+        for operation, supported in (
+            (LightingOperation.POWER, capabilities.power),
+            (LightingOperation.COLOR, capabilities.rgb),
+            (LightingOperation.BRIGHTNESS, capabilities.brightness),
+            (LightingOperation.PATTERN, bool(capabilities.patterns)),
+        ):
+            for widget in self._controls[operation]:
+                widget.configure(state="normal" if self._handler and supported else "disabled")
+        self._color_wheel.configure(
+            state="normal" if self._handler and capabilities.rgb else "disabled"
+        )
+        for widget, options in (
+            (self._pattern, capabilities.patterns),
+            (self._music, capabilities.music_modes),
+        ):
+            widget.configure(
+                state="readonly" if self._handler and options else "disabled",
+                values=tuple(option.label for option in options),
             )
-        self._color_wheel.set_color((state.color.red, state.color.green, state.color.blue))
-        self._brightness.set(state.brightness_percent)
-        self._brightness_text.set(f"{state.brightness_percent}%")
+
+    @staticmethod
+    def _select_option(
+        widget: ttk.Combobox, options: tuple[LightingOption, ...], selected: int | None
+    ) -> None:
+        for index, option in enumerate(options):
+            if option.identifier == selected:
+                widget.current(index)
+                return
+        widget.set("")
 
     def _build_ui(self) -> None:
         self.columnconfigure(
@@ -134,13 +183,15 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         for column in range(self._layout["power_columns"]):
             power.columnconfigure(column, weight=self._layout["fill_weight"])
 
-        self._button(
+        power_on = self._button(
             power,
             self._layout["power_on_text"],
             lambda: self._request(
                 lambda handler: handler.request_power(True),
             ),
-        ).grid(
+        )
+        self._controls[LightingOperation.POWER].append(power_on)
+        power_on.grid(
             row=self._layout["control_row"],
             column=self._layout["left_column"],
             sticky=self._layout["horizontal_sticky"],
@@ -149,13 +200,15 @@ class LightingControlsPanel(tk.Frame, UiWidget):
             ipady=self._style["power_button_ipady"],
         )
 
-        self._button(
+        power_off = self._button(
             power,
             self._layout["power_off_text"],
             lambda: self._request(
                 lambda handler: handler.request_power(False),
             ),
-        ).grid(
+        )
+        self._controls[LightingOperation.POWER].append(power_off)
+        power_off.grid(
             row=self._layout["control_row"],
             column=self._layout["right_column"],
             sticky=self._layout["horizontal_sticky"],
@@ -262,6 +315,7 @@ class LightingControlsPanel(tk.Frame, UiWidget):
             length=self._style["brightness_length"],
             showvalue=False,
         )
+        self._controls[LightingOperation.BRIGHTNESS].append(scale)
         scale.grid(
             row=self._layout["brightness_scale_row"],
             column=self._layout["left_column"],
@@ -290,7 +344,7 @@ class LightingControlsPanel(tk.Frame, UiWidget):
                 else self._colors["text"]
             )
 
-            tk.Button(
+            button = tk.Button(
                 frame,
                 text=name,
                 bg=color_hex,
@@ -305,7 +359,9 @@ class LightingControlsPanel(tk.Frame, UiWidget):
                     lambda handler: handler.request_color(c),
                 ),
                 highlightthickness=0,
-            ).grid(
+            )
+            self._controls[LightingOperation.COLOR].append(button)
+            button.grid(
                 row=row,
                 column=column,
                 sticky=self._layout["horizontal_sticky"],
@@ -343,20 +399,19 @@ class LightingControlsPanel(tk.Frame, UiWidget):
             self._style["effect_label_pady"],
         )
 
-        pattern = ttk.Combobox(
+        self._pattern = ttk.Combobox(
             frame,
             textvariable=self._pattern_name,
-            values=[name for name, _ in self._patterns],
             state=self._layout["readonly_state"],
             font=self._style["combobox_font"],
         )
-        pattern.grid(
+        self._pattern.grid(
             row=self._layout["effect_combo_row"],
             column=self._layout["main_column"],
             sticky=self._layout["horizontal_sticky"],
             ipady=self._style["combobox_ipady"],
         )
-        pattern.bind(
+        self._pattern.bind(
             self._layout["combobox_event"],
             lambda _event: self._on_pattern_selected(),
         )
@@ -368,20 +423,19 @@ class LightingControlsPanel(tk.Frame, UiWidget):
             self._style["music_label_pady"],
         )
 
-        music = ttk.Combobox(
+        self._music = ttk.Combobox(
             frame,
             textvariable=self._music_name,
-            values=[name for name, _ in self._music_modes],
             state=self._layout["readonly_state"],
             font=self._style["combobox_font"],
         )
-        music.grid(
+        self._music.grid(
             row=self._layout["music_combo_row"],
             column=self._layout["main_column"],
             sticky=self._layout["horizontal_sticky"],
             ipady=self._style["combobox_ipady"],
         )
-        music.bind(
+        self._music.bind(
             self._layout["combobox_event"],
             lambda _event: self._on_music_selected(),
         )
@@ -396,11 +450,13 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         for column in range(self._layout["quick_columns"]):
             quick.columnconfigure(column, weight=self._layout["fill_weight"])
 
-        self._button(
+        rainbow = self._button(
             quick,
             self._layout["rainbow_text"],
             lambda: self._set_pattern_by_name(self._layout["rainbow_pattern"]),
-        ).grid(
+        )
+        self._controls[LightingOperation.PATTERN].append(rainbow)
+        rainbow.grid(
             row=self._layout["row_zero"],
             column=self._layout["left_column"],
             sticky=self._layout["horizontal_sticky"],
@@ -408,11 +464,13 @@ class LightingControlsPanel(tk.Frame, UiWidget):
             ipady=self._style["quick_button_ipady"],
         )
 
-        self._button(
+        strobe = self._button(
             quick,
             self._layout["strobe_text"],
             lambda: self._set_pattern_by_name(self._layout["strobe_pattern"]),
-        ).grid(
+        )
+        self._controls[LightingOperation.PATTERN].append(strobe)
+        strobe.grid(
             row=self._layout["row_zero"],
             column=self._layout["right_column"],
             sticky=self._layout["horizontal_sticky"],
@@ -493,63 +551,44 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         self._brightness.set(brightness)
         self._brightness_text.set(f"{brightness}%")
 
-        if self._brightness_after_id is not None:
-            self.after_cancel(self._brightness_after_id)
-
+        self._cancel_brightness()
         self._brightness_after_id = self.after(
             self._layout["brightness_debounce_ms"],
-            lambda b=brightness: self._request(
-                lambda handler: handler.request_brightness(b),
-            ),
+            lambda: self._submit_brightness(brightness),
         )
+
+    def _submit_brightness(self, brightness: int) -> None:
+        self._brightness_after_id = None
+        self._request(lambda handler: handler.request_brightness(brightness))
 
     def _on_pattern_selected(self) -> None:
-        selected = self._pattern_name.get()
-        for name, index in self._patterns:
-            if name == selected:
-                self._request(
-                    lambda handler, value=index: handler.request_pattern(value),
-                )
-                return
+        index = self._pattern.current()
+        if 0 <= index < len(self._capabilities.patterns):
+            option = self._capabilities.patterns[index]
+            self._request(lambda handler: handler.request_pattern(option.identifier))
 
     def _on_music_selected(self) -> None:
-        selected = self._music_name.get()
-        for name, index in self._music_modes:
-            if name == selected:
-                self._request(
-                    lambda handler, value=index: handler.request_music_mode(value),
-                )
-                return
+        index = self._music.current()
+        if 0 <= index < len(self._capabilities.music_modes):
+            option = self._capabilities.music_modes[index]
+            self._request(lambda handler: handler.request_music_mode(option.identifier))
 
     def _set_pattern_by_name(self, name: str) -> None:
-        self._pattern_name.set(name)
-        self._on_pattern_selected()
+        for option in self._capabilities.patterns:
+            if option.label == name:
+                self._request(lambda handler: handler.request_pattern(option.identifier))
+                return
 
-    def _request(
-        self,
-        request: Callable[[LightingRequestHandlerIf], None],
-    ) -> None:
-        self._set_status(
-            self._layout["working_text"],
-            self._colors["muted_text"],
-        )
-        handler = self._handler
-        if handler is None:
-            return
-        try:
-            request(handler)
-        except Exception as exc:
-            self._set_status(
-                f"Lighting request failed: {exc}",
-                self._colors["error"],
-            )
+    def _request(self, request: Callable[[LightingRequestHandlerIf], None]) -> None:
+        if self._handler is not None:
+            request(self._handler)
 
     def _set_status(self, text: str, color: str) -> None:
         self._status.set(text)
         if self._status_label is not None:
             self._status_label.configure(fg=color)
 
-    def destroy(self) -> None:
+    def _cancel_brightness(self) -> None:
         if self._brightness_after_id is not None:
             try:
                 self.after_cancel(self._brightness_after_id)
@@ -557,4 +596,6 @@ class LightingControlsPanel(tk.Frame, UiWidget):
                 pass
             self._brightness_after_id = None
 
+    def destroy(self) -> None:
+        self._cancel_brightness()
         super().destroy()

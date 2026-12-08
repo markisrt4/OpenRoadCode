@@ -147,7 +147,11 @@ class CarUiFrontend(tk.Tk, UiIf, UiEventHandlerIf, ScreenNavigatorIf):
             return
         self._closed = True
         try:
-            self.composition.lifecycle.stop()
+            try:
+                if self.composition.close_lighting is not None:
+                    self.composition.close_lighting()
+            finally:
+                self.composition.lifecycle.stop()
         finally:
             try:
                 self.quit()

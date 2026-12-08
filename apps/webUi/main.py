@@ -140,7 +140,7 @@ def _create_music_analysis() -> tuple[MusicAnalysisSession, WebMusicReactiveLigh
     fanout = MusicAnalysisFanout((reactive_lighting.update,))
     return (
         MusicAnalysisSession(sources, consumer=fanout),
-        WebMusicReactiveLightingSession(reactive_lighting),
+        WebMusicReactiveLightingSession(reactive_lighting, close_controller=controller.close),
     )
 
 
@@ -170,7 +170,10 @@ app = create_web_frontend(
 
 
 def _close_messaging() -> None:
-    audio_session.stop()
+    try:
+        audio_session.stop()
+    finally:
+        music_reactive_lighting_session.close()
     bus_dispatcher.close()
     if periodic_position_publisher is not None:
         periodic_position_publisher.close()

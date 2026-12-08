@@ -13,6 +13,7 @@ from controllers.lighting.music_reactive_lighting import (
     MusicReactiveLighting,
     MusicReactiveLightingMapper,
 )
+from ui.lighting import LightingMode
 
 
 def test_mapper_uses_summary_bands_for_color_and_level_for_brightness() -> None:
@@ -55,7 +56,7 @@ def test_reactive_lighting_defaults_disabled() -> None:
 
     assert reactive.is_enabled is False
     assert reactive.update(MusicAnalysisState(level=1.0, bass=1.0)) == ()
-    assert controller.current_state().color == RgbColor(255, 255, 255)
+    assert controller.current_state().color is None
 
 
 def test_update_ignores_frames_while_controller_is_disconnected() -> None:
@@ -69,7 +70,7 @@ def test_update_ignores_frames_while_controller_is_disconnected() -> None:
     commands = reactive.update(MusicAnalysisState(level=1.0, bass=1.0))
 
     assert commands == ()
-    assert controller.current_state().color == RgbColor(255, 255, 255)
+    assert controller.current_state().color is None
 
 
 def test_update_applies_color_and_brightness_to_connected_controller() -> None:
@@ -85,9 +86,10 @@ def test_update_applies_color_and_brightness_to_connected_controller() -> None:
     for command in commands:
         command.result()
 
-    assert len(commands) == 2
+    assert len(commands) == 1
     assert controller.current_state().color == RgbColor(0, 0, 255)
     assert controller.current_state().brightness_percent == 60
+    assert controller.current_state().active_mode is LightingMode.HOST_MUSIC
 
 
 def test_update_rate_limits_transport_commands() -> None:
@@ -101,13 +103,13 @@ def test_update_rate_limits_transport_commands() -> None:
         clock=lambda: now[0],
     )
 
-    assert len(reactive.update(MusicAnalysisState(level=0.2, bass=1.0))) == 2
+    assert len(reactive.update(MusicAnalysisState(level=0.2, bass=1.0))) == 1
     now[0] = 10.02
     assert reactive.update(MusicAnalysisState(level=0.8, treble=1.0)) == ()
     assert controller.current_state().color == RgbColor(255, 0, 0)
 
     now[0] = 10.06
-    assert len(reactive.update(MusicAnalysisState(level=0.8, treble=1.0))) == 2
+    assert len(reactive.update(MusicAnalysisState(level=0.8, treble=1.0))) == 1
     assert controller.current_state().color == RgbColor(0, 0, 255)
 
 
@@ -121,7 +123,7 @@ def test_update_skips_unchanged_output() -> None:
     )
     analysis = MusicAnalysisState(level=0.5, mid=1.0)
 
-    assert len(reactive.update(analysis)) == 2
+    assert len(reactive.update(analysis)) == 1
     assert reactive.update(analysis) == ()
 
 
@@ -137,13 +139,13 @@ def test_enabling_resets_cached_output_and_rate_limit() -> None:
     )
     analysis = MusicAnalysisState(level=0.5, mid=1.0)
 
-    assert len(reactive.update(analysis)) == 2
+    assert len(reactive.update(analysis)) == 1
     reactive.set_enabled(False)
     assert reactive.update(analysis) == ()
 
     reactive.set_enabled(True)
     assert reactive.is_enabled is True
-    assert len(reactive.update(analysis)) == 2
+    assert len(reactive.update(analysis)) == 1
 
 
 def test_reset_allows_same_output_to_be_reapplied() -> None:
@@ -156,6 +158,31 @@ def test_reset_allows_same_output_to_be_reapplied() -> None:
     )
     analysis = MusicAnalysisState(level=0.5, mid=1.0)
 
-    assert len(reactive.update(analysis)) == 2
+    assert len(reactive.update(analysis)) == 1
     reactive.reset()
-    assert len(reactive.update(analysis)) == 2
+    assert len(reactive.update(analysis)) == 1
+
+
+def test_manual_modes_revoke_host_ownership_until_reenabled() -> None:
+    controller = DummyLightingController()
+    controller.connect().result()
+    reactive = MusicReactiveLighting(controller, enabled=True, update_interval_seconds=0.0)
+    analysis = MusicAnalysisState(level=0.5, bass=1.0)
+    assert reactive.update(analysis)
+    controller.set_music_mode(2).result()
+    assert not reactive.is_enabled
+    assert reactive.update(analysis) == ()
+    assert controller.current_state().active_mode is LightingMode.DEVICE_MUSIC
+
+    reactive.set_enabled(True)
+    assert reactive.update(analysis)
+    controller.set_brightness(25).result()
+    assert controller.current_state().active_mode is LightingMode.HOST_MUSIC
+    controller.set_power(False).result()
+    assert reactive.update(MusicAnalysisState(level=1.0, treble=1.0)) == ()
+    controller.set_power(True).result()
+    assert controller.current_state().active_mode is LightingMode.HOST_MUSIC
+
+    reactive.set_enabled(False)
+    assert controller.current_state().active_mode is LightingMode.STATIC_RGB
+    assert reactive.update(analysis) == ()

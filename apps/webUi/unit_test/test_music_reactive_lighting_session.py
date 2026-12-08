@@ -43,3 +43,19 @@ def test_session_controls_reactive_lighting() -> None:
     }
 
     assert session.set_enabled(False)["enabled"] is False
+
+
+def test_web_session_closes_the_composed_controller() -> None:
+    controller = DummyLightingController()
+    controller.connect().result()
+    session = WebMusicReactiveLightingSession(
+        MusicReactiveLighting(controller),
+        close_controller=controller.close,
+    )
+    session.set_enabled(True)
+    session.close()
+    session.close()
+
+    assert session.state() == {"available": False, "enabled": False, "connected": False}
+    with pytest.raises(RuntimeError, match="closed"):
+        controller.set_power(True).result()

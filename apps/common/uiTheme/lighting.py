@@ -124,22 +124,4 @@ LIGHTING_PANEL_THEME = {
         {"name": "Amber", "hex": "#ffb020", "rgb": (255, 120, 0)},
         {"name": "Purple", "hex": "#b455ff", "rgb": (160, 0, 255)},
     ),
-    "patterns": (
-        ("Off", 0),
-        ("Dreaming", 1),
-        ("7 Color Flow", 3),
-        ("Trail 7 Color", 23),
-        ("Stream 7 Color", 39),
-        ("Curtain 7 Color", 57),
-        ("Hop 7 Color", 75),
-        ("Strobe 7 Color", 78),
-        ("Gradual 7 Color", 81),
-    ),
-    "music_modes": (
-        ("Off", 0),
-        ("Music EQ 1", 1),
-        ("Music EQ 2", 2),
-        ("Music EQ 3", 3),
-        ("Music EQ 4", 4),
-    ),
 }

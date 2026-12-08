@@ -77,6 +77,8 @@ class BleakGattTransport(BleGattTransportIf):
         self._state_lock = Lock()
         self._intentional_disconnect = False
         self._resolved_address = self._address
+        self._resolved_name: str | None = None
+        self._connection_generation = 0
 
     def current_state(self) -> BleGattState:
         with self._state_lock:
@@ -146,6 +148,7 @@ class BleakGattTransport(BleGattTransportIf):
             else await self._discover_target()
         )
         self._client = client
+        self._connection_generation += 1
         self._set_state(BleGattStatus.CONNECTED)
 
     async def _connect_address(self) -> BleakClientType:
@@ -184,17 +187,20 @@ class BleakGattTransport(BleGattTransportIf):
                 await client.connect()
                 if self._has_target_characteristic(client):
                     self._resolved_address = device.address
+                    self._resolved_name = device.name or getattr(advertisement, "local_name", None)
                     if self._diagnostics is not None:
                         self._diagnostics.emit(logging.DEBUG, "device_found")
                     return client
                 await client.disconnect()
                 errors.append(f"{device.address} ({name}): characteristic absent")
-            except Exception as exc:
+            except (Exception, asyncio.CancelledError) as exc:
                 try:
                     if client.is_connected:
                         await client.disconnect()
                 except Exception:
                     pass
+                if isinstance(exc, asyncio.CancelledError):
+                    raise
                 errors.append(f"{device.address} ({name}): {exc}")
         details = "; ".join(errors[:8]) or "no BLE candidates discovered"
         raise RuntimeError(
@@ -250,7 +256,13 @@ class BleakGattTransport(BleGattTransportIf):
             self._set_state(BleGattStatus.RECONNECTING, error="Bluetooth connection was lost")
 
     def _set_state(self, status: BleGattStatus, *, error: str | None = None) -> None:
-        state = BleGattState(status=status, address=self._resolved_address, last_error=error)
+        state = BleGattState(
+            status=status,
+            address=self._resolved_address,
+            last_error=error,
+            device_name=self._resolved_name,
+            generation=self._connection_generation,
+        )
         with self._state_lock:
             self._state = state
         if self._state_callback is not None:

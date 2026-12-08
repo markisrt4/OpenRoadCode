@@ -31,6 +31,9 @@ class LightingScreen(TkScreen, LightingUiIf):
         self._state: LightingState | None = None
         self._handler: LightingRequestHandlerIf | None = None
         self._activation_callback: Callable[[], None] | None = None
+        self._deactivation_callback: Callable[[], None] | None = None
+        self._destroy_callback: Callable[[], None] | None = None
+        self._refresh_timer: str | None = None
         self.lighting_panel: LightingControlsPanel | None = None
 
     def set_lighting_state(self, state: LightingState | None) -> None:
@@ -52,8 +55,43 @@ class LightingScreen(TkScreen, LightingUiIf):
     ) -> None:
         self._activation_callback = callback
 
+    def set_lifecycle_callbacks(
+        self,
+        *,
+        detach: Callable[[], None],
+        close: Callable[[], None],
+    ) -> None:
+        """Bind cleanup callbacks supplied by the composition root."""
+        self._deactivation_callback = detach
+        self._destroy_callback = close
+
+    def hide(self) -> None:
+        panel = self.lighting_panel
+        self.lighting_panel = None
+        if panel is not None and self._refresh_timer is not None:
+            panel.after_cancel(self._refresh_timer)
+        self._refresh_timer = None
+        if self._deactivation_callback is not None:
+            self._deactivation_callback()
+        if panel is not None:
+            panel.set_lighting_request_handler(None)
+
+    def close(self) -> None:
+        """Remove presentation bindings before the Tk host is destroyed."""
+        self.hide()
+        if self._destroy_callback is not None:
+            self._destroy_callback()
+        self._activation_callback = None
+
+    def _refresh(self) -> None:
+        self._refresh_timer = None
+        if self.lighting_panel is not None and self._handler is not None:
+            self._handler.request_refresh()
+            self._refresh_timer = self.lighting_panel.after(250, self._refresh)
+
     def show(self) -> None:
         self._host.activate_screen(self)
+        self.hide()
         self._host.clear_screen_content()
         self._host.set_screen_title("Lighting Controls")
         self._host.set_screen_back_action(self._back_action)
@@ -69,4 +107,5 @@ class LightingScreen(TkScreen, LightingUiIf):
 
         if self._activation_callback is not None:
             self._activation_callback()
+        self._refresh()
         self._host.set_screen_status("Lighting controls ready")

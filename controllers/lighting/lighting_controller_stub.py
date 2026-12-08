@@ -11,6 +11,7 @@ from controllers.lighting.lighting_types import (
     LightingState,
     RgbColor,
 )
+from ui.lighting.lighting_values import LightingConnection
 
 
 class LightingControllerStub(LightingControllerIf):
@@ -20,7 +21,7 @@ class LightingControllerStub(LightingControllerIf):
         self,
         state: LightingState | None = None,
     ) -> None:
-        self._state = state or LightingState()
+        self._state = state or LightingState(connection=LightingConnection.UNAVAILABLE)
 
     @property
     def is_connected(self) -> bool:
@@ -30,6 +31,9 @@ class LightingControllerStub(LightingControllerIf):
         return self._state
 
     def connect(self) -> Future[None]:
+        return self._result()
+
+    def reconnect(self) -> Future[None]:
         return self._result()
 
     def disconnect(self) -> Future[None]:
