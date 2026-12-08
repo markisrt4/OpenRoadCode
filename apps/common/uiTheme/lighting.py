@@ -7,6 +7,7 @@ LIGHTING_PANEL_THEME = {
     "font": FONT_FAMILY,
     "background": "#091321",
     "surface": "#101e30",
+    "inset": "#0b1727",
     "border": "#273c54",
     "control": "#1a3048",
     "text": "#edf5ff",

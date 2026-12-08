@@ -10,6 +10,7 @@ from collections.abc import Callable
 from functools import partial
 from typing import Any
 
+from frontends.tk.lighting.lighting_level_control import LightingLevelControl
 from frontends.tk.lighting.lighting_option_picker import LightingOptionPicker
 from frontends.tk.widgets.color_wheel import ColorWheel, Rgb
 from ui.lighting import (
@@ -44,13 +45,11 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         self._theme = theme
         self._state = LightingState()
         self._handler: LightingRequestHandlerIf | None = None
-        self._controls: dict[LightingOperation, list[tk.Button | tk.Scale]] = {}
+        self._controls: dict[LightingOperation, list[tk.Button]] = {}
         self._slider_callbacks: dict[LightingOperation, str] = {}
         self._active_page = "Effects"
         self._wheel_diameter = 0
         self._previewing = False
-        self._brightness = tk.IntVar(self, value=0)
-        self._temperature = tk.IntVar(self, value=0)
 
         self.columnconfigure(0, weight=5, uniform="lighting")
         self.columnconfigure(1, weight=5, uniform="lighting")
@@ -134,33 +133,29 @@ class LightingControlsPanel(tk.Frame, UiWidget):
 
     def _build_output(self, card: tk.Frame) -> None:
         card.columnconfigure(0, weight=1)
-        header = tk.Frame(card, bg=self._theme["surface"])
-        header.grid(row=0, column=0, sticky="ew")
-        header.columnconfigure(0, weight=1)
-        self._label(header, "Output", 15).grid(row=0, column=0, sticky="w")
-        self._mode = self._label(header, "", 10, muted=True)
-        self._mode.grid(row=0, column=1, sticky="e")
-        self._power = self._button(card, "Power on", self._toggle_power, LightingOperation.POWER)
-        self._power.grid(row=1, column=0, sticky="ew", pady=(5, 6))
-        self._brightness_value = self._slider(
-            card,
-            2,
-            "Brightness",
-            self._brightness,
-            self._change_brightness,
-            LightingOperation.BRIGHTNESS,
+        output = tk.Frame(card, bg=self._theme["inset"], padx=10, pady=6)
+        output.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        output.columnconfigure(0, weight=1)
+        self._label(output, "Output", 15).grid(row=0, column=0, sticky="w")
+        self._mode = self._label(output, "", 10, muted=True)
+        self._mode.grid(row=1, column=0, sticky="w")
+        self._power = self._button(output, "Turn on", self._toggle_power, LightingOperation.POWER)
+        self._power.grid(row=0, column=1, rowspan=2, sticky="e", padx=(5, 0))
+        self._brightness_value, self._brightness = self._slider(
+            output, 2, "Brightness", self._change_brightness
         )
-        tabs = tk.Frame(card, bg=self._theme["surface"])
-        tabs.grid(row=4, column=0, sticky="ew", pady=(6, 5))
+        tabs = tk.Frame(card, bg=self._theme["inset"], padx=3, pady=3)
+        tabs.grid(row=1, column=0, sticky="ew", pady=(0, 7))
         self._tabs: dict[str, tk.Button] = {}
-        for column, name in enumerate(("Effects", "Music", "White")):
+        for column, name in enumerate(("Effects", "Custom", "Music", "White")):
             tabs.columnconfigure(column, weight=1, uniform="tabs")
             button = self._button(tabs, name, partial(self._select_page, name))
-            button.grid(row=0, column=column, sticky="ew", padx=2)
+            button.configure(padx=3)
+            button.grid(row=0, column=column, sticky="ew", padx=1)
             self._tabs[name] = button
 
         body = tk.Frame(card, bg=self._theme["surface"])
-        body.grid(row=5, column=0, sticky="nsew")
+        body.grid(row=2, column=0, sticky="nsew")
         body.columnconfigure(0, weight=1)
         self._pages: dict[str, tk.Frame] = {}
         for name in self._tabs:
@@ -172,7 +167,7 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         effects = self._pages["Effects"]
         self._effects = self._picker(effects, 0, self._request_effect)
         shortcuts = tk.Frame(effects, bg=self._theme["surface"])
-        shortcuts.grid(row=3, column=0, sticky="ew", pady=(5, 0))
+        shortcuts.grid(row=1, column=0, sticky="ew", pady=(7, 0))
         self._effect_shortcuts: dict[str, tk.Button] = {}
         for column, (label, option) in enumerate(
             (("Rainbow", "7 Color Flow"), ("Strobe", "Strobe 7 Color"))
@@ -181,18 +176,15 @@ class LightingControlsPanel(tk.Frame, UiWidget):
             button = self._button(shortcuts, label, partial(self._request_named_effect, option))
             button.grid(row=0, column=column, sticky="ew", padx=2)
             self._effect_shortcuts[option] = button
-        self._custom = self._picker(effects, 1, self._request_custom)
+        custom = self._pages["Custom"]
+        self._custom = self._picker(custom, 0, self._request_custom)
         self._direction = self._button(
-            effects, "Direction · Forward", self._toggle_direction, LightingOperation.DIRECTION
+            custom, "Direction · Forward", self._toggle_direction, LightingOperation.DIRECTION
         )
-        self._direction.grid(row=2, column=0, sticky="ew", pady=(4, 0))
+        self._direction.grid(row=1, column=0, sticky="ew", pady=(4, 0))
         self._music = self._picker(self._pages["Music"], 0, self._request_music)
-        self._temperature_value = self._slider(
-            self._pages["White"],
-            0,
-            "Color temperature",
-            self._temperature,
-            self._change_temperature, LightingOperation.TEMPERATURE,
+        self._temperature_value, self._temperature = self._slider(
+            self._pages["White"], 0, "Color temperature", self._change_temperature
         )
 
     def _label(self, parent: tk.Misc, text: str, size: int, *, muted: bool = False) -> tk.Label:
@@ -239,42 +231,37 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         parent: tk.Frame,
         row: int,
         label: str,
-        variable: tk.IntVar,
-        callback: Callable[[str], None],
-        kind: LightingOperation,
-    ) -> tk.Label:
-        heading = tk.Frame(parent, bg=self._theme["surface"])
-        heading.grid(row=row, column=0, sticky="ew")
+        callback: Callable[[int], None],
+    ) -> tuple[tk.Label, LightingLevelControl]:
+        background = parent.cget("bg")
+        heading = tk.Frame(parent, bg=background)
+        heading.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         self._label(heading, label, 11, muted=True).pack(side="left")
-        readout = self._label(heading, "", 12)
+        readout = self._label(heading, "", 14)
+        readout.configure(fg=self._theme["accent"])
         readout.pack(side="right")
-        scale = tk.Scale(
+        slider = LightingLevelControl(
             parent,
-            from_=0,
-            to=100,
-            orient="horizontal",
-            variable=variable,
-            command=callback,
-            showvalue=False,
-            sliderlength=34,
-            width=15,
-            length=100,
-            bd=0,
-            highlightthickness=0,
-            bg=self._theme["surface"],
-            troughcolor=self._theme["control"],
-            activebackground=self._theme["accent"],
-            takefocus=True,
+            background=background,
+            track=self._theme["control"],
+            accent=self._theme["accent"],
+            muted=self._theme["muted"],
+            change=callback,
         )
-        scale.grid(row=row + 1, column=0, sticky="ew")
-        self._controls.setdefault(kind, []).append(scale)
-        return readout
+        slider.grid(row=row + 1, column=0, columnspan=2, sticky="ew")
+        return readout, slider
 
     def _picker(
         self, parent: tk.Frame, row: int, apply: Callable[[int], None]
     ) -> LightingOptionPicker:
         picker = LightingOptionPicker(
-            parent, background=self._theme["surface"], button=self._button, apply=apply
+            parent,
+            background=self._theme["inset"],
+            foreground=self._theme["text"],
+            muted=self._theme["muted"],
+            font=self._theme["font"],
+            button=self._button,
+            apply=apply,
         )
         picker.grid(row=row, column=0, sticky="ew", pady=(2, 2))
         return picker
@@ -301,12 +288,13 @@ class LightingControlsPanel(tk.Frame, UiWidget):
             text=status, fg=self._theme["connected" if state.connected else "muted"]
         )
         self._reconnect.configure(state="normal" if attached and caps.reconnect else "disabled")
+        power_status = {None: "", False: "Off · ", True: "On · "}[state.power_enabled]
         self._mode.configure(
-            text=_MODE_LABELS[state.active_mode]
+            text=power_status + _MODE_LABELS[state.active_mode]
             + (" · Last known" if state.validity is LightingValidity.LAST_KNOWN else "")
         )
         self._power.configure(
-            text="Power off" if state.power_enabled is True else "Power on",
+            text="Turn off" if state.power_enabled is True else "Turn on",
             bg=self._theme["accent" if state.power_enabled is True else "control"],
             fg=self._theme["accent_text" if state.power_enabled is True else "text"],
         )
@@ -317,8 +305,6 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         for kind, supported in (
             (LightingOperation.POWER, caps.power),
             (LightingOperation.COLOR, caps.rgb),
-            (LightingOperation.BRIGHTNESS, caps.brightness),
-            (LightingOperation.TEMPERATURE, caps.color_temperature),
             (LightingOperation.DIRECTION, caps.pattern_direction),
         ):
             for widget in self._controls.get(kind, ()):
@@ -331,22 +317,27 @@ class LightingControlsPanel(tk.Frame, UiWidget):
             rgb = None if color is None else (color.red, color.green, color.blue)
             self._show_color(rgb)
             self._wheel.set_color(rgb)
-        for kind, variable, readout, value in (
+        for kind, control, readout, value, supported in (
             (
                 LightingOperation.BRIGHTNESS,
                 self._brightness,
                 self._brightness_value,
                 state.brightness_percent,
+                caps.brightness,
             ),
             (
                 LightingOperation.TEMPERATURE,
                 self._temperature,
                 self._temperature_value,
                 state.color_temperature_percent,
+                caps.color_temperature,
             ),
         ):
             if kind not in self._slider_callbacks and kind not in state.pending_operations:
-                self._render_percent(variable, readout, value)
+                control.show_level(value, enabled=attached and supported)
+                readout.configure(text=f"{value}%" if value is not None else "—")
+            else:
+                control.set_available(attached and supported)
         self._effects.update_options(caps.patterns, state.pattern_index, enabled=attached)
         effect_labels = {option.label for option in caps.patterns}
         for label, shortcut in self._effect_shortcuts.items():
@@ -362,14 +353,16 @@ class LightingControlsPanel(tk.Frame, UiWidget):
             state.custom_pattern_mode.value if state.custom_pattern_mode is not None else None,
             enabled=attached,
         )
-        for custom_control, supported in (
-            (self._custom, bool(caps.custom_pattern_modes)),
-            (self._direction, caps.pattern_direction),
-        ):
-            if supported:
-                custom_control.grid()
-            else:
-                custom_control.grid_remove()
+        if caps.custom_pattern_modes or caps.pattern_direction:
+            self._tabs["Custom"].grid()
+        else:
+            self._tabs["Custom"].grid_remove()
+            if self._active_page == "Custom":
+                self._active_page = "Effects"
+        if caps.pattern_direction:
+            self._direction.grid()
+        else:
+            self._direction.grid_remove()
         self._select_page(self._active_page)
 
     def _select_page(self, page: str) -> None:
@@ -377,15 +370,13 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         for name, tab in self._tabs.items():
             selected = name == page
             tab.configure(
-                bg=self._theme["accent" if selected else "control"],
-                fg=self._theme["accent_text" if selected else "text"],
+                bg=self._theme["accent"] if selected else self._theme["inset"],
+                fg=self._theme["accent_text"] if selected else self._theme["muted"],
             )
-        self._pages[page].tkraise()
-
-    @staticmethod
-    def _render_percent(variable: tk.IntVar, label: tk.Label, value: int | None) -> None:
-        variable.set(value if value is not None else 0)
-        label.configure(text=f"{value}%" if value is not None else "—")
+            if selected:
+                self._pages[name].grid()
+            else:
+                self._pages[name].grid_remove()
 
     def _show_color(self, color: Rgb | None) -> None:
         value = "#%02X%02X%02X" % color if color is not None else None
@@ -432,15 +423,13 @@ class LightingControlsPanel(tk.Frame, UiWidget):
     def _request_music(self, identifier: int) -> None:
         self._request(lambda handler: handler.request_music_mode(identifier))
 
-    def _change_brightness(self, value: str) -> None:
-        percent = int(float(value))
+    def _change_brightness(self, percent: int) -> None:
         self._brightness_value.configure(text=f"{percent}%")
         self._debounce(
             LightingOperation.BRIGHTNESS, lambda handler: handler.request_brightness(percent)
         )
 
-    def _change_temperature(self, value: str) -> None:
-        percent = int(float(value))
+    def _change_temperature(self, percent: int) -> None:
         self._temperature_value.configure(text=f"{percent}%")
         self._debounce(
             LightingOperation.TEMPERATURE,

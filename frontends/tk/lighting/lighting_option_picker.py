@@ -19,6 +19,9 @@ class LightingOptionPicker(tk.Frame, UiWidget):
         parent: tk.Misc,
         *,
         background: str,
+        foreground: str,
+        muted: str,
+        font: str,
         button: Callable[[tk.Misc, str, Callable[[], None]], tk.Button],
         apply: Callable[[int], None],
     ) -> None:
@@ -30,11 +33,18 @@ class LightingOptionPicker(tk.Frame, UiWidget):
         self._enabled = False
         self._previous = button(self, "‹", lambda: self._move(-1))
         self._next = button(self, "›", lambda: self._move(1))
-        self._choose = button(self, "Unavailable", self._submit)
-        self._choose.configure(wraplength=170)
-        self._previous.grid(row=0, column=0, sticky="ns", padx=(0, 6))
-        self._choose.grid(row=0, column=1, sticky="nsew")
-        self._next.grid(row=0, column=2, sticky="ns", padx=(6, 0))
+        self._previous.configure(width=3, font=(font, 15, "bold"))
+        self._next.configure(width=3, font=(font, 15, "bold"))
+        self._choice = tk.Label(
+            self, bg=background, fg=foreground, font=(font, 13, "bold"), wraplength=170
+        )
+        self._position = tk.Label(self, bg=background, fg=muted, font=(font, 9))
+        self._choose = button(self, "Apply", self._submit)
+        self._previous.grid(row=0, column=0, rowspan=2, sticky="ns", padx=(0, 4))
+        self._choice.grid(row=0, column=1, sticky="sew")
+        self._position.grid(row=1, column=1, sticky="new")
+        self._next.grid(row=0, column=2, rowspan=2, sticky="ns", padx=(4, 0))
+        self._choose.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(5, 0))
         self.columnconfigure(1, weight=1)
 
     def update_options(
@@ -62,10 +72,14 @@ class LightingOptionPicker(tk.Frame, UiWidget):
 
     def _render(self) -> None:
         choice = self._choices[self._index].label if self._choices else "Unavailable"
-        self._choose.configure(
-            text=choice if not self._enabled else f"Apply · {choice}",
-            state="normal" if self._enabled and self._choices else "disabled",
-        )
+        self._choice.configure(text=choice)
+        if self._choices:
+            active = self._choices[self._index].identifier == self._selected
+            position = f"{self._index + 1} of {len(self._choices)}"
+            self._position.configure(text=f"{position} · Active" if active else position)
+        else:
+            self._position.configure(text="")
+        self._choose.configure(state="normal" if self._enabled and self._choices else "disabled")
         navigation: Literal["normal", "disabled"] = (
             "normal" if self._enabled and len(self._choices) > 1 else "disabled"
         )

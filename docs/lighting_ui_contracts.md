@@ -174,10 +174,12 @@ simulation.
 ## Tk screen
 
 The color wheel previews RGB locally until release. Brightness and white balance
-use touch sliders with a short input debounce. The output panel exposes effects,
-device music, and white balance through tabs. Direction and custom effects
-appear when the controller advertises them. The wheel scales with the available
-viewport and option browsing uses arrow buttons.
+use drawn level controls with a short input debounce. The output panel exposes
+one tab at a time for effects, custom animation, device music, or white balance.
+Custom controls appear when the controller advertises them. The wheel scales
+with the available viewport. Mode pickers show the selected option and use
+previous and next buttons plus a separate Apply action. The output panel has no
+scrollbars or scrollable dropdowns.
 
 The ORC UI composition injects its notification sink into the lighting screen.
 Connection and request errors appear in the standard popup. Persistent errors
