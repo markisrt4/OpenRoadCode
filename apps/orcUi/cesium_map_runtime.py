@@ -310,6 +310,8 @@ class CesiumMapRuntime(
                 if not self._current(generation):
                     self._close_viewer()
                     return
+                if not resumed:
+                    self._viewer.resume(self._size)
                 self._native.stop()
                 self._retained_view, self._retained_host = self._view, self._host
                 self._sent_position = None
