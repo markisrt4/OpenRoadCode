@@ -25,7 +25,10 @@ def configure_lighting(app: OrcUiApp) -> Callable[[], None]:
         startup.callback(controller.close)
         presenter = LightingPresenter(controller, None, app.dispatch_ui)
         screen = LightingScreen(
-            app, theme=LIGHTING_PANEL_THEME, back_action=lambda: app.navigate_to("HOME")
+            app,
+            theme=LIGHTING_PANEL_THEME,
+            back_action=lambda: app.navigate_to("HOME"),
+            notification_sink=app.notification_sink,
         )
 
         def activate() -> None:

@@ -171,6 +171,19 @@ refresh. Frontend shutdown closes the presenter before destroying Tk. Runtime
 cleanup closes the controller. The Web UI stops audio fanout before closing the
 simulation.
 
+## Tk screen
+
+The color wheel previews RGB locally until release. Brightness and white balance
+use touch sliders with a short input debounce. The output panel exposes effects,
+device music, and white balance through tabs. Direction and custom effects
+appear when the controller advertises them. The wheel scales with the available
+viewport and option browsing uses arrow buttons.
+
+The ORC UI composition injects its notification sink into the lighting screen.
+Connection and request errors appear in the standard popup. Persistent errors
+publish once until the failure changes or clears. The screen retains a short
+connection and operation status beside the reconnect action.
+
 ## Extending and accepting the contract
 
 For a new controller, implement `LightingControllerIf`, publish explicit
@@ -187,5 +200,5 @@ connection and reconnect, dropped links during writes, power cycling, RGB drags,
 brightness while an effect is running, temperature, native music and custom
 animation controls. Confirm which states the device retains after a reconnect,
 and verify clean shutdown with in-flight work. Verify the existing controls on
-the primary 1280×720 display. The subsequent screen redesign also targets
-1024×600 and 800×480 after contract acceptance.
+the primary 1280×720 display. Check 1024×600 and
+800×480 compatibility during visual acceptance.

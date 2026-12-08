@@ -18,6 +18,7 @@ def test_lighting_destination_shows_controls_and_releases_controller() -> None:
     app._root = Mock()
     app._content = Mock()
     app._active_screen = None
+    app.notification_sink = Mock()
     controller = DummyLightingController()
     with (
         patch(
@@ -40,6 +41,7 @@ def test_lighting_destination_shows_controls_and_releases_controller() -> None:
             state = panel.set_lighting_state.call_args.args[0]
             assert state.connection is LightingConnection.CONNECTED
             assert state.capabilities.rgb
+            app.notification_sink.publish.assert_not_called()
         finally:
             close()
 

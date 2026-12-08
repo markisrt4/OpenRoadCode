@@ -11,6 +11,7 @@ from typing import Any
 from frontends.tk import TkScreen, TkScreenHostIf
 from frontends.tk.lighting.lighting_controls_panel import LightingControlsPanel
 from ui.lighting import LightingRequestHandlerIf, LightingState, LightingUiIf
+from ui.notification_if import Notification, NotificationSeverity, NotificationSinkIf
 from ui.screen_ui_if import ScreenId
 
 
@@ -23,11 +24,14 @@ class LightingScreen(TkScreen, LightingUiIf):
         *,
         theme: dict[str, Any],
         back_action: Callable[[], None],
+        notification_sink: NotificationSinkIf | None = None,
     ) -> None:
         super().__init__(ScreenId("lighting"))
         self._host = host
         self._theme = theme
         self._back_action = back_action
+        self._notification_sink = notification_sink
+        self._shown_error: tuple[str, str] | None = None
         self._state: LightingState | None = None
         self._handler: LightingRequestHandlerIf | None = None
         self._activation_callback: Callable[[], None] | None = None
@@ -40,6 +44,24 @@ class LightingScreen(TkScreen, LightingUiIf):
         self._state = state
         if self.lighting_panel is not None:
             self.lighting_panel.set_lighting_state(state)
+            self._notify_error(state)
+
+    def _notify_error(self, state: LightingState | None) -> None:
+        if state is None or self._notification_sink is None:
+            return
+        code = "lighting.connection" if state.connection_error else "lighting.request"
+        message = state.connection_error or state.error_message
+        if not message:
+            self._shown_error = None
+            return
+        error = (code, message)
+        if error == self._shown_error:
+            return
+        self._shown_error = error
+        title = "Lighting connection" if state.connection_error else "Lighting request failed"
+        self._notification_sink.publish(
+            Notification(code, title, message, NotificationSeverity.ERROR, "lighting")
+        )
 
     def set_lighting_request_handler(
         self,
