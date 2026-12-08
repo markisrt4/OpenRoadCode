@@ -56,15 +56,25 @@ class CesiumPrewarmMixin:
                 if self._last_position is not None
                 else self._initial_view()
             )
+        def still_needed():
+            with self._lock:
+                return self._current(generation) or (
+                    not self._closed
+                    and self._host == host
+                    and self._generation == generation + 1
+                    and self._state.requested is MapPlatform.CESIUM
+                    and self._view == view
+                )
+
         started = time.monotonic()
         try:
-            self._viewer.open(view, host, size, lambda: self._current(generation))
-            if not self._current(generation):
+            self._viewer.open(view, host, size, still_needed)
+            if not still_needed():
                 self._close_viewer()
                 return
             self._viewer.suspend()
             with self._lock:
-                if self._current(generation):
+                if still_needed():
                     self._view = view
                     self._retained_view, self._retained_host = view, host
             logging.getLogger(__name__).info(
