@@ -10,7 +10,6 @@ from ui.lighting.lighting_ui_if import (
     LightingUiIf,
 )
 from ui.lighting.lighting_ui_stub import LightingUiStub
-
 from ui.lighting.lighting_values import (
     CustomPatternMode,
     LightingCapabilities,

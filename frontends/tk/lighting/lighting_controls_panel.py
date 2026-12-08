@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import tkinter as tk
 from collections.abc import Callable
+from functools import partial
 from tkinter import ttk
 from typing import Any
 
@@ -35,7 +36,7 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         self._style = theme["profiles"]["default"]
         self._presets = theme["color_presets"]
         self._capabilities = LightingCapabilities()
-        self._controls: dict[LightingOperation, list[tk.Widget]] = {
+        self._controls: dict[LightingOperation, list[tk.Button | tk.Scale]] = {
             operation: [] for operation in LightingOperation
         }
 
@@ -105,11 +106,11 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         self._color_wheel.configure(
             state="normal" if self._handler and capabilities.rgb else "disabled"
         )
-        for widget, options in (
+        for combo, options in (
             (self._pattern, capabilities.patterns),
             (self._music, capabilities.music_modes),
         ):
-            widget.configure(
+            combo.configure(
                 state="readonly" if self._handler and options else "disabled",
                 values=tuple(option.label for option in options),
             )
@@ -355,9 +356,7 @@ class LightingControlsPanel(tk.Frame, UiWidget):
                 bd=self._layout["zero"],
                 font=self._style["color_button_font"],
                 cursor=self._layout["cursor"],
-                command=lambda c=rgb: self._request(
-                    lambda handler: handler.request_color(c),
-                ),
+                command=partial(self._request_color, rgb),
                 highlightthickness=0,
             )
             self._controls[LightingOperation.COLOR].append(button)
@@ -383,7 +382,10 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         return frame
 
     def _on_wheel_color(self, color: Rgb) -> None:
-        self._request(lambda handler: handler.request_color(LightingColor(*color)))
+        self._request_color(LightingColor(*color))
+
+    def _request_color(self, color: LightingColor) -> None:
+        self._request(lambda handler: handler.request_color(color))
 
     def _build_modes(self, parent: tk.Misc) -> tk.Frame:
         frame = self._section(parent, self._layout["modes_title"])
@@ -565,7 +567,10 @@ class LightingControlsPanel(tk.Frame, UiWidget):
         index = self._pattern.current()
         if 0 <= index < len(self._capabilities.patterns):
             option = self._capabilities.patterns[index]
-            self._request(lambda handler: handler.request_pattern(option.identifier))
+            self._request_pattern(option.identifier)
+
+    def _request_pattern(self, identifier: int) -> None:
+        self._request(lambda handler: handler.request_pattern(identifier))
 
     def _on_music_selected(self) -> None:
         index = self._music.current()
@@ -576,7 +581,7 @@ class LightingControlsPanel(tk.Frame, UiWidget):
     def _set_pattern_by_name(self, name: str) -> None:
         for option in self._capabilities.patterns:
             if option.label == name:
-                self._request(lambda handler: handler.request_pattern(option.identifier))
+                self._request_pattern(option.identifier)
                 return
 
     def _request(self, request: Callable[[LightingRequestHandlerIf], None]) -> None:

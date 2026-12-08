@@ -8,12 +8,16 @@ from typing import TypedDict, Unpack
 
 from ui.lighting.lighting_values import (
     CustomPatternMode as CustomPatternMode,
+)
+from ui.lighting.lighting_values import (
     LightingCapabilities,
-    LightingColor as RgbColor,
+    LightingColor,
     LightingConnection,
     LightingMode,
     validate_settings,
 )
+
+RgbColor = LightingColor
 
 
 class LightingStateChanges(TypedDict, total=False):

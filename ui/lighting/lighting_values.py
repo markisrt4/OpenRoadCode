@@ -174,8 +174,8 @@ def validate_settings(
     active_mode: LightingMode,
 ) -> None:
     """Validate optional settings and the selection required by an active mode."""
-    for value in (power_enabled, custom_pattern_forward):
-        if value is not None and not isinstance(value, bool):
+    for switch in (power_enabled, custom_pattern_forward):
+        if switch is not None and not isinstance(switch, bool):
             raise TypeError("lighting switches must be booleans")
     if color is not None and not isinstance(color, LightingColor):
         raise TypeError("color must be a LightingColor")

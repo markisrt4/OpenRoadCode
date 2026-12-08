@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 from apps.common import lighting_runtime_factory
 from controllers.lighting import DummyLightingController, LightingPresenter
 from frontends.tk.lighting.lighting_screen import LightingScreen
+from hardware_io.bluetooth.bleak_gatt_transport import BleakUnavailableError
 from ui.lighting import LightingConnection, LightingValidity
 
 
@@ -19,7 +20,7 @@ def test_missing_ble_support_preserves_startup(tmp_path: Path) -> None:
         patch.object(
             lighting_runtime_factory,
             "LedDmxBluetoothController",
-            side_effect=lighting_runtime_factory.BleakUnavailableError("Bleak unavailable"),
+            side_effect=BleakUnavailableError("Bleak unavailable"),
         ),
     ):
         backend = lighting_runtime_factory.create_lighting_controller(project_root=tmp_path)

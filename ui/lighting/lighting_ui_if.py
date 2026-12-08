@@ -10,12 +10,14 @@ from typing import TYPE_CHECKING
 from ui.lighting.lighting_values import (
     CustomPatternMode,
     LightingCapabilities,
-    LightingColor as LightingColor,
     LightingConnection,
     LightingMode,
     LightingOperation,
     LightingValidity,
     validate_settings,
+)
+from ui.lighting.lighting_values import (
+    LightingColor as LightingColor,
 )
 
 if TYPE_CHECKING:

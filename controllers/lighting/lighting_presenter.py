@@ -84,6 +84,7 @@ class LightingPresenter(LightingRequestHandlerIf):
             return self._state
         if status_message is not None:
             self._status = status_message
+        refresh_error: str | None
         try:
             source = self._backend.current_state()
         except Exception as error:
