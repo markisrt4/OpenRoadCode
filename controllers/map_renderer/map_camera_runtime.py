@@ -254,12 +254,13 @@ class MapCameraRuntime:
         if (
             state is None
             or not state.has_fix
-            or not 0
-            <= (clock().astimezone() - state.received_at.astimezone()).total_seconds()
-            <= max_age_seconds
             or state.latitude_rad is None
             or state.longitude_rad is None
         ):
+            return None
+        # Older adapters persisted local wall time. Honor explicit offsets when present.
+        age_seconds = clock().timestamp() - state.received_at.timestamp()
+        if not 0 <= age_seconds <= max_age_seconds:
             return None
         return GeoPoint(
             latitude_rad=state.latitude_rad,

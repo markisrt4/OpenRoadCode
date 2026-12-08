@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Async lighting and Earth/POI diagnostics stay quiet, correlated and private."""
 
+import asyncio
 import logging
 import sqlite3
 import threading
@@ -13,6 +14,7 @@ import pytest
 from common.logging.structured import operation
 from common.logging.unit_test.test_device_logging import PRIVATE, records, wait_until
 from controllers.lighting.adapters import leddmx_bluetooth_controller as ble
+from controllers.lighting.dummy_lighting_controller import DummyLightingController
 from controllers.lighting.lighting_presenter import LightingPresenter
 from controllers.lighting.parsers.leddmx_config_parser import LedDmxBluetoothConfig
 from controllers.navigation.earth_geolocation_bridge import EarthGeolocationBridge
@@ -26,7 +28,7 @@ from ui.navigation.poi_models import PoiAction, PoiActionKind, PoiCategory, Poin
 
 def test_lighting_completion_errors_and_recovery_retain_request_ids(caplog):
     caplog.set_level(logging.DEBUG)
-    backend, ui = Mock(), Mock()
+    backend, ui = Mock(wraps=DummyLightingController()), Mock()
     queued = []
     presenter = LightingPresenter(backend, ui, queued.append)
     futures = [Future() for _ in range(3)]
@@ -37,8 +39,6 @@ def test_lighting_completion_errors_and_recovery_retain_request_ids(caplog):
         if index < 2:
             future.set_exception(OSError(PRIVATE))
         else:
-            # Refresh builds UI state; no backend values are serialized to logs.
-            presenter.refresh = Mock()
             future.set_result(None)
         queued.pop(0)()
     emitted = records(caplog, "lighting.ui")
@@ -76,17 +76,9 @@ def test_bluetooth_write_retry_and_recovery_never_log_device_or_packets(caplog):
         ):
             controller = ble.LedDmxBluetoothController(PRIVATE, config=config)
         try:
-            pending = []
-            future = Future()
-
-            def schedule(coroutine, loop):
-                pending.append(coroutine)
-                return future
-
-            with patch.object(ble.asyncio, "run_coroutine_threadsafe", side_effect=schedule):
-                with operation("ble-command"):
-                    assert controller.set_brightness(37) is future
-            controller._loop.run_until_complete(pending.pop())
+            with operation("ble-command"):
+                future = controller.set_brightness(37)
+            controller._loop.run_until_complete(asyncio.wrap_future(future, loop=controller._loop))
             assert controller.is_connected
         finally:
             controller._loop.run_until_complete(controller._disconnect())

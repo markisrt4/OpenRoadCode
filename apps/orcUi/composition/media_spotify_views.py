@@ -30,6 +30,7 @@ def bind_spotify_views(
     player_state: Callable[[], SpotifyLocalPlayerState],
     request_player: Callable[[], None],
     spotify_configured: Callable[[], bool],
+    open_media: Callable[[], None] | None = None,
 ) -> tuple[Callable[[tk.Misc], tk.Widget], SpotifyFactory]:
     android = bool(
         os.environ.get("TERMUX_VERSION")
@@ -42,6 +43,7 @@ def bind_spotify_views(
             parent,
             online_allowed=network_allowed,
             on_open=open_spotify,
+            on_open_media=open_media,
             theme_bundle=home_theme,
             on_playback_changed=home_playback_changed,
         )

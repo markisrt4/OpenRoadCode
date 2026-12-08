@@ -5,9 +5,10 @@
 
 from __future__ import annotations
 
+import math
 import tkinter as tk
 
-from frontends.tk.automotive import FuelLevelGauge
+from frontends.tk.automotive.road_speed_presentation import speed_limit_display
 from frontends.tk.automotive.vehicle_gauge_theme import vehicle_gauge_theme_from_style_sheet
 from frontends.tk.automotive.vehicle_gauge_widgets import LinearGauge, RoundGauge
 
@@ -24,11 +25,63 @@ class ContextVehiclePanel:
         cluster.pack(fill=tk.BOTH, expand=True)
         cluster.grid_columnconfigure(0, weight=1)
         cluster.grid_columnconfigure(1, weight=1)
-        cluster.grid_rowconfigure(0, weight=3)
-        cluster.grid_rowconfigure(1, weight=3)
-        cluster.grid_rowconfigure(2, weight=1)
+        cluster.grid_rowconfigure(1, weight=1)
 
-        rpm_cell = self._compact_gauge_cell(cluster, "RPM", "×1000", 0, 0, (0, 2), (0, 2))
+        hero = tk.Frame(cluster, bg=ui.surface_alt, height=120)
+        hero.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 6))
+        hero.grid_propagate(False)
+        hero.grid_columnconfigure(0, weight=1)
+        hero.grid_rowconfigure(1, weight=1)
+        tk.Frame(hero, bg=ui.accent_primary, height=2).grid(
+            row=0, column=0, columnspan=3, sticky="ew"
+        )
+        self._speed_value_label = tk.Label(
+            hero, text="—", bg=ui.surface_alt, fg=ui.text, font=("Sans", 46, "bold")
+        )
+        self._speed_value_label.grid(row=1, column=0, sticky="nsew")
+        tk.Label(
+            hero,
+            text="SPEED · MPH",
+            bg=ui.surface_alt,
+            fg=ui.text_muted,
+            font=("Sans", 11, "bold"),
+        ).grid(row=2, column=0, pady=(0, 8))
+        badge = tk.Frame(hero, bg=ui.control_background)
+        badge.grid(row=1, column=1, rowspan=2, sticky="ns", padx=3, pady=12)
+        tk.Label(
+            badge,
+            text="MAPPED\nLIMIT",
+            bg=ui.control_background,
+            fg=ui.text_muted,
+            font=("Sans", 8, "bold"),
+        ).pack(padx=5, pady=(6, 0))
+        self._speed_limit_value_label = tk.Label(
+            badge,
+            text="—",
+            bg=ui.control_background,
+            fg=ui.text,
+            font=("Sans", 20, "bold"),
+        )
+        self._speed_limit_value_label.pack(expand=True, padx=5, pady=(0, 4))
+        gear = tk.Frame(hero, bg=ui.control_background)
+        gear.grid(row=1, column=2, rowspan=2, sticky="ns", padx=(3, 6), pady=10)
+        tk.Label(
+            gear,
+            text="GEAR",
+            bg=ui.control_background,
+            fg=ui.text_muted,
+            font=("Sans", 10, "bold"),
+        ).pack(padx=12, pady=(8, 0))
+        self._gear_value_label = tk.Label(
+            gear,
+            text="—",
+            bg=ui.control_background,
+            fg=ui.accent_primary,
+            font=("Sans", 28, "bold"),
+        )
+        self._gear_value_label.pack(expand=True, padx=12, pady=(0, 6))
+
+        rpm_cell = self._compact_gauge_cell(cluster, "RPM", "×1000", 1, 0, (0, 3), (0, 4))
         rpm = RoundGauge(
             rpm_cell,
             title="",
@@ -43,74 +96,43 @@ class ContextVehiclePanel:
             size=112,
         )
         rpm.pack(fill=tk.BOTH, expand=True)
-
-        speed_cell = self._compact_gauge_cell(cluster, "SPEED", "MPH", 0, 1, (2, 0), (0, 2))
-        speed = RoundGauge(
-            speed_cell,
-            title="",
-            unit="",
-            minimum=0.0,
-            maximum=160.0,
-            major_step=40.0,
-            precision=0,
-            style=gauge_style,
-            size=112,
-        )
-        speed.pack(fill=tk.BOTH, expand=True)
-
-        boost_cell = self._compact_gauge_cell(cluster, "BOOST", "PSI", 1, 0, (0, 2), 2)
-        boost = RoundGauge(
-            boost_cell,
-            title="",
-            unit="",
-            minimum=-15.0,
-            maximum=25.0,
-            major_step=5.0,
-            caution_start=18.0,
-            danger_start=22.0,
-            precision=1,
-            style=gauge_style,
-            size=112,
-        )
-        boost.pack(fill=tk.BOTH, expand=True)
-
-        fuel_cell = self._compact_gauge_cell(cluster, "FUEL", "%", 1, 1, (2, 0), 2)
-        fuel = FuelLevelGauge(fuel_cell, style=gauge_style, size=112, show_title=False)
-        fuel.pack(fill=tk.BOTH, expand=True)
-
-        status = tk.Frame(cluster, bg=ui.surface)
-        status.grid(row=2, column=0, columnspan=2, sticky="nsew", pady=(2, 0))
-        status.grid_columnconfigure(0, weight=1)
-        coolant = LinearGauge(
-            status,
-            title="Coolant",
-            unit="°F",
-            minimum=100.0,
-            maximum=260.0,
-            caution_high=225.0,
-            danger_high=240.0,
-            icon="coolant",
-            normal_segment_color="#36b8f5",
-            precision=0,
-            style=gauge_style,
-            width=190,
-            height=58,
-        )
-        coolant.grid(row=0, column=0, sticky="nsew", padx=(0, 4))
-        gear = self._card(status)
-        gear.grid(row=0, column=1, sticky="nsew", padx=(4, 0))
+        boost = tk.Frame(cluster, bg=ui.surface_alt)
+        boost.grid(row=1, column=1, sticky="nsew", padx=(3, 0), pady=(0, 4))
         tk.Label(
-            gear, text="GEAR", fg=ui.text_muted, bg=ui.surface, font=("Sans", FONT_SMALL, "bold")
-        ).pack(padx=10, pady=(4, 0))
-        self._gear_value_label = tk.Label(
-            gear,
+            boost,
+            text="BOOST",
+            bg=ui.surface_alt,
+            fg=ui.text_muted,
+            font=("Sans", 11, "bold"),
+        ).pack(pady=(10, 0))
+        self._boost_value_label = tk.Label(
+            boost,
             text="—",
-            fg=ui.accent_danger,
-            bg=ui.surface,
-            font=("Sans", 22, "bold"),
+            bg=ui.surface_alt,
+            fg=ui.accent_success,
+            font=("Sans", 26, "bold"),
         )
-        self._gear_value_label.pack(padx=10, pady=(0, 3))
-        self._vehicle_gauges.update(rpm=rpm, speed=speed, boost=boost, fuel=fuel, coolant=coolant)
+        self._boost_value_label.pack(expand=True)
+        tk.Label(boost, text="PSI", bg=ui.surface_alt, fg=ui.text_muted, font=("Sans", 11)).pack(
+            pady=(0, 10)
+        )
+        fuel = LinearGauge(
+            cluster,
+            title="Fuel",
+            unit="%",
+            minimum=0.0,
+            maximum=100.0,
+            caution_low=15.0,
+            danger_low=5.0,
+            icon="fuel",
+            normal_segment_color=ui.accent_success,
+            precision=0,
+            style=gauge_style,
+            width=260,
+            height=70,
+        )
+        fuel.grid(row=2, column=0, columnspan=2, sticky="ew")
+        self._vehicle_gauges.update(rpm=rpm, fuel=fuel)
         self._paint_vehicle_values()
 
     def _compact_gauge_cell(
@@ -149,6 +171,32 @@ class ContextVehiclePanel:
             gauge = self._vehicle_gauges.get(key)
             if gauge is not None:
                 gauge.set_value(value)
+        speed_label = self._speed_value_label
+        if speed_label is not None:
+            speed = state.speed_mph
+            text = "—" if speed is None or not math.isfinite(speed) else f"{max(0, speed):.0f}"
+            speed_label.configure(text=text)
+        if self._speed_limit_value_label is not None:
+            limit_text, over = speed_limit_display(self._road_speed_limit, state.speed_mph)
+            ui = self._theme.ui
+            self._speed_limit_value_label.configure(
+                text=limit_text, fg=ui.accent_warning if over else ui.text
+            )
+            if speed_label is not None:
+                speed_label.configure(fg=ui.accent_warning if over else ui.text)
+        boost_label = self._boost_value_label
+        if boost_label is not None:
+            boost = state.boost_psi
+            ui = self._theme.ui
+            color = ui.accent_success
+            if boost is not None and math.isfinite(boost):
+                color = (
+                    ui.accent_danger if boost >= 22 else ui.accent_warning if boost >= 18 else color
+                )
+                text = f"{boost:.1f}"
+            else:
+                text = "—"
+            boost_label.configure(text=text, fg=color)
         if self._gear_value_label is not None:
             self._gear_value_label.configure(text=state.gear or "—")
 

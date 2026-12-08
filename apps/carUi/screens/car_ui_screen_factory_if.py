@@ -26,6 +26,7 @@ class CarUiScreens:
     offroad_dashboard: ScreenUiIf
     vehicle_gauges: ScreenUiIf
     turn_by_turn: ScreenUiIf
+    close_lighting: Callable[[], None] | None = None
 
 
 class CarUiScreenFactoryIf(Protocol):

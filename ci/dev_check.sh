@@ -9,17 +9,19 @@ if [ ! -x .venv-quality/bin/python ]; then
     echo "Run bash ci/setup_quality_env.sh first." >&2
     exit 1
 fi
-if [ -n "${TERMUX_VERSION:-}" ] || [[ "${PREFIX:-}" == */com.termux/files/usr ]]; then
-    if [ "${ORC_QUALITY_CAPTURE:-0}" != 1 ]; then
-        log="$(mktemp "${TMPDIR:-$PREFIX/tmp}/orc-quality.XXXXXX")"
-        trap 'rm -f "$log"' EXIT
-        status=0
-        ORC_QUALITY_CAPTURE=1 bash "$0" "$@" 2>&1 | tee "$log" || status=$?
-        if (( status != 0 )); then
-            timeout 5 termux-clipboard-set < "$log" || true
-        fi
-        exit "$status"
+if [ "${ORC_QUALITY_CAPTURE:-0}" != 1 ]; then
+    if [ -n "${TERMUX_VERSION:-}" ] || [[ "${PREFIX:-}" == */com.termux/files/usr ]]; then
+        log="$(mktemp "${TMPDIR:?TMPDIR must be set}/orc-quality.XXXXXX")"
+    else
+        log="$(mktemp "${TMPDIR:-/tmp}/orc-quality.XXXXXX")"
     fi
+    trap 'rm -f "$log"' EXIT
+    status=0
+    ORC_QUALITY_CAPTURE=1 FORGE_CLIPBOARD_DISABLED=1 bash "$0" "$@" 2>&1 | tee "$log" || status=$?
+    if (( status != 0 )); then
+        .venv-quality/bin/python ci/quality_report.py "$log" --status "$status" --copy || true
+    fi
+    exit "$status"
 fi
 source .venv-quality/bin/activate
 revision="$(git rev-parse --short HEAD 2>/dev/null || printf unknown)"

@@ -7,13 +7,17 @@ from common.logging.diagnostics import ComponentLog
 from controllers.lighting.lighting_controller_stub import (
     LightingControllerStub,
 )
+from controllers.lighting.lighting_types import LightingState
+from ui.lighting.lighting_values import LightingConnection
 
 
 class UnconfiguredControllerStub(LightingControllerStub):
     """Notify consumers that lighting support is not configured."""
 
     def __init__(self, reason: str) -> None:
-        super().__init__()
+        super().__init__(
+            LightingState(connection=LightingConnection.UNAVAILABLE, connection_error=reason)
+        )
         self._diagnostics = ComponentLog("lighting.backend", "lighting")
         self._diagnostics.changed("availability", "unconfigured")
         self._reason = reason

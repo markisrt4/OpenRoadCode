@@ -5,10 +5,10 @@
 
 import tkinter as tk
 
+from frontends.tk.navigation_rail_surface import NAVIGATION_TOOLBAR_FONT
 from ui.weather.radar_ui_if import RadarPalette
 
 from .radar_replay_panel import RadarReplayPanel
-from .shell_metrics import FONT_CONTROL
 
 
 class NavigationRadarControls:
@@ -48,6 +48,7 @@ class NavigationRadarControls:
         self._radar_palette = state.palette
         self._radar_data_status = state.data_status
         self._radar_refreshed_at = state.refreshed_at
+        self._radar_status = state.status
         classic_var = getattr(self, "_classic_radar_var", None)
         if classic_var is not None:
             classic_var.set(state.palette == RadarPalette.CLASSIC)
@@ -67,7 +68,7 @@ class NavigationRadarControls:
         self._radar_loading = False
         self._radar_button = tk.Button(
             bar,
-            text="☰ RADAR",
+            text="Timeline ▾",
             bg=ui.control_background,
             fg=ui.text,
             activebackground=ui.control_active,
@@ -75,7 +76,7 @@ class NavigationRadarControls:
             relief=tk.FLAT,
             bd=0,
             highlightthickness=0,
-            font=("Sans", FONT_CONTROL, "bold"),
+            font=NAVIGATION_TOOLBAR_FONT,
             padx=8,
             pady=4,
             command=self._toggle_radar_menu,
@@ -83,21 +84,25 @@ class NavigationRadarControls:
         self._classic_radar_var = tk.BooleanVar(value=self._radar_palette is RadarPalette.CLASSIC)
         self._radar_quick_toggle = tk.Button(
             bar,
-            text="☁",
+            text="Radar Off",
             command=self._toggle_radar,
             bg=ui.control_background,
             activebackground=ui.control_active,
             activeforeground=ui.control_text,
             relief=tk.FLAT,
             bd=0,
-            highlightthickness=0,
-            font=("Sans", FONT_CONTROL + 5, "bold"),
+            highlightthickness=1,
+            highlightcolor=ui.accent_primary,
+            font=NAVIGATION_TOOLBAR_FONT,
+            width=9,
             padx=6,
-            pady=0,
+            pady=3,
+            cursor="hand2",
         )
-        # RIGHT packs the first widget at the outer edge: cloud, then menu.
-        self._radar_quick_toggle.pack(side=tk.RIGHT, padx=(4, 0), pady=3)
         self._radar_button.pack(side=tk.RIGHT, padx=(4, 0), pady=3)
+        self._radar_quick_toggle.pack(side=tk.RIGHT, padx=(4, 0), pady=3)
+        self._add_tooltip(self._radar_button, "Open radar playback, forecast, and display options")
+        self._add_tooltip(self._radar_quick_toggle, "Show or hide radar on the map")
         self._render_radar_state()
 
     def _toggle_radar_menu(self) -> None:
@@ -120,7 +125,19 @@ class NavigationRadarControls:
             speed_value=self._radar_speed,
             ui=self._theme_bundle.ui,
             on_source=self._on_radar_source,
+            on_toggle=self._toggle_radar,
+            on_zoom=self._set_radar_zoom,
+            zoom_value=getattr(self, "_zoom_level", 16.5),
         )
+        self._render_radar_state()
+
+    def _set_radar_zoom(self, zoom: float) -> None:
+        if self._request_handler is None:
+            return
+        self._zoom_level = zoom
+        self._zoom_text.set(f"{zoom:.1f}")
+        self._request_handler.request_zoom(zoom)
+        self._schedule_active_poi_refresh()
         self._render_radar_state()
 
     def close_radar_menu(self) -> None:
@@ -178,16 +195,12 @@ class NavigationRadarControls:
         ui = self._theme_bundle.ui
         if hasattr(self, "_radar_visible_var"):
             self._radar_visible_var.set(self._radar_enabled)
-        self._radar_button.configure(
-            text="☰ RADAR ●" if self._radar_enabled else "☰ RADAR",
+        self._radar_quick_toggle.configure(
+            text="Radar On" if self._radar_enabled else "Radar Off",
             fg=ui.accent_success if self._radar_enabled else ui.text,
+            bg=ui.surface if self._radar_enabled else ui.control_background,
+            highlightbackground=ui.accent_primary if self._radar_enabled else ui.border,
         )
-
-        if hasattr(self, "_radar_quick_toggle"):
-            self._radar_quick_toggle.configure(
-                fg=ui.accent_success if self._radar_enabled else ui.text_muted,
-                relief=tk.SUNKEN if self._radar_enabled else tk.FLAT,
-            )
         popup = getattr(self, "_radar_replay_panel", None)
         if popup is not None:
             popup.render(
@@ -199,19 +212,12 @@ class NavigationRadarControls:
                 loading=self._radar_loading,
                 data_status=getattr(self, "_radar_data_status", ""),
                 refreshed_at=getattr(self, "_radar_refreshed_at", None),
+                classic=self._radar_palette is RadarPalette.CLASSIC,
+                speed=self._radar_speed,
+                status=getattr(self, "_radar_status", ""),
+                zoom_value=getattr(self, "_zoom_level", 16.5),
             )
 
         callback = self.__dict__.get("_on_weather_visibility_changed")
         if callback is not None:
             callback()
-
-    def _radar_button_text(self) -> str:
-        if not self._radar_enabled:
-            return "RADAR"
-        if self._radar_frame_time is None:
-            return "RADAR • …"
-
-        from datetime import datetime
-
-        frame = datetime.fromtimestamp(self._radar_frame_time).astimezone()
-        return f"RADAR • {frame.strftime('%-I:%M %p')}"

@@ -17,7 +17,8 @@ def test_right_side_controls_have_action_descriptions():
     panel._map_platform = None
     panel._waze_handler = None
     panel._experience_handler = None
-    with patch("apps.orcUi.frontend.tk.navigation_panel_layout.tk"):
+    with patch("apps.orcUi.frontend.tk.navigation_panel_layout.tk") as toolkit:
+        toolkit.Frame.return_value.winfo_rgb.return_value = (65535, 65535, 65535)
         build_navigation_panel(panel)
     descriptions = [call.args[1] for call in panel._add_tooltip.call_args_list]
     assert len(descriptions) >= 13
@@ -86,6 +87,7 @@ def test_camera_controls_start_as_compact_collapsible_drawer():
 
     def frame(*args, **kwargs):
         widget = Mock()
+        widget.winfo_rgb.return_value = (65535, 65535, 65535)
         frames.append((widget, args, kwargs))
         return widget
 
@@ -109,6 +111,6 @@ def test_camera_controls_start_as_compact_collapsible_drawer():
         panel._experience_handler = None
         build_navigation_panel(panel)
     controls = next(widget for widget, _args, kwargs in frames if kwargs.get("width") == 224)
-    rail = next(widget for widget, args, _kwargs in frames if args and args[0] is controls)
+    rail = panel._map_controls_rail
     assert controls.pack_propagate.call_args.args == (False,)
     assert not rail.place.called

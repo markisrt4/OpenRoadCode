@@ -2,6 +2,12 @@
 
 import tkinter as tk
 
+from frontends.tk.navigation_rail_surface import (
+    NAVIGATION_TOOLBAR_FONT,
+    draw_rail_backdrop,
+    navigation_rail_theme,
+)
+from frontends.tk.navigation_view_preview import draw_view_preview
 from ui import UiWidget
 from ui.navigation.navigation_experience_if import (
     NavigationExperience,
@@ -10,6 +16,12 @@ from ui.navigation.navigation_experience_if import (
 )
 from ui.navigation.poi_models import PoiCategory, TransitMode
 from ui.navigation.waze_gesture_if import WazeGesture
+
+_VIEW_COPY = {
+    NavigationExperience.ROAD: ("Road Map", "Streets, routes, and nearby places"),
+    NavigationExperience.WAZE: ("Waze", "Live traffic and navigation"),
+    NavigationExperience.TERRAIN: ("3D Terrain", "Explore elevation and terrain"),
+}
 
 
 class NavigationExperienceControls(tk.Frame, UiWidget):
@@ -32,25 +44,23 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self._on_close = on_close
         self._drawer_parent = drawer_parent
         self._drawer_row, self._drawer_column = drawer_row, drawer_column
-        self._drawer_kind = None
-        self._last_state = None
+        self._drawer_kind = self._last_state = None
         self._places_state = NavigationPlacesDrawerState()
-        self._poll_job = None
-        self._surface_loading = False
+        self._poll_job, self._surface_loading = None, False
         toolbar = tk.Frame(self, bg=ui.surface_alt)
         toolbar.pack(fill=tk.X)
-        for text, key in (("⌂ HOME", "home"), ("▣ WORK", "work")):
+        for text, key in (("⌂ Home", "home"), ("▣ Work", "work")):
             self._button(
                 toolbar, text, lambda key=key: handler.request_saved_destination(key)
             ).pack(side=tk.LEFT, padx=(0, 4), pady=3)
-        self.places_button = self._button(toolbar, "PLACES ▾", handler.request_places)
+        self.places_button = self._button(toolbar, "Places ▾", handler.request_places)
         self.places_button.pack(side=tk.LEFT, padx=2, pady=3)
         right = tk.Frame(toolbar, bg=ui.surface_alt)
         right.pack(side=tk.RIGHT, padx=4)
-        self.views_button = self._button(right, "▱ VIEWS", lambda: self.toggle_drawer("views"))
+        self.views_button = self._button(right, "Views", lambda: self.toggle_drawer("views"))
         self.views_button.pack(fill=tk.X, pady=3)
         self.gestures_button = self._button(
-            right, "WAZE CONTROLS ▾", lambda: self.toggle_drawer("gestures")
+            right, "Waze Controls ▾", lambda: self.toggle_drawer("gestures")
         )
         self._loading_label = tk.Label(
             self,
@@ -60,19 +70,20 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             font=("Sans", 12, "bold"),
             pady=6,
         )
-        self._drawer = tk.Frame(
-            drawer_parent, bg=ui.surface_alt, highlightthickness=1, highlightbackground=ui.border
-        )
+        self._drawer = tk.Frame(drawer_parent, bg=ui.surface)
+        self._rail_ui = navigation_rail_theme(self._drawer, ui)
+        rail = self._rail_ui
         self._drawer.grid_propagate(False)
         self._drawer.pack_propagate(False)
-        header = tk.Frame(self._drawer, bg=ui.surface_alt)
-        header.pack(fill=tk.X)
-        self._title = tk.Label(header, bg=ui.surface_alt, fg=ui.text, font=("Sans", 13, "bold"))
+        self._paint_drawer_backdrop = draw_rail_backdrop(self._drawer, lambda: self._rail_ui)
+        header = tk.Frame(self._drawer, bg=rail.surface)
+        header.pack(fill=tk.X, padx=9, pady=(7, 1))
+        self._title = tk.Label(header, bg=rail.surface, fg=rail.text, font=("Sans", 13, "bold"))
         self._button(header, "×", self.close_drawer).pack(side=tk.RIGHT, padx=4)
         self._title.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=10, pady=8)
-        self._canvas = tk.Canvas(self._drawer, bg=ui.surface_alt, highlightthickness=0)
-        self._canvas.pack(fill=tk.BOTH, expand=True)
-        self._content = tk.Frame(self._canvas, bg=ui.surface_alt)
+        self._canvas = tk.Canvas(self._drawer, bg=rail.surface, highlightthickness=0)
+        self._canvas.pack(fill=tk.BOTH, expand=True, padx=7, pady=(0, 7))
+        self._content = tk.Frame(self._canvas, bg=rail.surface)
         window = self._canvas.create_window(0, 0, window=self._content, anchor="nw")
         self._canvas.bind(
             "<Configure>", lambda e: self._canvas.itemconfigure(window, width=e.width)
@@ -80,56 +91,59 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self._content.bind(
             "<Configure>", lambda e: self._canvas.configure(scrollregion=self._canvas.bbox("all"))
         )
-        self._views = tk.Frame(self._content, bg=ui.surface_alt)
-        self._cards = {}
-        self._previews = {}
-        for experience, title, detail in (
-            (NavigationExperience.ROAD, "⌖  Road map", "ORC maps & places"),
-            (NavigationExperience.WAZE, "➤  Waze", "Native navigation"),
-            (NavigationExperience.TERRAIN, "△  3D terrain", "Explore with Cesium"),
-        ):
+        self._views = tk.Frame(self._content, bg=rail.surface)
+        self._cards, self._previews = {}, {}
+        self._compact_previews = False
+        for experience, (title, detail) in _VIEW_COPY.items():
             card = self._button(
                 self._views, title + "\n" + detail, lambda value=experience: self._select(value)
             )
             card.configure(
                 anchor="w",
                 justify=tk.LEFT,
-                pady=12,
+                pady=10,
+                font=("Sans", 11, "bold"),
                 highlightthickness=2,
-                highlightbackground=ui.border,
+                highlightbackground=rail.border,
+                highlightcolor=rail.accent_primary,
+                disabledforeground=rail.text_muted,
                 wraplength=220,
             )
-            self._previews[experience] = self._preview(experience)
+            self._previews[experience] = draw_view_preview(self, experience, compact=False)
             card.configure(image=self._previews[experience], compound=tk.LEFT)
-            card.pack(fill=tk.X, padx=8, pady=5)
+            card.pack(fill=tk.X, padx=4, pady=4)
             card.bind(
                 "<Configure>", lambda e: e.widget.configure(wraplength=max(90, e.width - 100))
             )
             self._cards[experience] = card
         self._close_waze_button = self._button(self._views, "CLOSE WAZE", self._close_waze)
         self.overlay_frame = tk.Frame(toolbar, bg=ui.surface_alt)
-        self.overlay_frame.pack(side=tk.RIGHT, padx=4)
-        self._places = tk.Frame(self._content, bg=ui.surface_alt)
-        categories = tk.Frame(self._places, bg=ui.surface_alt)
+        self.overlay_frame.pack(side=tk.LEFT, expand=True, padx=4)
+        self._places = tk.Frame(self._content, bg=rail.surface)
+        categories = tk.Frame(self._places, bg=rail.surface)
         categories.pack(fill=tk.X, padx=8)
         categories.columnconfigure((0, 1), weight=1)
         for index, (label, category) in enumerate(
             (
-                ("Food", PoiCategory.FOOD),
-                ("Fuel", PoiCategory.FUEL),
-                ("Groceries", PoiCategory.GROCERY),
-                ("Transit", PoiCategory.TRANSIT),
+                ("◉  Food", PoiCategory.FOOD),
+                ("◈  Fuel", PoiCategory.FUEL),
+                ("▦  Groceries", PoiCategory.GROCERY),
+                ("▤  Transit", PoiCategory.TRANSIT),
             )
         ):
-            self._button(
+            tile = self._place_button(
                 categories, label, lambda value=category: handler.request_search_places(value)
-            ).grid(row=index // 2, column=index % 2, sticky="ew", padx=2, pady=3)
+            )
+            tile.grid(row=index // 2, column=index % 2, sticky="ew", padx=2, pady=3)
         transit = tk.Menubutton(
             self._places,
             text="Transit filters ▾",
-            bg=ui.control_background,
-            fg=ui.text,
-            font=("Sans", 10, "bold"),
+            bg=rail.control_background,
+            fg=rail.text,
+            font=NAVIGATION_TOOLBAR_FONT,
+            highlightthickness=1,
+            highlightbackground=rail.border,
+            highlightcolor=rail.accent_primary,
             pady=8,
         )
         menu = tk.Menu(transit, tearoff=False, bg=ui.control_background, fg=ui.text)
@@ -147,19 +161,21 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             )
         transit.configure(menu=menu)
         transit.pack(fill=tk.X, padx=10, pady=3)
-        self._button(self._places, "CLEAR RESULTS", handler.request_clear_places).pack(
+        self._place_button(self._places, "Clear results", handler.request_clear_places).pack(
             fill=tk.X, padx=10, pady=3
         )
         self._status = tk.Label(
             self._places,
-            bg=ui.surface_alt,
-            fg=ui.text_muted,
+            bg=rail.surface_alt,
+            fg=rail.text,
+            padx=8,
+            pady=6,
             wraplength=220,
             justify=tk.LEFT,
             anchor="w",
         )
         self._status.pack(fill=tk.X, padx=12, pady=8)
-        self._results = tk.Frame(self._places, bg=ui.surface_alt)
+        self._results = tk.Frame(self._places, bg=rail.surface)
         self._results.pack(fill=tk.X)
         self._gestures = tk.Frame(self._content, bg=ui.surface_alt)
         tk.Label(
@@ -273,31 +289,25 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             relief=tk.FLAT,
             bd=0,
             highlightthickness=0,
-            font=("Sans", 10, "bold"),
+            font=NAVIGATION_TOOLBAR_FONT,
             padx=10,
             pady=9,
             cursor="hand2",
         )
 
-    def _preview(self, experience):
-        """Small schematic thumbnails, not live map captures or downloaded tiles."""
-        image = tk.PhotoImage(master=self, width=64, height=48)
-        if experience is NavigationExperience.TERRAIN:
-            image.put("#24485b", to=(0, 0, 64, 48))
-            for y in range(12, 48):
-                left, right = max(0, 23 - y // 2), min(64, 32 + y)
-                image.put("#6b8870" if y < 30 else "#355d48", to=(left, y, right, y + 1))
-            return image
-        dark = experience is NavigationExperience.ROAD
-        image.put("#102933" if dark else "#dde6d5", to=(0, 0, 64, 48))
-        for x in (10, 29, 49):
-            image.put("#3c5962" if dark else "#ffffff", to=(x, 0, x + 2, 48))
-        for y in (9, 23, 37):
-            image.put("#3c5962" if dark else "#ffffff", to=(0, y, 64, y + 2))
-        for x in range(5, 58):
-            y = 39 - x // 2
-            image.put("#00c4f3" if dark else "#9561d5", to=(x, y, x + 2, y + 3))
-        return image
+    def _place_button(self, parent, text, command):
+        button = self._button(parent, text, command)
+        rail = self._rail_ui
+        button.configure(
+            bg=rail.control_background,
+            fg=rail.control_text,
+            activebackground=rail.control_active,
+            activeforeground=rail.text,
+            highlightthickness=1,
+            highlightbackground=rail.border,
+            highlightcolor=rail.accent_primary,
+        )
+        return button
 
     def _poll(self):
         state = self._handler.state
@@ -312,32 +322,25 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
                     else True
                 )
                 selected = state.selected is experience
-                title, detail = {
-                    NavigationExperience.ROAD: ("⌖  Road map", "ORC maps & places"),
-                    NavigationExperience.WAZE: (
-                        "➤  Waze",
-                        "Running · Resume navigation"
-                        if state.waze_running
-                        else "Native navigation",
-                    ),
-                    NavigationExperience.TERRAIN: ("△  3D terrain", "Explore with Cesium"),
-                }[experience]
+                title, detail = _VIEW_COPY[experience]
+                if experience is NavigationExperience.WAZE and state.waze_running:
+                    detail = "Resume navigation"
                 if not available:
                     detail = "Not available on this device"
                 card.configure(
                     text=("✓  " if selected else "") + title + "\n" + detail,
-                    highlightbackground=self._ui.accent_primary if selected else self._ui.border,
-                    bg=self._ui.control_active if selected else self._ui.control_background,
+                    highlightbackground=self._rail_ui.accent_primary
+                    if selected
+                    else self._rail_ui.border,
+                    bg=self._rail_ui.control_active
+                    if selected
+                    else self._rail_ui.control_background,
+                    fg=self._rail_ui.control_text,
+                    activebackground=self._rail_ui.control_active,
+                    activeforeground=self._rail_ui.control_text,
                     state=tk.NORMAL if available and not state.busy else tk.DISABLED,
                 )
-            self.views_button.configure(
-                text="▱ VIEWS · "
-                + {
-                    NavigationExperience.ROAD: "MAP",
-                    NavigationExperience.WAZE: "WAZE",
-                    NavigationExperience.TERRAIN: "TERRAIN",
-                }[state.selected]
-            )
+            self.views_button.configure(text=f"Views · {_VIEW_COPY[state.selected][0]}")
             self._render_loading()
             if state.waze_running:
                 self._close_waze_button.pack(fill=tk.X, padx=8, pady=6)
@@ -403,10 +406,25 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         )
         width = max(230, min(310, int(self._drawer_parent.winfo_width() * 0.42)))
         self._drawer_parent.update_idletasks()
-        _, y, _, height = self._drawer_parent.grid_bbox(
+        x, y, _, height = self._drawer_parent.grid_bbox(
             0, self._drawer_row, self._drawer_column - 1, self._drawer_row
         )
-        self._drawer.place(relx=1.0, y=y, anchor="ne", width=width, height=max(1, height))
+        compact = self.winfo_toplevel().winfo_height() <= 520
+        if kind == "views" and compact != self._compact_previews:
+            self._compact_previews = compact
+            for experience, card in self._cards.items():
+                preview = draw_view_preview(self, experience, compact=compact)
+                card.configure(image=preview, pady=7 if compact else 10)
+                self._previews[experience] = preview
+        left = kind == "places"
+        self._drawer.place(
+            relx=0.0 if left else 1.0,
+            x=x if left else 0,
+            y=y,
+            anchor="nw" if left else "ne",
+            width=width,
+            height=max(1, height),
+        )
         self._drawer.lift()
         self._canvas.yview_moveto(0)
 
@@ -417,22 +435,43 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
 
     def set_theme(self, theme):
         self._ui = ui = theme.ui
+        self._rail_ui = rail = navigation_rail_theme(self._drawer, ui)
 
-        def repaint(widget):
+        def repaint(widget, ui=ui):
             if isinstance(widget, (tk.Frame, tk.Canvas, tk.Label)):
                 widget.configure(bg=ui.surface_alt)
                 if isinstance(widget, tk.Label):
                     widget.configure(fg=ui.text)
             elif isinstance(widget, (tk.Button, tk.Menubutton, tk.Menu)):
                 widget.configure(
-                    bg=ui.control_background, fg=ui.control_text, activebackground=ui.control_active
+                    bg=ui.control_background,
+                    fg=ui.control_text,
+                    activebackground=ui.control_active,
                 )
+                if not isinstance(widget, tk.Menu) and widget.cget("highlightthickness"):
+                    widget.configure(
+                        highlightbackground=ui.border, highlightcolor=ui.accent_primary
+                    )
             for child in widget.winfo_children():
-                repaint(child)
+                repaint(child, ui)
 
         repaint(self)
         repaint(self._drawer)
-        self._drawer.configure(highlightbackground=ui.border)
+        for surface in (
+            self._drawer,
+            self._title.master,
+            self._title,
+            self._canvas,
+            self._content,
+            self._views,
+        ):
+            surface.configure(bg=rail.surface)
+        self._title.configure(fg=rail.text)
+        self._paint_drawer_backdrop()
+        repaint(self._places, rail)
+        self._status.configure(bg=rail.surface_alt, fg=rail.text)
+        for card in self._cards.values():
+            card.configure(highlightcolor=rail.accent_primary, disabledforeground=rail.text_muted)
         self._last_state = None
         self.after_cancel(self._poll_job)
         self._poll()
@@ -452,7 +491,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             child.destroy()
         for place in state.places:
             text = place.name + ("\n" + place.address if place.address else "")
-            button = self._button(
+            button = self._place_button(
                 self._results, text, lambda value=place: self._handler.request_select_place(value)
             )
             button.configure(wraplength=220, anchor="w", justify=tk.LEFT)

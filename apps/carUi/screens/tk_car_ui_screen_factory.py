@@ -91,10 +91,17 @@ class TkCarUiScreenFactory:
             self._host, theme=LIGHTING_PANEL_THEME, back_action=self._show_main_menu
         )
         lighting_presenter = LightingPresenter(
-            backend=dependencies.lighting_controller, lighting_ui=lighting, dispatch=dispatch
+            backend=dependencies.lighting_controller, lighting_ui=None, dispatch=dispatch
         )
-        lighting.set_lighting_request_handler(lighting_presenter)
-        lighting.set_activation_callback(lighting_presenter.connect)
+
+        def activate_lighting() -> None:
+            lighting_presenter.attach(lighting)
+            lighting_presenter.connect()
+
+        lighting.set_activation_callback(activate_lighting)
+        lighting.set_lifecycle_callbacks(
+            detach=lighting_presenter.detach, close=lighting_presenter.close
+        )
 
         spotify = create_spotify_screen(self._host, dependencies, lambda: self._show_menu("media"))
 
@@ -141,4 +148,5 @@ class TkCarUiScreenFactory:
             offroad_dashboard=offroad_dashboard,
             vehicle_gauges=vehicle_gauges,
             turn_by_turn=turn_by_turn,
+            close_lighting=lighting.close,
         )
