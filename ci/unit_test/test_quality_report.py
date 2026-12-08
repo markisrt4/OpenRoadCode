@@ -66,7 +66,7 @@ Stage completed: exit 1 (0.1s)
 def test_incomplete_failure_is_not_silently_discarded() -> None:
     report = concise_report("+ python -m pytest\nTraceback: interrupted\n", 130)
 
-    assert "exit code: 130" in report
+    assert "Exit code: 130" in report
     assert "Interrupted stage:" in report
     assert "Traceback: interrupted" in report
 
