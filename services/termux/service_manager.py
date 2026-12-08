@@ -53,7 +53,6 @@ class RunitServiceManager:
         "openroadcode-valhalla",
         "openroadcode-navigation",
         "openroadcode-automotive",
-        "openroadcode-adsb",
         "openroadcode-carbonate",
         "openroadcode-calendar-sync",
         "openroadcode-sdrforge",

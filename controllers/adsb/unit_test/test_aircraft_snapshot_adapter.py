@@ -23,6 +23,7 @@ class Track:
 
 def test_tracker_dataclass_conversion() -> None:
     aircraft = aircraft_from_snapshot([Track()])[0]
+    assert aircraft.position is not None
     assert degrees(aircraft.position.latitude_rad) == pytest.approx(42.5)
     assert aircraft.position.altitude_m == pytest.approx(3048)
     assert aircraft.speed_m_s == pytest.approx(200 * 1852 / 3600)

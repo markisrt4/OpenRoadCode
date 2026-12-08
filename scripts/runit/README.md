@@ -15,7 +15,6 @@ control it through the localhost service-manager API.
   `config/runtime.termux.toml`.
 - `openroadcode-automotive` publishes the automotive state. Navigation ground
   motion is its default road-speed source on Termux.
-- `openroadcode-adsb` runs the optional ADS-B/tar1090 stack.
 - `openroadcode-sdrforge` runs the optional simulated SDRForge service, with
   regional radio settings loaded at startup. Hardware requires Android USB handoff.
 
@@ -93,7 +92,6 @@ sv status openroadcode-message-broker
 sv status openroadcode-valhalla
 sv status openroadcode-navigation
 sv status openroadcode-automotive
-sv status openroadcode-adsb
 sv status openroadcode-sdrforge
 
 scripts/runit/manage_core.sh start
@@ -102,7 +100,7 @@ scripts/runit/manage_core.sh stop
 ```
 
 Start dependencies in the order broker -> Valhalla -> navigation -> automotive. Stop them
-in reverse order. `openroadcode-adsb` may be started and stopped independently.
+in reverse order.
 
 ## Local service-manager API
 

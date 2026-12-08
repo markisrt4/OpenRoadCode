@@ -292,7 +292,8 @@ def test_network_helper_keeps_existing_nat_and_scopes_forwarding_to_bridge(monke
 def test_linux_launcher_preserves_the_services_actual_desktop_display(tmp_path, display, expected):
     interpreter = tmp_path / "fake-python"
     interpreter.write_text(
-        '#!/bin/sh\nif [ "$1" = "-c" ]; then exit 0; fi\nprintf "%s" "$DISPLAY"\n'
+        '#!/bin/sh\ncase "$1" in -c|*/scripts/check_environment.py) exit 0;; esac\n'
+        'printf "%s" "$DISPLAY"\n'
     )
     interpreter.chmod(0o755)
     environment = dict(

@@ -94,7 +94,7 @@ indicator opens this screen inside ORC.
 
 Recognized roots include the ORC UI/application modules, navigation, automotive,
 Android sensor, weather and trip services, the message broker, and native
-`openroadcode-map-renderer` and `readsb` integration processes.
+`openroadcode-map-renderer` and SDRForge integration processes.
 Descendants are attributed using process parentage, including renderer/browser
 helpers. A known child remains attributed after reparenting until it exits.
 Arbitrary Python processes and commands merely mentioning ORC are excluded.

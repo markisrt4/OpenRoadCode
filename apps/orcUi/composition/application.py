@@ -21,7 +21,9 @@ from apps.orcUi.composition.android_app_view import AndroidAppView
 from apps.orcUi.composition.application_resources import (
     OrcUiComposition,
     _report,
+    bind_screen_telemetry,
     bind_settings_navigation,
+    create_aircraft_overlay,
     create_audio_settings,
     create_navigation_maps,
     create_software_update,
@@ -66,6 +68,7 @@ from controllers.weather.radar_palette import RadarPalette
 from controllers.weather.radar_replay_controller import RadarReplayController
 from frontends.tk.system.diagnostics_screen import DiagnosticsScreen
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
+from protocols.map_renderer.map_aircraft_selection_source import MapAircraftSelectionSource
 from services.common.system_performance_monitor import SystemPerformanceMonitor
 from ui.navigation.map_platform_if import MapPlatform
 from ui.navigation.waze_request_handler_if import WazeSessionState
@@ -89,7 +92,14 @@ def create_orc_ui_composition(
         core.presentation.observe_weather_alert(app.present_weather_alert)
         register_navigation_destinations(app)
         rf_visualization_settings = JsonRadioVisualizationSettings()
-        radio = configure_radio(app, runtime, rf_visualization_settings)
+        aircraft_overlay, open_aircraft_map = create_aircraft_overlay(core)
+        radio = configure_radio(
+            app,
+            runtime,
+            rf_visualization_settings,
+            publish_aircraft=aircraft_overlay.set_aircraft,
+            open_aircraft_map=open_aircraft_map,
+        )
         cleanup.callback(radio.close)
         _report(progress, "radio", "Radio subsystem loaded")
         games = configure_games(app)
@@ -328,9 +338,13 @@ def create_orc_ui_composition(
         )
         if waze is not None:
             cleanup.callback(waze.close)
+        aircraft_source = MapAircraftSelectionSource()
+        cleanup.callback(aircraft_source.close)
         navigation = NavigationScreen(
             app,
             drawer_handler=MapControlsDrawerController(),
+            aircraft_handler=aircraft_overlay,
+            aircraft_source=aircraft_source,
             online_mode=app.online_mode,
             map_runtime=navigation_maps,
             map_platform=navigation_maps,
@@ -427,19 +441,7 @@ def create_orc_ui_composition(
         home.set_radio_factory(radio.home_factory)
         home.set_media_factory(media.home_factory)
         home.set_visualizer_factory(media.home_visualizer_factory)
-        core.presentation.observe_vehicle(home.apply_vehicle_state)
-        core.presentation.observe_trip(home.apply_trip_state)
-        core.presentation.observe_position(home.apply_position_state)
-        core.presentation.observe_position(app.set_position_state)
-        core.presentation.observe_attitude(home.apply_attitude_state)
-        core.presentation.observe_vehicle(vehicle.apply_vehicle_state)
-        core.presentation.observe_trip(vehicle.apply_trip_state)
-        core.presentation.observe_engine_analysis(vehicle.apply_engine_analysis)
-        core.presentation.observe_position(vehicle.apply_position_state)
-        core.presentation.observe_attitude(vehicle.apply_attitude_state)
-        core.presentation.observe_position(offroad.apply_position_state)
-        core.presentation.observe_attitude(offroad.apply_attitude_state)
-        core.vehicle_configuration.observe(vehicle.set_vehicle_configuration)
+        bind_screen_telemetry(core, home, vehicle, offroad)
         app.register_screen("HOME", home)
         app.register_screen("NAVIGATION", navigation)
         app.register_screen("VEHICLE", vehicle)

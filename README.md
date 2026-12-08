@@ -63,7 +63,7 @@ Current and partially integrated capabilities include:
 * Native radio display controls for waterfall, band plan, FFT hold, auto range, and theme synchronization
 * SDRForge signal/SNR telemetry and FM RDS presentation
 * RTL-SDR integration with shared receiver ownership
-* ADS-B aircraft tracking through readsb and tar1090
+* Native ADS-B aircraft tracking through libSDRForge
 * Bluetooth OBD-II communication and vehicle telemetry
 * Bluetooth cabin-lighting control
 * Integrated Spotify artwork, lyrics, playback controls, music-video lookup, and shared Home now-playing state
@@ -263,7 +263,7 @@ Application startup policy is explicit:
 
 Browser-backed applications use independent browser app windows and profiles. Presentation targets and exclusive groups control where windows appear and which auxiliary applications may remain visible together. Spotify PLAYER mode is a special case: its Chrome app window is a playback backend and is hidden after the SDK registers the ORC Connect device.
 
-ADS-B also separates presentation from data ownership. The Raspberry Pi/Linux profile uses `source = "rtlsdr"`; the Termux profile currently uses `source = "simulation"`. With the RTL-SDR source, `readsb` is started on demand by the ADS-B launcher and stopped when ADS-B releases the receiver.
+ADS-B acquisition and decoding are owned by libSDRForge. ORC consumes native aircraft snapshots and displays them on the native map. For hardware-free testing, run `scripts/simulate_adsb.py` and launch ORC with `ORC_ADSB_SIMULATION=1`.
 
 Do not commit credentials, API keys, OAuth tokens, browser state, or runtime service state such as runit `supervise/` directories.
 
@@ -349,9 +349,6 @@ If `./runOrcUi` finds no configured or existing Python environment, it creates
 with the host installer. Set `VENV_DIR` to the created environment's absolute
 path when running the installer to populate that environment.
 
-Third-party tar1090 source installs use the reviewed revisions in
-`scripts/installers/toolchain.lock`. Their setup scripts use isolated,
-OpenRoadCode-managed checkouts and do not reset unrelated source trees.
 
 ### Android / Termux
 

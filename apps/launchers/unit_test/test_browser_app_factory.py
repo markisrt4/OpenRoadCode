@@ -38,7 +38,7 @@ class BrowserApplicationFactoryTests(unittest.TestCase):
                 ApplicationConfig(
                     key="adsb",
                     type=ApplicationType.ADSB,
-                    url="http://127.0.0.1/tar1090",
+                    url="http://127.0.0.1/legacy-dashboard",
                 ),
                 ApplicationConfig(
                     key="disabled",

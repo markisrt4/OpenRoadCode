@@ -33,11 +33,16 @@ def fake_python(path, *, is_venv=True, dependencies=True):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         f"#!{shutil.which('bash')}\n"
-        'if [[ "$1" == "-c" ]]; then\n'
-        '    case "$2" in\n'
-        f"        *sys.base_prefix*) exit {int(not is_venv)} ;;\n"
-        f"        *tinycss2*) exit {int(not dependencies)} ;;\n"
-        "    esac\n"
+        'if [[ "$1" == */scripts/check_environment.py && "$2" == "--startup" ]]; then\n'
+        f"    if [[ {int(not is_venv)} == 1 ]]; then\n"
+        '        echo "[!] Select an OpenRoadCode virtual environment." >&2\n'
+        "        exit 1\n"
+        "    fi\n"
+        f"    if [[ {int(not dependencies)} == 1 ]]; then\n"
+        '        echo "[!] Python UI dependency failure: requests" >&2\n'
+        "        exit 1\n"
+        "    fi\n"
+        "    exit 0\n"
         "fi\n"
         'printf "%s\\n" "$@"\n'
     )
@@ -95,7 +100,7 @@ def test_launcher_rejects_non_venv_python(launcher_environment):
     )
 
     assert result.returncode == 1
-    assert b"not running in a virtual environment" in result.stderr
+    assert b"Select an OpenRoadCode virtual environment" in result.stderr
 
 
 def test_launcher_reports_missing_dependencies(launcher_environment):
@@ -114,5 +119,5 @@ def test_launcher_reports_missing_dependencies(launcher_environment):
     )
 
     assert result.returncode == 1
-    assert b"Missing required ORC UI dependencies" in result.stderr
-    assert b"requests/tinycss2" in result.stderr
+    assert b"Python UI dependency failure" in result.stderr
+    assert b"requests" in result.stderr

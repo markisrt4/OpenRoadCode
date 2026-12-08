@@ -210,12 +210,7 @@ Opening the aircraft map starts its configured receiver or simulation; the menu
 presents that as the primary action, with a secondary Start/Stop control for real
 receivers. The state contract carries simulation mode so the menu labels
 simulated data clearly and omits the meaningless receiver toggle in that mode.
-Dashboard browser/service teardown also runs outside Tk. The adapter rejects
-reopening until its cleanup worker finishes, and the non-daemon worker completes
-cleanup on process exit. Embedded tar1090 defaults to a 25% sidebar unless its
-configured URL specifies a width; Termux uses ANGLE/SwiftShader software WebGL
-with GPU compositing disabled to
-avoid corruption of reparented GPU surfaces.
+Native aircraft presentation uses the map renderer and aircraft details rail.
 the composition drains their results on its scheduled UI callback and
 serializes transitions with polling so stale observations cannot win.
 

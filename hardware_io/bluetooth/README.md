@@ -150,3 +150,28 @@ Found 2 BLE device(s).
 The Bluetooth component provides generic Bluetooth discovery and communication functionality.
 
 It does not identify devices for a specific protocol or assign meaning to discovered devices.
+
+
+## GATT transport and lighting acceptance
+
+The asynchronous `BleGattTransportIf` owns a single GATT connection. Its Bleak
+implementation serializes connection and write operations, validates the target
+characteristic and retries a failed write once. The LEDDMX controller owns its
+worker event loop and lighting state. The shared runtime factory composes the
+controller; the Tk color wheel only emits RGB selections.
+
+Hardware acceptance on Raspberry Pi (parked vehicle or bench supply):
+
+- Verify BlueZ discovery and configured-address connection.
+- Verify power, RGB presets, wheel selection, brightness, patterns and music mode.
+- Disconnect the LED controller, restore power and verify command recovery.
+- Close and reopen the application; verify the connection is released.
+- Verify the lighting panel fits the 1280×720 Touchscreen 2.
+- With a paired RFCOMM ELM327 and ignition on, run the read-only diagnostic:
+
+```bash
+python -m controllers.automotive.component_test.obd2_bluetooth_smoke_cli --port /dev/rfcomm0
+```
+
+Browser lighting and camera-based phone torch controls are deferred. They are
+not required for the native lighting runtime.

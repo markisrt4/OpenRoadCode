@@ -8,6 +8,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import math
 import os
 import sqlite3
 import subprocess
@@ -66,6 +67,20 @@ def validate_reference_maps(path):
             raise ValidationError(
                 f"Reference map asset is not a non-empty FeatureCollection: {asset}"
             )
+        for index, feature in enumerate(features):
+            if not isinstance(feature, dict) or feature.get("type") != "Feature":
+                raise ValidationError(f"Invalid feature in {asset} at index {index}")
+            if "id" not in feature:
+                continue
+            identifier = feature["id"]
+            if (
+                isinstance(identifier, bool)
+                or not isinstance(identifier, (str, int, float))
+                or (isinstance(identifier, float) and not math.isfinite(identifier))
+            ):
+                raise ValidationError(
+                    f"Invalid feature ID in {asset} at index {index}: {identifier!r}"
+                )
         result[name] = {"features": len(features), "sha256": sha256(asset)}
     return result
 

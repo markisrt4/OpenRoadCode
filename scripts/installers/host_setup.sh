@@ -74,7 +74,7 @@ Options:
   --no-system-packages    Skip system package installation
   --no-python-env         Skip Python virtualenv/package setup
   --with-radio-service    Enable broker and SDRForge user service
-  --managed-rf            Enable coordinated SDRForge and readsb on Pi 5
+  --managed-rf            Enable coordinated SDRForge receivers on Pi 5
   --no-radio-service      Skip radio service setup
   --with-orc-autostart     Launch ORC when this user logs into the Linux desktop
   --no-orc-autostart       Remove the ORC desktop autostart entry

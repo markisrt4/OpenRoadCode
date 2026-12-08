@@ -22,20 +22,17 @@ inline std::string withAircraftStyle(const std::string &style)
     additions.Parse(R"({
       "source":{"type":"geojson","data":{"type":"FeatureCollection","features":[]}},
       "layers":[
-        {"id":"aircraft-points","type":"circle","source":"aircraft",
-         "paint":{"circle-radius":7,"circle-color":"#27d4ed",
-                  "circle-stroke-color":"#10202b","circle-stroke-width":2}},
-        {"id":"aircraft-headings","type":"symbol","source":"aircraft",
-         "layout":{"text-field":"▲","text-size":16,
-                   "text-font":["KlokanTech Noto Sans CJK Regular"],
-                   "text-rotate":["coalesce",["get","heading_deg"],0],
-                   "text-rotation-alignment":"map",
-                   "text-allow-overlap":true},
-         "paint":{"text-color":"#ffffff","text-halo-color":"#10202b","text-halo-width":1}},
-        {"id":"aircraft-labels","type":"symbol","source":"aircraft",
-         "layout":{"text-field":["coalesce",["get","callsign"],["get","icao"]],
+        {"id":"aircraft-trail","type":"line","source":"aircraft","filter":["==","$type","LineString"],"paint":{"line-color":"#ffca55","line-width":2,"line-opacity":0.75}},
+        {"id":"aircraft-headings","type":"symbol","source":"aircraft","filter":["==","$type","Point"],
+         "layout":{"icon-image":["concat",["match",["get","aircraft_kind"],"light","orc-light","rotor","orc-rotor","orc-aircraft"],["case",["==",["get","selected"],true],"-selected",""]],
+                   "icon-size":["interpolate",["linear"],["number",["get","altitude_ft"],15000],0,1,5000,0.833333,10000,0.708333,15000,0.583333,20000,0.5,30000,0.375,40000,0.291667],
+                   "icon-rotate":["number",["get","heading_deg"],0],
+                   "icon-rotation-alignment":"map","icon-pitch-alignment":"viewport",
+                   "icon-allow-overlap":true,"icon-ignore-placement":true}},
+        {"id":"aircraft-labels","type":"symbol","source":"aircraft","filter":["==","$type","Point"],
+         "layout":{"text-field":["concat",["coalesce",["get","callsign"],["get","icao"]],["case",["has","altitude_ft"],["concat","\n",["to-string",["round",["number",["get","altitude_ft"],0]]]," ft"],""]],
                    "text-size":11,"text-font":["KlokanTech Noto Sans CJK Regular"],
-                   "text-anchor":"top","text-offset":[0,1.2]},
+                   "text-anchor":"top","text-offset":[0,2.5]},
          "paint":{"text-color":"#ffffff","text-halo-color":"#10202b","text-halo-width":2}}
       ]})");
     auto &allocator = document.GetAllocator();

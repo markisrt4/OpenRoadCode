@@ -233,16 +233,13 @@ Start and inspect the supervised services with:
 
 ```bash
 ./scripts/runit/manage_core.sh start
-sv up openroadcode-adsb
 
 ./scripts/runit/manage_core.sh status
-sv status openroadcode-adsb
 ```
 
 Stop them with:
 
 ```bash
-sv down openroadcode-adsb
 ./scripts/runit/manage_core.sh stop
 ```
 
@@ -281,22 +278,9 @@ Verify the service with:
 curl http://127.0.0.1:8002/status
 ```
 
-## ADS-B / tar1090 simulation
+## Native ADS-B simulation
 
-The Termux application profile uses the ADS-B producer source `simulation`. This keeps presentation testing independent of RTL-SDR hardware and Linux `readsb`/systemd service management.
-
-Install the tar1090 presentation files once:
-
-```bash
-cd ~/src/OpenRoadCode
-./development/termux/setup_tar1090.sh
-```
-
-The setup uses the tar1090 revision pinned in
-`scripts/installers/toolchain.lock`; set `TAR1090_REF` only for an intentional
-test of another revision.
-
-After `scripts/runit/install_termux_services.sh` has installed the service, `openroadcode-adsb` owns the local tar1090 web server on port `8081`.
+Run `python scripts/simulate_adsb.py` in one terminal, then launch `ORC_ADSB_SIMULATION=1 ./runOrcUi --adsb --native-map` in another. No web dashboard or SDR hardware is required.
 
 ## Native map and route presentation
 

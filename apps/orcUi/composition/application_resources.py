@@ -34,6 +34,8 @@ from apps.orcUi.frontend.tk.vehicle_screen import VehicleScreen
 from apps.orcUi.map_platform_requests import MapPlatformRequests
 from apps.orcUi.performance_status import PerformanceStatusPresenter
 from common.resource_cleanup import ResourceCleanup, close_resources
+from controllers.adsb.aircraft_map_focus import focus_aircraft
+from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
 from controllers.audio.linux_audio_settings import LinuxAudioSettings
 from controllers.navigation.current_position import get_current_position
 from controllers.navigation.host_location_settings_controller import HostLocationSettingsController
@@ -43,6 +45,7 @@ from controllers.navigation.waze_gesture_controller import WazeGestureController
 from controllers.system.software_update import CheckoutUpdates, SoftwareUpdateController
 from controllers.weather.radar_replay_controller import RadarReplayController
 from controllers.weather.weather_overlay_controller import WeatherOverlayController
+from frontends.common.map_aircraft_overlay_ui import MapAircraftOverlayUi
 from frontends.tk.games import GamesScreen
 from frontends.tk.system.diagnostics_screen import DiagnosticsScreen
 from services.common.system_performance_monitor import SystemPerformanceMonitor
@@ -258,6 +261,26 @@ def create_navigation_maps(
     return navigation_maps, navigation_map_requests
 
 
+def bind_screen_telemetry(
+    core: CoreComposition, home: HomeScreen, vehicle: VehicleScreen, offroad: OffRoadScreen
+) -> None:
+    """Bind retained telemetry and vehicle configuration to application screens."""
+    app = core.app
+    core.presentation.observe_vehicle(home.apply_vehicle_state)
+    core.presentation.observe_trip(home.apply_trip_state)
+    core.presentation.observe_position(home.apply_position_state)
+    core.presentation.observe_position(app.set_position_state)
+    core.presentation.observe_attitude(home.apply_attitude_state)
+    core.presentation.observe_vehicle(vehicle.apply_vehicle_state)
+    core.presentation.observe_trip(vehicle.apply_trip_state)
+    core.presentation.observe_engine_analysis(vehicle.apply_engine_analysis)
+    core.presentation.observe_position(vehicle.apply_position_state)
+    core.presentation.observe_attitude(vehicle.apply_attitude_state)
+    core.presentation.observe_position(offroad.apply_position_state)
+    core.presentation.observe_attitude(offroad.apply_attitude_state)
+    core.vehicle_configuration.observe(vehicle.set_vehicle_configuration)
+
+
 def register_navigation_destinations(app: OrcUiApp) -> None:
     """Register the main menu, omitting intentionally disabled camera support."""
     for destination in (
@@ -272,3 +295,22 @@ def register_navigation_destinations(app: OrcUiApp) -> None:
     ):
         if destination != "VISION" or os.environ.get("ORC_NO_CAMERA") != "1":
             app.register_navigation_destination(destination)
+
+
+def create_aircraft_overlay(
+    core: CoreComposition,
+) -> tuple[AircraftOverlayController, Callable[[], None]]:
+    """Compose aircraft presentation and the navigation action."""
+    app = core.app
+    aircraft_overlay = AircraftOverlayController(
+        MapAircraftOverlayUi(core.map_camera.renderer_client)
+    )
+    core.map_camera.observe_location(
+        lambda snapshot: aircraft_overlay.update_vehicle_position(snapshot.point)
+    )
+
+    def open_aircraft_map() -> None:
+        app.navigate_to("NAVIGATION")
+        focus_aircraft(core.map_camera.request_handler, aircraft_overlay.state.aircraft)
+
+    return aircraft_overlay, open_aircraft_map

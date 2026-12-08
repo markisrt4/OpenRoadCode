@@ -15,6 +15,23 @@ class AircraftPoint:
     heading_rad: float | None = None
     vertical_speed_m_s: float | None = None
     last_seen: float | None = None
+    altitude_m: float | None = None
+    emitter_type_code: int | None = None
+    emitter_category: int | None = None
+    squawk: str | None = None
+    emergency_state: int | None = None
+    on_ground: bool | None = None
+    airspeed_m_s: float | None = None
+    airspeed_is_true: bool | None = None
+    magnetic_heading_rad: float | None = None
+    vertical_rate_is_barometric: bool | None = None
+    gnss_altitude_m: float | None = None
+    selected_altitude_m: float | None = None
+    selected_altitude_is_fms: bool | None = None
+    nac_p: int | None = None
+    message_count: int | None = None
+    signal_dbfs: float | None = None
+    selected_heading_rad: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

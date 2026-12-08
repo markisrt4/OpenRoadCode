@@ -487,6 +487,19 @@ void MapView::onMouseClick(GLFWwindow *window, int button, int action, int modif
                     v->rendererFrontend->getRenderer()->queryRenderedFeatures(hitPoint, {});
                 for (const auto &feature : renderedFeatures)
                 {
+                    const auto aircraft = feature.properties.find("icao");
+                    if (aircraft != feature.properties.end() && aircraft->second.is<std::string>())
+                    {
+                        markerId = "aircraft:" + aircraft->second.get<std::string>();
+                        break;
+                    }
+                }
+                for (const auto &feature : renderedFeatures)
+                {
+                    if (!markerId.empty())
+                    {
+                        break;
+                    }
                     const auto cityId = weatherCityHitId(feature.properties);
                     if (!cityId.empty())
                     {
