@@ -48,7 +48,12 @@ An existing location configuration remains opted in after upgrade. Android and
 ORC start independently when the configuration is absent or location setup
 fails. ORC reads the selected Waydroid serial and consent while running. A
 retained Waze session continues to receive fresh fixes while its view is hidden.
-Browser-sourced fixes still require browser consent. Cached, stale, invalid and
+Browser-sourced fixes still require browser consent. After its first fix, the
+permission page refreshes every two seconds and switches to approximate
+location if high-accuracy acquisition times out. ORC expires a host fix after
+ten seconds without a fresh sample. If **Settings → Location** reports expiry,
+open the permission page and check whether the browser is still returning fixes.
+Cached, stale, invalid and
 simulated fixes cannot be injected. ORC checks the guest identity and its mock
 GPS attribution tag before updating or removing the provider. Android's shell
 API does not combine the ownership check and mutation into one transaction.

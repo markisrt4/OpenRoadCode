@@ -35,22 +35,24 @@ Close hides this popup and keeps sharing. Stop sharing ends location updates.</p
 <pre id=status>Not sharing.</pre><script>
 const status=document.querySelector('#status'), start=document.querySelector('#start'),
       stop=document.querySelector('#stop');
-let generation=0, timer=null, pending=null;
+// Keep steady-state acquisition and one fallback inside Android's 10 s fix lifetime.
+const refreshMs=2000, liveFixTimeoutMs=3000, liveRequestTimeoutMs=1000, liveRetryMs=500;
+let generation=0, timer=null, pending=null, published=false;
 function stopSharing(message='Not sharing.') {
-  generation++; clearTimeout(timer); pending?.abort(); pending=null;
+  generation++; clearTimeout(timer); pending?.abort(); pending=null; published=false;
   start.disabled=false; stop.disabled=true; status.textContent=message;
 }
 function retry(current,message,highAccuracy) {
   if(current!==generation) return;
   status.textContent=message;
-  timer=setTimeout(()=>locate(current,highAccuracy),2000);
+  timer=setTimeout(()=>locate(current,highAccuracy),published ? liveRetryMs : refreshMs);
 }
 function locate(current,highAccuracy=true) {
   if(current!==generation) return;
   navigator.geolocation.getCurrentPosition(async p=>{
     if(current!==generation) return;
     const c=p.coords, request=new AbortController(); pending=request;
-    const timeout=setTimeout(()=>request.abort(),4000);
+    const timeout=setTimeout(()=>request.abort(),published ? liveRequestTimeoutMs : 4000);
     try {
       const r=await fetch('/position',{method:'POST',signal:request.signal,
         headers:{'Content-Type':'application/json'},
@@ -59,7 +61,8 @@ function locate(current,highAccuracy=true) {
       if(current!==generation) return;
       if(!r.ok) throw new Error(await r.text());
       status.textContent=`Sharing live host location.\nAccuracy: ${c.accuracy.toFixed(0)} m.`;
-      timer=setTimeout(()=>locate(current,highAccuracy),5000);
+      published=true;
+      timer=setTimeout(()=>locate(current,highAccuracy),refreshMs);
     } catch(e) { retry(current,'Waiting for ORC to reconnect. Retrying...',highAccuracy); }
     finally { clearTimeout(timeout); if(pending===request) pending=null; }
   },e=>{
@@ -73,7 +76,8 @@ function locate(current,highAccuracy=true) {
         : ' Retrying. You can also try a different browser or GPS.'),false);
     }
   },
-    {enableHighAccuracy:highAccuracy,maximumAge:1000,timeout:15000});
+    {enableHighAccuracy:highAccuracy,maximumAge:1000,
+      timeout:published ? liveFixTimeoutMs : 15000});
 }
 start.onclick=()=>{
   if(!navigator.geolocation) { status.textContent='Browser location is unavailable.'; return; }
