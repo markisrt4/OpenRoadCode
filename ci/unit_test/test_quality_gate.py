@@ -8,7 +8,7 @@ from ci import quality_gate
 
 def setup_gate(monkeypatch, failed_action=None):
     commands = []
-    monkeypatch.setattr(quality_gate, "version", lambda name: "0.10.2")
+    monkeypatch.setattr(quality_gate, "version", lambda name: "0.10.3")
 
     def run(command, **kwargs):
         commands.append(command)
