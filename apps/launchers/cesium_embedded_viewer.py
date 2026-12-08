@@ -201,6 +201,9 @@ class CesiumEmbeddedViewer:
                 extra_arguments=(
                     "--no-first-run",
                     "--no-default-browser-check",
+                    "--disable-backgrounding-occluded-windows",
+                    "--disable-renderer-backgrounding",
+                    "--disable-background-timer-throttling",
                     "--remote-debugging-port=0",
                     "--remote-debugging-address=127.0.0.1",
                 )
