@@ -94,6 +94,7 @@ class CesiumEmbeddedViewer:
         self, *, embedder=None, aircraft_state: Callable[[], AircraftOverlayState] | None = None
     ):
         self._aircraft_state = aircraft_state
+        self._catalogs = None
         self._sent_aircraft: AircraftOverlayState | None = None
         self._embedder = embedder or X11WindowEmbedder(timeout_seconds=0.5)
         self._resources = None
@@ -133,7 +134,15 @@ class CesiumEmbeddedViewer:
         if not current():
             return
         _diagnostic("imagery-catalog-start")
-        imagery_layers = load_imagery_stack()
+        if self._catalogs is None:
+            imagery_layers = load_imagery_stack()
+            _diagnostic("terrain-catalog-start")
+            terrain = load_installed_terrain_catalog()
+            _diagnostic("terrain-catalog-ready")
+            self._catalogs = (imagery_layers, terrain)
+        else:
+            _diagnostic("catalog-cache-hit")
+        imagery_layers, terrain = self._catalogs
         imagery_dir = (
             detroit_pack_directory()
             if imagery_layers
@@ -149,9 +158,6 @@ class CesiumEmbeddedViewer:
             and (tiles is None or not any(t.imagery_available for t in tiles.state.tiles))
             else None
         )
-        _diagnostic("terrain-catalog-start")
-        terrain = load_installed_terrain_catalog()
-        _diagnostic("terrain-catalog-ready")
         buildings = (
             load_buildings(building_dir) if tiles is None and building_dir.exists() else None
         )
