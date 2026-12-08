@@ -56,7 +56,7 @@ def test_identity_is_verified_before_mutation(guest: Guest) -> None:
     assert len(guest.commands) == 1
 
 
-def test_preserves_different_mock_provider_even_if_replaced_after_our_first_fix(guest: Guest) -> None:
+def test_preserves_a_mock_provider_that_replaces_the_orc_provider(guest: Guest) -> None:
     provider = WaydroidLocationProvider(SERIAL)
     provider.send_location(GeoPoint(0, 0), 50)
     guest.tag = "other"

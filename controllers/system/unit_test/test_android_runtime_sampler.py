@@ -52,15 +52,18 @@ def test_missing_units_report_unknown_readiness() -> None:
 
 @pytest.mark.parametrize("host_socket_ready", [True, False])
 def test_host_audio_uses_native_session_socket_and_default_sink(
-    host_socket_ready: bool, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    host_socket_ready: bool, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
     monkeypatch.delenv("PULSE_RUNTIME_PATH", raising=False)
-    active = "LoadState=loaded\nActiveState=active\nStatusText=Waydroid and location transport ready"
+    active = (
+        "LoadState=loaded\nActiveState=active\n"
+        "StatusText=Waydroid and location transport ready"
+    )
     read = Mock(side_effect=[active + "\nMemoryCurrent=10", active + "\nMemoryCurrent=20", "sink"])
     connectable = Mock(return_value=host_socket_ready)
     sampler = AndroidRuntimeSampler(
-        True, read=read, available=lambda: True, connectable=connectable,
+        True, read=read, available=lambda: True, connectable=connectable
     )
     state = sampler.sample()
     assert state.user_service.memory_bytes == 10
@@ -71,7 +74,9 @@ def test_host_audio_uses_native_session_socket_and_default_sink(
     connectable.assert_called_once_with(tmp_path / "pulse/native")
     if host_socket_ready:
         assert read.call_args.args == (
-            "pactl", "--server=unix:" + str(tmp_path / "pulse/native"), "get-default-sink"
+            "pactl",
+            "--server=unix:" + str(tmp_path / "pulse/native"),
+            "get-default-sink",
         )
     else:
         assert read.call_count == 2

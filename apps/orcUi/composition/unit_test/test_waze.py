@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from apps.orcUi.composition.waze import WazeComposition, configure_waze
+from apps.orcUi.frontend.tk.shell_construction import leave_native_waze
 from config.application_config import ApplicationsConfigParser
 from frontends.tk.media.browser_media_screen import BrowserMediaScreen
 from ui.navigation import GeoPoint
@@ -284,3 +285,13 @@ def test_waze_theme_update_preserves_browser_and_route_instead_of_restarting():
         screen._restart_browser_for_theme.assert_not_called()
         player.stop.assert_not_called()
         player.play.assert_not_called()
+
+
+
+def test_explicit_waze_close_leaves_a_foreground_poi_app_alone():
+    app = Mock(_active_nav="ANDROID_APP")
+    leave_native_waze(app)
+    app.navigate_to.assert_not_called()
+    app._active_nav = "WAZE_NATIVE"
+    leave_native_waze(app)
+    app.navigate_to.assert_called_once_with("NAVIGATION")

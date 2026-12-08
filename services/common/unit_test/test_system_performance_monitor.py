@@ -15,6 +15,7 @@ from services.common.system_performance_monitor import (
 from services.linux.systemd_service_manager_http import SystemdServiceManagerHandler
 from services.termux.service_manager_http import ServiceManagerHandler
 from ui.system_diagnostics import (
+    AndroidRuntimeSnapshot,
     BatterySnapshot,
     OrcWorkloadSnapshot,
     ServiceSocketSnapshot,
@@ -121,13 +122,47 @@ class SystemPerformanceMonitorTest(unittest.TestCase):
         finally:
             monitor.close()
         self.assertIsNone(monitor._thread)
-        self.assertEqual([s.cpu_percent for s in monitor.history()], [3, 4])
+        self.assertEqual([s.cpu_percent for s in monitor.history()], [2, 3])
         self.assertIsNone(monitor.payload()["error"])
         self.assertIsNotNone(monitor.payload()["sample_age_seconds"])
         sensors.start.assert_called_once_with()
         sensors.close.assert_called_once_with()
         self.assertEqual(monitor.payload()["snapshot"]["services"][0]["state"], "listening")
         self.assertEqual(monitor.snapshot().service_monitor_status, "observed")
+
+    @patch("services.common.system_performance_monitor.sample_calendar_health", return_value={})
+    @patch("services.common.system_performance_monitor.sample_sdr_rest_health", return_value="off")
+    @patch("services.common.system_performance_monitor.collect_inventory", return_value={})
+    def test_shutdown_discards_android_result_from_inflight_sample(
+        self, _inventory, _sdr, _calendar
+    ) -> None:
+        entered, release = threading.Event(), threading.Event()
+        controller = Mock(snapshot=Mock(return_value=SystemDiagnosticsSnapshot()))
+        sampler = Mock()
+        monitor = SystemPerformanceMonitor(
+            controller,
+            android_sampler=sampler,
+            process_sampler=Mock(),
+            service_sampler=Mock(),
+            sensor_monitor=Mock(),
+            battery_monitor=Mock(),
+        )
+
+        def sample() -> AndroidRuntimeSnapshot:
+            entered.set()
+            release.wait(2)
+            return AndroidRuntimeSnapshot(enabled=True, available=True)
+
+        sampler.sample.side_effect = sample
+        monitor.start()
+        try:
+            self.assertTrue(entered.wait(2))
+            self.assertFalse(monitor.snapshot().android.enabled)
+            monitor._stop.set()
+        finally:
+            release.set()
+            monitor.close()
+        self.assertEqual(monitor.history(), ())
 
     def test_invalid_configuration_is_rejected(self):
         for kwargs in ({"interval_seconds": 0}, {"history_samples": 0}):

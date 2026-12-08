@@ -53,7 +53,8 @@ class AndroidRuntimePanel(tk.Frame, UiWidget):
             title += " · Runtime unavailable"
         rows = (
             title,
-            f"User service  {state.runtime_state}   ·   Container service  {state.container_state}",
+            f"User service  {state.runtime_state}   ·   "
+            f"Container service  {state.container_state}",
             f"Compositor  {_ready(state.compositor_ready)}  ·  Android boot  "
             f"{_ready(state.android_ready)}  ·  ADB  {_ready(state.adb_ready)}\n"
             f"Location transport  {_ready(state.location_ready)}  ·  "

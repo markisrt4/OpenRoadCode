@@ -97,7 +97,9 @@ class AndroidRuntimeSampler:
             self._read("systemctl", "--user", "show", SERVICE, "--property=" + PROPERTIES)
         )
         container, container_metrics = parse_service(
-            self._read("systemctl", "show", "waydroid-container.service", "--property=" + PROPERTIES)
+            self._read(
+                "systemctl", "show", "waydroid-container.service", "--property=" + PROPERTIES
+            )
         )
         runtime_state = user.get("ActiveState", "unknown")
         if user.get("SubState") == "auto-restart":
@@ -120,7 +122,9 @@ class AndroidRuntimeSampler:
             endpoint = pulse / "native"
             audio_ready = self._connectable(endpoint)
             if audio_ready:
-                audio_sink = self._read("pactl", "--server=unix:" + str(endpoint), "get-default-sink")
+                audio_sink = self._read(
+                    "pactl", "--server=unix:" + str(endpoint), "get-default-sink"
+                )
                 audio_sink = audio_sink[:100] or None
         readiness = True if running and container_running else None
         if status.startswith("Reconnecting"):

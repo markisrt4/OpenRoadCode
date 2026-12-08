@@ -125,7 +125,9 @@ class WaydroidLauncherTest(unittest.TestCase):
     def test_stopped_session_does_not_send_an_app_command(self):
         launcher = WaydroidLauncher()
         with patch.object(
-            launcher, "_run", return_value=subprocess.CompletedProcess([], 0, "Session: STOPPED", "")
+            launcher,
+            "_run",
+            return_value=subprocess.CompletedProcess([], 0, "Session: STOPPED", ""),
         ) as run:
             with self.assertRaisesRegex(WaydroidLauncherError, "still starting"):
                 launcher.launch_app("com.waze")

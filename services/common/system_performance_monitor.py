@@ -120,7 +120,8 @@ class SystemPerformanceMonitor:
 
     def close(self) -> None:
         """Stop the owned worker before releasing its sampler."""
-        self._stop.set()
+        with self._lock:
+            self._stop.set()
         running = self._thread is not None
         if self._thread is not None:
             self._thread.join()
