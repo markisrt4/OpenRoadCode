@@ -583,3 +583,40 @@ def test_native_stays_running_until_cesium_is_revealed(mounted):
     explore(runtime)
     native.stop.assert_called_once_with()
     assert runtime.state.active is MapPlatform.CESIUM
+
+
+def test_foreground_adopts_matching_in_progress_prewarm(mounted, monkeypatch):
+    runtime, native, viewer = mounted
+    monkeypatch.setenv("ORC_CESIUM_PREWARM", "1")
+    entered, release = threading.Event(), threading.Event()
+
+    def opening(state, host, size, current):
+        entered.set()
+        assert release.wait(3)
+        assert current()
+
+    viewer.open.side_effect = opening
+    runtime.update_position(GeoPoint(0.7, -1.4))
+    try:
+        assert entered.wait(3)
+        runtime.request_platform(MapPlatform.CESIUM)
+        native.stop.assert_not_called()
+    finally:
+        release.set()
+    flush(runtime)
+    viewer.open.assert_called_once()
+    viewer.resume.assert_called_once()
+    assert runtime.state.active is MapPlatform.CESIUM
+
+
+def test_prewarm_cancelled_during_suspend_releases_viewer(mounted, monkeypatch):
+    runtime, native, viewer = mounted
+    monkeypatch.setenv("ORC_CESIUM_PREWARM", "1")
+    viewer.suspend.side_effect = lambda: runtime.request_platform(MapPlatform.MAPLIBRE)
+    runtime.update_position(GeoPoint(0.7, -1.4))
+    flush(runtime)
+    flush(runtime)
+    assert runtime._retained_view is None
+    viewer.close.assert_called()
+    viewer.resume.assert_not_called()
+    native.stop.assert_not_called()
