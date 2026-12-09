@@ -169,11 +169,20 @@ window.ORCLocalTerrain = function (data, C, initialPoint=null) {
           && tile.east_rad>=rectangle.west && tile.south_rad<=rectangle.north
           && tile.north_rad>=rectangle.south).sort(rank);
         const wanted=new Set();
-        for(let row=0;row<33;row++)for(let col=0;col<33;col++){
-          const longitude=rectangle.west+(rectangle.east-rectangle.west)*col/32;
-          const latitude=rectangle.north-(rectangle.north-rectangle.south)*row/32;
-          for(const tile of catalog)if((tile.minimum_zoom||0)<=level && longitude>=tile.west_rad
-            && longitude<=tile.east_rad && latitude>=tile.south_rad && latitude<=tile.north_rad)wanted.add(tile);
+        // Find intersecting sample indices instead of scanning all 1089
+        // vertices for every catalog entry. Verify boundary samples using
+        // the same coordinate arithmetic as the actual height sampler.
+        const longitudeAt=col=>rectangle.west+(rectangle.east-rectangle.west)*col/32;
+        const latitudeAt=row=>rectangle.north-(rectangle.north-rectangle.south)*row/32;
+        for(const tile of catalog){
+          if((tile.minimum_zoom||0)>level)continue;
+          let columnMatches=false,rowMatches=false;
+          for(let i=0;i<33&&!(columnMatches&&rowMatches);i++){
+            const longitude=longitudeAt(i),latitude=latitudeAt(i);
+            columnMatches ||= longitude>=tile.west_rad&&longitude<=tile.east_rad;
+            rowMatches ||= latitude>=tile.south_rad&&latitude<=tile.north_rad;
+          }
+          if(columnMatches&&rowMatches)wanted.add(tile);
         }
         await Promise.all([...wanted].map(loadTile));
         const buffer=new Float32Array(33*33);
