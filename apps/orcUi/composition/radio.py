@@ -207,6 +207,7 @@ def configure_radio(
         def stop_aircraft_transport() -> None:
             aircraft_transport.stop()
             aircraft_snapshots.disconnect()
+
         resources.stop_aircraft_transport = stop_aircraft_transport
         if adsb_enabled:
             logging.getLogger(__name__).info("ADS-B subscriber starting (simulation=%s)", simulated)

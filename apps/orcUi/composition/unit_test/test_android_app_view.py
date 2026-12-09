@@ -15,7 +15,7 @@ from frontends.x11.x11_window_embedder import X11WindowEmbedder
 
 def test_business_package_is_prepared_on_ui_dispatch_before_full_width_presentation():
     """! @brief Verify that business package is prepared on UI dispatch before full width
-        presentation.
+    presentation.
     """
     app, prepare = Mock(), Mock()
     events = []
@@ -42,7 +42,7 @@ def test_business_package_is_prepared_on_ui_dispatch_before_full_width_presentat
 
 def test_dedicated_waze_surface_is_retained_but_explicit_close_rejects_queued_present():
     """! @brief Verify that dedicated Waze surface is retained but explicit close rejects queued
-        present.
+    present.
     """
     app = Mock()
     with patch("apps.orcUi.composition.android_app_view.AndroidAppScreen") as screen:

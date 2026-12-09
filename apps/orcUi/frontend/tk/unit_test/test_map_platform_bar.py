@@ -113,7 +113,7 @@ class MapPlatformPollTest(unittest.TestCase):
 
 def test_inline_map_terrain_toggle_emits_semantic_requests_and_blocks_busy_clicks():
     """! @brief Verify that inline map terrain toggle emits semantic requests and blocks busy
-        clicks.
+    clicks.
     """
     from apps.orcUi.frontend.tk.map_platform_bar import MapPlatformToggle
 

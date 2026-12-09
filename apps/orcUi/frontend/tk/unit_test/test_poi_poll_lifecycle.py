@@ -26,7 +26,7 @@ from ui.theme import ThemeMode
 
 def test_ordering_popup_has_one_business_action_through_existing_request_contract():
     """! @brief Verify that ordering popup has one business action through existing request
-        contract.
+    contract.
     """
     try:
         root = tk.Tk()
@@ -243,7 +243,7 @@ def test_app_status_updates_only_the_current_live_card(availability):
 
 def test_app_indicator_opens_store_for_missing_or_unknown_only_when_explicitly_clicked():
     """! @brief Verify that app indicator opens store for missing or unknown only when explicitly
-        clicked.
+    clicked.
     """
     from apps.orcUi.frontend.tk.poi_app_indicator import PoiAppIndicator
     from ui.navigation.poi_models import PoiAppAvailability

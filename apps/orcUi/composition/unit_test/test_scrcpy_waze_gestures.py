@@ -18,8 +18,7 @@ def surface():
 
 
 def test_sender_targets_only_the_owned_viewer_without_adb_or_global_input_commands():
-    """! @brief Have the helper address the owned scrcpy window using its X11 identity.
-    """
+    """! @brief Have the helper address the owned scrcpy window using its X11 identity."""
     player, embedder = surface()
     with patch("apps.orcUi.adapters.scrcpy_waze_gestures.subprocess.Popen") as spawn:
         process = spawn.return_value

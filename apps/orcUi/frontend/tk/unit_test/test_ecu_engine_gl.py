@@ -42,6 +42,7 @@ def test_missing_backend_falls_back_without_creating_widgets(monkeypatch):
     """! @brief Verify that missing backend falls back without creating widgets.
     @param monkeypatch Pytest fixture that restores patched objects and environment variables.
     """
+
     def unavailable():
         raise ImportError("optional dependency not installed")
 

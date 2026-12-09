@@ -17,6 +17,7 @@ from common.logging.structured import event
 
 class ScrcpyAppPlayer:
     """! @brief Own a scrcpy process and its virtual-display session for one native Android app."""
+
     window_class = None
 
     def __init__(self, *, package, app_name="Business app", retain_session=False):

@@ -17,7 +17,7 @@ from ui.theme import ThemeMode
 
 def test_nav_rail_restores_last_selected_view_without_intercepting_explicit_map_requests():
     """! @brief Verify that nav rail restores last selected view without intercepting explicit map
-        requests.
+    requests.
     """
     map_view, waze = Mock(), Mock()
     selection = NavigationViewController(open_map=map_view, open_waze=waze)

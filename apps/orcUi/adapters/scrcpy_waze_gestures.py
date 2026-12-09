@@ -14,7 +14,7 @@ from ui.navigation.waze_gesture_if import WazeGesture
 
 class ScrcpyWazeGestures:
     """! @brief Send Waze gestures to the embedded scrcpy session only while that session owns the
-        X11 window.
+    X11 window.
     """
 
     def __init__(self, player, embedder):

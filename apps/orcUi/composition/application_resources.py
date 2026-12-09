@@ -231,6 +231,7 @@ def bind_settings_navigation(
     @param settings Settings screen receiving the shell navigation action.
     @param audio Optional Linux audio settings adapter.
     """
+
     def open_settings() -> None:
         app.navigate_to("SETTINGS")
 

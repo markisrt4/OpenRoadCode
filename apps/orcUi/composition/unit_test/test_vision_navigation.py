@@ -52,7 +52,7 @@ def test_ingress_is_lazy_ordered_and_closed_once():
 
 def test_duplicate_positions_do_not_refresh_gps_age_and_closed_handlers_are_inert():
     """! @brief Verify that duplicate positions do not refresh GPS age and closed handlers are
-        inert.
+    inert.
     """
     navigation = Mock()
     ingress = VisionNavigationIngress(navigation)
@@ -74,7 +74,7 @@ def test_duplicate_positions_do_not_refresh_gps_age_and_closed_handlers_are_iner
 
 def test_start_does_not_open_camera_or_prepare_ai_and_cleanup_attempts_all_resources():
     """! @brief Verify that start does not open camera or prepare ai and cleanup attempts all
-        resources.
+    resources.
     """
     screen, vision, readiness, navigation, ingress = (Mock() for _ in range(5))
     composition = VisionComposition(screen, vision, readiness, navigation, ingress)

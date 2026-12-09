@@ -15,7 +15,7 @@ from ui.navigation import GeoPoint
 
 def test_missing_android_backend_reports_unavailable_without_constructing_browser():
     """! @brief Verify that missing Android backend reports unavailable without constructing
-        browser.
+    browser.
     """
     app = Mock()
     runtime = SimpleNamespace(waze_url="https://www.waze.com/live-map", manager=Mock())

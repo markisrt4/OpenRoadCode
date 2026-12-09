@@ -29,9 +29,7 @@ def configure_window(app: OrcUiApp) -> None:
     screen_height = app._root.winfo_screenheight()
     default_geometry = "1024x600" if target == "termux" else TARGET_GEOMETRY
     if target != "termux":
-        default_geometry = (
-            f"{min(TARGET_WIDTH, screen_width)}x{min(TARGET_HEIGHT, screen_height)}"
-        )
+        default_geometry = f"{min(TARGET_WIDTH, screen_width)}x{min(TARGET_HEIGHT, screen_height)}"
     geometry = os.environ.get("ORCUI_GEOMETRY", default_geometry)
     if fullscreen:
         app._root.attributes("-fullscreen", True)

@@ -467,8 +467,7 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
         self._shutdown()
 
     def show_power_dialog(self) -> None:
-        """! @brief Open the power dialog if the shell is ready and still open. @param self Shell.
-        """
+        """! @brief Open the power dialog if the shell is ready and still open. @param self Shell."""
         if not self._closing and self._power_dialog is not None:
             self._power_dialog.show()
 

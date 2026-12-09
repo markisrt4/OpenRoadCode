@@ -11,7 +11,7 @@ from apps.orcUi.composition.business_apps import configure_termux_business_apps
 
 def test_business_embedding_composes_its_own_player_and_maps_only_curated_packages():
     """! @brief Verify that business embedding composes its own player and maps only curated
-        packages.
+    packages.
     """
     with (
         patch("apps.orcUi.composition.business_apps.ScrcpyAppPlayer") as player,

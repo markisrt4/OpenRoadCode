@@ -54,7 +54,7 @@ def test_retained_waze_viewer_cannot_be_reassigned_to_an_ordering_app():
 
 def test_retained_viewer_returns_without_restarting_process_or_changing_window_identity():
     """! @brief Verify that retained viewer returns without restarting process or changing window
-        identity.
+    identity.
     """
     player = ScrcpyWazePlayer(retain_session=True)
     process = player._process = Mock()

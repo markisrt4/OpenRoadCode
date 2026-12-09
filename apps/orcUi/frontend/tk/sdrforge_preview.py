@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 """! @brief Hardware-free SDRForge screen preview: python -m
-    apps.orcUi.frontend.tk.sdrforge_preview.
+apps.orcUi.frontend.tk.sdrforge_preview.
 """
 
 from __future__ import annotations
