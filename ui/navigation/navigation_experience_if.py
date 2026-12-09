@@ -26,6 +26,7 @@ class NavigationExperienceState:
     waze_gestures_supported: bool = False
     waze_gesture_busy: bool = False
     waze_gesture_status: str = ""
+    android_app_catalog_available: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +77,10 @@ class NavigationExperienceRequestHandlerIf(Protocol):
 
         @param place Selected point of interest.
         """
+        ...
+
+    def request_android_app_catalog(self) -> None:
+        """Show the list of apps available for a user-directed Play Store handoff."""
         ...
 
     def request_clear_places(self) -> None:

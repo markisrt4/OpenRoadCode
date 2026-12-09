@@ -273,3 +273,17 @@ def test_disabled_waydroid_preserves_business_web_ordering(_exists) -> None:
     assert launcher.open_package_or_uri("com.panera.bread", "https://example.com/") == "browser"
     browser.open_uri.assert_called_once_with("https://example.com/")
     waydroid.list_apps.assert_not_called()
+
+
+def test_explicit_play_listing_opens_the_store_even_when_app_is_installed() -> None:
+    waydroid, view = Mock(), Mock()
+    waydroid.list_apps.return_value = (
+        AndroidApp("Panera", "com.panera.bread"),
+        AndroidApp("Google Play", "com.android.vending"),
+    )
+    AndroidAppLauncher(waydroid=waydroid, app_view=view).open_play_listing("com.panera.bread")
+    waydroid.launch_app.assert_not_called()
+    waydroid.launch_uri.assert_called_once_with("market://details?id=com.panera.bread")
+    view.request_show_android_app.assert_called_once_with(
+        "Google Play — install app", "com.android.vending"
+    )

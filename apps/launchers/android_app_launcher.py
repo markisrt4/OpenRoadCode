@@ -17,7 +17,7 @@ from apps.launchers.desktop_browser_launcher import (
     DesktopBrowserLauncher,
     DesktopBrowserLauncherError,
 )
-from apps.launchers.waydroid_launcher import WaydroidLauncher, WaydroidLauncherError
+from apps.launchers.waydroid_launcher import AndroidApp, WaydroidLauncher, WaydroidLauncherError
 from tools.map_builder.builder.web_urls import valid_website
 from ui.navigation.android_app_view_if import AndroidAppViewRequestHandlerIf
 from ui.navigation.installed_android_app_if import InstalledAndroidAppLauncherIf
@@ -152,6 +152,27 @@ class AndroidAppLauncher:
         self.open_uri(uri)
         return "browser"
 
+    def open_play_listing(self, package: str) -> None:
+        """Open a package's Play Store listing in the existing Waydroid session."""
+        if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+", package):
+            raise ValueError("Invalid Android package")
+        if not self._waydroid_enabled:
+            raise AndroidAppLauncherError("Waydroid integration is unavailable or disabled.")
+        revision = self._navigation_revision()
+        try:
+            apps = self._waydroid.list_apps()
+            self._open_waydroid_play_listing(package, apps, revision)
+        except WaydroidLauncherError as error:
+            raise AndroidAppLauncherError(str(error)) from error
+
+    def _open_waydroid_play_listing(
+        self, package: str, apps: tuple[AndroidApp, ...], revision: int
+    ) -> None:
+        if not any(app.package == "com.android.vending" for app in apps):
+            raise AndroidAppLauncherError("Google Play is unavailable. Enable Google Play in Waydroid.")
+        self._waydroid.launch_uri("market://details?id=" + package)
+        self._present("Google Play — install app", "com.android.vending", revision)
+
     def open_android_app(self, package: str) -> str:
         """Open an installed app or its listing in Android; never install silently."""
         if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+", package):
@@ -176,13 +197,7 @@ class AndroidAppLauncher:
                 self._waydroid.launch_app(package)
                 self._present(installed.name, package, revision)
                 return installed.name
-            store = next((app for app in apps if app.package == "com.android.vending"), None)
-            if store is None:
-                raise AndroidAppLauncherError(
-                    "This app is not installed. Enable Google Play in Waydroid, install it, then retry."
-                )
-            self._waydroid.launch_uri("market://details?id=" + package)
-            self._present("Google Play — install app", store.package, revision)
+            self._open_waydroid_play_listing(package, apps, revision)
             return "Google Play — review and install the app, then return to this POI"
         except WaydroidLauncherError as error:
             raise AndroidAppLauncherError(str(error)) from error

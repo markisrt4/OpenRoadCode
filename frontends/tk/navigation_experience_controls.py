@@ -161,6 +161,10 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             )
         transit.configure(menu=menu)
         transit.pack(fill=tk.X, padx=10, pady=3)
+        if handler.state.android_app_catalog_available:
+            self._place_button(
+                self._places, "Get Android apps", handler.request_android_app_catalog
+            ).pack(fill=tk.X, padx=10, pady=3)
         self._place_button(self._places, "Clear results", handler.request_clear_places).pack(
             fill=tk.X, padx=10, pady=3
         )

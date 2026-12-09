@@ -11,6 +11,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from ui.navigation.android_app_catalog_if import AndroidAppChoice, AndroidAppGroup
+
 _INTEGRATION_DIR = Path(__file__).with_name("catalog") / "integrations"
 
 
@@ -21,6 +23,8 @@ class BusinessProvider:
     provider_id: str
     order_url: str | None = None
     android_package: str | None = None
+    name: str | None = None
+    install_group: str | None = None
 
 
 def _load_integrations(directory: Path = _INTEGRATION_DIR) -> dict[str, BusinessProvider]:
@@ -52,12 +56,17 @@ def _load_integrations(directory: Path = _INTEGRATION_DIR) -> dict[str, Business
             if target.get("package", package) != package:
                 raise ValueError("Conflicting Android app mapping")
             target["package"] = package
+            for field in ("name", "install_group"):
+                if field in raw:
+                    target[field] = raw[field]
 
     return {
         provider_id: BusinessProvider(
             provider_id=provider_id,
             order_url=values.get("order"),
             android_package=values.get("package"),
+            name=values.get("name"),
+            install_group=values.get("install_group"),
         )
         for provider_id, values in merged.items()
     }
@@ -71,3 +80,17 @@ def get_business_provider(provider_id: str | None) -> BusinessProvider | None:
     if not provider_id:
         return None
     return _PROVIDERS.get(provider_id)
+
+
+def android_install_choices(group: AndroidAppGroup) -> tuple[AndroidAppChoice, ...]:
+    """Return the cataloged Play Store choices in alphabetical order."""
+    return tuple(
+        sorted(
+            (
+                AndroidAppChoice(provider.provider_id, provider.name)
+                for provider in _PROVIDERS.values()
+                if provider.install_group == group.value and provider.name
+            ),
+            key=lambda choice: choice.name.casefold(),
+        )
+    )

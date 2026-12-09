@@ -333,3 +333,20 @@ def create_system_performance_monitor() -> SystemPerformanceMonitor:
             and not os.path.exists("/system/bin/am"),
         ),
     )
+
+
+def configure_host_location(
+    app: OrcUiApp, settings: SettingsScreen, cleanup: ResourceCleanup
+) -> tuple[HostLocationSettingsController, HostLocationSession, HostLocationPermission]:
+    """Connect the location permission flow to the Settings screen."""
+    session = HostLocationSession()
+    cleanup.callback(session.close)
+    permission = HostLocationPermission(recover=session.start)
+    cleanup.callback(permission.close)
+    host_location = HostLocationSettingsController(
+        app, settings, permission, available=permission.available
+    )
+    cleanup.callback(host_location.close)
+    settings.set_host_location_request_handler(host_location)
+    host_location.restore_if_running()
+    return host_location, session, permission

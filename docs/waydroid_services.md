@@ -246,6 +246,14 @@ The host stream provides no reliable announcement start and end events. ORC
 leaves ongoing radio and music levels alone. Announcement-level ducking
 requires a trusted Android-side signal with matching start and end events.
 
+## Install apps from ORC
+
+With Waydroid and Google Play available, open **Navigation → Places → Get Android apps**.
+Choose **Food & Drink** or **Public Transportation**, select one app, and press
+**Open in Google Play**. Use the Android Play Store to confirm installation, or
+open the app there if it is already installed. Availability depends on the
+signed-in Google account, region and Waydroid image.
+
 ## Validation
 
 Focused checks:

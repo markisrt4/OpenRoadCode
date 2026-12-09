@@ -29,6 +29,7 @@ class NavigationExperienceController:
         close_waze: Callable[[], None],
         select_platform: Callable[[MapPlatform], None] | None = None,
         gestures: WazeGestureRequestHandlerIf | None = None,
+        open_app_catalog: Callable[[], None] | None = None,
     ) -> None:
         self._platform = platform
         self._navigation_state = navigation_state
@@ -40,6 +41,7 @@ class NavigationExperienceController:
         self._close_waze = close_waze
         self._select_platform = select_platform or platform.request_platform
         self._gestures = gestures
+        self._open_app_catalog = open_app_catalog
 
     @property
     def state(self) -> NavigationExperienceState:
@@ -66,6 +68,7 @@ class NavigationExperienceController:
             waze_gestures_supported=self._gestures is not None,
             waze_gesture_busy=gestures.busy,
             waze_gesture_status=gestures.status,
+            android_app_catalog_available=self._open_app_catalog is not None,
         )
 
     def request_experience(self, experience: NavigationExperience) -> None:
@@ -108,6 +111,10 @@ class NavigationExperienceController:
 
     def request_select_place(self, place: PointOfInterest) -> None:
         self._select_place(place)
+
+    def request_android_app_catalog(self) -> None:
+        if self._open_app_catalog is not None:
+            self._open_app_catalog()
 
     def request_clear_places(self) -> None:
         self._clear_places()

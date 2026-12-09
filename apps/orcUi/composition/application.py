@@ -8,13 +8,12 @@ import os
 
 from adapters.radio.json_radio_visualization_settings import JsonRadioVisualizationSettings
 from adapters.radio.sdrforge_rf_hardware_config import SdrForgeRfHardwareConfig
-from apps.launchers.host_location_permission import HostLocationPermission
-from apps.launchers.host_location_session import HostLocationSession
 from apps.launchers.scrcpy_waze_launcher import ScrcpyWazeLauncher
 from apps.launchers.waydroid_location_provider import WaydroidLocationProvider
 from apps.orcUi.adapters.scrcpy_waze_gestures import ScrcpyWazeGestures
 from apps.orcUi.adapters.scrcpy_waze_player import ScrcpyWazePlayer
 from apps.orcUi.application_runtime import create_orc_ui_application_runtime
+from apps.orcUi.composition.android_app_catalog import show_android_app_catalog
 from apps.orcUi.composition.android_app_view import AndroidAppView
 from apps.orcUi.composition.application_resources import (
     OrcUiComposition,
@@ -22,6 +21,7 @@ from apps.orcUi.composition.application_resources import (
     _report,
     bind_screen_telemetry,
     bind_settings_navigation,
+    configure_host_location,
     create_aircraft_overlay,
     create_audio_settings,
     create_navigation_maps,
@@ -59,7 +59,6 @@ from apps.orcUi.performance_status import PerformanceStatusPresenter
 from apps.orcUi.theme_runtime import theme_bundle
 from common.app_settings import AppSettingsStore
 from common.resource_cleanup import ResourceCleanup
-from controllers.navigation.host_location_settings_controller import HostLocationSettingsController
 from controllers.navigation.location_sharing_controller import LocationSharingController
 from controllers.navigation.map_controls_drawer_controller import MapControlsDrawerController
 from controllers.navigation.map_favorites import MapFavorites
@@ -264,6 +263,11 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             close_waze=close_waze,
             select_platform=lambda platform: navigation.request_map_platform(platform),
             gestures=waze_gestures,
+            open_app_catalog=(
+                (lambda: show_android_app_catalog(app, android_app_view))
+                if waydroid_enabled
+                else None
+            ),
         )
         if waydroid_enabled:
             android_app_view = AndroidAppView(
@@ -414,16 +418,9 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             configure_spotify=media.configure_spotify,
             close_spotify_configuration=media.close_spotify_configuration,
         )
-        host_location_session = HostLocationSession()
-        cleanup.callback(host_location_session.close)
-        permission = HostLocationPermission(recover=host_location_session.start)
-        cleanup.callback(permission.close)
-        host_location = HostLocationSettingsController(
-            app, settings, permission, available=permission.available
+        host_location, host_location_session, permission = configure_host_location(
+            app, settings, cleanup
         )
-        cleanup.callback(host_location.close)
-        settings.set_host_location_request_handler(host_location)
-        host_location.restore_if_running()
         location_sharing.start()
         performance = create_system_performance_monitor()
         cleanup.callback(performance.close)
