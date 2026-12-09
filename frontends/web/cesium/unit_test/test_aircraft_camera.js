@@ -16,11 +16,12 @@ test('aircraft camera applies altitude and attitude, preserves look offset, and 
     hasPointerCapture() { return true; },
     releasePointerCapture(id) { assert.equal(id, 1); }
   };
+  let renders = 0;
   const views = [], input = {enableInputs:true};
   const positionWC = {x:8}, directionWC = {x:1}, upWC = {z:1};
   const viewer = {
     camera:{positionWC, directionWC, upWC, lookAtTransform(){}, setView:view => views.push(view)},
-    scene:{canvas, screenSpaceCameraController:input, requestRender(){}}
+    scene:{canvas, screenSpaceCameraController:input, requestRender(){ renders++; }}
   };
   const C = {
     Cartesian3:{clone: value => ({...value}), fromRadians:(lon,lat,alt) => ({lon,lat,alt})},
@@ -32,11 +33,18 @@ test('aircraft camera applies altitude and attitude, preserves look offset, and 
     mode:'Cockpit', longitude_rad:-1.4, latitude_rad:0.7, altitude_m:2800,
     heading_rad:0.4, pitch_rad:0.1, roll_rad:-0.04
   };
+  assert.equal(camera.update(null), true);
+  assert.equal(renders, 0);
   assert.equal(camera.update(update), false);
   virtual = false;
   assert.equal(camera.update({...update,altitude_m:NaN}), false);
   assert.equal(camera.update({...update, mode:'Chase'}), true);
   assert.equal(camera.update(update), true);
+  const beforeDuplicate = views.length;
+  const beforeRender = renders;
+  assert.equal(camera.update({...update}), true);
+  assert.equal(views.length, beforeDuplicate);
+  assert.equal(renders, beforeRender);
   assert.equal(input.enableInputs, false);
   assert.equal(views.at(-1).destination.alt, 2800);
   assert.equal(views.at(-1).orientation.roll, -0.04);
@@ -54,4 +62,7 @@ test('aircraft camera applies altitude and attitude, preserves look offset, and 
   assert.equal(input.enableInputs, true);
   assert.equal(views.at(-1).destination.x, positionWC.x);
   assert.equal(views.at(-1).orientation.up.z, upWC.z);
+  const afterRestore = renders;
+  camera.update(null);
+  assert.equal(renders, afterRestore);
 });
