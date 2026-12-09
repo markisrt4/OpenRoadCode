@@ -11,6 +11,7 @@ import logging
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
 from dataclasses import asdict, replace
 
 from common.logging.structured import event, operation
@@ -21,6 +22,7 @@ from controllers.system.system_diagnostics_controller import SystemDiagnosticsCo
 from services.common.network_usb_inventory import collect_inventory
 from services.common.sensor_health_monitor import SensorHealthMonitor
 from services.common.termux_battery_monitor import TermuxBatteryMonitor
+from ui.navigation.cesium_render_diagnostics import CesiumRenderDiagnostics
 from ui.system_diagnostics import OrcWorkloadSnapshot, SystemDiagnosticsSnapshot
 
 LOGGER = logging.getLogger("runtime.performance")
@@ -62,9 +64,11 @@ class SystemPerformanceMonitor:
         sensor_monitor: SensorHealthMonitor | None = None,
         service_sampler: ServiceSocketSampler | None = None,
         battery_monitor: TermuxBatteryMonitor | None = None,
+        cesium_diagnostics: Callable[[], CesiumRenderDiagnostics | None] | None = None,
     ) -> None:
         if interval_seconds <= 0 or history_samples <= 0:
             raise ValueError("Sampling interval and history size must be positive")
+        self._cesium_diagnostics = cesium_diagnostics
         self._controller = controller or SystemDiagnosticsController()
         self._process_sampler = process_sampler or OrcProcessSampler()
         self._service_sampler = service_sampler or ServiceSocketSampler()
@@ -206,8 +210,17 @@ class SystemPerformanceMonitor:
                 if started - self._sdr_rest_sample_at >= 5:
                     self._sdr_rest_health = sample_sdr_rest_health()
                     self._sdr_rest_sample_at = started
+                cesium = None
+                if self._cesium_diagnostics is not None:
+                    try:
+                        cesium = self._cesium_diagnostics()
+                    except Exception as error:
+                        self._observe_failure("cesium", error)
+                    else:
+                        self._observe_failure("cesium")
                 sample = replace(
                     sample,
+                    cesium_render=cesium,
                     network_usb=self._inventory,
                     calendar_health=sample_calendar_health(),
                     sdr_rest_health=self._sdr_rest_health,
