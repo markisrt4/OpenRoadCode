@@ -38,6 +38,7 @@ from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from protocols.chromium.chromium_devtools_client import ChromiumDevToolsClient
 from ui.adsb.aircraft_overlay_state import AircraftOverlayState
 from ui.navigation import GeoPoint
+from ui.navigation.cesium_render_diagnostics import CesiumRenderDiagnostics
 from ui.navigation.aircraft_camera_if import AircraftCameraFrame
 from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControl, MapLayerControls
 from ui.navigation.map_platform_if import ExplorationCameraAction
@@ -109,6 +110,7 @@ class CesiumEmbeddedViewer:
     def __init__(
         self, *, embedder=None, aircraft_state: Callable[[], AircraftOverlayState] | None = None
     ):
+        self._render_diagnostics: CesiumRenderDiagnostics | None = None
         self._aircraft_state = aircraft_state
         self._catalogs = None
         self._catalog_signature = None
@@ -409,6 +411,11 @@ class CesiumEmbeddedViewer:
         if result.get("exceptionDetails") or result.get("result", {}).get("value") is not True:
             raise RuntimeError("Map layer unavailable")
 
+    @property
+    def render_diagnostics(self) -> CesiumRenderDiagnostics | None:
+        """Return the last worker-collected browser measurements."""
+        return self._render_diagnostics
+
     def tick(self, size):
         if self._server is None or self._browser is None:
             raise RuntimeError("Embedded 3D map is not running")
@@ -423,11 +430,12 @@ class CesiumEmbeddedViewer:
             self._target,
             "Runtime.evaluate",
             {
-                "expression": "({flight:window.ORCConsumeFlightActions?.()||[],revision:window.ORCManualCameraRevision||0,aircraftCancel:window.ORCConsumeAircraftCameraCancel?.()||false,aircraft:window.ORCConsumeAircraftSelection?.()||null,poi:window.ORCConsumePoiSelection?window.ORCConsumePoiSelection():null,controls:window.ORCMapLayerState?window.ORCMapLayerState():[]})",
+                "expression": "({flight:window.ORCConsumeFlightActions?.()||[],revision:window.ORCManualCameraRevision||0,aircraftCancel:window.ORCConsumeAircraftCameraCancel?.()||false,aircraft:window.ORCConsumeAircraftSelection?.()||null,poi:window.ORCConsumePoiSelection?window.ORCConsumePoiSelection():null,controls:window.ORCMapLayerState?window.ORCMapLayerState():[],render:window.ORCRenderDiagnostics?.()||null})",
                 "returnByValue": True,
             },
         )
         value = result.get("result", {}).get("value", {})
+        self._render_diagnostics = CesiumRenderDiagnostics.from_browser(value.get("render"))
         self.layer_controls = MapLayerControls(
             tuple(
                 MapLayerControl(
@@ -625,6 +633,7 @@ class CesiumEmbeddedViewer:
             raise RuntimeError("3D route overlay rejected the update")
 
     def close(self):
+        self._render_diagnostics = None
         resources, self._resources = self._resources, None
         self._browser = self._server = self._size = None
         self._devtools = self._target = None
