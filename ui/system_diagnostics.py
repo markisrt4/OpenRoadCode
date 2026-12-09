@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from ui.navigation.cesium_render_diagnostics import CesiumRenderDiagnostics
+
 
 @dataclass(frozen=True, slots=True)
 class OrcProcessSnapshot:
@@ -155,6 +157,7 @@ class SystemDiagnosticsSnapshot:
     network_usb: dict[str, object] = field(default_factory=dict)
     calendar_health: dict[str, object] = field(default_factory=dict)
     sdr_rest_health: str | None = None
+    cesium_render: CesiumRenderDiagnostics | None = None
 
 
 class SystemDiagnosticsProviderIf(Protocol):
