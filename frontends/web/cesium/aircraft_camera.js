@@ -25,6 +25,7 @@ window.ORCAircraftCamera = (viewer, C, virtualFlightActive) => {
     }
     function update(frame) {
       if (!frame) {
+        if (!previousView && !trackedFrame) return true;
         if (previousView) {
           viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
           viewer.camera.setView({
@@ -54,8 +55,10 @@ window.ORCAircraftCamera = (viewer, C, virtualFlightActive) => {
         lookYaw = lookPitch = 0;
         clearDrag();
       }
-      trackedFrame = frame;
-      applyAircraftCamera();
+      const unchanged = trackedFrame && ['mode', 'longitude_rad', 'latitude_rad',
+        'altitude_m', 'heading_rad', 'pitch_rad', 'roll_rad'].every(key => trackedFrame[key] === frame[key]);
+      trackedFrame = {...frame};
+      if (!unchanged) applyAircraftCamera();
       return true;
     }
     trackedCanvas.addEventListener('pointerdown', event => {
