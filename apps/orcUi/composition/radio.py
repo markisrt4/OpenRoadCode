@@ -107,9 +107,8 @@ def configure_radio(
     open_aircraft_map: Callable[[], None] | None = None,
 ) -> RadioComposition:
     """! @brief Compose radio UI and own RF resources. @param app ORC shell. @param runtime Shared playback runtime.
-    @param visualization_settings Optional RF display preferences.
-    @param publish_aircraft Aircraft snapshot sink. @param open_aircraft_map Native map action.
-    @return Radio feature bindings and owned receiver resources.
+    @param visualization_settings RF display preferences. @param publish_aircraft Snapshot sink.
+    @param open_aircraft_map Native map action. @return Radio bindings and receiver resources.
     """
     with ResourceCleanup() as cleanup:
         rigctl_client = RigctlClient()
