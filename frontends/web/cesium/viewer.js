@@ -142,8 +142,10 @@
       selectedAircraft = null;
       return selection;
     };
+    const trafficState = new Map();
     window.ORCUpdateTraffic = snapshot => {
       const retained = new Set();
+      let changed = false;
       for (const report of snapshot) {
         if (![report.longitude_rad,report.latitude_rad].every(Number.isFinite)) continue;
         retained.add(report.id);
@@ -154,17 +156,33 @@
             label:{font:'12px sans-serif',pixelOffset:new C.Cartesian2(0,-16)}});
           traffic.set(report.id,marker);
         }
-        const ground = terrain?.heightAt(report.longitude_rad,report.latitude_rad) || 0;
-        marker.position = C.Cartesian3.fromRadians(report.longitude_rad,report.latitude_rad,
-          Number.isFinite(report.altitude_m) ? report.altitude_m : ground+8);
-        marker.label.text = report.label;
+        const altitude = Number.isFinite(report.altitude_m) ? report.altitude_m
+          : (terrain?.heightAt(report.longitude_rad,report.latitude_rad) || 0)+8;
+        const previous = trafficState.get(report.id);
+        if (!previous || previous.longitude !== report.longitude_rad ||
+            previous.latitude !== report.latitude_rad || previous.altitude !== altitude) {
+          marker.position = C.Cartesian3.fromRadians(report.longitude_rad,report.latitude_rad,altitude);
+          changed = true;
+        }
+        if (!previous || previous.label !== report.label) {
+          marker.label.text = report.label;
+          changed = true;
+        }
+        if (changed && (!previous || previous.longitude !== report.longitude_rad ||
+            previous.latitude !== report.latitude_rad || previous.altitude !== altitude ||
+            previous.label !== report.label)) {
+          trafficState.set(report.id,{longitude:report.longitude_rad,
+            latitude:report.latitude_rad,altitude,label:report.label});
+        }
       }
       for (const [id,marker] of traffic) {
         if (retained.has(id)) continue;
         viewer.entities.remove(marker);
         traffic.delete(id);
+        trafficState.delete(id);
+        changed = true;
       }
-      viewer.scene.requestRender();
+      if (changed) viewer.scene.requestRender();
       return true;
     };
     function setCameraPose(pose) {
