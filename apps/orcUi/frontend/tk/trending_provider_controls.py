@@ -41,6 +41,10 @@ def _build_provider_button(
     return button, logo
 
 
+def _ignore_error(_provider: str, _message: str) -> None:
+    """Discard media errors when the caller supplies no error handler."""
+
+
 def _invoke_media_action(
     panel: TrendingRadioPanel, provider: str, command: Callable[[], None]
 ) -> None:

@@ -19,7 +19,7 @@ from ui.ui_widget import UiWidget
 
 from .trending_artist_details import TrendingArtistDetails
 from .trending_chart_rows import render_chart_rows
-from .trending_provider_controls import _build_provider_button, _invoke_media_action
+from .trending_provider_controls import _build_provider_button, _ignore_error, _invoke_media_action
 
 PAGE_SIZE = 4
 
@@ -37,7 +37,7 @@ class TrendingRadioPanel(tk.Frame, UiWidget):
         on_play: Callable[[SongLaunchRequest], None],
         on_artist_search: Callable[[SongDestination, str], None],
         on_artist_selected: Callable[[str], None],
-        on_media_error: Callable[[str, str], None] = lambda _provider, _message: None,
+        on_media_error: Callable[[str, str], None] = _ignore_error,
         video_session: Callable[[str], TrendingVideoSession | None] = lambda _query: None,
         spotify_factory: Callable[[tk.Misc, str, str], tk.Widget | None] | None = None,
         online_allowed: Callable[[], bool] = lambda: True,
