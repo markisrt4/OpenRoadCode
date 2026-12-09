@@ -115,13 +115,17 @@
         viewer.scene.requestRender();
       };
     }
+    const cameraReadout = document.getElementById('camera');
+    let previousReadout = null;
     viewer.scene.postRender.addEventListener(() => {
       const height = Math.round(viewer.camera.positionCartographic.height);
       const tilt = Math.round(C.Math.toDegrees(viewer.camera.pitch)+90);
       const heading = Math.round(C.Math.toDegrees(viewer.camera.heading))%360;
+      const key = snapshot.embedded ? String(tilt) : `${height}:${tilt}:${heading}`;
+      if (key === previousReadout) return;
+      previousReadout = key;
       const text = snapshot.embedded ? `Tilt ${tilt}°` : `Scene height ${height.toLocaleString()} m · tilt ${tilt}° · heading ${heading}°`;
-      const readout = document.getElementById('camera');
-      if (readout.textContent !== text) readout.textContent = text;
+      cameraReadout.textContent = text;
     });
     const cameraControls = window.ORCCameraControls(viewer, snapshot, C, terrain?.heightAt);
     for (const event of ['pointerdown','wheel']) {
@@ -182,6 +186,7 @@
       if (!event.repeat && flightActions.length < 16) flightActions.push(action);
     }, true);
     window.ORCUpdateFlight = frame => {
+      if (!frame && !flightActive) return true;
       flightActive = Boolean(frame);
       if (!frame) flightActions.length = 0;
       aircraft.show = Boolean(frame && frame.view !== 'cockpit');
