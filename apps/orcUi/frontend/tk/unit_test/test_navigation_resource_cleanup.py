@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Retired widgets must release Tcl resources before worker-thread collection."""
+"""! @brief Retired widgets must release Tcl resources before worker-thread collection."""
 
 import gc
 import os
@@ -25,6 +25,10 @@ from ui.theme import ThemeMode
 def test_destroy_releases_navigation_variables_and_preview_images_on_ui_thread(
     monkeypatch, root_first
 ):
+    """! @brief Verify that destroy releases navigation variables and preview images on UI thread.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    @param root_first Whether test teardown destroys the Tk root before the hosted view.
+    """
     gc.collect()
     ui_thread = get_ident()
     finalized = {}

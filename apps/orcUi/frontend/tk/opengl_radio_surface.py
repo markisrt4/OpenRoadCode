@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Optional, actual OpenGL spectrum/waterfall surface for Tk/X11.
+"""! @brief Optional, actual OpenGL spectrum/waterfall surface for Tk/X11.
 
 Requires pyopengltk and PyOpenGL, with a working compatibility GL context.
 No receiver or transport logic belongs here.
@@ -45,6 +45,9 @@ except (ImportError, OSError):
 
 
 def available() -> bool:
+    """! @brief Report whether the radio OpenGL backend can be imported.
+    @return Whether the radio OpenGL backend can be imported.
+    """
     return OpenGLFrame is not None and GL is not None
 
 

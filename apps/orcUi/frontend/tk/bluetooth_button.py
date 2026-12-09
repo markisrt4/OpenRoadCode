@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Top-bar Bluetooth shortcut with a connection-colored icon."""
+"""! @brief Top-bar Bluetooth shortcut with a connection-colored icon."""
 
 import tkinter as tk
 from collections.abc import Callable
@@ -10,7 +10,15 @@ from .shell_metrics import FONT_STATUS
 
 
 class BluetoothButton(tk.Button, UiWidget):
+    """! @brief Render a Bluetooth settings action in the shell chrome."""
+
     def __init__(self, parent: tk.Misc, *, background: str, active_background: str) -> None:
+        """! @brief Create the Tk control that opens Bluetooth settings when bound.
+        @param self Instance of BluetoothButton.
+        @param parent Tk widget that owns the new child.
+        @param background Background color in Tk color syntax.
+        @param active_background Background color used while the Tk button is active.
+        """
         super().__init__(
             parent,
             text="BT",
@@ -28,6 +36,10 @@ class BluetoothButton(tk.Button, UiWidget):
         self._icon: tk.PhotoImage | None = None
 
     def set_action(self, action: Callable[[], None] | None) -> None:
+        """! @brief Bind or disable the Bluetooth settings action.
+        @param self Instance of BluetoothButton.
+        @param action Callback invoked for the associated control action.
+        """
         self.configure(
             command=action or "",
             state=tk.NORMAL if action else tk.DISABLED,
@@ -35,6 +47,10 @@ class BluetoothButton(tk.Button, UiWidget):
         )
 
     def set_color(self, color: str) -> None:
+        """! @brief Regenerate the Bluetooth glyph in the requested color.
+        @param self Instance of BluetoothButton.
+        @param color Color applied to the widget or icon in Tk color syntax.
+        """
         if color == self._color:
             return
         icon = tk.PhotoImage(master=self, width=15, height=19)

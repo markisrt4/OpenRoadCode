@@ -1,4 +1,4 @@
-"""Disabled ADS-B lifecycle regression coverage."""
+"""! @brief Disabled ADS-B lifecycle regression coverage."""
 
 from unittest.mock import Mock
 
@@ -8,6 +8,9 @@ from apps.orcUi.adapters.adsb_control import OrcUiAdsbControl
 
 
 def test_disabled_adsb_blocks_hardware_and_browser(monkeypatch):
+    """! @brief Verify that disabled ADS-B blocks hardware and browser.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     monkeypatch.setenv("ORC_NO_ADSB", "1")
     managed = Mock()
     control = OrcUiAdsbControl(set_managed_tracking=managed, managed_tracking=managed)

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Resources owned by the media composition."""
+"""! @brief Resources owned by the media composition."""
 
 from __future__ import annotations
 
@@ -32,6 +32,8 @@ if TYPE_CHECKING:
 
 @dataclass(slots=True)
 class MediaComposition:
+    """! @brief Retain media screens and close their browser, controller, and settings resources."""
+
     music_video_controller: MusicVideoController
     song_launch_controller: SongLaunchController
     trending_youtube_player: ManagedBrowserMediaPlayer
@@ -51,6 +53,10 @@ class MediaComposition:
     _closed: bool = field(default=False, init=False)
 
     def close(self) -> None:
+        """! @brief Close owned media resources once and attempt the remaining cleanup after a
+            failure.
+        @param self Instance of MediaComposition.
+        """
         if self._closed:
             return
         self._closed = True
@@ -66,7 +72,11 @@ class MediaComposition:
 
 
 def preview_artwork(image_cache: ImageCache, url: str) -> bytes:
-    """Encode cached preview artwork and release the image resource."""
+    """! @brief Encode cached preview artwork and release the image resource.
+    @param image_cache Shared cache from which preview artwork is loaded.
+    @param url URL of the requested remote artwork.
+    @return Encoded PNG artwork bytes.
+    """
     image = image_cache.get(url, width=56, height=56)
     try:
         output = io.BytesIO()

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""The ORC UI Lighting destination opens the shared controls."""
+"""! @brief The ORC UI Lighting destination opens the shared controls."""
 
 from unittest.mock import Mock, patch
 
@@ -12,6 +12,7 @@ from ui.lighting import LightingConnection
 
 
 def test_lighting_destination_shows_controls_and_releases_controller() -> None:
+    """! @brief Verify that lighting destination shows controls and releases controller."""
     app = OrcUiApp.__new__(OrcUiApp)
     app._screen_registry = {}
     app._shell = Mock()

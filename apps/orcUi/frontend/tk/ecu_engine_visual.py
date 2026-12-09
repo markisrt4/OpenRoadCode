@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Powertrain canvas rendering for the ECU dashboard."""
+"""! @brief Powertrain canvas rendering for the ECU dashboard."""
 
 from __future__ import annotations
 
@@ -28,7 +28,14 @@ def paint_engine_visual(
     analysis: EngineAnalysis,
     animation_phase: float,
 ) -> None:
-    """Render the ECU powertrain schematic and its interpretation summary."""
+    """! @brief Render the ECU powertrain schematic and its interpretation summary.
+    @param canvas Tk canvas whose drawing content is updated.
+    @param summary_label Tk label displaying the engine summary.
+    @param theme Current UI theme used for rendering.
+    @param vehicle_state Vehicle telemetry snapshot already transformed for presentation.
+    @param analysis Engine analysis snapshot with diagnostics and visual state.
+    @param animation_phase Current animation phase for painting the engine scene.
+    """
     ui = theme.ui
     canvas.delete("all")
     w, h = max(260, canvas.winfo_width()), max(260, canvas.winfo_height())
@@ -267,7 +274,10 @@ def paint_engine_visual(
 
 
 def paint_engine_summary(summary_label: tk.Label, analysis: EngineAnalysis) -> None:
-    """Share the telemetry interpretation across Canvas and GL renderers."""
+    """! @brief Share the telemetry interpretation across Canvas and GL renderers.
+    @param summary_label Tk label displaying the engine summary.
+    @param analysis Engine analysis snapshot with diagnostics and visual state.
+    """
     fuel_mode = (
         "CLOSED LOOP"
         if analysis.fuel_control_mode is FuelControlMode.CLOSED_LOOP

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Connect optional Seesaw encoders to ORC's semantic input actions."""
+"""! @brief Connect optional Seesaw encoders to ORC's semantic input actions."""
 
 import logging
 from collections.abc import Callable
@@ -25,7 +25,7 @@ LOGGER = logging.getLogger(__name__)
 
 
 class RotaryInput(InputHandlerIf):
-    """Own the polling adapters and deliver their actions on the UI thread."""
+    """! @brief Own the polling adapters and deliver their actions on the UI thread."""
 
     def __init__(
         self,
@@ -34,6 +34,13 @@ class RotaryInput(InputHandlerIf):
         screen_action: Callable[[UiAction], None],
         volume: VolumeRequestHandlerIf | None,
     ) -> None:
+        """! @brief Configure rotary adapters, semantic input mapping, and UI dispatch.
+        @param self Instance of RotaryInput.
+        @param encoders Configuration entries for rotary input devices.
+        @param dispatch_ui Dispatcher scheduling callbacks for the UI thread.
+        @param screen_action Callback dispatching a semantic action to the active screen.
+        @param volume Semantic volume request handler, if available.
+        """
         volume_id = InputDeviceId(InputDeviceType.ROTARY_ENCODER, 0)
         screen_id = InputDeviceId(InputDeviceType.ROTARY_ENCODER, 1)
         self._mapper = InputMapper(screen_id, volume_id)
@@ -47,6 +54,9 @@ class RotaryInput(InputHandlerIf):
         self._active = False
 
     def start(self) -> None:
+        """! @brief Activate rotary input and attempt to connect each configured adapter.
+        @param self Instance of RotaryInput.
+        """
         self._active = True
         for adapter in self._adapters:
             try:
@@ -55,10 +65,17 @@ class RotaryInput(InputHandlerIf):
                 LOGGER.exception("Could not start a configured ORC rotary encoder")
 
     def close(self) -> None:
+        """! @brief Disable input delivery and disconnect all adapters.
+        @param self Instance of RotaryInput.
+        """
         self._active = False
         close_resources(*(adapter.disconnect for adapter in self._adapters))
 
     def handle_input_event(self, event: InputEvent) -> None:
+        """! @brief Map active rotation events to volume or screen requests.
+        @param self Instance of RotaryInput.
+        @param event Event delivered to this handler.
+        """
         if not self._active or event.event_type is not InputEventType.ROTATED:
             return
         action = self._mapper.map_input(event)
@@ -88,6 +105,15 @@ def create_rotary_input(
     *,
     config: RotaryEncoderConfig | None = None,
 ) -> RotaryInput | None:
+    """! @brief Configure rotary input dispatch when the host has registered controls.
+    @param addresses Configured I2C addresses for the volume and screen rotary encoders.
+    @param dispatch_ui Dispatcher scheduling callbacks for the UI thread.
+    @param screen_action Callback dispatching a semantic action to the active screen.
+    @param volume Semantic volume request handler, if available.
+    @param config Configuration snapshot used by this composition.
+    @return Configured rotary input, or None when unavailable.
+    @exception ValueError Addresses are invalid or not distinct, or configured indexes do not select Seesaw encoders.
+    """
     if addresses:
         try:
             volume_address, screen_address = (

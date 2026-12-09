@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Trip-computer presentation for the orcUi vehicle screen."""
+"""! @brief Trip-computer presentation for the orcUi vehicle screen."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from .shell_metrics import FONT_BODY, FONT_SMALL
 
 
 class TripPanel(tk.Frame, UiWidget):
-    """Render and update trip telemetry independently of VehiclePanel."""
+    """! @brief Render and update trip telemetry independently of VehiclePanel."""
 
     def __init__(
         self,
@@ -27,6 +27,13 @@ class TripPanel(tk.Frame, UiWidget):
         vehicle_configuration: VehicleConfiguration,
         state: TripPresentationState,
     ) -> None:
+        """! @brief Build the trip summary and initialize its display-unit policy.
+        @param self Instance of TripPanel.
+        @param parent Tk widget that owns the new child.
+        @param theme Current UI theme used for rendering.
+        @param vehicle_configuration Vehicle configuration used for presentation and units.
+        @param state Immutable trip telemetry already prepared for display.
+        """
         self._theme = theme
         self._vehicle_configuration = vehicle_configuration
         self._state = state
@@ -37,6 +44,10 @@ class TripPanel(tk.Frame, UiWidget):
         self.update_state(state)
 
     def update_state(self, state: TripPresentationState) -> None:
+        """! @brief Update the distance, elapsed time, and fuel summary for the current trip.
+        @param self Instance of TripPanel.
+        @param state Immutable trip telemetry already prepared for display.
+        """
         self._state = state
         values = {
             "distance": f"{state.distance_miles:.1f}",

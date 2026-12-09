@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Off-road context page used by the cockpit context rail."""
+"""! @brief Off-road context page used by the cockpit context rail."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from .shell_metrics import FONT_BODY, FONT_CONTROL, FONT_SMALL
 
 
 class ContextOffroadPanel(tk.Frame, UiWidget):
-    """Render compact GPS, heading, and attitude information."""
+    """! @brief Render compact GPS, heading, and attitude information."""
 
     def __init__(
         self,
@@ -29,6 +29,14 @@ class ContextOffroadPanel(tk.Frame, UiWidget):
         position: PositionPresentationState,
         attitude: AttitudePresentationState,
     ) -> None:
+        """! @brief Compose off-road gauges with the current vehicle and location state.
+        @param self Instance of ContextOffroadPanel.
+        @param parent Tk widget that owns the new child.
+        @param theme Current UI theme used for rendering.
+        @param vehicle Vehicle screen or the current vehicle presentation supplied to the panel.
+        @param position Latest geographic position fix in normalized SI coordinates.
+        @param attitude Immutable orientation telemetry already prepared for display.
+        """
         self._theme = theme
         self._vehicle = vehicle
         self._position = position
@@ -42,14 +50,26 @@ class ContextOffroadPanel(tk.Frame, UiWidget):
         self._paint()
 
     def update_vehicle(self, state: VehiclePresentationState) -> None:
+        """! @brief Retain vehicle telemetry and refresh the off-road gauges.
+        @param self Instance of ContextOffroadPanel.
+        @param state Immutable vehicle telemetry already prepared for display.
+        """
         self._vehicle = state
         self._paint()
 
     def update_position(self, state: PositionPresentationState) -> None:
+        """! @brief Retain the latest position and refresh the off-road gauges.
+        @param self Instance of ContextOffroadPanel.
+        @param state Immutable position telemetry already prepared for display.
+        """
         self._position = state
         self._paint()
 
     def update_attitude(self, state: AttitudePresentationState) -> None:
+        """! @brief Retain the latest attitude and refresh the off-road gauges.
+        @param self Instance of ContextOffroadPanel.
+        @param state Immutable orientation telemetry already prepared for display.
+        """
         self._attitude = state
         self._paint()
 

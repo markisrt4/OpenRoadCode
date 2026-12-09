@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Top-level radio chooser and native radio presentation handoff for orcUi."""
+"""! @brief Top-level radio chooser and native radio presentation handoff for orcUi."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from .trending_radio_panel import TrendingRadioPanel
 
 
 class RadioEntryPanel(tk.Frame, UiWidget):
-    """Offer RF or streaming radio and host the active radio presentation."""
+    """! @brief Offer RF or streaming radio and host the active radio presentation."""
 
     def __init__(
         self,
@@ -41,6 +41,16 @@ class RadioEntryPanel(tk.Frame, UiWidget):
         on_location_changed: Callable[[str], None] | None = None,
         online_mode: OnlineModeIf | None = None,
     ) -> None:
+        """! @brief Build radio feature entry controls and subscribe to online policy changes.
+        @param self Instance of RadioEntryPanel.
+        @param parent Tk widget that owns the new child.
+        @param rf_panel_factory Factory creating the native RF radio panel.
+        @param streaming_panel_factory Factory creating the retained streaming radio view.
+        @param theme Current UI theme used for rendering.
+        @param trending_panel_factory Optional factory creating the Trending radio view.
+        @param on_location_changed Receive radio location changes for location-aware presentation.
+        @param online_mode Application policy for enabling or disabling online operations.
+        """
         self._online_mode = online_mode
         self._unsubscribe_online = (
             online_mode.subscribe(self._mode_changed) if online_mode is not None else lambda: None
@@ -90,13 +100,20 @@ class RadioEntryPanel(tk.Frame, UiWidget):
             self._status.configure(text="Offline mode: RF radio remains available")
 
     def handle_ui_action(self, action: UiAction) -> bool:
+        """! @brief Forward supported rotary navigation actions to the current radio panel.
+        @param self Instance of RadioEntryPanel.
+        @param action Requested UiAction operation.
+        @return True if the mounted radio panel consumed the action.
+        """
         panel = self._radio_panel
         if panel is None or action not in (UiAction.NAVIGATE_UP, UiAction.NAVIGATE_DOWN):
             return False
         return panel.rotate_tuning(1 if action is UiAction.NAVIGATE_DOWN else -1)
 
     def deactivate(self) -> None:
-        """Retire browser callbacks as the containing radio screen is hidden."""
+        """! @brief Retire browser callbacks as the containing radio screen is hidden.
+        @param self Instance of RadioEntryPanel.
+        """
         if self._trending_page is not None:
             self._trending_page.destroy()
             self._trending_page = None
@@ -106,11 +123,17 @@ class RadioEntryPanel(tk.Frame, UiWidget):
             self._radio_panel.deactivate()
 
     def destroy(self) -> None:
+        """! @brief Unsubscribe from online policy changes before destroying widgets.
+        @param self Instance of RadioEntryPanel.
+        """
         self._unsubscribe_online()
         super().destroy()
 
     def set_theme_bundle(self, theme: ThemeBundle) -> None:
-        """Apply a live ORC theme without restarting radio playback."""
+        """! @brief Apply a live ORC theme without restarting radio playback.
+        @param self Instance of RadioEntryPanel.
+        @param theme Current UI theme used for rendering.
+        """
         self._theme = theme
         self.configure(bg=theme.ui.background)
         self._chooser.configure(bg=theme.ui.background)
@@ -127,6 +150,9 @@ class RadioEntryPanel(tk.Frame, UiWidget):
             self._radio_panel.set_theme_bundle(theme)
 
     def open_trending(self) -> None:
+        """! @brief Open the Trending view when online policy and its factory permit.
+        @param self Instance of RadioEntryPanel.
+        """
         if not self._online_allowed() or self._trending_panel_factory is None:
             return
         if self._radio_panel is not None:
@@ -145,7 +171,9 @@ class RadioEntryPanel(tk.Frame, UiWidget):
         self._set_location("TRENDING")
 
     def open_streaming_radio(self) -> None:
-        """Present the streaming-radio browser directly."""
+        """! @brief Present the streaming-radio browser directly.
+        @param self Instance of RadioEntryPanel.
+        """
         if not self._online_allowed():
             self._status.configure(text="Offline mode: internet radio unavailable")
             return
@@ -153,19 +181,25 @@ class RadioEntryPanel(tk.Frame, UiWidget):
         self._set_location("STREAMING")
 
     def open_rf_radio(self) -> None:
-        """Launch and present the RF radio directly."""
+        """! @brief Launch and present the RF radio directly.
+        @param self Instance of RadioEntryPanel.
+        """
         self._launch_rf_radio()
         self._set_location("RF")
 
     def open_airband_radio(self) -> None:
-        """Launch RF presentation and select the AM aviation profile."""
+        """! @brief Launch RF presentation and select the AM aviation profile.
+        @param self Instance of RadioEntryPanel.
+        """
         self._launch_rf_radio()
         if self._radio_panel is not None:
             self._radio_panel.select_group("AIR")
         self._set_location("AIRBAND")
 
     def open_adsb(self) -> None:
-        """Present the ADS-B aircraft dashboard without starting the RF receiver first."""
+        """! @brief Present the ADS-B aircraft dashboard without starting the RF receiver first.
+        @param self Instance of RadioEntryPanel.
+        """
         self._chooser.grid_remove()
         if self._streaming_page is not None and self._streaming_page.winfo_exists():
             self._streaming_page.deactivate()
@@ -428,5 +462,9 @@ class RadioEntryPanel(tk.Frame, UiWidget):
         self._radio_panel.launch()
 
     def detach_native_client(self, parent_window_id: int) -> None:
+        """! @brief Deactivate the current radio panel if present.
+        @param self Instance of RadioEntryPanel.
+        @param parent_window_id Native window identifier of the embedding parent.
+        """
         if self._radio_panel is not None:
             self._radio_panel.deactivate()

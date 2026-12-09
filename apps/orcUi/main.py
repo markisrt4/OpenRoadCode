@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""OpenRoadCode automotive UI composition entry point."""
+"""! @brief OpenRoadCode automotive UI composition entry point."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ __all__ = ["main"]
 
 
 class StartupReporter:
-    """Render immediate terminal milestones and retain their structured timings."""
+    """! @brief Render immediate terminal milestones and retain their structured timings."""
 
     _LEADER_COLUMN = 64
 
@@ -35,6 +35,13 @@ class StartupReporter:
         output: TextIO | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        """! @brief Initialize monotonic startup timing and diagnostic output.
+        @param self Instance of StartupReporter.
+        @param logger Startup diagnostic logger receiving structured progress events.
+        @param started_at Monotonic timestamp in seconds of the original startup.
+        @param output Callback that emits human-readable startup progress.
+        @param clock Clock callable used for sampling or timing the operation.
+        """
         self._logger = logger
         self._started_at = started_at
         self._previous_at = started_at
@@ -42,6 +49,11 @@ class StartupReporter:
         self._clock = clock
 
     def __call__(self, stage: str, message: str) -> None:
+        """! @brief Invoke the configured callback or factory.
+        @param self Instance of StartupReporter.
+        @param stage Name of the startup stage being timed.
+        @param message Human-readable message shown or logged by the caller.
+        """
         now = self._clock()
         duration = max(0.0, now - self._previous_at)
         elapsed = max(0.0, now - self._started_at)
@@ -66,7 +78,14 @@ def main(
     startup_started_at: float | None = None,
     on_ui_ready: Callable[[], None] | None = None,
 ) -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    """! @brief Resolve startup options and run the composed OpenRoadCode UI.
+    @param startup_started_at Optional original monotonic startup timestamp in seconds.
+    @param on_ui_ready Optional callback invoked when Tk is ready.
+    @exception SystemExit The CLI exits after an argument error or the requested diagnostic probe.
+    """
+    parser = argparse.ArgumentParser(
+        description=__doc__.removeprefix("! @brief ") if __doc__ else None
+    )
     parser.add_argument("--follow-logs", action="store_true")
     parser.add_argument("--log-level", choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"])
     parser.add_argument("--log-component", help="Live viewer component prefix")

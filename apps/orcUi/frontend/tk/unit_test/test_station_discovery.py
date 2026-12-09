@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Headless regression tests for touchscreen station discovery."""
+"""! @brief Headless regression tests for touchscreen station discovery."""
 
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -10,6 +10,7 @@ from ui.radio.rf_radio_if import RadioAction, RfRadioState
 
 
 def panel():
+    """! @brief Create the test panel without launching its normal application."""
     view = RadioPanel.__new__(RadioPanel)
     view._session = Mock()
     view._state = RfRadioState(
@@ -29,6 +30,7 @@ def panel():
 
 
 def test_touch_drag_scrolls_without_selecting():
+    """! @brief Verify that touch drag scrolls without selecting."""
     view = panel()
     view._scan_touch_start(SimpleNamespace(y=120))
     view._scan_touch_move(SimpleNamespace(y=80))
@@ -41,6 +43,7 @@ def test_touch_drag_scrolls_without_selecting():
 
 
 def test_tap_on_station_selects_it():
+    """! @brief Verify that tap on station selects it."""
     view = panel()
     view._scan_touch_start(SimpleNamespace(y=20))
     view._scan_canvas.find_overlapping.return_value = (7,)
@@ -51,6 +54,7 @@ def test_tap_on_station_selects_it():
 
 
 def test_empty_space_does_not_select_nearest_station():
+    """! @brief Verify that empty space does not select nearest station."""
     view = panel()
     view._scan_touch_start(SimpleNamespace(y=180))
     view._scan_canvas.find_overlapping.return_value = ()
@@ -59,6 +63,7 @@ def test_empty_space_does_not_select_nearest_station():
 
 
 def test_save_requests_presets_and_keeps_results_open():
+    """! @brief Verify that save requests presets and keeps results open."""
     view = panel()
     view._scan_selected = {94_700_000, 104_300_000}
     view._save_scanned_presets()

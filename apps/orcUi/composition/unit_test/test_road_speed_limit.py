@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Composition dispatches GPS and closes road-limit work before the UI."""
+"""! @brief Composition dispatches GPS and closes road-limit work before the UI."""
 
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -16,6 +16,9 @@ MODULE = "apps.orcUi.composition.road_speed_limit"
 
 
 def config(enabled=True):
+    """! @brief Create a road-speed policy for the requested enabled state.
+    @param enabled Whether the feature begins enabled in this case.
+    """
     return SimpleNamespace(
         navigation=SimpleNamespace(
             route_planning=SimpleNamespace(
@@ -26,6 +29,7 @@ def config(enabled=True):
 
 
 def test_gps_is_marshaled_before_controller_receives_it_and_cleanup_is_ordered():
+    """! @brief Verify that GPS is marshaled before controller receives it and cleanup is ordered."""
     dispatcher, home, observe = Mock(), Mock(), Mock()
     with (
         patch(f"{MODULE}.ServiceRuntimeConfigParser") as parser,
@@ -49,6 +53,7 @@ def test_gps_is_marshaled_before_controller_receives_it_and_cleanup_is_ordered()
 
 
 def test_disabled_routing_does_not_create_worker_or_subscribe():
+    """! @brief Verify that disabled routing does not create worker or subscribe."""
     observe = Mock()
     with (
         patch(f"{MODULE}.ServiceRuntimeConfigParser") as parser,
@@ -61,6 +66,7 @@ def test_disabled_routing_does_not_create_worker_or_subscribe():
 
 
 def test_failed_subscription_releases_acquired_resources():
+    """! @brief Verify that failed subscription releases acquired resources."""
     with (
         patch(f"{MODULE}.ServiceRuntimeConfigParser") as parser,
         patch(f"{MODULE}.ThreadPoolExecutor") as executor,
@@ -76,6 +82,7 @@ def test_failed_subscription_releases_acquired_resources():
 
 
 def test_application_retires_speed_limit_before_ui_shutdown():
+    """! @brief Verify that application retires speed limit before UI shutdown."""
     order = []
     core, resource = Mock(), Mock()
     core.app.shutdown.side_effect = lambda: order.append("app")

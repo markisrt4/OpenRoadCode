@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
-"""Radar popup state, touch dismissal and retirement without an X display."""
+"""! @brief Radar popup state, touch dismissal and retirement without an X display."""
 
 import tkinter as tk
 from unittest.mock import Mock, patch
@@ -11,6 +11,7 @@ from ui.theme import ThemeMode
 
 
 def panel():
+    """! @brief Create the test panel without launching its normal application."""
     view = object.__new__(RadarReplayPanel)
     view._ui = theme_bundle(ThemeMode.DARK).ui
     view._times = ()
@@ -52,6 +53,7 @@ def panel():
 
 
 def test_controller_updates_select_choices_and_do_not_seek():
+    """! @brief Verify that controller updates select choices and do not seek."""
     view = panel()
     # A Scale can invoke its command when its variable changes programmatically.
     view._value.set.side_effect = lambda value: view._scrub(str(value))
@@ -76,6 +78,7 @@ def test_controller_updates_select_choices_and_do_not_seek():
 
 
 def test_frame_mode_is_present_in_both_timeline_layouts():
+    """! @brief Verify that frame mode is present in both timeline layouts."""
     view = panel()
     for index, forecast, mode in ((1, False, "Live"), (0, False, "Replay"), (1, True, "Forecast")):
         view.render((100, 200), index, enabled=True, playing=False, forecast=forecast)
@@ -87,6 +90,7 @@ def test_frame_mode_is_present_in_both_timeline_layouts():
 
 
 def test_steps_and_scrubbing_remain_within_available_frames():
+    """! @brief Verify that steps and scrubbing remain within available frames."""
     view = panel()
     view._times = (100, 200, 300)
     view._frame_index = 0
@@ -103,6 +107,7 @@ def test_steps_and_scrubbing_remain_within_available_frames():
 
 
 def test_forecast_failure_shows_actual_error_and_observed_recovery():
+    """! @brief Verify that forecast failure shows actual error and observed recovery."""
     view = panel()
     failure = (
         "Radar unavailable: Installed GDAL does not provide the GRIB decoder required for HRRR"
@@ -124,6 +129,7 @@ def test_forecast_failure_shows_actual_error_and_observed_recovery():
 
 
 def test_only_outside_taps_dismiss_popup():
+    """! @brief Verify that only outside taps dismiss popup."""
     view = panel()
     for name, value in (
         ("winfo_rootx", 100),
@@ -139,6 +145,7 @@ def test_only_outside_taps_dismiss_popup():
 
 
 def test_destroy_releases_grab_once_and_leaves_other_popups_alone():
+    """! @brief Verify that destroy releases grab once and leaves other popups alone."""
     for owns_grab in (True, False):
         view = panel()
         view.grab_current = Mock(return_value=view if owns_grab else Mock())
@@ -151,6 +158,7 @@ def test_destroy_releases_grab_once_and_leaves_other_popups_alone():
 
 
 def test_hover_and_selected_buttons_remain_distinct_in_both_themes():
+    """! @brief Verify that hover and selected buttons remain distinct in both themes."""
     for mode in ThemeMode:
         button = object.__new__(_TouchButton)
         button._ui = theme_bundle(mode).ui
@@ -178,6 +186,7 @@ def test_hover_and_selected_buttons_remain_distinct_in_both_themes():
 
 
 def test_playback_collapses_releases_map_input_and_stop_restores_full_controls():
+    """! @brief Verify that playback collapses releases map input and stop restores full controls."""
     view = panel()
     view._compact = False
     view._body = Mock()
@@ -208,6 +217,7 @@ def test_playback_collapses_releases_map_input_and_stop_restores_full_controls()
 
 
 def test_replay_frames_do_not_reposition_or_regrab_compact_bar():
+    """! @brief Verify that replay frames do not reposition or regrab compact bar."""
     view = panel()
     view._compact = True
     view.update_idletasks = Mock()
@@ -220,6 +230,7 @@ def test_replay_frames_do_not_reposition_or_regrab_compact_bar():
 
 
 def test_compact_bar_is_positioned_at_bottom_of_map_panel():
+    """! @brief Verify that compact bar is positioned at bottom of map panel."""
     view = panel()
     view._compact = True
     view._owner_panel = Mock()
@@ -239,6 +250,7 @@ def test_compact_bar_is_positioned_at_bottom_of_map_panel():
 
 
 def test_radar_and_futurecast_are_direct_source_choices_not_display_options():
+    """! @brief Verify that radar and futurecast are direct source choices not display options."""
     view = panel()
     view._on_source = Mock()
     view._forecast = False
@@ -260,6 +272,7 @@ def test_radar_and_futurecast_are_direct_source_choices_not_display_options():
 
 
 def test_compact_restart_preserves_play_and_steps_pause_for_inspection():
+    """! @brief Verify that compact restart preserves play and steps pause for inspection."""
     view = panel()
     view._times = (100, 200, 300)
     view._frame_index = 1
@@ -286,6 +299,7 @@ def test_compact_restart_preserves_play_and_steps_pause_for_inspection():
 
 
 def test_paused_transport_stays_compact_until_stop_returns_to_settings():
+    """! @brief Verify that paused transport stays compact until stop returns to settings."""
     view = panel()
     view.render((100, 200), 0, enabled=True, playing=True)
     view._set_compact.assert_called_with(True)

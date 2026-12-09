@@ -1,4 +1,4 @@
-"""Grid the same receiver controls in compact and spectrum layouts."""
+"""! @brief Grid the same receiver controls in compact and spectrum layouts."""
 
 import tkinter as tk
 
@@ -9,15 +9,24 @@ from .automotive_radio_button import AutomotiveRadioButton
 
 
 class CompactFmDial(tk.Canvas, UiWidget):
-    """Show the tuned frequency on a passive FM band scale."""
+    """! @brief Show the tuned frequency on a passive FM band scale."""
 
     def __init__(self, parent: tk.Misc, theme: ThemeBundle) -> None:
+        """! @brief Build the compact FM canvas and retain its initial tuning state.
+        @param self Instance of CompactFmDial.
+        @param parent Tk widget that owns the new child.
+        @param theme Current UI theme used for rendering.
+        """
         super().__init__(parent, height=68, highlightthickness=0, bd=0, bg=theme.ui.surface)
         self._theme = theme
         self._frequency_hz = 0
         self.bind("<Configure>", lambda _event: self._paint())
 
     def set_frequency(self, frequency_hz: int) -> None:
+        """! @brief Repaint the FM dial when its tuned frequency changes.
+        @param self Instance of CompactFmDial.
+        @param frequency_hz Tuned frequency in hertz.
+        """
         if frequency_hz != self._frequency_hz:
             self._frequency_hz = frequency_hz
             self._paint()
@@ -54,7 +63,16 @@ def place_fm_controls(
     *,
     compact: bool,
 ) -> None:
-    """Move existing touch targets into the FM dashboard or receiver sidebar."""
+    """! @brief Move existing touch targets into the FM dashboard or receiver sidebar.
+    @param controls Container holding the compact FM controls.
+    @param tuning Radio tuning buttons to place in the compact layout.
+    @param power Power control widget placed in the compact radio layout.
+    @param station Station identifier used to filter the chart.
+    @param signal Current reported receiver signal measurement.
+    @param heading Widget containing the current FM heading text.
+    @param meter Signal-strength display placed in the FM layout.
+    @param compact Whether to build the compact presentation layout.
+    """
     for column in range(5):
         active = compact or column < 2
         controls.grid_columnconfigure(

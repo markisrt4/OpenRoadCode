@@ -1,4 +1,4 @@
-"""Trending detail lookups use the existing station and period filters."""
+"""! @brief Trending detail lookups use the existing station and period filters."""
 
 from unittest.mock import Mock, call
 
@@ -7,6 +7,9 @@ from ui.radio.airplay_details import AirplayRequest
 
 
 def test_song_station_breakdown_matches_both_title_and_artist(monkeypatch):
+    """! @brief Verify that song station breakdown matches both title and artist.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     adapter = MusicForgeApiAdapter("http://example.test")
     monkeypatch.setattr(
         adapter, "stations", Mock(return_value=[{"station": "WOMC"}, {"station": "WCSX"}])
@@ -35,6 +38,9 @@ def test_song_station_breakdown_matches_both_title_and_artist(monkeypatch):
 
 
 def test_artist_period_comparison_keeps_station_filter(monkeypatch):
+    """! @brief Verify that artist period comparison keeps station filter.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     adapter = MusicForgeApiAdapter("http://example.test")
     charts = Mock(side_effect=[{"results": []}, {}, {"results": [{"artist": "A", "plays": 9}]}])
     monkeypatch.setattr(adapter, "artists", charts)

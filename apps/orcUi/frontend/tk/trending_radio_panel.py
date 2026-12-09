@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Touch-friendly FM radio and MusicForge airplay split screen."""
+"""! @brief Touch-friendly FM radio and MusicForge airplay split screen."""
 
 from __future__ import annotations
 
@@ -19,12 +19,13 @@ from ui.ui_widget import UiWidget
 
 from .trending_artist_details import TrendingArtistDetails
 from .trending_chart_rows import render_chart_rows
+from .trending_provider_controls import _build_provider_button, _ignore_error, _invoke_media_action
 
 PAGE_SIZE = 4
 
 
 class TrendingRadioPanel(tk.Frame, UiWidget):
-    """Show airplay charts alongside the selected track or its player."""
+    """! @brief Show airplay charts alongside the selected track or its player."""
 
     def __init__(
         self,
@@ -36,12 +37,23 @@ class TrendingRadioPanel(tk.Frame, UiWidget):
         on_play: Callable[[SongLaunchRequest], None],
         on_artist_search: Callable[[SongDestination, str], None],
         on_artist_selected: Callable[[str], None],
-        on_media_error: Callable[[str, str], None] = lambda _provider, _message: None,
+        on_media_error: Callable[[str, str], None] = _ignore_error,
         video_session: Callable[[str], TrendingVideoSession | None] = lambda _query: None,
         spotify_factory: Callable[[tk.Misc, str, str], tk.Widget | None] | None = None,
         online_allowed: Callable[[], bool] = lambda: True,
         on_airplay: Callable[[AirplayRequest], None] = lambda _request: None,
     ) -> None:
+        """! @brief Build chart filters, pagination, and artist or song action controls. @param self View.
+        @param parent Tk widget that owns the new child. @param theme Current UI theme used for rendering.
+        @param on_back Back navigation. @param on_refresh Chart refresh. @param on_play Track playback.
+        @param on_artist_search Request a lookup for the selected artist.
+        @param on_artist_selected Notify the caller when selection changes to an artist.
+        @param on_media_error Receive provider name and launch failure text for display.
+        @param video_session Factory creating the browser session for a selected video search.
+        @param spotify_factory Optional factory creating Spotify controls for a selected chart
+            row. @param online_allowed Predicate for whether online operations are currently permitted.
+        @param on_airplay Request the current artist or track airplay details.
+        """
         ui = theme.ui
         super().__init__(parent, bg=ui.background)
         self._theme = theme
@@ -192,30 +204,10 @@ class TrendingRadioPanel(tk.Frame, UiWidget):
         *,
         column: int,
     ) -> tuple[tk.Button, tk.Canvas]:
-        ui = self._theme.ui
-        frame = tk.Frame(
-            parent, bg=ui.control_background, highlightthickness=1, highlightbackground=ui.border
-        )
-        frame.grid(row=0, column=column, sticky="ew", padx=3)
-        logo = tk.Canvas(
-            frame, width=30, height=30, bg=ui.control_background, bd=0, highlightthickness=0
-        )
-        logo.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 1))
-        button = self._button(
-            frame, provider.upper(), lambda: self._invoke_provider(provider, command)
-        )
-        button.configure(fg=accent, disabledforeground=ui.text_muted, pady=10)
-        button.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        logo.bind("<Button-1>", lambda _event: button.invoke())
-        frame.bind("<Button-1>", lambda _event: button.invoke())
-        return button, logo
+        return _build_provider_button(self, parent, provider, accent, command, column=column)
 
     def _invoke_provider(self, provider: str, command: Callable[[], None]) -> None:
-        try:
-            command()
-        except (OSError, RuntimeError, ValueError, tk.TclError) as error:
-            name = "YouTube" if provider == "youtube" else "Spotify"
-            self._on_media_error(name, str(error))
+        _invoke_media_action(self, provider, command)
 
     def _button(self, parent: tk.Misc, label: str, command: Callable[[], None]) -> tk.Button:
         ui = self._theme.ui
@@ -237,6 +229,7 @@ class TrendingRadioPanel(tk.Frame, UiWidget):
         )
 
     def refresh(self) -> None:
+        """! @brief Request updated charts when the online policy permits. @param self View."""
         if not self._online_allowed():
             self.set_error("Offline mode")
             return
@@ -244,6 +237,9 @@ class TrendingRadioPanel(tk.Frame, UiWidget):
         self._on_refresh(self._station.get(), self._period.get(), self._kind)
 
     def set_stations(self, stations: list[dict]) -> None:
+        """! @brief Rebuild the station filter from the provider catalogue. @param self View.
+        @param stations Provider station records used to rebuild the station picker.
+        """
         names = ["All stations"] + sorted({s["station"] for s in stations if s.get("station")})
         menu = self._station_menu["menu"]
         menu.delete(0, "end")
@@ -271,6 +267,10 @@ class TrendingRadioPanel(tk.Frame, UiWidget):
             )
 
     def set_chart(self, payload: dict, *, kind: str) -> None:
+        """! @brief Apply a ranked chart response and repaint the current page. @param self View.
+        @param payload Decoded chart response object from MusicForge.
+        @param kind Chart category identifying artist or song rows.
+        """
         self._kind = kind
         self._paint_kind()
         self._songs = [
@@ -286,6 +286,7 @@ class TrendingRadioPanel(tk.Frame, UiWidget):
         self._render()
 
     def network_changed(self) -> None:
+        """! @brief Clear remote chart state when the session goes offline. @param self View."""
         if not self._online_allowed():
             self._songs = []
             self._selected = None
@@ -294,6 +295,9 @@ class TrendingRadioPanel(tk.Frame, UiWidget):
         self._render()
 
     def set_error(self, message: str) -> None:
+        """! @brief Display the MusicForge request failure in the status row. @param self View.
+        @param message Human-readable message shown or logged by the caller.
+        """
         self._status.configure(text=f"MusicForge unavailable: {message}")
 
     def _change_kind(self, kind: str) -> None:
@@ -334,6 +338,10 @@ class TrendingRadioPanel(tk.Frame, UiWidget):
         self._on_artist_selected(song["artist"])
 
     def set_artist_profile(self, artist: str, profile: ArtistProfile | None) -> None:
+        """! @brief Apply a profile only while its artist is still the current selection. @param self View.
+        @param artist Artist name associated with the current selection.
+        @param profile Artist profile for the current selection, or None if unavailable.
+        """
         if self._airplay_request is None and self._selected and self._selected["artist"] == artist:
             self._track_details.set_profile(profile)
 
@@ -356,6 +364,10 @@ class TrendingRadioPanel(tk.Frame, UiWidget):
         self._on_airplay(request)
 
     def set_airplay(self, request: AirplayRequest, details: AirplayDetails) -> None:
+        """! @brief Apply airplay data only when its request is still current. @param self View.
+        @param request Typed request associated with the current pending result.
+        @param details Details associated with the displayed selection.
+        """
         if self._airplay_request is request:
             self._track_details.set_airplay(request, details)
 

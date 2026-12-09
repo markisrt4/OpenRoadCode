@@ -4,6 +4,7 @@
 # Import the ADS1x15 module.
 import Adafruit_ADS1x15
 
+
 class MultiTurnPot(object):
     # Reads the multi turn pot and sends an event after a turn has been made.
 
@@ -14,9 +15,9 @@ class MultiTurnPot(object):
         self.gain = 1
         self.thresh = 10
         self.val0 = 0
-	self.deltaFilter = 100
+        self.deltaFilter = 100
 
-	self.potTurnedCallback = None
+        self.potTurnedCallback = None
 
         # Create an ADS1015 ADC (12-bit) instance.
         self.adc = Adafruit_ADS1x15.ADS1015()

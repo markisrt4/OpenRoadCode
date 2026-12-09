@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Construct backend resources for contract-bound navigation places views."""
+"""! @brief Construct backend resources for contract-bound navigation places views."""
 
 from collections.abc import Callable
 from weakref import WeakSet
@@ -20,7 +20,7 @@ from ui.navigation.navigation_places_request_handler_if import NavigationPlacesF
 
 
 class NavigationPlacesFactory(NavigationPlacesFactoryIf):
-    """Share durable dependencies and track transient sessions for shutdown."""
+    """! @brief Share durable dependencies and track transient sessions for shutdown."""
 
     def __init__(
         self,
@@ -36,6 +36,21 @@ class NavigationPlacesFactory(NavigationPlacesFactoryIf):
         viewport_search_enabled=lambda: True,
         marker_selection_source=None,
     ):
+        """! @brief Select durable map-place dependencies and initialize session ownership.
+        @param self Instance of NavigationPlacesFactory.
+        @param favorites Store for saved place data and user shortcuts.
+        @param actions Optional executor for place actions. Composition builds the host executor
+            when omitted.
+        @param search_factory Factory creating a session-owned place search controller.
+        @param online_allowed Predicate for whether online operations are currently permitted.
+        @param camera_observer Source for observing native map viewport state.
+        @param embedded_explore Optional callback requesting embedded destination exploration.
+        @param android_app_view Presentation request contract for the Android app surface.
+        @param installed_apps Provider describing which Android app packages are available.
+        @param viewport_search_enabled Whether the mounted map supports viewport-scoped place
+            searches.
+        @param marker_selection_source Provider of semantic marker selections from a renderer.
+        """
         self._favorites = favorites if favorites is not None else MapFavorites()
         platform_actions = (
             AndroidPoiActionExecutor(
@@ -73,6 +88,11 @@ class NavigationPlacesFactory(NavigationPlacesFactoryIf):
         self._camera_observer = camera_observer
 
     def create(self) -> NavigationPlacesController:
+        """! @brief Create a fresh contract-bound session.
+        @param self Instance of NavigationPlacesFactory.
+        @return Places handler owned by the mounted view lifecycle.
+        @exception RuntimeError The factory has already closed.
+        """
         if self._closed:
             raise RuntimeError("Navigation places factory is closed")
         # Match the previous per-mount store construction: pick up saved-place edits.
@@ -90,7 +110,10 @@ class NavigationPlacesFactory(NavigationPlacesFactoryIf):
         return session
 
     def close(self) -> None:
-        """Close every surviving session even when one cleanup fails."""
+        """! @brief Close every surviving session even when one cleanup fails.
+        @param self Instance of NavigationPlacesFactory.
+        @exception Exception The first session cleanup error is propagated after remaining cleanup attempts.
+        """
         if self._closed:
             return
         self._closed = True

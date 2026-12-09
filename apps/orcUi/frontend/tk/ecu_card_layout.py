@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Responsive telemetry card layout for the ECU screen."""
+"""! @brief Responsive telemetry card layout for the ECU screen."""
 
 import tkinter as tk
 
@@ -9,7 +9,13 @@ from .shell_metrics import FONT_BODY, FONT_SMALL
 
 
 def fit_ecu_card(body: tk.Frame, width: int, *, field_labels, labels, bars) -> None:
-    """Keep numbers readable before spending narrow card width on bars."""
+    """! @brief Keep numbers readable before spending narrow card width on bars.
+    @param body Card body whose available dimensions constrain the layout.
+    @param width Available width in pixels.
+    @param field_labels Measurement labels resized for the available card area.
+    @param labels Labels that participate in ECU card fitting.
+    @param bars Tk bars resized to fit the ECU card budget.
+    """
     compact = width < 320
     short_labels = {
         "commanded": "Target λ",

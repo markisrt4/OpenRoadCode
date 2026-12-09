@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Compose the isolated camera/perception destination."""
+"""! @brief Compose the isolated camera/perception destination."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ _LOG = logging.getLogger(__name__)
 
 @dataclass(slots=True)
 class VisionComposition:
-    """Own the VISION screen and its transient camera/perception runtime."""
+    """! @brief Own the VISION screen and its transient camera/perception runtime."""
 
     screen: CameraVisionScreen
     controller: VisionController | None
@@ -37,17 +37,23 @@ class VisionComposition:
     ingress: VisionNavigationIngress | None = None
 
     def start(self) -> None:
-        """Start navigation ingress without opening the camera or loading AI models."""
+        """! @brief Start navigation ingress without opening the camera or loading AI models.
+        @param self Instance of VisionComposition.
+        """
         if self.ingress is not None:
             self.ingress.start()
 
     def prepare(self) -> None:
-        """Prepare model assets before the Tk event loop starts."""
+        """! @brief Prepare model assets before the Tk event loop starts.
+        @param self Instance of VisionComposition.
+        """
         self.start()
         self.model_readiness.prepare()
 
     def close(self) -> None:
-        """Release camera and inference resources if the screen is active."""
+        """! @brief Release camera and inference resources if the screen is active.
+        @param self Instance of VisionComposition.
+        """
         close_resources(
             *(
                 resource.close
@@ -58,7 +64,10 @@ class VisionComposition:
 
 
 def configure_vision(app: OrcUiApp) -> VisionComposition:
-    """Create and register the isolated VISION destination."""
+    """! @brief Create and register the isolated VISION destination.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    @return Camera and overlay bindings owned by top-level composition.
+    """
     readiness = YoloModelReadiness()
     screen = CameraVisionScreen(
         app,

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Full-screen vehicle telemetry panel for orcUi."""
+"""! @brief Full-screen vehicle telemetry panel for orcUi."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ from .trip_panel import TripPanel
 
 
 class VehiclePanel(tk.Frame, UiWidget):
-    """ORC driving dashboard backed by reusable automotive instruments."""
+    """! @brief ORC driving dashboard backed by reusable automotive instruments."""
 
     _TABS = ("PERFORMANCE", "HEALTH", "ECU", "OFF-ROAD", "TRIP")
 
@@ -54,6 +54,20 @@ class VehiclePanel(tk.Frame, UiWidget):
         vehicle_configuration: VehicleConfiguration | None = None,
         engine_analysis: EngineAnalysis | None = None,
     ) -> None:
+        """! @brief Build vehicle telemetry views and bind feature and navigation actions.
+        @param self Instance of VehiclePanel.
+        @param parent Tk widget that owns the new child.
+        @param on_back Callback invoked when the user requests back navigation.
+        @param on_view_changed Receive the newly selected vehicle page.
+        @param on_telemetry_profile Request the telemetry stream profile for the active vehicle view.
+        @param state Immutable vehicle telemetry already prepared for display.
+        @param trip_state Trip telemetry already transformed for presentation.
+        @param position Latest geographic position fix in normalized SI coordinates.
+        @param attitude Immutable orientation telemetry already prepared for display.
+        @param theme_bundle Current palette and theme assets.
+        @param vehicle_configuration Vehicle configuration used for presentation and units.
+        @param engine_analysis Current diagnostic and derived engine snapshot.
+        """
         self._theme_bundle = theme_bundle or packaged_theme_bundle(ThemeMode.DARK)
         self._vehicle_configuration = (
             vehicle_configuration if vehicle_configuration is not None else VehicleConfiguration()
@@ -161,6 +175,9 @@ class VehiclePanel(tk.Frame, UiWidget):
             self._show_trip()
 
     def release_telemetry_profile(self) -> None:
+        """! @brief Request background telemetry when the panel releases its foreground profile.
+        @param self Instance of VehiclePanel.
+        """
         if self._on_telemetry_profile is not None:
             self._on_telemetry_profile(AutomotiveTelemetryProfile.BACKGROUND)
 
@@ -211,6 +228,10 @@ class VehiclePanel(tk.Frame, UiWidget):
         self._view_content = panel
 
     def update_engine_analysis(self, analysis: EngineAnalysis) -> None:
+        """! @brief Retain the current engine analysis and refresh a mounted ECU view.
+        @param self Instance of VehiclePanel.
+        @param analysis Engine analysis snapshot with diagnostics and visual state.
+        """
         self._engine_analysis = analysis
         if self._ecu_panel is not None:
             self._ecu_panel.update_analysis(analysis)
@@ -269,10 +290,16 @@ class VehiclePanel(tk.Frame, UiWidget):
         self._view_content = panel
 
     def show_trip_view(self) -> None:
-        """Switch the vehicle panel directly to its trip view."""
+        """! @brief Switch the vehicle panel directly to its trip view.
+        @param self Instance of VehiclePanel.
+        """
         self._show_view("TRIP")
 
     def update_trip_state(self, state: TripPresentationState) -> None:
+        """! @brief Retain trip telemetry and refresh the mounted performance view.
+        @param self Instance of VehiclePanel.
+        @param state Immutable trip telemetry already prepared for display.
+        """
         self._trip_state = state
         if self._performance_panel is not None:
             self._performance_panel.update_trip(state)
@@ -283,13 +310,20 @@ class VehiclePanel(tk.Frame, UiWidget):
         self,
         configuration: VehicleConfiguration,
     ) -> None:
+        """! @brief Apply vehicle configuration to the current presentation.
+        @param self Instance of VehiclePanel.
+        @param configuration Current configuration snapshot.
+        """
         if configuration == self._vehicle_configuration:
             return
         self._vehicle_configuration = configuration
         self._show_view(self._current_view)
 
     def set_theme_bundle(self, theme_bundle: ThemeBundle) -> None:
-        """Apply the active CSS theme and rebuild the active instrument view."""
+        """! @brief Apply the active CSS theme and rebuild the active instrument view.
+        @param self Instance of VehiclePanel.
+        @param theme_bundle Current palette and theme assets.
+        """
         self._theme_bundle = theme_bundle
         theme = theme_bundle.ui
         self.configure(bg=theme.background)
@@ -302,14 +336,26 @@ class VehiclePanel(tk.Frame, UiWidget):
         self._show_view(self._current_view)
 
     def update_state(self, state: VehiclePresentationState) -> None:
+        """! @brief Apply the latest vehicle telemetry to the active view.
+        @param self Instance of VehiclePanel.
+        @param state Immutable vehicle telemetry already prepared for display.
+        """
         self._state = state
         self._apply_state()
 
     def update_position(self, state: PositionPresentationState) -> None:
+        """! @brief Retain position and refresh off-road presentation.
+        @param self Instance of VehiclePanel.
+        @param state Immutable position telemetry already prepared for display.
+        """
         self._position = state
         self._apply_offroad_state()
 
     def update_attitude(self, state: AttitudePresentationState) -> None:
+        """! @brief Retain attitude and refresh off-road presentation.
+        @param self Instance of VehiclePanel.
+        @param state Immutable orientation telemetry already prepared for display.
+        """
         self._attitude = state
         self._apply_offroad_state()
 

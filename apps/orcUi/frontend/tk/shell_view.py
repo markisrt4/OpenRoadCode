@@ -1,11 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Persistent chrome ownership for the integrated orcUi Tk shell."""
+"""! @brief Persistent chrome ownership for the integrated orcUi Tk shell."""
 
 from __future__ import annotations
 
-import math
 import tkinter as tk
 from collections.abc import Callable
 from datetime import datetime
@@ -20,14 +19,14 @@ from ui.weather import WeatherAlertUiEvent
 
 from .bluetooth_button import BluetoothButton
 from .bottom_bar import OrcUiBottomBar
-from .shell_chrome import build_footer, build_top_bar
+from .shell_chrome import build_footer, build_settings_button, build_top_bar
 from .shell_metrics import SHELL_PAD_X, SHELL_PAD_Y
 from .side_nav import OrcUiSideNav
-from .weather_alert_banner import WeatherAlertBanner
+from .weather_alert_banner import WeatherAlertBanner, show_weather_alert_details
 
 
 class OrcUiShellView(UiWidget):
-    """Own persistent shell widgets while preserving the central content host."""
+    """! @brief Own persistent chrome and preserve the central screen host across theme changes."""
 
     def __init__(
         self,
@@ -46,6 +45,22 @@ class OrcUiShellView(UiWidget):
         volume_text: str,
         on_online_toggle: Callable[[], None] = lambda: None,
     ) -> None:
+        """! @brief Build chrome, create the content host, and start the shell clock.
+        @param self View.
+        @param root Caller-owned Tk root.
+        @param theme Theme colors and styles used to build chrome.
+        @param theme_mode Current light or dark mode.
+        @param nav_items Shared ordered list of sidebar destination labels.
+        @param active_nav Initially active sidebar label.
+        @param on_navigate Receives the selected destination label.
+        @param on_power Opens the power dialog.
+        @param on_theme_toggle Requests a theme change.
+        @param on_settings Opens settings.
+        @param on_volume_down Requests a decrease in volume.
+        @param on_volume_up Requests an increase in volume.
+        @param volume_text Initial formatted volume readout.
+        @param on_online_toggle Requests a change to effective online policy.
+        """
         self._root = root
         self._theme = theme
         self._theme_mode = theme_mode
@@ -101,6 +116,11 @@ class OrcUiShellView(UiWidget):
         self._update_clock()
 
     def set_online_status(self, online: bool, reachable: bool | None) -> None:
+        """! @brief Paint the connectivity summary in persistent chrome.
+        @param self View.
+        @param online Effective online policy.
+        @param reachable Internet reachability, or None while unknown.
+        """
         self._online = online
         self._internet_reachable = reachable
         ui = self._theme.ui
@@ -115,7 +135,10 @@ class OrcUiShellView(UiWidget):
         self._online_button.set_status(text, color, online and reachable is True)
 
     def set_position_state(self, state: PositionPresentationState) -> None:
-        """Present live, estimated, or unavailable vehicle-position status."""
+        """! @brief Present live, estimated, or unavailable vehicle-position status.
+        @param self View.
+        @param state Position fix mode, coordinates, and cache provenance.
+        """
         self._position_state = state
         label = self._position_status_label
         if label is None or not label.winfo_exists():
@@ -135,6 +158,12 @@ class OrcUiShellView(UiWidget):
         label.configure(text=text, fg=color)
 
     def rebuild(self, *, theme: ThemeBundle, theme_mode: ThemeMode) -> None:
+        """! @brief Recreate themed chrome and redisplay any active alert around the same content
+            host.
+        @param self View.
+        @param theme Replacement theme colors and styles.
+        @param theme_mode New light or dark mode.
+        """
         self._theme = theme
         self._theme_mode = theme_mode
         for child in self._root.winfo_children():
@@ -148,6 +177,9 @@ class OrcUiShellView(UiWidget):
             self.show_weather_alert(self._weather_alert)
 
     def rebuild_navigation(self) -> None:
+        """! @brief Refresh mounted sidebar controls from retained destinations.
+        @param self View.
+        """
         if self._side_nav is not None and self._side_nav.winfo_exists():
             self._side_nav.rebuild(
                 theme=self._theme,
@@ -156,13 +188,20 @@ class OrcUiShellView(UiWidget):
             )
 
     def set_active_navigation(self, name: str) -> None:
+        """! @brief Change the active destination, breadcrumb, and sidebar highlight.
+        @param self View.
+        @param name Active destination label.
+        """
         self._active_nav = name
         self.set_breadcrumb(name)
         if self._side_nav is not None and self._side_nav.winfo_exists():
             self._side_nav.set_active(active=name, theme=self._theme)
 
     def set_back_action(self, action: Callable[[], None] | None) -> None:
-        """Present the current screen's back action, or hide it when absent."""
+        """! @brief Show the current screen's back action when present.
+        @param self View.
+        @param action Callback to invoke, or None to hide the control.
+        """
         self._back_action = action
         if self._back_button is not None:
             if action is None:
@@ -176,6 +215,11 @@ class OrcUiShellView(UiWidget):
             action()
 
     def set_breadcrumb(self, *parts: str) -> None:
+        """! @brief Uppercase, strip, and deduplicate adjacent breadcrumb segments.
+        @param self View.
+        @param parts Labels ordered from destination to leaf. Empty input uses the active
+            destination.
+        """
         normalized = [part.strip().upper() for part in parts if part and part.strip()]
         deduplicated = [
             part
@@ -187,6 +231,9 @@ class OrcUiShellView(UiWidget):
             self._breadcrumb_label.configure(text=self._breadcrumb)
 
     def close(self) -> None:
+        """! @brief Cancel the weather timer and clock callback during Tk teardown.
+        @param self View.
+        """
         self._cancel_weather_alert_timer()
         if self._clock_after_id is not None:
             try:
@@ -196,12 +243,19 @@ class OrcUiShellView(UiWidget):
             self._clock_after_id = None
 
     def set_weather_online(self, online: bool) -> None:
+        """! @brief Retain the weather policy and update the live alert banner.
+        @param self View.
+        @param online Whether online weather operations are enabled.
+        """
         self._weather_online = online
         if self._weather_alert_banner is not None:
             self._weather_alert_banner.set_online(online)
 
     def show_weather_alert(self, alert: WeatherAlertUiEvent | None) -> None:
-        """Show, replace, or clear the persistent shell Weather alert."""
+        """! @brief Show, replace, or clear the persistent shell weather alert.
+        @param self View.
+        @param alert Alert to display, or None to dismiss it.
+        """
         if alert is None:
             self.dismiss_weather_alert()
             return
@@ -222,6 +276,7 @@ class OrcUiShellView(UiWidget):
         self._schedule_weather_alert_tick()
 
     def dismiss_weather_alert(self) -> None:
+        """! @brief Cancel expiry updates and hide the current weather alert. @param self View."""
         self._cancel_weather_alert_timer()
         self._weather_alert = None
         banner = self._weather_alert_banner
@@ -255,86 +310,60 @@ class OrcUiShellView(UiWidget):
         alert = self._weather_alert
         if alert is None:
             return
-        detail = tk.Toplevel(self._root)
-        detail.title(alert.event)
-        detail.transient(self._root)
-        detail.configure(bg=self._theme.ui.background)
-        detail.geometry("720x420")
-        ui = self._theme.ui
-        tk.Label(
-            detail,
-            text=alert.event.upper(),
-            bg=ui.background,
-            fg=ui.accent_danger if alert.severity.lower() in {"extreme", "severe"} else ui.text,
-            font=("Sans", 18, "bold"),
-            anchor="w",
-        ).pack(fill=tk.X, padx=18, pady=(16, 6))
-        tk.Label(
-            detail,
-            text=alert.headline,
-            bg=ui.background,
-            fg=ui.text,
-            font=("Sans", 12, "bold"),
-            anchor="w",
-            justify=tk.LEFT,
-            wraplength=680,
-        ).pack(fill=tk.X, padx=18, pady=(0, 12))
-        body = alert.description
-        if not getattr(self, "_weather_online", True):
-            body = "OFFLINE: cached alert; it may have changed or been withdrawn.\n\n" + body
-        if alert.instruction:
-            body = f"{body}\\n\\n{alert.instruction}"
-        tk.Label(
-            detail,
-            text=body,
-            bg=ui.background,
-            fg=ui.text_muted,
-            font=("Sans", 11),
-            anchor="nw",
-            justify=tk.LEFT,
-            wraplength=680,
-        ).pack(fill=tk.BOTH, expand=True, padx=18, pady=(0, 12))
-        tk.Button(
-            detail,
-            text="CLOSE",
-            command=detail.destroy,
-            bg=ui.control_background,
-            fg=ui.control_text,
-            activebackground=ui.control_active,
-            activeforeground=ui.text,
-            relief=tk.FLAT,
-            bd=0,
-            font=("Sans", 10, "bold"),
-            highlightthickness=0,
-        ).pack(pady=(0, 16))
+        show_weather_alert_details(
+            self._root, alert, theme=self._theme, online=getattr(self, "_weather_online", True)
+        )
 
     def set_weather_status(self, text: str) -> None:
+        """! @brief Retain weather summary text and paint it when the label is mounted.
+        @param self View.
+        @param text Formatted weather summary.
+        """
         self._weather_status_text = text
         if self._weather_status_label is not None and self._weather_status_label.winfo_exists():
             self._weather_status_label.configure(text=text)
 
     def set_performance_status(self, status: PerformanceStatus) -> None:
-        """Retain observed health across screen changes and theme rebuilds."""
+        """! @brief Retain observed health across screen changes and theme rebuilds.
+        @param self View.
+        @param status Latest computing-unit health state.
+        """
         self._performance_status = status
         if self._bottom_bar is not None and self._bottom_bar.winfo_exists():
             self._bottom_bar.set_performance_status(status)
 
     def set_status(self, text: str) -> None:
+        """! @brief Retain status text across theme rebuilds.
+        @param self View.
+        @param text Status line to display, or empty to clear.
+        """
         self._status_text = text
         if self._status_label is not None and self._status_label.winfo_exists():
             self._status_label.configure(text=text)
 
     def set_volume_text(self, text: str) -> None:
+        """! @brief Retain volume text and paint it in the mounted bottom bar.
+        @param self View.
+        @param text Formatted volume and mute readout.
+        """
         self._volume_text = text
         if self._bottom_bar is not None and self._bottom_bar.winfo_exists():
             self._bottom_bar.set_volume_text(text)
 
     def set_aircraft_request_handler(self, handler: AircraftMenuRequestHandlerIf | None) -> None:
+        """! @brief Retain and forward the aircraft-menu request handler.
+        @param self View.
+        @param handler Request receiver, or None to clear it.
+        """
         self._aircraft_handler = handler
         if self._bottom_bar is not None and self._bottom_bar.winfo_exists():
             self._bottom_bar.set_aircraft_request_handler(handler)
 
     def set_aircraft_state(self, state: AircraftMenuUiState) -> None:
+        """! @brief Retain ADS-B state and update the mounted bottom bar.
+        @param self View.
+        @param state Receiver enablement, tracked aircraft count, and simulation flag.
+        """
         self._adsb_enabled = bool(state.adsb_enabled)
         self._adsb_simulation = state.simulation
         self._aircraft_count = max(0, int(state.aircraft_count))
@@ -350,11 +379,19 @@ class OrcUiShellView(UiWidget):
         self._clock_after_id = self._root.after(1000, self._update_clock)
 
     def bind_bluetooth_settings(self, action: Callable[[], None] | None) -> None:
+        """! @brief Bind the settings action and refresh the mounted Bluetooth control.
+        @param self View.
+        @param action Settings callback, or None to clear it.
+        """
         self._bluetooth_action = action
         if self._bluetooth_button is not None:
             self._bluetooth_button.set_action(action)
 
     def set_bluetooth_connected(self, connected: bool) -> None:
+        """! @brief Update the themed Bluetooth icon color.
+        @param self View.
+        @param connected Whether a Bluetooth connection is active.
+        """
         self._bluetooth_connected = connected
         if self._bluetooth_button is not None:
             blue = "#60a5fa" if self._theme_mode is ThemeMode.DARK else "#1d4ed8"
@@ -421,61 +458,9 @@ class OrcUiShellView(UiWidget):
             )
         )
         self._breadcrumb_label, self._status_label = build_footer(self._root, theme=self._theme)
-        settings_space = tk.Frame(self._root, bg=self._theme.ui.background)
-        settings_space.place(relx=1.0, rely=1.0, x=-SHELL_PAD_X, anchor="se", width=78, height=74)
-        self._settings_button = tk.Canvas(
-            settings_space,
-            bg=self._theme.ui.background,
-            bd=0,
-            highlightthickness=0,
-            cursor="hand2",
-            takefocus=True,
+        self._settings_button = build_settings_button(
+            self._root, current_theme=lambda: self._theme, on_settings=lambda: self._on_settings()
         )
-        self._settings_button.place(
-            relx=0.5,
-            rely=0.5,
-            anchor="center",
-            width=64,
-            height=64,
-        )
-        # Draw the gear around its geometric center; font glyphs carry uneven
-        # baseline padding even when their button is centered.
-        points: list[float] = []
-        for tooth in range(12):
-            for fraction, radius in ((0.0, 15), (0.2, 19), (0.6, 19), (0.8, 15)):
-                angle = (tooth + fraction) * math.tau / 12
-                points.extend((32 + radius * math.cos(angle), 32 + radius * math.sin(angle)))
-        self._settings_button.create_polygon(
-            *points,
-            fill=self._theme.ui.text_muted,
-            outline="",
-            tags="gear",
-        )
-        self._settings_button.create_oval(
-            23,
-            23,
-            41,
-            41,
-            fill=self._theme.ui.background,
-            outline="",
-        )
-        self._settings_button.bind(
-            "<Enter>",
-            lambda _event: self._settings_button.itemconfigure(
-                "gear", fill=self._theme.ui.accent_primary
-            ),
-        )
-        self._settings_button.bind(
-            "<Leave>",
-            lambda _event: self._settings_button.itemconfigure(
-                "gear", fill=self._theme.ui.text_muted
-            ),
-        )
-        self._settings_button.bind("<Button-1>", lambda _event: self._on_settings())
-        self._settings_button.bind("<Return>", lambda _event: self._on_settings())
-        self._settings_button.bind("<space>", lambda _event: self._on_settings())
-        settings_space.lift()
-        tk.Misc.lift(self._settings_button)
         ui = self._theme.ui
         self._back_button = tk.Button(
             self._breadcrumb_label.master,

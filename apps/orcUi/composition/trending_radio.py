@@ -1,4 +1,4 @@
-"""Composition wiring for Trending charts and playback."""
+"""! @brief Composition wiring for Trending charts and playback."""
 
 import tkinter as tk
 import webbrowser
@@ -27,6 +27,8 @@ SpotifyFactory = Callable[[tk.Misc, str, str], tk.Widget]
 
 @dataclass(frozen=True, slots=True)
 class TrendingBindings:
+    """! @brief Group the dependencies injected into the Trending view."""
+
     panel_factory: Callable[[tk.Misc, ThemeBundle, Callable[[], None]], TrendingRadioPanel]
     bind_song_launch: Callable[[Callable[[SongLaunchRequest], None]], None]
     bind_video_player: Callable[[ManagedBrowserMediaPlayer], None]
@@ -43,6 +45,15 @@ def configure_trending(
     closed: Callable[[], bool],
     notification_sink: NotificationSinkIf,
 ) -> TrendingBindings:
+    """! @brief Create the feature dependencies shared by Trending radio and video.
+    @param register_cleanup Callback that records a resource cleanup with composition.
+    @param dispatch_ui Dispatcher scheduling callbacks for the UI thread.
+    @param run_work Callback that schedules work outside the UI thread.
+    @param network_allowed Predicate for whether online operations are currently permitted.
+    @param closed Predicate reporting whether the owning lifecycle has ended.
+    @param notification_sink Receiver for semantic notifications.
+    @return Callbacks and resources for composing the Trending views.
+    """
     charts = MusicForgeApiAdapter(musicforge_airplay_url())
     register_cleanup(charts.close)
     profiles = ArtistProfiles(PersistentCache(openroadcode_cache_dir("artist-profiles")))

@@ -1,5 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
+"""! @brief Unit tests for business apps."""
+
 import subprocess
 from unittest.mock import Mock, patch
 
@@ -8,6 +10,9 @@ from apps.orcUi.composition.business_apps import configure_termux_business_apps
 
 
 def test_business_embedding_composes_its_own_player_and_maps_only_curated_packages():
+    """! @brief Verify that business embedding composes its own player and maps only curated
+    packages.
+    """
     with (
         patch("apps.orcUi.composition.business_apps.ScrcpyAppPlayer") as player,
         patch("apps.orcUi.composition.business_apps.AndroidAppView") as view,
@@ -33,6 +38,7 @@ def test_business_embedding_composes_its_own_player_and_maps_only_curated_packag
 
 
 def test_unknown_or_missing_app_never_starts_an_activity_on_the_phone_display():
+    """! @brief Verify that unknown or missing app never starts an activity on the phone display."""
     launcher = ScrcpyBusinessAppLauncher({"com.panera.bread": "Panera"})
     with patch("apps.launchers.scrcpy_business_app_launcher.subprocess.run") as run:
         assert launcher.launch_installed_app("com.unknown.app") is None

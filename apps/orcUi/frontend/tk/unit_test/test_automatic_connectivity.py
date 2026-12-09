@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Connection loss and recovery update feature policy without a Tk display."""
+"""! @brief Connection loss and recovery update feature policy without a Tk display."""
 
 from queue import SimpleQueue
 from unittest.mock import Mock, patch
@@ -28,6 +28,9 @@ def _app(tmp_path):
 
 
 def test_failed_check_disables_features_and_still_probes_for_recovery(tmp_path):
+    """! @brief Verify that failed check disables features and still probes for recovery.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     app = _app(tmp_path)
     listener = Mock()
     app.online_mode.subscribe(listener)
@@ -47,6 +50,9 @@ def test_failed_check_disables_features_and_still_probes_for_recovery(tmp_path):
 
 
 def test_manual_offline_skips_checks_and_ignores_old_results(tmp_path):
+    """! @brief Verify that manual offline skips checks and ignores old results.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     app = _app(tmp_path)
     app._toggle_online_mode()
     app._internet_results.put((0, True))
@@ -59,6 +65,9 @@ def test_manual_offline_skips_checks_and_ignores_old_results(tmp_path):
 
 
 def test_result_from_before_manual_toggle_cannot_disable_new_online_request(tmp_path):
+    """! @brief Verify that result from before manual toggle cannot disable new online request.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     app = _app(tmp_path)
     app._toggle_online_mode()
     app._toggle_online_mode()
@@ -70,6 +79,9 @@ def test_result_from_before_manual_toggle_cannot_disable_new_online_request(tmp_
 
 
 def test_local_disconnect_immediately_disables_and_rejects_inflight_success(tmp_path):
+    """! @brief Verify that local disconnect immediately disables and rejects inflight success.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     app = _app(tmp_path)
     app._network_results.put(False)
     app._internet_results.put((0, True))
@@ -82,6 +94,9 @@ def test_local_disconnect_immediately_disables_and_rejects_inflight_success(tmp_
 
 
 def test_local_recovery_verifies_internet_without_waiting_for_periodic_timer(tmp_path):
+    """! @brief Verify that local recovery verifies internet without waiting for periodic timer.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     app = _app(tmp_path)
     app.online_mode.set_reachable(False)
     app._internet_probe_active = False
@@ -99,6 +114,9 @@ def test_local_recovery_verifies_internet_without_waiting_for_periodic_timer(tmp
 
 
 def test_missing_local_monitor_keeps_periodic_checks_available(tmp_path):
+    """! @brief Verify that missing local monitor keeps periodic checks available.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     app = _app(tmp_path)
     app._internet_probe_active = False
     app._network_available = False
@@ -110,6 +128,9 @@ def test_missing_local_monitor_keeps_periodic_checks_available(tmp_path):
 
 
 def test_manual_online_request_does_not_override_known_local_disconnect(tmp_path):
+    """! @brief Verify that manual online request does not override known local disconnect.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     app = _app(tmp_path)
     app.online_mode.set_online(False)
     app._network_available = False

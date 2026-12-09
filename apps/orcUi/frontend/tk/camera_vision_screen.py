@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Tk presentation for the contract-bound camera and perception screen."""
+"""! @brief Tk presentation for the contract-bound camera and perception screen."""
 
 from __future__ import annotations
 
@@ -31,9 +31,14 @@ from ui.vision.vision_ui_state import (
 
 
 class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
-    """Render immutable vision state and emit semantic user requests."""
+    """! @brief Render immutable vision state and emit semantic user requests."""
 
     def __init__(self, host: TkScreenHostIf, *, theme_bundle: Callable[[], ThemeBundle]) -> None:
+        """! @brief Retain the shell and current camera and overlay presentation dependencies.
+        @param self Instance of CameraVisionScreen.
+        @param host Local service host or address.
+        @param theme_bundle Current palette and theme assets.
+        """
         super().__init__(ScreenId("camera-vision"))
         self._host = host
         self._theme_bundle = theme_bundle
@@ -53,15 +58,26 @@ class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
         self._unit_system: Callable[[], UnitSystem] = lambda: UnitSystem.IMPERIAL
 
     def set_unit_system_supplier(self, supplier: Callable[[], UnitSystem]) -> None:
-        """Use the application's display preference without changing SI state."""
+        """! @brief Use the application's display preference without changing SI state.
+        @param self Instance of CameraVisionScreen.
+        @param supplier Callback reading current measurement display units.
+        """
         self._unit_system = supplier
 
     def set_navigation_overlay_handler(
         self, handler: NavigationOverlayRequestHandlerIf | None
     ) -> None:
+        """! @brief Bind or disconnect semantic overlay requests.
+        @param self Instance of CameraVisionScreen.
+        @param handler Semantic request receiver, or None to disconnect it.
+        """
         self._navigation_handler = handler
 
     def set_navigation_overlay(self, state: NavigationOverlayState) -> None:
+        """! @brief Present a complete immutable overlay snapshot.
+        @param self Instance of CameraVisionScreen.
+        @param state SI navigation state selected for the displayed video frame.
+        """
         self._navigation = state
         if self._navigation_button is not None:
             self._navigation_button.configure(
@@ -70,14 +86,16 @@ class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
         self._draw_navigation()
 
     def set_vision_request_handler(self, handler: VisionRequestHandlerIf | None) -> None:
-        """Connect semantic controls to their request receiver.
+        """! @brief Connect semantic controls to their request receiver.
+        @param self Instance of CameraVisionScreen.
 
         @param handler Request receiver, or None to disconnect controls.
         """
         self._request_handler = handler
 
     def set_vision_state(self, state: VisionUiState) -> None:
-        """Render one complete immutable vision snapshot.
+        """! @brief Render one complete immutable vision snapshot.
+        @param self Instance of CameraVisionScreen.
 
         @param state Latest vision presentation state.
         """
@@ -93,6 +111,9 @@ class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
             self._render_state()
 
     def show(self) -> None:
+        """! @brief Retire any previous panel before mounting Vision in the active shell.
+        @param self Instance of CameraVisionScreen.
+        """
         self.hide()
         self._host.activate_screen(self)
         self._host.clear_screen_content()
@@ -105,6 +126,9 @@ class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
             self._request_handler.request_activate()
 
     def hide(self) -> None:
+        """! @brief Cancel pending camera rendering and clear the current screen presentation.
+        @param self Instance of CameraVisionScreen.
+        """
         if self._render_callback is not None:
             self._host.cancel_ui_callback(self._render_callback)
             self._render_callback = None
@@ -122,7 +146,8 @@ class CameraVisionScreen(TkScreen, VisionUiIf, NavigationOverlayUiIf):
         self._image_bounds = None
 
     def set_theme_mode(self, mode: ThemeMode) -> None:
-        """Rebuild the active screen after a theme change.
+        """! @brief Rebuild the active screen after a theme change.
+        @param self Instance of CameraVisionScreen.
 
         @param mode Newly selected application theme mode.
         """

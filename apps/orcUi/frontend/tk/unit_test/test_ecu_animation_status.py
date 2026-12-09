@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Make waiting for telemetry distinguishable from active animation."""
+"""! @brief Make waiting for telemetry distinguishable from active animation."""
 
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -22,6 +22,11 @@ from apps.orcUi.frontend.tk.ecu_panel import EcuPanel
     ],
 )
 def test_animation_status_explains_why_motion_is_stopped(enabled, running, expected):
+    """! @brief Verify that animation status explains why motion is stopped.
+    @param enabled Whether the feature begins enabled in this case.
+    @param running Process running state reported by the double.
+    @param expected Expected result for this parametrized input.
+    """
     button = Mock()
     panel = SimpleNamespace(
         _animation_enabled=enabled,
@@ -45,12 +50,18 @@ def test_animation_status_explains_why_motion_is_stopped(enabled, running, expec
     ],
 )
 def test_live_rpm_controls_motion_even_when_analysis_lags(rpm, analysis, expected):
+    """! @brief Verify that live RPM controls motion even when analysis lags.
+    @param rpm Simulated engine speed in revolutions per minute.
+    @param analysis Whether the test package contains the analysis components.
+    @param expected Expected result for this parametrized input.
+    """
     from apps.orcUi.frontend.tk.ecu_panel import visual_engine_running
 
     assert visual_engine_running(rpm, analysis) is expected
 
 
 def test_draw_error_does_not_drop_animation_timer():
+    """! @brief Verify that draw error does not drop animation timer."""
     panel = SimpleNamespace(
         _animation_job="old",
         _animation_enabled=True,
@@ -70,6 +81,7 @@ def test_draw_error_does_not_drop_animation_timer():
 
 
 def test_resume_queues_animation_without_drawing_inside_button_callback():
+    """! @brief Verify that resume queues animation without drawing inside button callback."""
     panel = SimpleNamespace(
         _animation_enabled=False,
         _animation_job=None,
@@ -87,6 +99,7 @@ def test_resume_queues_animation_without_drawing_inside_button_callback():
 
 
 def test_pause_cancels_timer_and_resume_can_queue_again():
+    """! @brief Verify that pause cancels timer and resume can queue again."""
     panel = SimpleNamespace(
         _animation_enabled=True,
         _animation_job="pending",

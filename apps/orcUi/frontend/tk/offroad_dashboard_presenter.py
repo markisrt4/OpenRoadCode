@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Present ORC navigation state on the reusable off-road dashboard."""
+"""! @brief Present ORC navigation state on the reusable off-road dashboard."""
 
 from __future__ import annotations
 
@@ -18,7 +18,11 @@ def apply_offroad_dashboard_state(
     position: PositionPresentationState,
     attitude: AttitudePresentationState,
 ) -> None:
-    """Apply presentation-friendly navigation state to an off-road dashboard."""
+    """! @brief Apply presentation-friendly navigation state to an off-road dashboard.
+    @param panel ORC panel whose presentation is being composed or updated.
+    @param position Latest geographic position fix in normalized SI coordinates.
+    @param attitude Immutable orientation telemetry already prepared for display.
+    """
     panel.set_heading(
         None if attitude.heading_deg is None else math.radians(attitude.heading_deg),
         HeadingReference.RELATIVE,

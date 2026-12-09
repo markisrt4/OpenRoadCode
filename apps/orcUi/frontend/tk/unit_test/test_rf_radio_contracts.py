@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Headless checks of semantic requests and frontend-only measurement formatting."""
+"""! @brief Headless checks of semantic requests and frontend-only measurement formatting."""
 
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -10,6 +10,7 @@ from ui.radio.rf_radio_if import RadioAction, RadioTelemetry, RfRadioState
 
 
 def presentation():
+    """! @brief Build the radio presentation state injected by the test."""
     panel = RadioPanel.__new__(RadioPanel)
     panel._session = Mock()
     # __new__ deliberately skips Tk initialization. Supply the minimal
@@ -47,6 +48,7 @@ def presentation():
 
 
 def test_receiver_measurements_are_formatted_in_frontend():
+    """! @brief Format receiver measurements in the frontend from the typed telemetry snapshot."""
     panel = presentation()
     state = RfRadioState(
         RadioProfileState("Station", 100_000_000, "WFM", "fm_radio", "FM"),
@@ -63,6 +65,7 @@ def test_receiver_measurements_are_formatted_in_frontend():
 
 
 def test_tune_button_emits_a_semantic_request():
+    """! @brief Emit a semantic request when the user tunes the receiver."""
     panel = presentation()
     panel._tune_up()
     request = panel._session.request.call_args.args[0]
@@ -71,6 +74,7 @@ def test_tune_button_emits_a_semantic_request():
 
 
 def test_native_power_button_reflects_backend_starting_state():
+    """! @brief Keep the power control in its starting state until acquisition is ready."""
     panel = presentation()
     panel._sdrforge_view = Mock()
     panel._last_receiver_running = False
@@ -130,6 +134,7 @@ def test_native_power_button_reflects_backend_starting_state():
 
 
 def test_empty_scan_keeps_discovery_card_open_until_closed():
+    """! @brief Keep the discovery card open when a receiver scan returns no stations."""
     panel = presentation()
     panel._sdrforge_view = Mock()
     panel._receiver_controls = Mock()

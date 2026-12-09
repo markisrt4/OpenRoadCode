@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Full navigation panel for the integrated ORC cockpit UI."""
+"""! @brief Full navigation panel for the integrated ORC cockpit UI."""
 
 from __future__ import annotations
 
@@ -21,7 +21,6 @@ from ui.navigation import (
     RouteRequestHandlerStub,
     RouteSimulationRequestHandlerIf,
 )
-from ui.navigation.map_layer_controls import MapLayerAction
 from ui.navigation.map_platform_if import MapPlatform, MapPlatformControlIf, MapPlatformState
 from ui.navigation.navigation_experience_if import NavigationExperienceRequestHandlerIf
 from ui.navigation.navigation_places_request_handler_if import NavigationPlacesRequestHandlerIf
@@ -49,7 +48,7 @@ class NavigationPanel(
     tk.Frame,
     UiWidget,
 ):
-    """Map host, navigation controls, and nearby POI discovery."""
+    """! @brief Map host, navigation controls, and nearby POI discovery."""
 
     def __init__(
         self,
@@ -80,6 +79,34 @@ class NavigationPanel(
         on_radar_speed: Callable[[float], None] | None = None,
         on_radar_source: Callable[[bool], None] | None = None,
     ) -> None:
+        """! @brief Build navigation widgets and connect their request contracts. @param self View.
+        @param parent Tk widget that owns the navigation panel.
+        @exception TypeError The places handler does not implement the required request contract.
+        @param map_request_handler Sink for semantic map camera and gesture requests.
+        @param route_request_handler Sink for route start and cancellation requests.
+        @param route_simulation_handler Sink for route simulation controls.
+        @param places_handler Sink that executes semantic place requests.
+        @param drawer_handler Sink for map controls drawer requests.
+        @param on_back Callback invoked when the user requests back navigation.
+        @param theme_bundle Current palette and theme assets.
+        @param online_mode Application policy for enabling or disabling online operations.
+        @param tooltip_factory Factory creating tooltip request bindings for the active view.
+        @param map_platform Map platform state and request contract.
+        @param waze_handler Sink for Waze launch and destination requests.
+        @param experience_handler Sink for semantic navigation experience requests.
+        @param radar_enabled Whether radar overlay is enabled at construction.
+        @param radar_frame_time Timestamp associated with the displayed radar frame.
+        @param radar_palette Identifier of the radar overlay's current color palette.
+        @param on_radar_palette_changed Callback handling the radar palette changed request from
+            the map controls. @param on_radar_toggle Callback handling the radar toggle request from the map controls.
+        @param on_radar_previous Callback handling the radar previous request from the map
+            controls. @param on_radar_next Callback handling the radar next request from the map controls.
+        @param on_radar_live Callback handling the radar live request from the map controls.
+        @param on_radar_play Callback handling the radar play request from the map controls.
+        @param on_radar_seek Callback handling the radar seek request from the map controls.
+        @param on_radar_speed Callback handling the radar speed request from the map controls.
+        @param on_radar_source Callback handling the radar source request from the map controls.
+        """
         if not isinstance(places_handler, NavigationPlacesRequestHandlerIf):
             raise TypeError("Navigation places require NavigationPlacesRequestHandlerIf")
         self._theme_bundle = theme_bundle or packaged_theme_bundle(ThemeMode.DARK)
@@ -160,7 +187,7 @@ class NavigationPanel(
         self._poi_poll_after_id = self.after(100, self._poll_poi_events)
 
     def apply_map_platform_state(self, state: MapPlatformState) -> None:
-        """Use the embedded viewer's camera controls for local 3D exploration."""
+        """! @brief Apply local 3D camera controls. @param self View. @param state Map platform snapshot."""
         if self._platform_toggle is not None:
             self._platform_toggle.set_state(state)
         # Keep host geometry stable while the embedded WebGL surface starts.
@@ -197,34 +224,25 @@ class NavigationPanel(
             self._zoom_text.set(f"{self._zoom_level:.1f}")
             self._dimension_text.set("2D" if self._pitch_rad > 0 else "3D")
 
-    def _show_map_controls_page(self, name: str) -> None:
-        """Replace drawer contents without changing the native viewport."""
-        if name not in self._map_control_pages:
-            raise ValueError("Unknown map controls page")
-        for page in self._map_control_pages.values():
-            page.grid_remove()
-        self._map_control_pages[name].grid(row=0, column=0, sticky="nsew")
-        self._map_controls_page = name
-
-    def _request_layer(self, action: MapLayerAction) -> None:
-        if self._map_platform is not None:
-            self._map_platform.request_layer(action)
-
-    def _reset_map_view(self) -> None:
-        if not self._terrain_camera("reset"):
-            self._recenter()
-
     @property
     def map_host_window_id(self) -> int:
+        """! @brief Expose the native window identifier for the embedded map. @param self View.
+        @return The native window identifier for the embedded map.
+        """
         self.update_idletasks()
         return self._map_host.winfo_id()
 
     @property
     def map_host_size(self) -> tuple[int, int]:
-        """Return allocated native host dimensions in pixels."""
+        """! @brief Return allocated native host dimensions in pixels. @param self View.
+        @return Allocated native host dimensions in pixels.
+        """
         return max(1, self._map_host.winfo_width()), max(1, self._map_host.winfo_height())
 
     def set_theme_bundle(self, theme_bundle: ThemeBundle) -> None:
+        """! @brief Apply the new theme to the current presentation. @param self View.
+        @param theme_bundle Current palette and theme assets.
+        """
         self.close_tooltips()
         self.close_radar_menu()
         self._theme_bundle = theme_bundle
@@ -236,10 +254,16 @@ class NavigationPanel(
         self._build()
 
     def set_map_request_handler(self, handler: MapRequestHandlerIf | None) -> None:
+        """! @brief Connect or clear the handler for semantic map requests. @param self View.
+        @param handler Request consumer, or None to disconnect it.
+        """
         if handler is not None:
             self._request_handler = handler
 
     def set_follow_enabled(self, enabled: bool) -> None:
+        """! @brief Update the map's vehicle-follow presentation. @param self View.
+        @param enabled True to enable the named feature.
+        """
         self._follow_enabled = enabled
         ui = self._drawer_theme
         self._follow_button.configure(
@@ -250,6 +274,9 @@ class NavigationPanel(
         )
 
     def set_map_controls_drawer_state(self, state: MapControlsDrawerState) -> None:
+        """! @brief Render the complete drawer visibility state. @param self View.
+        @param state Current MapControlsDrawerState snapshot.
+        """
         self._drawer_state = state
         if not hasattr(self, "_map_controls"):
             return
@@ -279,14 +306,8 @@ class NavigationPanel(
     def _log_map_allocation(self, event=None) -> None:
         log_map_allocation(self, event)
 
-    def _toggle_map_controls_drawer(self) -> None:
-        controls = self.__dict__.get("_experience_controls")
-        if controls is not None:
-            controls.close_drawer()
-        self._drawer_handler.request_map_controls_expanded(not self._drawer_state.expanded)
-
     def set_navigation_drawer_visible(self, visible: bool) -> None:
-        """Keep the camera handle out of an open experience/places drawer."""
+        """! @brief Avoid overlapping drawers. @param self View. @param visible Whether places are visible."""
         self._navigation_drawer_visible = visible
         if visible:
             self._drawer_handler.request_map_controls_expanded(False)
@@ -296,7 +317,7 @@ class NavigationPanel(
             self.set_map_controls_drawer_state(self._drawer_state)
 
     def close_places(self) -> None:
-        """Cancel pending view callbacks and close its places session once."""
+        """! @brief Cancel pending view callbacks and close its places session once. @param self View."""
         card = self.__dict__.get("_poi_card")
         if card is not None and card.winfo_exists():
             card.destroy()
@@ -319,6 +340,7 @@ class NavigationPanel(
         self._places_handler.close()
 
     def destroy(self) -> None:
+        """! @brief Release navigation presentation callbacks and children once. @param self View."""
         if self._closed:
             return
         self._closed = True
@@ -366,34 +388,10 @@ class NavigationPanel(
             )
 
     def close_tooltips(self) -> None:
-        """Close mounted tooltip sessions before hiding or rebuilding widgets."""
+        """! @brief Close mounted tooltip sessions before hiding or rebuilding widgets. @param self View."""
         for tooltip in self._tooltips:
             tooltip.close()
         self._tooltips.clear()
-
-    def _control(
-        self, parent: tk.Misc, text: str, command: Callable[[], None], foreground: str
-    ) -> tk.Button:
-        ui = self._drawer_theme
-        return tk.Button(
-            parent,
-            text=text,
-            command=command,
-            bg=ui.control_background,
-            fg=foreground,
-            activebackground=ui.control_active,
-            activeforeground=ui.control_text,
-            disabledforeground=ui.text_muted,
-            relief=tk.FLAT,
-            highlightthickness=1,
-            highlightbackground=ui.border,
-            highlightcolor=ui.accent_primary,
-            font=("Sans", -14, "bold"),
-            borderwidth=0,
-            padx=3,
-            pady=0,
-            cursor="hand2",
-        )
 
     def _schedule_renderer_refresh(self) -> None:
         for delay_ms in (300, 700, 1200):
@@ -462,6 +460,13 @@ class NavigationPanel(
         off_route: bool,
         route_complete: bool,
     ) -> None:
+        """! @brief Render current route instruction, distances, and route status. @param self View.
+        @param instruction Current instruction text, or None when no guidance is displayed.
+        @param distance_to_maneuver_m Distance to the next maneuver in metres, or None when
+            unavailable. @param distance_remaining_m Remaining route distance in metres, or None when
+            unavailable. @param off_route Whether guidance reports that the vehicle has left the route.
+        @param route_complete Whether guidance reports the route complete.
+        """
         if route_complete:
             self._route_active = False
             self._simulation_active = False

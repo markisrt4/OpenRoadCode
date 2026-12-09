@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Resources owned by the radio composition."""
+"""! @brief Resources owned by the radio composition."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 @dataclass(slots=True)
 class StreamingRadioResources:
-    """Retain worker and browser ownership independently of widget lifetime."""
+    """! @brief Retain worker and browser ownership independently of widget lifetime."""
 
     cancel_callback: Callable[[object], None]
     executor: ThreadPoolExecutor = field(
@@ -58,18 +58,33 @@ class StreamingRadioResources:
     stop_aircraft_transport: Callable[[], None] = lambda: None
 
     def run_work(self, work: Callable[[], None]) -> None:
+        """! @brief Queue general radio work while the composition owns its executor.
+        @param self Instance of StreamingRadioResources.
+        @param work Callable to schedule on the designated worker.
+        """
         if not self.closed:
             self.executor.submit(work)
 
     def run_rf(self, work: Callable[[], None]) -> None:
+        """! @brief Queue receiver work on the RF executor while it is open.
+        @param self Instance of StreamingRadioResources.
+        @param work Callable to schedule on the designated worker.
+        """
         if not self.closed:
             self.rf_executor.submit(work)
 
     def run_artwork(self, work: Callable[[], None]) -> None:
+        """! @brief Queue artwork retrieval separately from receiver operations.
+        @param self Instance of StreamingRadioResources.
+        @param work Callable to schedule on the designated worker.
+        """
         if not self.closed:
             self.artwork_executor.submit(work)
 
     def close(self) -> None:
+        """! @brief Retire all owned radio workers and pending requests.
+        @param self Instance of StreamingRadioResources.
+        """
         if self.closed:
             return
         self.closed = True
@@ -94,7 +109,7 @@ class StreamingRadioResources:
 
 @dataclass(slots=True)
 class RadioComposition:
-    """Own radio presentation resources created by the composition root."""
+    """! @brief Own radio presentation resources created by the composition root."""
 
     screen: RadioScreen
     directory: RadioBrowserDirectory
@@ -112,6 +127,8 @@ class RadioComposition:
     receiver_settings: ReceiverSettingsIf | None = None
 
     def close(self) -> None:
-        """Retire browser sessions and workers; runtime retains playback ownership."""
+        """! @brief Retire browser sessions and workers; runtime retains playback ownership.
+        @param self Instance of RadioComposition.
+        """
         self.streaming_resources.close()
         self.close_charts()

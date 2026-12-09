@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Compose a separate native-phone surface for curated business applications."""
+"""! @brief Compose a separate native-phone surface for curated business applications."""
 
 import os
 import shutil
@@ -14,6 +14,12 @@ from frontends.x11.x11_window_embedder import X11WindowEmbedder
 
 
 def configure_termux_business_apps(app, *, map_runtime, map_platform, map_presentation):
+    """! @brief Bind the Android host surface to curated business-app actions on Termux.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    @param map_runtime Runtime that owns map renderer lifecycle.
+    @param map_platform Map platform state and request contract.
+    @param map_presentation Map presentation binding used to manage the mounted map.
+    """
     packages = {}
     for business in BUSINESSES:
         provider = get_business_provider(business.provider_id)

@@ -1,4 +1,4 @@
-"""Regression coverage for disabled runtime capabilities."""
+"""! @brief Regression coverage for disabled runtime capabilities."""
 
 from unittest.mock import Mock
 
@@ -16,6 +16,9 @@ from ui.navigation.map_platform_if import MapPlatform
 
 
 def test_disabled_cesium_rejects_platform_selection(monkeypatch):
+    """! @brief Verify that disabled Cesium rejects platform selection.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     monkeypatch.setenv("ORC_NO_OPENGL", "1")
     native, viewer = Mock(), Mock()
     runtime = CesiumMapRuntime(native, viewer)
@@ -36,6 +39,10 @@ def test_disabled_cesium_rejects_platform_selection(monkeypatch):
     "source", [MusicVisualizerSource.PIPEWIRE, MusicVisualizerSource.ANDROID_PLAYBACK]
 )
 def test_disabled_audio_rejects_explicit_capture(monkeypatch, source):
+    """! @brief Verify that disabled audio rejects explicit capture.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    @param source Selected visualizer or installer source under test.
+    """
     monkeypatch.setenv("ORC_NO_AUDIO", "1")
     monkeypatch.setenv("OPENROAD_MUSIC_VISUALIZER_SOURCE", source.value)
     assert selected_music_visualizer_source() is MusicVisualizerSource.SIMULATED
@@ -45,6 +52,10 @@ def test_disabled_audio_rejects_explicit_capture(monkeypatch, source):
 
 @pytest.mark.parametrize("disabled", [True, False])
 def test_spotify_background_lifecycle(monkeypatch, disabled):
+    """! @brief Verify that Spotify background lifecycle.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    @param disabled Whether runtime flags start with the feature disabled.
+    """
     monkeypatch.setenv("ORC_NO_SPOTIFY", "1" if disabled else "0")
     state_service = Mock()
     local_player = Mock()

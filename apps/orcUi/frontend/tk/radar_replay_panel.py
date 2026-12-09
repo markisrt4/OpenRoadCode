@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Touch-sized radar controls floating above the embedded native map."""
+"""! @brief Touch-sized radar controls floating above the embedded native map."""
 
 import tkinter as tk
 from datetime import datetime
@@ -11,9 +11,11 @@ from frontends.tk.navigation_rail_surface import draw_rail_backdrop, navigation_
 from frontends.tk.touch_button import TouchButton as _TouchButton
 from ui.ui_widget import UiWidget
 
+from .navigation_weather_popup import _reposition_radar_popup
+
 
 class RadarReplayPanel(tk.Toplevel, UiWidget):
-    """Present existing radar requests in large, directly accessible buttons."""
+    """! @brief Present existing radar requests in large, directly accessible buttons."""
 
     def __init__(
         self,
@@ -34,6 +36,19 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         on_zoom=None,
         zoom_value=16.5,
     ):
+        """! @brief Build the radar replay popup with its supplied playback and display callbacks. @param self View.
+        @param owner Owning widget for the transient popup. @param anchor Tk widget used to position the popup.
+        @param on_play Toggle radar playback without this widget issuing renderer commands.
+        @param on_seek Request the radar frame selected by the timeline.
+        @param on_live Return to the latest radar observation. @param on_close Close the popup.
+        @param on_palette Request a different radar display palette.
+        @param classic Whether classic radar imagery is selected.
+        @param on_speed Request a different timeline playback multiplier.
+        @param speed_value Initial radar replay speed shown by the speed control. @param ui Current Tk presentation colors.
+        @param on_source Select observed radar or forecast frames.
+        @param on_toggle Request a change in radar overlay visibility.
+        @param on_zoom Request a change to radar display zoom. @param zoom_value Current radar playback zoom level.
+        """
         super().__init__(owner, bg=ui.surface)
         self.withdraw()
         ui = navigation_rail_theme(self, ui)
@@ -321,31 +336,8 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
                 self._seek_compact(index)
 
     def reposition(self):
-        """Center settings; keep the slim playback strip near the map's bottom."""
-        owner = self._owner_panel if self._compact else self._owner_window
-        width = min(
-            720 if self._compact else 600,
-            max(280, owner.winfo_width() - 24),
-            self.winfo_screenwidth(),
-        )
-        self._data_status.configure(wraplength=max(1, width - 24))
-        self._timestamp.configure(wraplength=max(1, width - 180))
-        self._compact_timestamp.configure(wraplength=max(1, width - 36))
-        height = min(self.winfo_reqheight(), self.winfo_screenheight())
-        x = max(
-            0,
-            min(
-                owner.winfo_rootx() + (owner.winfo_width() - width) // 2,
-                self.winfo_screenwidth() - width,
-            ),
-        )
-        desired_y = (
-            owner.winfo_rooty() + owner.winfo_height() - height - 12
-            if self._compact
-            else owner.winfo_rooty() + (owner.winfo_height() - height) // 2
-        )
-        y = max(0, min(desired_y, self.winfo_screenheight() - height))
-        self.geometry(f"{width}x{height}+{x}+{y}")
+        """! @brief Center settings; keep the slim playback strip near the map's bottom. @param self View."""
+        _reposition_radar_popup(self)
 
     def _outside_press(self, event):
         if not (
@@ -356,7 +348,7 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
             return "break"
 
     def destroy(self):
-        """Release input ownership on close, navigation and parent destruction."""
+        """! @brief Release input ownership on close, navigation and parent destruction. @param self View."""
         if self._closed:
             return
         self._closed = True
@@ -391,7 +383,16 @@ class RadarReplayPanel(tk.Toplevel, UiWidget):
         status="",
         zoom_value=16.5,
     ):
-        """Synchronize state without emitting any requests from rendering."""
+        """! @brief Synchronize state without emitting any requests from rendering. @param self View.
+        @param times Available radar frame timestamps ordered for replay.
+        @param index Index of the current radar timeline frame. @param enabled True to enable the named feature.
+        @param playing Whether replay is active. @param forecast Whether the timeline shows forecasts.
+        @param loading Whether radar data is currently being fetched.
+        @param data_status Current status of the loaded radar data.
+        @param refreshed_at Timestamp of the most recent successful radar refresh.
+        @param classic Whether classic radar imagery is selected. @param speed Selected radar playback speed.
+        @param status Current status rendered for this feature. @param zoom_value Current radar playback zoom level.
+        """
         detail = status or data_status
         if refreshed_at is not None:
             refreshed = datetime.fromtimestamp(refreshed_at).strftime("%I:%M %p").lstrip("0")

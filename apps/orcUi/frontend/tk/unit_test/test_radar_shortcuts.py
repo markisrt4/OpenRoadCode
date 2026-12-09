@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Radar shortcut and menu behavior without a display or network."""
+"""! @brief Radar shortcut and menu behavior without a display or network."""
 
 from unittest.mock import Mock, patch
 
@@ -14,6 +14,7 @@ from ui.theme import ThemeMode
 
 
 def test_weather_radar_button_calls_navigation_action():
+    """! @brief Verify that weather radar button calls navigation action."""
     panel = object.__new__(OrcWeatherPanel)
     panel._on_radar_map = Mock()
     panel._request_radar_map()
@@ -21,6 +22,7 @@ def test_weather_radar_button_calls_navigation_action():
 
 
 def test_home_toggle_uses_shared_state_and_updates_label():
+    """! @brief Verify that home toggle uses shared state and updates label."""
     panel = object.__new__(HomeMapPanel)
     shared = {"enabled": False}
     panel._radar_enabled = lambda: shared["enabled"]
@@ -36,6 +38,7 @@ def test_home_toggle_uses_shared_state_and_updates_label():
 
 
 def test_radar_menu_opens_collapsible_timeline_and_keeps_visibility_toggle():
+    """! @brief Verify that radar menu opens collapsible timeline and keeps visibility toggle."""
     panel = object.__new__(NavigationPanel)
     panel._theme_bundle = theme_bundle(ThemeMode.DARK)
     panel._radar_enabled = False
@@ -78,6 +81,7 @@ def test_radar_menu_opens_collapsible_timeline_and_keeps_visibility_toggle():
 
 
 def test_radar_toggle_reflects_visibility_without_changing_camera():
+    """! @brief Verify that radar toggle reflects visibility without changing camera."""
     panel = object.__new__(NavigationPanel)
     panel._theme_bundle = theme_bundle(ThemeMode.DARK)
     panel._radar_button = Mock()
@@ -103,6 +107,7 @@ def test_radar_toggle_reflects_visibility_without_changing_camera():
 
 
 def test_weather_state_renders_provider_role_and_current_temperature():
+    """! @brief Verify that weather state renders provider role and current temperature."""
     from common.units.unit_system import UnitSystem
     from ui.weather.weather_ui_if import WeatherCurrentUiState, WeatherUiState
 
@@ -136,6 +141,7 @@ def test_weather_state_renders_provider_role_and_current_temperature():
 
 
 def test_radar_zoom_presets_use_existing_camera_contract_without_recentering():
+    """! @brief Verify that radar zoom presets use existing camera contract without recentering."""
     panel = object.__new__(NavigationPanel)
     panel._request_handler = Mock()
     panel._zoom_text = Mock()

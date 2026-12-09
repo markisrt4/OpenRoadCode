@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Render connected receivers and edit their RF assignments."""
+"""! @brief Render connected receivers and edit their RF assignments."""
 
 import tkinter as tk
 from tkinter import ttk
@@ -12,9 +12,15 @@ from .shell_metrics import FONT_BODY, FONT_CONTROL, FONT_SMALL
 
 
 class ReceiverSettingsPanel(tk.Frame, UiWidget):
-    """Display assigned receivers and forward semantic settings requests."""
+    """! @brief Display assigned receivers and forward semantic settings requests."""
 
     def __init__(self, parent: tk.Misc, requests: ReceiverSettingsIf, theme: ThemeBundle) -> None:
+        """! @brief Build receiver settings controls and bind the semantic requests.
+        @param self Instance of ReceiverSettingsPanel.
+        @param parent Tk widget that owns the new child.
+        @param requests Semantic settings request sink for the panel.
+        @param theme Current UI theme used for rendering.
+        """
         color = theme.ui
         super().__init__(parent, bg=color.surface)
         self._requests = requests
@@ -70,6 +76,9 @@ class ReceiverSettingsPanel(tk.Frame, UiWidget):
         return True
 
     def refresh(self) -> None:
+        """! @brief Request receiver discovery while showing the busy state.
+        @param self Instance of ReceiverSettingsPanel.
+        """
         if self._busy("Discovering receivers…"):
             self._requests.refresh(self._render, self._error)
 

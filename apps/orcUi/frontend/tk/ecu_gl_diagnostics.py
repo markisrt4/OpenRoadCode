@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Check the ECU graphics using the launcher's actual Python and display."""
+"""! @brief Check the ECU graphics using the launcher's actual Python and display."""
 
 import ctypes.util
 import os
@@ -16,6 +16,9 @@ from .ecu_gl_backend import load_gl_backend
 
 
 def main() -> int:
+    """! @brief Print the render environment and probe the ECU OpenGL backend.
+    @return Zero when the backend probe succeeds, otherwise a nonzero status.
+    """
     print(f"Python: {sys.executable}", flush=True)
     print(f"Platform: {sys.platform}", flush=True)
     print(f"Display: {os.environ.get('DISPLAY', '(unset)')}", flush=True)

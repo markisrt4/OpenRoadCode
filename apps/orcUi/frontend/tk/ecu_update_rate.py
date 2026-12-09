@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Low-overhead rate measurement and display for the ECU dashboard."""
+"""! @brief Low-overhead rate measurement and display for the ECU dashboard."""
 
 import time
 import tkinter as tk
@@ -13,26 +13,43 @@ from .shell_metrics import FONT_SMALL
 
 
 def format_fps(render_hz: float) -> str:
-    """Format the compact engine-card frame-rate indicator."""
+    """! @brief Format the compact engine-card frame-rate indicator.
+    @param render_hz Rolling render rate in frames per second.
+    @return Compact FPS label or the unavailable placeholder.
+    """
     return f"{render_hz:.1f} FPS"
 
 
 class RateCounter:
-    """Count received vehicle updates and completed frames, not scheduled ticks."""
+    """! @brief Count received vehicle updates and completed frames, not scheduled ticks."""
 
     def __init__(self, clock=time.monotonic):
+        """! @brief Start the sampling interval using the supplied clock.
+        @param self Instance of RateCounter.
+        @param clock Clock callable used for sampling or timing the operation.
+        """
         self._clock = clock
         self._start = clock()
         self._updates = 0
         self._frames = 0
 
     def record_update(self):
+        """! @brief Count one incoming data update.
+        @param self Instance of RateCounter.
+        """
         self._updates += 1
 
     def record_frame(self):
+        """! @brief Count one rendered frame.
+        @param self Instance of RateCounter.
+        """
         self._frames += 1
 
     def sample(self) -> EngineUpdateRates:
+        """! @brief Calculate rates since the previous sample and begin a new interval.
+        @param self Instance of RateCounter.
+        @return Message update and rendered frame rates in events per second.
+        """
         now = self._clock()
         elapsed = now - self._start
         if elapsed <= 0:
@@ -43,9 +60,15 @@ class RateCounter:
 
 
 class EcuRateLabel(tk.Label, UiWidget):
-    """Refresh once a second independently of animation's pause state."""
+    """! @brief Refresh once a second independently of animation's pause state."""
 
     def __init__(self, parent, *, counter, theme):
+        """! @brief Attach a Tk label that periodically samples the ECU rate counter.
+        @param self Instance of EcuRateLabel.
+        @param parent Tk widget that owns the new child.
+        @param counter Rate counter whose sample is displayed by the label.
+        @param theme Current UI theme used for rendering.
+        """
         super().__init__(
             parent,
             text="-- FPS",
@@ -65,5 +88,8 @@ class EcuRateLabel(tk.Label, UiWidget):
         self._job = self.after(1000, self._tick)
 
     def destroy(self):
+        """! @brief Cancel the rate-label update timer and destroy the label.
+        @param self Instance of EcuRateLabel.
+        """
         self.after_cancel(self._job)
         super().destroy()

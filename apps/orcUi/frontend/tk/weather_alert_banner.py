@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Persistent shell-level presentation for asynchronous weather alerts."""
+"""! @brief Persistent shell-level presentation for asynchronous weather alerts."""
 
 from __future__ import annotations
 
@@ -14,6 +14,11 @@ from ui.weather import WeatherAlertUiEvent
 
 
 def weather_alert_expiration_text(alert: WeatherAlertUiEvent, now: datetime) -> str:
+    """! @brief Format the remaining time until an alert expires.
+    @param alert Alert with an optional offset-aware expiration timestamp.
+    @param now Current offset-aware time used as the reference.
+    @return Empty text, an expired label, or a rounded-up minutes and hours countdown.
+    """
     if alert.expires_at is None:
         return ""
     seconds = (alert.expires_at - now).total_seconds()
@@ -27,6 +32,8 @@ def weather_alert_expiration_text(alert: WeatherAlertUiEvent, now: datetime) -> 
 
 
 class WeatherAlertBanner(tk.Frame, UiWidget):
+    """! @brief Display a persistent weather alert with expiry, details, and dismissal controls."""
+
     def __init__(
         self,
         parent: tk.Misc,
@@ -35,6 +42,13 @@ class WeatherAlertBanner(tk.Frame, UiWidget):
         on_details: Callable[[], None],
         on_dismiss: Callable[[], None],
     ) -> None:
+        """! @brief Build the persistent alert labels and controls in their Tk parent.
+        @param self Instance of WeatherAlertBanner.
+        @param parent Tk container that owns the banner.
+        @param theme Palette used for initial severity and control styles.
+        @param on_details Opens details for the active alert.
+        @param on_dismiss Dismisses the active alert.
+        """
         self._online = True
         self._theme = theme
         self._alert = None
@@ -76,6 +90,10 @@ class WeatherAlertBanner(tk.Frame, UiWidget):
         self.set_theme_bundle(theme)
 
     def set_online(self, online: bool) -> None:
+        """! @brief Update the headline's cached-data warning when connectivity policy changes.
+        @param self Instance of WeatherAlertBanner.
+        @param online Whether online weather operations are enabled.
+        """
         self._online = online
         if self._alert is not None:
             self._headline.configure(text=self._headline_text())
@@ -86,9 +104,16 @@ class WeatherAlertBanner(tk.Frame, UiWidget):
 
     @property
     def alert(self):
+        """! @brief Expose the displayed alert or None before one is assigned.
+        @param self Instance of WeatherAlertBanner.
+        """
         return self._alert
 
     def set_alert(self, alert):
+        """! @brief Replace the displayed alert and repaint labels, expiry, and severity.
+        @param self Instance of WeatherAlertBanner.
+        @param alert Weather alert presentation event to display.
+        """
         self._alert = alert
         self._severity.configure(text=alert.severity.upper())
         self._event.configure(text=alert.event.upper())
@@ -97,10 +122,18 @@ class WeatherAlertBanner(tk.Frame, UiWidget):
         self.set_theme_bundle(self._theme)
 
     def update_expiration(self, now: datetime) -> None:
+        """! @brief Repaint the current alert's expiry countdown when an alert is assigned.
+        @param self Instance of WeatherAlertBanner.
+        @param now Offset-aware reference time for the countdown.
+        """
         if self._alert is not None:
             self._expiration.configure(text=weather_alert_expiration_text(self._alert, now))
 
     def set_theme_bundle(self, theme):
+        """! @brief Reapply the alert severity and control colors.
+        @param self Instance of WeatherAlertBanner.
+        @param theme Palette used for the banner and controls.
+        """
         self._theme = theme
         ui = theme.ui
         accent = self._severity_color()
@@ -125,3 +158,66 @@ class WeatherAlertBanner(tk.Frame, UiWidget):
         if severity == "moderate":
             return ui.accent_primary
         return ui.accent_success
+
+
+def show_weather_alert_details(
+    root: tk.Misc, alert: WeatherAlertUiEvent, *, theme: ThemeBundle, online: bool
+) -> None:
+    """! @brief Open a transient weather detail dialog with severity and instructions.
+    @param root Shell window that owns the dialog.
+    @param alert Alert displayed in the dialog.
+    @param theme Style for alert severity, text, and controls.
+    @param online Current weather policy. Offline alerts include a cached-data warning.
+    """
+    detail = tk.Toplevel(root)
+    detail.title(alert.event)
+    detail.transient(root)
+    detail.configure(bg=theme.ui.background)
+    detail.geometry("720x420")
+    ui = theme.ui
+    tk.Label(
+        detail,
+        text=alert.event.upper(),
+        bg=ui.background,
+        fg=ui.accent_danger if alert.severity.lower() in {"extreme", "severe"} else ui.text,
+        font=("Sans", 18, "bold"),
+        anchor="w",
+    ).pack(fill=tk.X, padx=18, pady=(16, 6))
+    tk.Label(
+        detail,
+        text=alert.headline,
+        bg=ui.background,
+        fg=ui.text,
+        font=("Sans", 12, "bold"),
+        anchor="w",
+        justify=tk.LEFT,
+        wraplength=680,
+    ).pack(fill=tk.X, padx=18, pady=(0, 12))
+    body = alert.description
+    if not online:
+        body = "OFFLINE: cached alert; it may have changed or been withdrawn.\n\n" + body
+    if alert.instruction:
+        body = f"{body}\\n\\n{alert.instruction}"
+    tk.Label(
+        detail,
+        text=body,
+        bg=ui.background,
+        fg=ui.text_muted,
+        font=("Sans", 11),
+        anchor="nw",
+        justify=tk.LEFT,
+        wraplength=680,
+    ).pack(fill=tk.BOTH, expand=True, padx=18, pady=(0, 12))
+    tk.Button(
+        detail,
+        text="CLOSE",
+        command=detail.destroy,
+        bg=ui.control_background,
+        fg=ui.control_text,
+        activebackground=ui.control_active,
+        activeforeground=ui.text,
+        relief=tk.FLAT,
+        bd=0,
+        font=("Sans", 10, "bold"),
+        highlightthickness=0,
+    ).pack(pady=(0, 16))

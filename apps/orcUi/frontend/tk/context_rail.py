@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Switchable secondary context rail for the ORC cockpit home screen."""
+"""! @brief Switchable secondary context rail for the ORC cockpit home screen."""
 
 from __future__ import annotations
 
@@ -29,13 +29,15 @@ from .shell_metrics import CONTEXT_RAIL_WIDTH, FONT_BODY, FONT_CONTROL, FONT_SMA
 
 @dataclass(frozen=True)
 class ContextPage:
+    """! @brief Describe one page registered with the context rail."""
+
     name: str
     accent: str
     builder: Callable[[tk.Frame], None]
 
 
 class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
-    """Compact, user-switchable secondary information panel."""
+    """! @brief Compact, user-switchable secondary information panel."""
 
     WIDTH = CONTEXT_RAIL_WIDTH
 
@@ -46,6 +48,12 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
         *,
         theme: ThemeBundle | None = None,
     ) -> None:
+        """! @brief Build the context rail and initialize durable page selection and presentation.
+        @param self Instance of ContextRail.
+        @param parent Tk widget that owns the new child.
+        @param on_expand Open the full screen corresponding to the selected context.
+        @param theme Current UI theme used for rendering.
+        """
         self._theme = theme or packaged_theme_bundle(ThemeMode.DARK)
         ui = self._theme.ui
         super().__init__(
@@ -85,10 +93,17 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
 
     @property
     def selected_page(self) -> str:
+        """! @brief Read the display name of the current context page.
+        @param self Instance of ContextRail.
+        @return The display name of the current context page.
+        """
         return self._pages()[self._page_index].name
 
     def set_theme_bundle(self, theme: ThemeBundle) -> None:
-        """Apply a CSS-derived theme while preserving page and telemetry state."""
+        """! @brief Apply a CSS-derived theme while preserving page and telemetry state.
+        @param self Instance of ContextRail.
+        @param theme Current UI theme used for rendering.
+        """
         self._theme = theme
         self.configure(
             bg=theme.ui.surface, highlightcolor=theme.ui.border, highlightbackground=theme.ui.border
@@ -96,6 +111,10 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
         self._rebuild()
 
     def update_vehicle_state(self, state: VehiclePresentationState) -> None:
+        """! @brief Retain the vehicle snapshot and refresh the displayed vehicle or off-road page.
+        @param self Instance of ContextRail.
+        @param state Immutable vehicle telemetry already prepared for display.
+        """
         self._vehicle_state = state
         if self.selected_page == "VEHICLE":
             self._paint_vehicle_values()
@@ -103,21 +122,37 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
             self._offroad_panel.update_vehicle(state)
 
     def set_road_speed_limit(self, state: RoadSpeedLimitState) -> None:
+        """! @brief Replace the mapped limit, using an empty state for unknown matches.
+        @param self Instance of ContextRail.
+        @param state Immutable road limit in metres per second and road name.
+        """
         self._road_speed_limit = state
         if self.selected_page == "VEHICLE":
             self._paint_vehicle_values()
 
     def update_trip_state(self, state: TripPresentationState) -> None:
+        """! @brief Retain the trip snapshot and refresh the visible trip page.
+        @param self Instance of ContextRail.
+        @param state Immutable trip telemetry already prepared for display.
+        """
         self._trip_state = state
         if self.selected_page == "TRIP":
             self._paint_trip_values()
 
     def update_position_state(self, state: PositionPresentationState) -> None:
+        """! @brief Retain position telemetry and forward it to an active off-road panel.
+        @param self Instance of ContextRail.
+        @param state Immutable position telemetry already prepared for display.
+        """
         self._position_state = state
         if self._offroad_panel is not None:
             self._offroad_panel.update_position(state)
 
     def update_attitude_state(self, state: AttitudePresentationState) -> None:
+        """! @brief Retain attitude telemetry and forward it to an active off-road panel.
+        @param self Instance of ContextRail.
+        @param state Immutable orientation telemetry already prepared for display.
+        """
         self._attitude_state = state
         if self._offroad_panel is not None:
             self._offroad_panel.update_attitude(state)
@@ -134,11 +169,19 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
         return pages
 
     def selection(self) -> tuple[str, dict[str, int]]:
+        """! @brief Capture the current context group and page index for each group.
+        @param self Instance of ContextRail.
+        @return Current group identifier and a copy of the page indexes by group.
+        """
         pages = dict(self._group_pages)
         pages[self._group] = self._page_index
         return self._group, pages
 
     def restore_selection(self, selection: tuple[str, dict[str, int]]) -> None:
+        """! @brief Restore the context group and per-group page selections.
+        @param self Instance of ContextRail.
+        @param selection Current group and page indexes to restore.
+        """
         group, pages = selection
         self._group_pages = dict(pages)
         self._group = group if self._calendar_factory is not None else "AUTOMOTIVE"
@@ -148,6 +191,11 @@ class ContextRail(tk.Frame, UiWidget, ContextVehiclePanel):
     def set_calendar_factory(
         self, factory: Callable[[tk.Misc], tk.Widget], monitor: AppointmentMonitorIf
     ) -> None:
+        """! @brief Bind the shared calendar factory and appointment monitor.
+        @param self Instance of ContextRail.
+        @param factory Factory creating the object or widget used by this feature.
+        @param monitor Appointment monitor bound to the calendar view.
+        """
         self._appointment_monitor = monitor
         self._calendar_factory = factory
         self._rebuild()

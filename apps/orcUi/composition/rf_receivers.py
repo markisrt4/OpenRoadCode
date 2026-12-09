@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Compose managed SDRForge receiver lifecycles and service endpoints."""
+"""! @brief Compose managed SDRForge receiver lifecycles and service endpoints."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ ADSB_REST = "http://127.0.0.1:5574"
 
 
 class ManagedReceiverServices:
-    """Share the primary instance for one receiver and use a secondary one for NOAA."""
+    """! @brief Share the primary instance for one receiver and use a secondary one for NOAA."""
 
     def __init__(
         self,
@@ -32,6 +32,13 @@ class ManagedReceiverServices:
         assignments: ReceiverAssignmentStore,
         discovery: ReceiverDiscoveryIf,
     ) -> None:
+        """! @brief Bind receiver discovery, assignment, ownership, and acquisition resources.
+        @param self Instance of ManagedReceiverServices.
+        @param token Host service credential used to configure managed receiver acquisition.
+        @param ownership Coordinator enforcing exclusive ownership of incompatible RF consumers.
+        @param assignments Persistent receiver-to-feature assignment store.
+        @param discovery Backend that discovers receiver device identities.
+        """
         self._ownership = ownership
         self._assignments = assignments
         self.acquisition = ReceiverAcquisitionController(ownership)
@@ -50,12 +57,19 @@ class ManagedReceiverServices:
         return SdrforgeAcquisitionAdapter(token, endpoint, ensure_ready=instance.ensure_ready)
 
     def guard_radio_control(self) -> None:
+        """! @brief Reject radio control while NOAA owns the shared receiver.
+        @param self Instance of ManagedReceiverServices.
+        @exception RuntimeError NOAA currently owns the shared radio receiver.
+        """
         if self.acquisition.uses_adapter("weather", self._radio):
             raise RuntimeError(
                 "NOAA owns the shared receiver. Choose Start Receiver to switch to radio."
             )
 
     def start_radio(self) -> None:
+        """! @brief Request radio ownership using the configured receiver assignment.
+        @param self Instance of ManagedReceiverServices.
+        """
         device = self._consumers.assignment("radio")
         for lease in self._ownership.snapshot():
             if lease.identity == device.identity and lease.consumer == "weather":
@@ -63,9 +77,16 @@ class ManagedReceiverServices:
         self._start_sdrforge("radio", device, self._radio)
 
     def stop_radio(self) -> None:
+        """! @brief Release the managed radio receiver.
+        @param self Instance of ManagedReceiverServices.
+        """
         self._consumers.stop("radio")
 
     def start_weather(self) -> str:
+        """! @brief Acquire the configured weather receiver and report its service endpoint.
+        @param self Instance of ManagedReceiverServices.
+        @return REST endpoint of the shared or dedicated weather receiver instance.
+        """
         device = self._consumers.assignment("weather")
         shared = self._assignments.load().radio == device.identity
         adapter = self._radio if shared else self._weather
@@ -83,6 +104,10 @@ class ManagedReceiverServices:
         self._consumers.start(consumer, device, adapter)
 
     def adsb_active(self) -> bool:
+        """! @brief Report whether the managed ADS-B acquisition is active.
+        @param self Instance of ManagedReceiverServices.
+        @return Whether the managed ADS-B acquisition is active.
+        """
         return (
             self._adsb_adapter is not None
             and self._adsb_device is not None
@@ -90,6 +115,13 @@ class ManagedReceiverServices:
         )
 
     def set_adsb_tracking(self, enabled: bool, *, restore: bool = True) -> bool:
+        """! @brief Switch managed ADS-B acquisition using receiver ownership and service policy.
+        @param self Instance of ManagedReceiverServices.
+        @param enabled True to acquire the configured ADS-B receiver or False to release it.
+        @exception RuntimeError The managed ADS-B unit could not be stopped.
+        @param restore Whether previously displaced RF consumers should be restored.
+        @return Whether managed ADS-B is active after the operation.
+        """
         if not enabled:
             self._consumers.stop("adsb")
             if self._adsb_unit is not None:
@@ -146,6 +178,9 @@ class ManagedReceiverServices:
         return True
 
     def close(self) -> None:
+        """! @brief Release radio, NOAA, and ADS-B acquisitions during shutdown.
+        @param self Instance of ManagedReceiverServices.
+        """
         close_resources(
             self.stop_radio,
             lambda: self._consumers.stop("weather"),

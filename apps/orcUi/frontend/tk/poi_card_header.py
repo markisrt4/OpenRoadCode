@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
-"""Theme-colored POI identity header, with a restrained vertical gradient."""
+"""! @brief Theme-colored POI identity header, with a restrained vertical gradient."""
 
 import base64
 import tkinter as tk
@@ -12,7 +12,7 @@ from ui.ui_widget import UiWidget
 
 
 class PoiCardHeader(tk.Canvas, UiWidget):
-    """Display supplied identity/image data without discovering business assets."""
+    """! @brief Display supplied identity/image data without discovering business assets."""
 
     def __init__(
         self,
@@ -24,6 +24,15 @@ class PoiCardHeader(tk.Canvas, UiWidget):
         theme: UiTheme,
         title_style: PoiTitleStyle | None = None,
     ):
+        """! @brief Build and retain themed canvas text for the POI card heading.
+        @param self Instance of PoiCardHeader.
+        @param parent Tk widget that owns the new child.
+        @param title Title displayed to the user.
+        @param details Details associated with the displayed selection.
+        @param icon Image or semantic icon to present in the control.
+        @param theme Current UI theme used for rendering.
+        @param title_style Optional visual style for the POI title.
+        """
         self._title, self._details, self._theme = title, details, theme
         self._poi_icon = None
         super().__init__(parent, height=88, bg=theme.surface_alt, highlightthickness=0, bd=0)

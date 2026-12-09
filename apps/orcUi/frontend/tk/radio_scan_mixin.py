@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Radio scan result presentation and selection gestures."""
+"""! @brief Radio scan result presentation and selection gestures."""
 
 import tkinter as tk
 
@@ -9,7 +9,7 @@ from ui.radio.rf_radio_if import RadioAction, RadioRequest
 
 
 class RadioScanMixin:
-    """Render scan results and submit semantic scan requests."""
+    """! @brief Render scan results and submit semantic scan requests."""
 
     _scan_signature: tuple[tuple[int, ...], bool] | None
     _scan_drag_y: int | None

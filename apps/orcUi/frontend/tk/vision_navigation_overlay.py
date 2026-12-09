@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Format SI overlay values and draw a compact, fixed video HUD."""
+"""! @brief Format SI overlay values and draw a compact, fixed video HUD."""
 
 import tkinter as tk
 from collections.abc import Callable
@@ -23,6 +23,8 @@ _ARROWS = {
 
 @dataclass(frozen=True, slots=True)
 class NavigationOverlayText:
+    """! @brief Formatted navigation hints drawn over the camera frame."""
+
     arrow: str
     headline: str
     road: str
@@ -32,7 +34,11 @@ class NavigationOverlayText:
 def overlay_text(
     state: NavigationOverlayState, unit_system: UnitSystem = UnitSystem.IMPERIAL
 ) -> NavigationOverlayText:
-    """Own display units and prioritize degraded video/GPS and route conditions."""
+    """! @brief Own display units and prioritize degraded video/GPS and route conditions.
+    @param state Current NavigationOverlayState snapshot.
+    @param unit_system Display unit system. Incoming normalized values remain in SI units.
+    @return Prepared camera-overlay strings for the available position and guidance.
+    """
     gps = {
         OverlayGpsStatus.NO_FIX: "NO GPS FIX",
         OverlayGpsStatus.LIVE: "GPS LIVE",
@@ -82,7 +88,13 @@ def overlay_text(
 
 
 def fit_lines(text: str, width: int, measure: Callable[[str], int], lines: int = 2) -> str:
-    """Bound long instructions/roads to the HUD without covering other rows."""
+    """! @brief Bound long instructions/roads to the HUD without covering other rows.
+    @param text Text to display.
+    @param width Available width in pixels.
+    @param measure Callback that measures the laid-out text width in pixels.
+    @param lines Ordered overlay text lines to fit into the available width.
+    @return Joined overlay text clipped to the measured width.
+    """
     remaining = " ".join(text.split())
     fitted = []
     for index in range(lines):
@@ -114,7 +126,15 @@ def draw_navigation_overlay(
     height: int = 108,
     unit_system: UnitSystem = UnitSystem.IMPERIAL,
 ) -> None:
-    """Draw inside the video rectangle, keeping the center of the road clear."""
+    """! @brief Draw inside the video rectangle, keeping the center of the road clear.
+    @param canvas Tk canvas whose drawing content is updated.
+    @param state Current NavigationOverlayState snapshot.
+    @param x Left edge of the overlay's drawing bounds in pixels.
+    @param y Top edge of the overlay's drawing bounds in pixels.
+    @param width Available width in pixels.
+    @param height Available height in pixels.
+    @param unit_system Display unit system. Incoming normalized values remain in SI units.
+    """
     canvas.delete("navigation-overlay")
     if not state.enabled or width < 180 or height < 108:
         return

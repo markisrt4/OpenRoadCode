@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Construct weather providers/controllers outside all frontend widget modules."""
+"""! @brief Construct weather providers/controllers outside all frontend widget modules."""
 
 from common.resource_cleanup import ResourceCleanup
 from controllers.weather.city_weather import CityWeatherProvider
@@ -19,7 +19,15 @@ from protocols.map_renderer.map_weather_city_source import MapWeatherCitySource
 def configure_weather_overlays(
     dispatcher, view, renderer, tiles, unit_system, route_handler, presentation
 ):
-    """Wire one semantic request handler to the Tk view and native-map UI adapter."""
+    """! @brief Wire one semantic request handler to the Tk view and native-map UI adapter.
+    @param dispatcher UI dispatcher for delivering work to the Tk thread.
+    @param view Navigation presentation receiving the overlay bindings.
+    @param renderer Renderer launcher used by the owned map runtime.
+    @param tiles Tile service retained by the map overlay composition.
+    @param unit_system Display unit system. Incoming normalized values remain in SI units.
+    @param route_handler Sink for semantic route requests.
+    @param presentation Application presentation state or binding used by the composed view.
+    """
     with ResourceCleanup() as cleanup:
         ui = WeatherOverlayUiGroup(view, MapWeatherOverlayUi(renderer, unit_system))
         with ResourceCleanup() as acquired:

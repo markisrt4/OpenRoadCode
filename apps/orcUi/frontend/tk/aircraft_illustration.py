@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Draw the generic aircraft illustration for the details rail."""
+"""! @brief Draw the generic aircraft illustration for the details rail."""
 
 import tkinter as tk
 
@@ -7,6 +7,10 @@ from ui.theme import UiTheme
 
 
 def draw_aircraft(canvas: tk.Canvas, theme: UiTheme) -> None:
+    """! @brief Replace the canvas content with an aircraft illustration scaled to its bounds.
+    @param canvas Tk canvas whose drawing content is updated.
+    @param theme Current UI theme used for rendering.
+    """
     canvas.delete("all")
     width = canvas.winfo_width()
     height = canvas.winfo_height()

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Build the ECU dashboard cards and layout."""
+"""! @brief Build the ECU dashboard cards and layout."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from .shell_metrics import FONT_BODY, FONT_CONTROL, FONT_SMALL
 
 
 class EcuPanelLayoutMixin:
-    """Construct the dashboard layout used by EcuPanel."""
+    """! @brief Construct the dashboard layout used by EcuPanel."""
 
     def _build(self) -> None:
         ui = self._theme.ui

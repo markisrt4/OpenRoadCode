@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Back actions follow the active screen rather than stale destinations."""
+"""! @brief Back actions follow the active screen rather than stale destinations."""
 
 from unittest.mock import Mock, patch
 
@@ -8,6 +8,7 @@ from apps.orcUi.frontend.tk.shell_view import OrcUiShellView
 
 
 def test_native_and_browser_waze_views_select_the_persistent_waze_sidebar_entry():
+    """! @brief Verify that native and browser Waze views select the persistent Waze sidebar entry."""
     app = OrcUiApp.__new__(OrcUiApp)
     app._screen_registry = {}
     app._shell = Mock()
@@ -23,6 +24,7 @@ def test_native_and_browser_waze_views_select_the_persistent_waze_sidebar_entry(
 
 
 def test_shell_back_control_runs_replacement_and_hides_when_cleared():
+    """! @brief Verify that shell back control runs replacement and hides when cleared."""
     shell = OrcUiShellView.__new__(OrcUiShellView)
     shell._back_button = Mock()
     first, second = Mock(), Mock()
@@ -38,6 +40,7 @@ def test_shell_back_control_runs_replacement_and_hides_when_cleared():
 
 
 def test_switching_screens_clears_old_action_before_new_screen_binds():
+    """! @brief Verify that switching screens clears old action before new screen binds."""
     app = OrcUiApp.__new__(OrcUiApp)
     app._shell = Mock()
     previous, current = Mock(), Mock()
@@ -54,6 +57,7 @@ def test_switching_screens_clears_old_action_before_new_screen_binds():
 
 
 def test_placeholder_navigation_clears_previous_back_action():
+    """! @brief Verify that placeholder navigation clears previous back action."""
     app = OrcUiApp.__new__(OrcUiApp)
     app._shell = Mock()
     app._active_nav = "MEDIA"

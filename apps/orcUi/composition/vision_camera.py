@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Select camera hardware at composition, keeping platform access out of widgets."""
+"""! @brief Select camera hardware at composition, keeping platform access out of widgets."""
 
 import os
 from collections.abc import Mapping
@@ -17,7 +17,11 @@ from hardware_io.camera.v4l2_camera_controls import V4L2CameraProfileController
 def create_vision_camera(
     environment: Mapping[str, str] | None = None,
 ) -> tuple[CameraIf, CameraControlsIf, str]:
-    """Use Android streaming on Termux and V4L2 on desktop/Linux by default."""
+    """! @brief Use Android streaming on Termux and V4L2 on desktop/Linux by default.
+    @param environment Process environment mapping used for runtime feature policy.
+    @return Frame source, camera controls, and display identity for the selected backend.
+    @exception ValueError The configured camera backend is neither Android Bridge nor V4L2.
+    """
     environment = os.environ if environment is None else environment
     termux = environment.get("PREFIX", "").startswith("/data/data/com.termux/files/usr")
     source = environment.get(

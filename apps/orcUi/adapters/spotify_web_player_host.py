@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Local host for a Spotify Web Playback SDK player instance."""
+"""! @brief Local host for a Spotify Web Playback SDK player instance."""
 
 from __future__ import annotations
 
@@ -84,9 +84,15 @@ void startPlayer();
 
 
 class SpotifyWebPlayerHost:
-    """Serve the SDK page and provide it short-lived OAuth access tokens."""
+    """! @brief Serve the SDK page and provide it short-lived OAuth access tokens."""
 
     def __init__(self, *, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
+        """! @brief Load the Spotify client configuration and initialize lock-protected SDK status.
+        @param self Instance of SpotifyWebPlayerHost.
+        @param host Local HTTP listening address.
+        @param port TCP port assigned to the SDK host.
+        @exception RuntimeError Spotify client configuration is unavailable.
+        """
         manager = EnvironmentVariableSecretManager()
         config = load_spotify_config_from_secrets(manager)
         if config is None:
@@ -103,19 +109,35 @@ class SpotifyWebPlayerHost:
 
     @property
     def url(self) -> str:
+        """! @brief Expose the URL used by the SDK browser launcher.
+        @param self Instance of SpotifyWebPlayerHost.
+        @return HTTP URL of the SDK page on the configured address and port.
+        """
         return f"http://{self._host}:{self._port}/"
 
     @property
     def device_id(self) -> str | None:
+        """! @brief Read the current SDK device identifier under the status lock.
+        @param self Instance of SpotifyWebPlayerHost.
+        @return Registered device identifier, or None if the SDK has not reported one.
+        """
         with self._lock:
             return self._device_id
 
     @property
     def error(self) -> str | None:
+        """! @brief Read the most recent SDK host error under the status lock.
+        @param self Instance of SpotifyWebPlayerHost.
+        @return Error text, or None when the current status has no error.
+        """
         with self._lock:
             return self._error
 
     def start(self) -> None:
+        """! @brief Bind the page and SDK endpoints and serve them on a daemon thread.
+        @param self Instance of SpotifyWebPlayerHost.
+        @exception OSError The configured HTTP address could not be bound.
+        """
         if self._server is not None:
             return
         with operation(current_operation()) as operation_id:
@@ -183,6 +205,9 @@ class SpotifyWebPlayerHost:
             event(LOGGER, logging.INFO, "sdk.host_started", "Spotify SDK host started")
 
     def close(self) -> None:
+        """! @brief Close the HTTP listener and wait up to one second for its serving thread.
+        @param self Instance of SpotifyWebPlayerHost.
+        """
         server = self._server
         self._server = None
         if server is not None:

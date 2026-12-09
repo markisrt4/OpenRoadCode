@@ -37,7 +37,7 @@ def MultiTurnPotHandler(deltaVal):
 	if initial_counter < 1:
 		initial_counter = 1
 		print ("Ignoring first multi-turn read")
-                return
+		return
 	deltaFreq = (deltaVal % 10) * 1000
 	print ("deltaFreq=" + str(deltaFreq))
 	if deltaVal > 0:

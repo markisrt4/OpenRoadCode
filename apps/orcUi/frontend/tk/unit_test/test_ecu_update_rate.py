@@ -1,10 +1,13 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
+"""! @brief Unit tests for ECU update rate."""
+
 from apps.orcUi.frontend.tk.ecu_update_rate import RateCounter, format_fps
 
 
 def test_rates_measure_elapsed_time_and_go_zero_when_stopped():
+    """! @brief Verify that rates measure elapsed time and go zero when stopped."""
     now = [0.0]
     counter = RateCounter(clock=lambda: now[0])
     for _ in range(4):
@@ -25,4 +28,5 @@ def test_rates_measure_elapsed_time_and_go_zero_when_stopped():
 
 
 def test_fps_label_omits_the_telemetry_rate():
+    """! @brief Verify that fps label omits the telemetry rate."""
     assert format_fps(19.95) == "19.9 FPS"

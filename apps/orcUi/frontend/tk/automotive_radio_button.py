@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Canvas-based, touch-sized automotive radio control."""
+"""! @brief Canvas-based, touch-sized automotive radio control."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from ui.ui_widget import UiWidget
 
 
 class AutomotiveRadioButton(tk.Canvas, UiWidget):
-    """Rounded radio tile with explicit selected, hover, and disabled states."""
+    """! @brief Rounded radio tile with explicit selected, hover, and disabled states."""
 
     def __init__(
         self,
@@ -26,6 +26,19 @@ class AutomotiveRadioButton(tk.Canvas, UiWidget):
         border: str = "#29445b",
         font_size: int = 11,
     ) -> None:
+        """! @brief Configure the custom button canvas, palette, and click command.
+        @param self Instance of AutomotiveRadioButton.
+        @param parent Tk widget that owns the new child.
+        @param text Text to display.
+        @param command Callback invoked when the control is activated.
+        @param selected Selection value used to highlight the active control or row.
+        @param height Available height in pixels.
+        @param background Background color in Tk color syntax.
+        @param accent Accent color in Tk color syntax.
+        @param foreground Foreground color in Tk color syntax.
+        @param border Border color in Tk color syntax.
+        @param font_size Font size used to fit the radio control label.
+        """
         super().__init__(
             parent, height=height, bg=background, highlightthickness=0, bd=0, cursor="hand2"
         )
@@ -49,28 +62,49 @@ class AutomotiveRadioButton(tk.Canvas, UiWidget):
         self.configure(takefocus=1)
 
     def set_enabled(self, enabled: bool) -> None:
-        """Disable pointer and keyboard activation and dim the control."""
+        """! @brief Disable pointer and keyboard activation and dim the control.
+        @param self Instance of AutomotiveRadioButton.
+        @param enabled True to grant analyzer ownership.
+        """
         self._enabled = enabled
         self.configure(cursor="hand2" if enabled else "arrow", takefocus=1 if enabled else 0)
         self._paint()
 
     def set_text(self, text: str) -> None:
-        """Update the label of this canvas-backed control."""
+        """! @brief Update the label of this canvas-backed control.
+        @param self Instance of AutomotiveRadioButton.
+        @param text Text to display.
+        """
         if self._text != text:
             self._text = text
             self._paint()
 
     def set_selected(self, selected: bool) -> None:
+        """! @brief Repaint the button to reflect whether it is selected.
+        @param self Instance of AutomotiveRadioButton.
+        @param selected Selection value used to highlight the active control or row.
+        """
         self._selected = selected
         self._paint()
 
     def set_size(self, *, height: int, font_size: int) -> None:
-        """Resize the touch target and its label together."""
+        """! @brief Resize the touch target and its label together.
+        @param self Instance of AutomotiveRadioButton.
+        @param height Available height in pixels.
+        @param font_size Font size used to fit the radio control label.
+        """
         self._font_size = font_size
         self.configure(height=height)
         self._paint()
 
     def set_palette(self, *, background: str, accent: str, foreground: str, border: str) -> None:
+        """! @brief Update available button colors and repaint the canvas.
+        @param self Instance of AutomotiveRadioButton.
+        @param background Background color in Tk color syntax.
+        @param accent Accent color in Tk color syntax.
+        @param foreground Foreground color in Tk color syntax.
+        @param border Border color in Tk color syntax.
+        """
         self._background, self._accent = background, accent
         self._foreground, self._border = foreground, border
         self.configure(bg=background)

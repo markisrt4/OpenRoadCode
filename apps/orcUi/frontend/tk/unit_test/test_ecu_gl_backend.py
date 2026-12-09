@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Exercise Android import routing without requiring native GPU libraries."""
+"""! @brief Exercise Android import routing without requiring native GPU libraries."""
 
 import os
 import subprocess
@@ -10,6 +10,9 @@ from pathlib import Path
 
 
 def test_android_loads_x11_backend_without_changing_platform(tmp_path):
+    """! @brief Verify that Android loads X11 backend without changing platform.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     package = tmp_path / "pyopengltk"
     package.mkdir()
     (package / "__init__.py").write_text("raise AssertionError('Android initializer executed')")

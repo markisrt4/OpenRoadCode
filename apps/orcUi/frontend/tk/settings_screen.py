@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Settings-screen lifecycle for the integrated orcUi Tk frontend."""
+"""! @brief Settings-screen lifecycle for the integrated orcUi Tk frontend."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from .screen_builders import build_settings_screen
 
 
 class SettingsScreen(TkScreen):
-    """Own the SETTINGS destination and its transient presentation."""
+    """! @brief Own the SETTINGS destination and its transient presentation."""
 
     SCREEN_ID = ScreenId("SETTINGS")
 
@@ -48,6 +48,32 @@ class SettingsScreen(TkScreen):
         configure_spotify: Callable[[], None] | None = None,
         close_spotify_configuration: Callable[[], None] = lambda: None,
     ) -> None:
+        """! @brief Bind screen lifecycle and retain vehicle, audio, and receiver settings
+            dependencies.
+        @param self Instance of SettingsScreen.
+        @param host Local service host or address.
+        @param theme_bundle Current palette and theme assets.
+        @param telemetry_profile_request Optional callback requesting the profile for the active
+            screen.
+        @param vehicle_configuration Vehicle configuration used for presentation and units.
+        @param on_vehicle_configuration_changed Callback invoked for the vehicle configuration
+            changed action or event.
+        @param unit_system Display unit system. Incoming normalized values remain in SI units.
+        @param on_unit_system_changed Callback invoked for the unit system changed action or
+            event.
+        @param on_back Callback invoked when the user requests back navigation.
+        @param rf_hardware_config Settings contract for RF hardware parameters.
+        @param rf_visualization_settings Settings contract for RF visualization preferences.
+        @param receiver_settings Receiver settings request contract used by the settings view.
+        @param audio_settings Semantic audio settings contract when supported by the host.
+        @param performance_overlay_enabled Callback reporting whether the diagnostic overlay is
+            currently shown.
+        @param on_performance_overlay_changed Callback invoked for the performance overlay
+            changed action or event.
+        @param configure_spotify Optional callback opening Spotify account setup.
+        @param close_spotify_configuration Callback that closes the active Spotify setup
+            surface.
+        """
         super().__init__(self.SCREEN_ID)
         self._host = host
         self._theme_bundle = theme_bundle
@@ -70,30 +96,48 @@ class SettingsScreen(TkScreen):
         self._close_spotify_configuration = close_spotify_configuration
 
     def set_host_location_request_handler(self, handler: HostLocationRequestHandlerIf) -> None:
+        """! @brief Bind the location permission and recovery request handler.
+        @param self Instance of SettingsScreen.
+        @param handler Semantic request handler, or None where unbinding is supported.
+        """
         self._host_location_handler = handler
 
     def set_host_location_state(self, state: HostLocationState) -> None:
+        """! @brief Present permission-page availability, never infer browser consent.
+        @param self Instance of SettingsScreen.
+        @param state Immutable location permission/recovery presentation state.
+        """
         self._host_location_state = state
         if self._panel is not None:
             self._panel.set_host_location_state(state)
 
     def hide(self) -> None:
+        """! @brief Close Spotify configuration and retire the current settings panel.
+        @param self Instance of SettingsScreen.
+        """
         self._close_spotify_configuration()
         self._panel = None
         if self._host_location_handler is not None:
             self._host_location_handler.hide()
 
     def set_theme_mode(self, _mode: object) -> None:
-        """Rebuild active Settings content using the host's current theme."""
+        """! @brief Rebuild active Settings content using the host's current theme.
+        @param self Instance of SettingsScreen.
+        @param _mode Theme notification accepted by this view before the shell rebuilds.
+        """
         self.show()
 
     def show_bluetooth(self) -> None:
-        """Select the existing audio and Bluetooth settings page."""
+        """! @brief Select the existing audio and Bluetooth settings page.
+        @param self Instance of SettingsScreen.
+        """
         if self._panel is not None:
             self._panel.show_bluetooth()
 
     def show(self) -> None:
-        """Build SETTINGS content from the current shared configuration."""
+        """! @brief Build SETTINGS content from the current shared configuration.
+        @param self Instance of SettingsScreen.
+        """
         self._host.activate_screen(self)
         self._host.clear_screen_content()
         self._host.set_screen_title("SETTINGS")
