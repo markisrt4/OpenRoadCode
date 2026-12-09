@@ -427,7 +427,9 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
         settings.set_host_location_request_handler(host_location)
         host_location.restore_if_running()
         location_sharing.start()
-        performance = SystemPerformanceMonitor()
+        performance = SystemPerformanceMonitor(
+            cesium_diagnostics=lambda: navigation_maps.render_diagnostics,
+        )
         cleanup.callback(performance.close)
         diagnostics = DiagnosticsScreen(
             app,
