@@ -231,10 +231,23 @@
         poiOverlay.select(id);
       }
     },C.ScreenSpaceEventType.LEFT_CLICK);
+    let hoverFrame = null;
+    let hoverPosition = null;
     viewer.screenSpaceEventHandler.setInputAction(movement=>{
-      const picked=viewer.scene.pick(movement.endPosition);
-      poiOverlay.focus(picked?.id?.id);
+      hoverPosition = C.Cartesian2.clone(movement.endPosition, hoverPosition || undefined);
+      if (hoverFrame !== null) return;
+      hoverFrame = window.requestAnimationFrame(() => {
+        hoverFrame = null;
+        if (closing || viewer.isDestroyed() || !hoverPosition) return;
+        const picked=viewer.scene.pick(hoverPosition);
+        poiOverlay.focus(picked?.id?.id);
+      });
     },C.ScreenSpaceEventType.MOUSE_MOVE);
+    window.addEventListener('pagehide', () => {
+      if (hoverFrame !== null) window.cancelAnimationFrame(hoverFrame);
+      hoverFrame = null;
+      hoverPosition = null;
+    });
     routeOverlay=window.ORCRouteOverlay(viewer,C,terrain?.heightAt);
     window.ORCUpdateRoute=state=>routeOverlay.update(state);
     document.getElementById('pitch-up').onclick = () => { cameraControls.pitch(1); tilted=true; };
