@@ -65,6 +65,51 @@
       requestRenderMode:true, maximumRenderTimeChange:Infinity,
       contextOptions:{webgl:{powerPreference:'high-performance'}}
     });
+    let flightActive = false;
+    // Measure rendered frames only; idle request-render gaps are not GPU load.
+    let previousFrameTime = null;
+    let frameIntervalMs = null;
+    let frameCount = 0;
+    let activeSamples = 0;
+    let slowSamples = 0;
+    let fastSamples = 0;
+    let lastScaleChange = -Infinity;
+    viewer.targetFrameRate = 60;
+    viewer.scene.postRender.addEventListener(() => {
+      const now = performance.now();
+      frameCount++;
+      const interval = previousFrameTime === null ? null : now - previousFrameTime;
+      previousFrameTime = now;
+      if (interval === null || interval > 250 || interval <= 0) {
+        frameIntervalMs = null;
+        activeSamples = slowSamples = fastSamples = 0;
+        return;
+      }
+      frameIntervalMs = frameIntervalMs === null ? interval : frameIntervalMs * .9 + interval * .1;
+      activeSamples++;
+      // Only adapt during sustained virtual flight, not sparse map/telemetry updates.
+      if (!flightActive) {
+        slowSamples = fastSamples = 0;
+        return;
+      }
+      slowSamples = frameIntervalMs > 40 ? slowSamples + 1 : 0;
+      fastSamples = frameIntervalMs < 22 ? fastSamples + 1 : 0;
+      if (now - lastScaleChange < 5000) return;
+      const scale = viewer.resolutionScale;
+      const next = slowSamples >= 90 ? Math.max(.75, scale - .125)
+        : fastSamples >= 240 ? Math.min(1, scale + .125) : scale;
+      if (next !== scale) {
+        viewer.resolutionScale = next;
+        lastScaleChange = now;
+        slowSamples = fastSamples = 0;
+        viewer.scene.requestRender();
+      }
+    });
+    window.ORCRenderDiagnostics = () => ({
+      rendered_frames:frameCount, active_samples:activeSamples,
+      frame_interval_ms:frameIntervalMs, resolution_scale:viewer.resolutionScale,
+      target_frame_rate:viewer.targetFrameRate
+    });
     window.ORCViewerStage = 'local-layers';
     window.ORCViewerStage = 'reference-globe';
     await window.ORCReferenceGlobeLayer(viewer,C);
@@ -191,7 +236,6 @@
         orientation:{heading:pose.heading_rad, pitch:pose.pitch_rad, roll:pose.roll_rad}
       });
     }
-    let flightActive = false;
     const flightKeys = {ArrowLeft:'left',ArrowRight:'right',ArrowUp:'climb',ArrowDown:'descend',
       ' ':'pause',c:'camera',r:'reset',x:'straight','+':'faster','-':'slower',Escape:'stop'};
     const flightActions = [];
@@ -206,7 +250,11 @@
     window.ORCUpdateFlight = frame => {
       if (!frame && !flightActive) return true;
       flightActive = Boolean(frame);
-      if (!frame) flightActions.length = 0;
+      if (!frame) {
+        flightActions.length = 0;
+        viewer.resolutionScale = 1;
+        slowSamples = fastSamples = 0;
+      }
       aircraft.show = Boolean(frame && frame.view !== 'cockpit');
       if (frame) {
         const position = C.Cartesian3.fromRadians(frame.longitude_rad, frame.latitude_rad, frame.altitude_m);
