@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Own scrcpy virtual-display viewers for native apps on Termux X11."""
+"""! @brief Own scrcpy virtual-display viewers for native apps on Termux X11."""
 
 import logging
 import os
@@ -16,9 +16,17 @@ from common.logging.structured import event
 
 
 class ScrcpyAppPlayer:
+    """! @brief Own a scrcpy process and its virtual-display session for one native Android app."""
     window_class = None
 
     def __init__(self, *, package, app_name="Business app", retain_session=False):
+        """! @brief Validate the package and initialize viewer state guarded by the process lock.
+        @param self Instance of ScrcpyAppPlayer.
+        @param package Android package identifier to start in the virtual display.
+        @param app_name Human-readable name used in the unique X11 window title.
+        @param retain_session Whether future play requests can reuse a running session.
+        @exception ValueError The package does not have a valid dotted Android identifier.
+        """
         if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+", package):
             raise ValueError("Invalid Android package")
         self._package = package
@@ -34,7 +42,11 @@ class ScrcpyAppPlayer:
         self.window_name = f"{self._window_prefix} {uuid4().hex}"
 
     def prepare_package(self, package):
-        """Bind the next viewer on the UI thread before its screen is shown."""
+        """! @brief Bind the next viewer on the UI thread before its screen is shown.
+        @param self Instance of ScrcpyAppPlayer.
+        @param package Android package to start on the next launch.
+        @exception ValueError The package is invalid or would change apps on a retained session.
+        """
         if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+", package):
             raise ValueError("Invalid Android package")
         with self._process_lock:
@@ -43,19 +55,32 @@ class ScrcpyAppPlayer:
             self._package = package
 
     def vertical_crop(self):
+        """! @brief Report that no desktop chrome needs cropping from the scrcpy surface.
+        @param self Instance of ScrcpyAppPlayer.
+        """
         return (0, 0)
 
     def request_theme_refresh(self):
-        """Android owns its theme; do not restart an active route."""
+        """! @brief Android owns its theme. Leave an active route running.
+        @param self Instance of ScrcpyAppPlayer.
+        """
 
     def prepare_destination(self, uri):
-        """Queue a deep link for the next owned virtual display, never the phone display."""
+        """! @brief Queue a deep link for the next owned virtual display, never the phone display.
+        @param self Instance of ScrcpyAppPlayer.
+        @param uri Waze deep link, or None to clear the pending link.
+        @exception ValueError A non-Waze app was configured and a nonempty link supplied.
+        """
         with self._process_lock:
             if uri is not None and self._package != "com.waze":
                 raise ValueError("Business app destination links are not configured")
             self._pending_destination = uri
 
     def gesture_surface(self):
+        """! @brief Snapshot the live process, window title, frame size, and X11 display under the
+            process lock.
+        @param self Instance of ScrcpyAppPlayer.
+        """
         with self._process_lock:
             if (
                 self._process is None
@@ -66,6 +91,15 @@ class ScrcpyAppPlayer:
             return self._process, self.window_name, self._gesture_frame, self._gesture_display
 
     def play(self, target, *, display, window_position=None, window_size=None):
+        """! @brief Start a scrcpy virtual display or reuse the retained viewer and schedule
+            pending navigation.
+        @param self Instance of ScrcpyAppPlayer.
+        @param target Generic media-player field ignored by the Android adapter.
+        @param display X11 display receiving the borderless scrcpy viewer.
+        @param window_position Generic placement field. The X11 embedder owns positioning.
+        @param window_size Host viewport width and height in pixels, defaulting to 1280 by 720.
+        @exception ValueError The configured scrcpy renderer is unsupported.
+        """
         del target, window_position
         with self._process_lock:
             process = self._process
@@ -136,6 +170,10 @@ class ScrcpyAppPlayer:
         return True
 
     def stop(self):
+        """! @brief Cancel destination delivery and signal termination before scheduling process
+            reaping.
+        @param self Instance of ScrcpyAppPlayer.
+        """
         self._destination_cancel.set()
         with self._process_lock:
             process, self._process = self._process, None
@@ -220,7 +258,11 @@ class ScrcpyAppPlayer:
 
 
 class ScrcpyWazePlayer(ScrcpyAppPlayer):
-    """Keep Waze's retained route viewer separate from temporary business apps."""
+    """! @brief Keep Waze's retained route viewer separate from temporary business apps."""
 
     def __init__(self, *, retain_session=False):
+        """! @brief Bind the player to the Waze package and viewer title.
+        @param self Instance of ScrcpyWazePlayer.
+        @param retain_session Whether to keep the Waze viewer across repeated requests.
+        """
         super().__init__(package="com.waze", app_name="Waze", retain_session=retain_session)

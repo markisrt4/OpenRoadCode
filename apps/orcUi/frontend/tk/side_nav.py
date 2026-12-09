@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Persistent left-side navigation for the integrated orcUi shell."""
+"""! @brief Persistent left-side navigation for the integrated orcUi shell."""
 
 from __future__ import annotations
 
@@ -280,7 +280,7 @@ class _NavTile(tk.Canvas, UiWidget):
 
 
 class OrcUiSideNav(tk.Frame, UiWidget):
-    """Render a fixed-size viewport over the shell's navigation destinations."""
+    """! @brief Render a fixed-size viewport over the shell's navigation destinations."""
 
     WIDTH = SIDE_NAV_WIDTH
     VISIBLE_ITEMS = 8
@@ -295,6 +295,14 @@ class OrcUiSideNav(tk.Frame, UiWidget):
         active: str,
         on_navigate: Callable[[str], None],
     ) -> None:
+        """! @brief Create the navigation rail and bind destination activation.
+        @param self Instance of OrcUiSideNav.
+        @param parent Tk widget that owns the new child.
+        @param theme Current UI theme used for rendering.
+        @param items Ordered collection of sidebar navigation destinations.
+        @param active Currently selected navigation item or action.
+        @param on_navigate Open the sidebar destination selected by the user.
+        """
         super().__init__(parent, width=self.WIDTH)
         self._on_navigate = on_navigate
         self._theme = theme
@@ -311,6 +319,12 @@ class OrcUiSideNav(tk.Frame, UiWidget):
         self.rebuild(theme=theme, items=items, active=active)
 
     def rebuild(self, *, theme: ThemeBundle, items: list[str], active: str) -> None:
+        """! @brief Recreate sidebar buttons with the current palette and destination list.
+        @param self Instance of OrcUiSideNav.
+        @param theme Current UI theme used for rendering.
+        @param items Ordered collection of sidebar navigation destinations.
+        @param active Currently selected navigation item or action.
+        """
         self._theme = theme
         self._items = list(items)
         self._active = active
@@ -318,6 +332,11 @@ class OrcUiSideNav(tk.Frame, UiWidget):
         self._render()
 
     def set_active(self, *, active: str, theme: ThemeBundle) -> None:
+        """! @brief Refresh the selected destination and active styling.
+        @param self Instance of OrcUiSideNav.
+        @param active Currently selected navigation item or action.
+        @param theme Current UI theme used for rendering.
+        """
         self._theme = theme
         self._active = active
         old_offset = self._offset

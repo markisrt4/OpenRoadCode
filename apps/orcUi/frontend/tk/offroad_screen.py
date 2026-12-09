@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Off-road screen lifecycle for the integrated orcUi Tk frontend."""
+"""! @brief Off-road screen lifecycle for the integrated orcUi Tk frontend."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from .offroad_dashboard_presenter import apply_offroad_dashboard_state
 
 
 class OffRoadScreen(TkScreen):
-    """Own the standalone OFF-ROAD context destination."""
+    """! @brief Own the standalone OFF-ROAD context destination."""
 
     SCREEN_ID = ScreenId("OFF-ROAD")
 
@@ -31,6 +31,13 @@ class OffRoadScreen(TkScreen):
         presentation: OrcUiPresentationState,
         on_back: Callable[[], None],
     ) -> None:
+        """! @brief Bind the off-road screen to its shell and initial presentation.
+        @param self Instance of OffRoadScreen.
+        @param host Local service host or address.
+        @param theme_bundle Current palette and theme assets.
+        @param presentation Application presentation state or binding used by the composed view.
+        @param on_back Callback invoked when the user requests back navigation.
+        """
         super().__init__(self.SCREEN_ID)
         self._host = host
         self._theme_bundle = theme_bundle
@@ -39,7 +46,9 @@ class OffRoadScreen(TkScreen):
         self._panel: OffroadDashboardPanel | None = None
 
     def show(self) -> None:
-        """Build OFF-ROAD content from the latest navigation state."""
+        """! @brief Build OFF-ROAD content from the latest navigation state.
+        @param self Instance of OffRoadScreen.
+        """
         self._host.activate_screen(self)
         self._host.clear_screen_content()
         self._host.set_screen_title("OFF-ROAD")
@@ -56,12 +65,23 @@ class OffRoadScreen(TkScreen):
         self._apply_navigation_state()
 
     def hide(self) -> None:
+        """! @brief Discard the current panel reference when the screen hides.
+        @param self Instance of OffRoadScreen.
+        """
         self._panel = None
 
     def apply_position_state(self, state: PositionPresentationState) -> None:
+        """! @brief Repaint visible navigation instruments using the latest position.
+        @param self Instance of OffRoadScreen.
+        @param state Immutable position telemetry already prepared for display.
+        """
         self._apply_navigation_state()
 
     def apply_attitude_state(self, state: AttitudePresentationState) -> None:
+        """! @brief Repaint visible navigation instruments using the latest attitude.
+        @param self Instance of OffRoadScreen.
+        @param state Immutable orientation telemetry already prepared for display.
+        """
         self._apply_navigation_state()
 
     def _apply_navigation_state(self) -> None:

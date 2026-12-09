@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Merged media lifecycle owns both the visualizer runtime and online subscription."""
+"""! @brief Merged media lifecycle owns both the visualizer runtime and online subscription."""
 
 from unittest.mock import Mock
 
@@ -11,6 +11,9 @@ from apps.orcUi.composition.media import MediaComposition
 
 @pytest.mark.parametrize("hide_fails", [False, True])
 def test_close_unsubscribes_and_releases_visualizer_runtime_even_if_hide_fails(hide_fails):
+    """! @brief Verify that close unsubscribes and releases visualizer runtime even if hide fails.
+    @param hide_fails Whether the injected hide callback raises an error.
+    """
     calls = Mock()
     visualizer, runtime, video = Mock(), Mock(), Mock()
     unsubscribe = Mock()
@@ -44,6 +47,7 @@ def test_close_unsubscribes_and_releases_visualizer_runtime_even_if_hide_fails(h
 
 
 def test_account_cleanup_precedes_presentations_and_survives_failure():
+    """! @brief Verify that account cleanup precedes presentations and survives failure."""
     calls = Mock()
     accounts = Mock(side_effect=RuntimeError("dialog unavailable"))
     presentations, visualizer, runtime, video = Mock(), Mock(), Mock(), Mock()
@@ -77,6 +81,7 @@ def test_account_cleanup_precedes_presentations_and_survives_failure():
 
 
 def test_preview_cleanup_failure_does_not_skip_sessions_or_visualizer():
+    """! @brief Verify that preview cleanup failure does not skip sessions or visualizer."""
     preview = Mock()
     preview.close.side_effect = RuntimeError("preview failed")
     accounts, presentations, visualizer, runtime, video = (Mock() for _ in range(5))

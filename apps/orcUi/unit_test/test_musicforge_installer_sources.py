@@ -1,4 +1,4 @@
-"""Source selection must reject old 0.1.0 trees without executing real pip."""
+"""! @brief Source selection must reject old 0.1.0 trees without executing real pip."""
 
 import os
 import shutil
@@ -11,6 +11,9 @@ import pytest
 
 @pytest.fixture
 def installer(tmp_path):
+    """! @brief Set up the MusicForge installer test in an isolated directory.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     project = tmp_path / "workspace/OpenRoadCode"
     directory = project / "scripts/installers"
     directory.mkdir(parents=True)
@@ -50,6 +53,10 @@ printf '%s\\n' "$*" >> "$ORC_PYTHON_CALLS"
 
 
 def local_package(root, *, analysis):
+    """! @brief Create the local MusicForge source used by installer tests.
+    @param root Directory receiving the synthetic MusicForge package.
+    @param analysis Whether the test package contains the analysis components.
+    """
     root.mkdir()
     text = '[project]\nname="libmusicforge"\nversion="0.1.0"\n'
     if analysis:
@@ -61,6 +68,9 @@ def local_package(root, *, analysis):
 
 
 def test_stale_sibling_falls_back_to_verified_remote_without_changing_checkout(installer):
+    """! @brief Verify that stale sibling falls back to verified remote without changing checkout.
+    @param installer Temporary MusicForge installation environment.
+    """
     sibling, calls, run = installer
     local_package(sibling, analysis=False)
     previous = (sibling / "pyproject.toml").read_bytes()
@@ -75,6 +85,9 @@ def test_stale_sibling_falls_back_to_verified_remote_without_changing_checkout(i
 
 
 def test_explicit_stale_local_override_fails_before_pip(installer):
+    """! @brief Verify that explicit stale local override fails before pip.
+    @param installer Temporary MusicForge installation environment.
+    """
     sibling, calls, run = installer
     local_package(sibling, analysis=False)
     result = run(sibling)
@@ -84,6 +97,9 @@ def test_explicit_stale_local_override_fails_before_pip(installer):
 
 
 def test_compatible_sibling_still_supports_local_library_development(installer):
+    """! @brief Verify that compatible sibling still supports local library development.
+    @param installer Temporary MusicForge installation environment.
+    """
     sibling, calls, run = installer
     local_package(sibling, analysis=True)
     result = run()
@@ -98,6 +114,9 @@ def test_compatible_sibling_still_supports_local_library_development(installer):
 
 
 def test_termux_replaces_package_without_asking_pip_to_install_numpy(installer):
+    """! @brief Verify that Termux replaces package without asking pip to install numpy.
+    @param installer Temporary MusicForge installation environment.
+    """
     sibling, calls, run = installer
     local_package(sibling, analysis=False)
     result = run(termux=True)

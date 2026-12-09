@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Small theme-colored gradient controls for persistent shell chrome."""
+"""! @brief Small theme-colored gradient controls for persistent shell chrome."""
 
 import tkinter as tk
 
@@ -9,11 +9,22 @@ from ui.ui_widget import UiWidget
 
 
 class GradientControl(tk.Canvas, UiWidget):
-    """Present an injected action with mouse and keyboard activation."""
+    """! @brief Present an injected action with mouse and keyboard activation."""
 
     def __init__(
         self, parent, *, command, bg, fg, activebackground, activeforeground, font, text=""
     ):
+        """! @brief Configure the canvas button, appearance, and action.
+        @param self Instance of GradientControl.
+        @param parent Tk widget that owns the new child.
+        @param command Callback invoked when the control is activated.
+        @param bg Canvas background color.
+        @param fg Text foreground color.
+        @param activebackground Background Tk uses for the pressed or active state.
+        @param activeforeground Foreground Tk uses for the pressed or active state.
+        @param font Tk font specification used to render the label.
+        @param text Text to display.
+        """
         self._command = command
         self._text, self._foreground = text, fg
         self._base, self._active = bg, activebackground
@@ -42,6 +53,11 @@ class GradientControl(tk.Canvas, UiWidget):
         self.bind("<FocusOut>", lambda _event: self._draw())
 
     def configure(self, cnf=None, **kwargs):
+        """! @brief Apply supported Tk-style option updates and redraw the control.
+        @param self Instance of GradientControl.
+        @param cnf Optional mapping of Tk configuration options.
+        @param kwargs Named Tk configuration options, overriding values from cnf.
+        """
         if cnf:
             kwargs.update(cnf)
         for key, attr in (("text", "_text"), ("fg", "_foreground"), ("state", "_state")):
@@ -54,7 +70,9 @@ class GradientControl(tk.Canvas, UiWidget):
     config = configure
 
     def invoke(self):
-        """Run the assigned action only while this control is enabled."""
+        """! @brief Run the assigned action only while this control is enabled.
+        @param self Instance of GradientControl.
+        """
         if self._state != tk.DISABLED:
             return self._command()
 

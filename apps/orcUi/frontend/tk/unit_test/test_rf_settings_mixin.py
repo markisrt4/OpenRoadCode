@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Test RF settings completion handling without a Tk display."""
+"""! @brief Test RF settings completion handling without a Tk display."""
 
 from unittest.mock import Mock
 
@@ -7,6 +7,7 @@ from apps.orcUi.frontend.tk.rf_settings_mixin import RfSettingsMixin
 
 
 def test_receiver_settings_ignore_stale_and_destroyed_view_results():
+    """! @brief Verify that receiver settings ignore stale and destroyed view results."""
     view = RfSettingsMixin()
     view._rf_hardware_config = Mock()
     view._rf_hardware_status = Mock()

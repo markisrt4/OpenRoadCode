@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Radio group and preset menu behavior for the ORC radio panel."""
+"""! @brief Radio group and preset menu behavior for the ORC radio panel."""
 
 import tkinter as tk
 from functools import partial
@@ -24,7 +24,7 @@ MAIN_GROUPS = (
 
 
 class RadioGroupMenuMixin(RadioPresentationFrame):
-    """Own radio group selection and preset menus."""
+    """! @brief Own radio group selection and preset menus."""
 
     def _build_group_bar(self) -> None:
         ui = self._theme.ui

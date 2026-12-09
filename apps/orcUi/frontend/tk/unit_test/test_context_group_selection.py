@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Regression coverage for grouped context navigation."""
+"""! @brief Regression coverage for grouped context navigation."""
 
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -20,6 +20,7 @@ def _rail():
 
 
 def test_group_switch_preserves_automotive_page():
+    """! @brief Verify that group switch preserves automotive page."""
     rail = _rail()
     rail._next_page()
     rail._select_group("PERSONAL")
@@ -29,6 +30,7 @@ def test_group_switch_preserves_automotive_page():
 
 
 def test_selection_restored_on_new_rail():
+    """! @brief Verify that selection restored on new rail."""
     rail = _rail()
     rail._next_page()
     rail._select_group("PERSONAL")
@@ -40,6 +42,7 @@ def test_selection_restored_on_new_rail():
 
 
 def test_horizontal_swipe_advances_and_reverses():
+    """! @brief Verify that horizontal swipe advances and reverses."""
     rail = _rail()
     rail._begin_swipe(SimpleNamespace(x_root=100, y_root=100))
     rail._end_swipe(SimpleNamespace(x_root=30, y_root=105))
@@ -50,6 +53,7 @@ def test_horizontal_swipe_advances_and_reverses():
 
 
 def test_vertical_swipe_does_not_change_page():
+    """! @brief Verify that vertical swipe does not change page."""
     rail = _rail()
     rail._begin_swipe(SimpleNamespace(x_root=100, y_root=100))
     rail._end_swipe(SimpleNamespace(x_root=30, y_root=200))
@@ -57,6 +61,7 @@ def test_vertical_swipe_does_not_change_page():
 
 
 def test_single_page_group_ignores_swipe():
+    """! @brief Verify that single page group ignores swipe."""
     rail = _rail()
     rail._select_group("PERSONAL")
     rail._begin_swipe(SimpleNamespace(x_root=100, y_root=100))

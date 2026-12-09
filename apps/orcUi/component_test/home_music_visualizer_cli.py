@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
-"""Verify HOME/full native view handoff with one shared synthetic PCM session."""
+"""! @brief Verify HOME/full native view handoff with one shared synthetic PCM session."""
 
 import tkinter as tk
 from functools import partial
@@ -22,6 +22,9 @@ from ui.theme import ThemeMode
 
 
 def main():
+    """! @brief Open the Home and full visualizer views with their shared synthetic PCM session.
+    @exception RuntimeError The component exercise recorded an error during presentation.
+    """
     root = tk.Tk()
     root.geometry("700x400")
     root.title("ORC HOME/shared audio component check")

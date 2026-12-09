@@ -1,4 +1,4 @@
-"""Render a cached artist biography and credited Wikimedia portrait."""
+"""! @brief Render a cached artist biography and credited Wikimedia portrait."""
 
 import tkinter as tk
 from io import BytesIO
@@ -13,9 +13,14 @@ from ui.ui_widget import UiWidget
 
 
 class TrendingArtistDetails(tk.Frame, UiWidget):
-    """Display artist context using only the injected profile snapshot."""
+    """! @brief Display artist context using only the injected profile snapshot."""
 
     def __init__(self, parent: tk.Misc, theme: ThemeBundle) -> None:
+        """! @brief Build the themed artist-information and airplay display.
+        @param self Instance of TrendingArtistDetails.
+        @param parent Tk widget that owns the new child.
+        @param theme Current UI theme used for rendering.
+        """
         ui = theme.ui
         super().__init__(parent, bg=ui.surface, padx=16, pady=14)
         self.columnconfigure(0, weight=1)
@@ -119,6 +124,12 @@ class TrendingArtistDetails(tk.Frame, UiWidget):
         self._credit.configure(wraplength=max(1, event.width - 32))
 
     def set_selection(self, title: str, subtitle: str, *, artist: str | None = None) -> None:
+        """! @brief Update the artist selection and invalidate the previous artist content.
+        @param self Instance of TrendingArtistDetails.
+        @param title Title displayed to the user.
+        @param subtitle Supporting text displayed beneath the selected artist.
+        @param artist Artist name associated with the current selection.
+        """
         if self._artist != artist:
             self._artist = artist
             self.set_profile(None)
@@ -127,16 +138,29 @@ class TrendingArtistDetails(tk.Frame, UiWidget):
         self._layout_header()
 
     def show_loading(self) -> None:
+        """! @brief Clear the previous profile and display a loading status.
+        @param self Instance of TrendingArtistDetails.
+        """
         self.set_profile(None)
         self._set_biography("Loading artist information…")
 
     def show_airplay(self, text: str, *, scroll: bool = True) -> None:
+        """! @brief Clear the artist profile and show the airplay status or results.
+        @param self Instance of TrendingArtistDetails.
+        @param text Text to display.
+        @param scroll Whether overflow content needs scroll controls.
+        """
         self.set_profile(None)
         self._set_biography(text)
         if scroll:
             self._scroll_controls.grid()
 
     def set_airplay(self, request: AirplayRequest, details: AirplayDetails) -> None:
+        """! @brief Format airplay data for the requested period trend or station breakdown.
+        @param self Instance of TrendingArtistDetails.
+        @param request Typed request associated with the current pending result.
+        @param details Details associated with the displayed selection.
+        """
         periods = {"today": "Today", "7d": "Last 7 days", "30d": "Last 30 days"}
         is_trend = request.view == "trend"
         if is_trend:
@@ -168,7 +192,10 @@ class TrendingArtistDetails(tk.Frame, UiWidget):
         self._body.grid()
 
     def set_profile(self, profile: ArtistProfile | None) -> None:
-        """Clear previous content and render a new artist snapshot."""
+        """! @brief Clear previous content and render a new artist snapshot.
+        @param self Instance of TrendingArtistDetails.
+        @param profile Artist profile for the current selection, or None if unavailable.
+        """
         self._portrait.grid_remove()
         self._portrait.configure(image="")
         self._photo = None

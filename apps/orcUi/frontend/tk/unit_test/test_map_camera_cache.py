@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Tests for cached native-map camera startup."""
+"""! @brief Tests for cached native-map camera startup."""
 
 import math
 import unittest
@@ -17,7 +17,12 @@ from ui.navigation import GeoPoint
 
 
 class FakeRenderer:
+    """! @brief Renderer double recording camera and place operations for assertions."""
+
     def __init__(self) -> None:
+        """! @brief Initialize the renderer double's recorded calls.
+        @param self Instance of FakeRenderer.
+        """
         self.cameras: list[tuple[float, float, float, float, float]] = []
 
     def set_camera(
@@ -30,20 +35,47 @@ class FakeRenderer:
         *,
         follow_position: bool = False,
     ) -> None:
+        """! @brief Record the requested camera view on the renderer double.
+        @param self Instance of FakeRenderer.
+        @param latitude Camera latitude in degrees.
+        @param longitude Camera longitude in degrees.
+        @param zoom Renderer-specific zoom level.
+        @param bearing Camera heading in degrees.
+        @param pitch Camera tilt in degrees.
+        @param follow_position Whether the camera should follow the position feed.
+        """
         self.cameras.append((latitude, longitude, zoom, bearing, pitch))
 
     def set_zoom(self, zoom_level: float) -> None:
+        """! @brief Record the requested zoom on the renderer double.
+        @param self Instance of FakeRenderer.
+        @param zoom_level Renderer-specific zoom level.
+        """
         del zoom_level
 
     def set_poi_focus(self, category: str | None, enabled: bool = True) -> None:
+        """! @brief Record the requested POI category and focus state.
+        @param self Instance of FakeRenderer.
+        @param category Requested place category, or None to clear it.
+        @param enabled Whether the feature begins enabled in this case.
+        """
         del category, enabled
 
     def set_poi_results(self, geojson: dict[str, object]) -> None:
+        """! @brief Record map marker data for assertion by the test.
+        @param self Instance of FakeRenderer.
+        @param geojson Feature payload to record on the fake renderer.
+        """
         del geojson
 
 
 class MapCameraCacheTest(unittest.TestCase):
+    """! @brief Exercise map camera cache with isolated dependencies."""
+
     def test_cached_position_can_seed_camera(self) -> None:
+        """! @brief Verify that cached position can seed camera.
+        @param self Instance of MapCameraCacheTest.
+        """
         with TemporaryDirectory() as directory:
             cache = PositionSnapshotCache(PersistentCache(Path(directory)))
             cache.store(
@@ -69,6 +101,9 @@ class MapCameraCacheTest(unittest.TestCase):
             self.assertEqual(230.0, point.altitude_m)
 
     def test_expired_cached_position_does_not_seed_camera(self) -> None:
+        """! @brief Verify that expired cached position does not seed camera.
+        @param self Instance of MapCameraCacheTest.
+        """
         with TemporaryDirectory() as directory:
             cache = PositionSnapshotCache(PersistentCache(Path(directory)))
             cache.store(
@@ -88,6 +123,9 @@ class MapCameraCacheTest(unittest.TestCase):
             self.assertIsNone(point)
 
     def test_cache_miss_does_not_publish_placeholder_camera(self) -> None:
+        """! @brief Verify that cache miss does not publish placeholder camera.
+        @param self Instance of MapCameraCacheTest.
+        """
         renderer = FakeRenderer()
         handler = MapRequestHandler(
             renderer,
@@ -102,6 +140,9 @@ class MapCameraCacheTest(unittest.TestCase):
         self.assertEqual([], renderer.cameras)
 
     def test_first_real_fix_initializes_camera(self) -> None:
+        """! @brief Verify that first real fix initializes camera.
+        @param self Instance of MapCameraCacheTest.
+        """
         renderer = FakeRenderer()
         handler = MapRequestHandler(
             renderer,
@@ -121,6 +162,9 @@ class MapCameraCacheTest(unittest.TestCase):
         self.assertAlmostEqual(-83.0127, renderer.cameras[0][1])
 
     def test_zero_zero_is_valid_when_explicitly_initialized(self) -> None:
+        """! @brief Verify that zero zero is valid when explicitly initialized.
+        @param self Instance of MapCameraCacheTest.
+        """
         renderer = FakeRenderer()
         handler = MapRequestHandler(
             renderer,

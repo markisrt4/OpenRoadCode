@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Compose host-specific adapters for the controller-owned Spotify local player."""
+"""! @brief Compose host-specific adapters for the controller-owned Spotify local player."""
 
 from __future__ import annotations
 
@@ -27,7 +27,10 @@ SPOTIFY_PLAYER_BROWSERS = ("google-chrome-stable", "google-chrome", "chromium-br
 def create_spotify_local_player(
     spotify_service: SpotifyStateService,
 ) -> SpotifyLocalPlayer:
-    """Create the local Spotify player with ORC host/browser adapters."""
+    """! @brief Create the local Spotify player with ORC host/browser adapters.
+    @param spotify_service Shared Spotify state service for the local player.
+    @return Controller wired to the ORC Web Playback SDK host and browser launcher.
+    """
     return SpotifyLocalPlayer(
         spotify_service=spotify_service,
         host_factory=SpotifyWebPlayerHost,

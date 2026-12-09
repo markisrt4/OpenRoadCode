@@ -1,4 +1,4 @@
-"""Dependency failures must be diagnosed before importing application composition."""
+"""! @brief Dependency failures must be diagnosed before importing application composition."""
 
 import builtins
 from types import SimpleNamespace
@@ -21,6 +21,11 @@ from apps.orcUi.startup_splash import splash_requested
 def test_dependency_failure_exits_with_recovery_before_application_import(
     monkeypatch, capsys, error
 ):
+    """! @brief Verify that dependency failure exits with recovery before application import.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    @param capsys Pytest capture fixture used to inspect output streams.
+    @param error Failure injected into the tested startup or transport operation.
+    """
     monkeypatch.setenv("DISPLAY", ":1")
     monkeypatch.setattr(entry, "_require_display", Mock())
     monkeypatch.setattr(entry.sys, "argv", ["runOrcUi"])
@@ -49,6 +54,10 @@ def test_dependency_failure_exits_with_recovery_before_application_import(
 
 
 def test_incompatible_analysis_api_is_reported_as_dependency_problem(monkeypatch, capsys):
+    """! @brief Verify that incompatible analysis API is reported as dependency problem.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    @param capsys Pytest capture fixture used to inspect output streams.
+    """
     monkeypatch.setattr(
         entry, "import_module", lambda name: SimpleNamespace(MusicAnalyzer=object())
     )
@@ -58,6 +67,9 @@ def test_incompatible_analysis_api_is_reported_as_dependency_problem(monkeypatch
 
 
 def test_complete_analysis_api_allows_startup(monkeypatch):
+    """! @brief Verify that complete analysis API allows startup.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     analysis = SimpleNamespace(
         **{
             name: object()
@@ -76,6 +88,10 @@ def test_complete_analysis_api_allows_startup(monkeypatch):
 
 
 def test_help_remains_available_without_musicforge(monkeypatch, capsys):
+    """! @brief Verify that help remains available without MusicForge.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    @param capsys Pytest capture fixture used to inspect output streams.
+    """
     monkeypatch.setenv("DISPLAY", ":1")
     monkeypatch.setattr(entry.sys, "argv", ["runOrcUi", "--help"])
     check = Mock(side_effect=AssertionError("Help should not load audio analysis"))
@@ -88,6 +104,9 @@ def test_help_remains_available_without_musicforge(monkeypatch, capsys):
 
 
 def test_opt_in_splash_starts_before_dependencies_and_closes_when_ready(monkeypatch):
+    """! @brief Verify that opt in splash starts before dependencies and closes when ready.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     monkeypatch.setenv("DISPLAY", ":1")
     monkeypatch.setattr(entry, "_require_display", Mock())
     monkeypatch.setattr(entry.sys, "argv", ["runOrcUi", "--splash"])
@@ -105,6 +124,9 @@ def test_opt_in_splash_starts_before_dependencies_and_closes_when_ready(monkeypa
 
 
 def test_splash_defaults_on_linux_but_preserves_termux_and_cli_overrides(monkeypatch):
+    """! @brief Verify that splash defaults on Linux but preserves Termux and cli overrides.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     monkeypatch.setattr(entry.sys, "platform", "linux")
     assert splash_requested([], {})
     assert not splash_requested(["--no-splash"], {})
@@ -114,6 +136,9 @@ def test_splash_defaults_on_linux_but_preserves_termux_and_cli_overrides(monkeyp
 
 
 def test_opt_in_splash_receives_startup_failure(monkeypatch):
+    """! @brief Verify that opt in splash receives startup failure.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     monkeypatch.setenv("DISPLAY", ":1")
     monkeypatch.setattr(entry, "_require_display", Mock())
     monkeypatch.setattr(entry.sys, "argv", ["runOrcUi", "--splash"])
@@ -130,6 +155,9 @@ def test_opt_in_splash_receives_startup_failure(monkeypatch):
 
 
 def test_musicforge_installer_uses_explicit_python_without_running_real_pip(tmp_path):
+    """! @brief Verify that MusicForge installer uses explicit python without running real pip.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     import os
     import subprocess
     from pathlib import Path

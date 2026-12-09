@@ -1,5 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
+"""! @brief Convert decoded weather alerts into the UI event contract."""
+
 from datetime import datetime
 
 from messaging.contracts.weather import WeatherAlertData
@@ -9,8 +11,14 @@ WeatherAlertPresentationState = WeatherAlertUiEvent
 
 
 class WeatherAlertPresenter:
+    """! @brief Normalize decoded weather alerts into immutable UI events."""
+
     @staticmethod
     def present(data: WeatherAlertData) -> WeatherAlertUiEvent:
+        """! @brief Convert the wire alert to a typed UI event with UTC timestamps.
+        @param data Decoded input record from the corresponding wire message.
+        @return Alert payload with UTC effective and expiration timestamps.
+        """
         return WeatherAlertUiEvent(
             identifier=data.identifier,
             correlation_id=data.correlation_id,

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Animation lifecycle for the ECU dashboard."""
+"""! @brief Animation lifecycle for the ECU dashboard."""
 
 import math
 import time
@@ -11,17 +11,24 @@ from ui.automotive.engine_analysis import EngineAnalysis
 
 
 def visual_engine_running(rpm: float | None, analyzed_running: bool | None) -> bool | None:
-    """Use current RPM for motion instead of waiting for a separate analysis update."""
+    """! @brief Use current RPM for motion instead of waiting for a separate analysis update.
+    @param rpm Engine speed in revolutions per minute, or None when unavailable.
+    @param analyzed_running Whether engine analysis reports the engine running.
+    @return Engine motion state, or None if the available inputs cannot determine it.
+    """
     if rpm is not None and math.isfinite(rpm):
         return rpm >= 20.0 * 60.0 / math.tau
     return analyzed_running
 
 
 class EcuAnimationMixin:
-    """Own the pause/resume timer without synchronously drawing from controls."""
+    """! @brief Own the pause/resume timer without synchronously drawing from controls."""
 
     def set_engine_animation(self, enabled: bool) -> None:
-        """Pause visual motion without changing telemetry or engine status."""
+        """! @brief Pause visual motion without changing telemetry or engine status.
+        @param self Instance of EcuAnimationMixin.
+        @param enabled True to enable the named feature.
+        """
         if enabled == self._animation_enabled:
             return
         self._animation_enabled = enabled

@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
+"""! @brief Unit tests for gradient control."""
+
 import tkinter as tk
 import unittest
 from unittest.mock import Mock
@@ -9,7 +11,12 @@ from apps.orcUi.frontend.tk.gradient_control import GradientControl
 
 
 class GradientControlTest(unittest.TestCase):
+    """! @brief Exercise gradient control with isolated dependencies."""
+
     def control(self):
+        """! @brief Create a gradient control instance for isolated method tests.
+        @param self Instance of GradientControlTest.
+        """
         control = object.__new__(GradientControl)
         control._command = Mock()
         control._state = tk.NORMAL
@@ -18,12 +25,18 @@ class GradientControlTest(unittest.TestCase):
         return control
 
     def test_disabled_control_does_not_activate(self):
+        """! @brief Verify that disabled control does not activate.
+        @param self Instance of GradientControlTest.
+        """
         control = self.control()
         control._state = tk.DISABLED
         control.invoke()
         control._command.assert_not_called()
 
     def test_release_outside_does_not_activate(self):
+        """! @brief Verify that release outside does not activate.
+        @param self Instance of GradientControlTest.
+        """
         control = self.control()
         control._release(Mock(x=110, y=20))
         control._command.assert_not_called()
@@ -31,6 +44,9 @@ class GradientControlTest(unittest.TestCase):
         control._command.assert_called_once_with()
 
     def test_redraw_during_tcl_owned_dialog_focus_and_restore(self):
+        """! @brief Verify that redraw during tcl owned dialog focus and restore.
+        @param self Instance of GradientControlTest.
+        """
         try:
             root = tk.Tk()
         except tk.TclError:

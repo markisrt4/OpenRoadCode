@@ -1,4 +1,4 @@
-"""Compose Home and Trending views from shared Spotify playback sessions."""
+"""! @brief Compose Home and Trending views from shared Spotify playback sessions."""
 
 import os
 import tkinter as tk
@@ -32,6 +32,24 @@ def bind_spotify_views(
     spotify_configured: Callable[[], bool],
     open_media: Callable[[], None] | None = None,
 ) -> tuple[Callable[[tk.Misc], tk.Widget], SpotifyFactory]:
+    """! @brief Build Home and Trending Spotify factories that register their presentations with
+        composition.
+    @param create_presentation Factory that creates a new Spotify playback presentation.
+    @param presentations Owned Spotify presentations to clean up with the media composition.
+    @param network_allowed Predicate for whether online operations are currently permitted.
+    @param home_theme Callback returning the current Home theme bundle.
+    @param open_spotify Callback opening the Spotify presentation.
+    @param home_playback_changed Callback reporting whether Home Spotify playback is visible.
+    @param spotify_colors Callback supplying the current Spotify presentation palette.
+    @param show_error Callback displaying a human-readable error title and message.
+    @param dispatch_ui Dispatcher scheduling callbacks for the UI thread.
+    @param request_song Callback resolving a requested song with success and error handlers.
+    @param player_state Callback reading current Spotify local player state.
+    @param request_player Callback requesting registration of the local Spotify player.
+    @param spotify_configured Predicate reporting whether Spotify is configured.
+    @param open_media Optional action for opening the main Media destination.
+    @return Factories for the Home Spotify widget and Trending Spotify pane.
+    """
     android = bool(
         os.environ.get("TERMUX_VERSION")
         or os.environ.get("TERMUX__PREFIX")
@@ -102,7 +120,12 @@ def verify_spotify_local_player(
     request_player: Callable[[], None],
     network_allowed: Callable[[], bool],
 ) -> None:
-    """Start the local player and show the result of device registration."""
+    """! @brief Start the local player and show the result of device registration.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    @param player_state Callback reading current Spotify local player state.
+    @param request_player Callback requesting registration of the local Spotify player.
+    @param network_allowed Predicate for whether online operations are currently permitted.
+    """
     request_player()
 
     def report_result() -> None:

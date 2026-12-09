@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Toolkit-free notification delivery contract tests."""
+"""! @brief Toolkit-free notification delivery contract tests."""
 
 from unittest.mock import Mock
 
@@ -14,6 +14,7 @@ def _event(code="adsb.launch_failed", severity=NotificationSeverity.ERROR):
 
 
 def test_event_is_immutable_and_validated():
+    """! @brief Verify that event is immutable and validated."""
     event = _event()
     with pytest.raises(AttributeError):
         event.message = "changed"
@@ -22,6 +23,9 @@ def test_event_is_immutable_and_validated():
 
 
 def test_dispatcher_schedules_ui_and_suppresses_duplicate(caplog):
+    """! @brief Verify that dispatcher schedules UI and suppresses duplicate.
+    @param caplog Pytest capture fixture used to inspect log records.
+    """
     callbacks = []
     presented = []
     clock = [10.0]
@@ -40,6 +44,7 @@ def test_dispatcher_schedules_ui_and_suppresses_duplicate(caplog):
 
 
 def test_distinct_codes_are_not_suppressed():
+    """! @brief Verify that distinct codes are not suppressed."""
     callbacks = []
     dispatcher = NotificationDispatcher(callbacks.append, Mock(), clock=lambda: 1.0)
     dispatcher.publish(_event())

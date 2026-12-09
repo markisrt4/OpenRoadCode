@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Compact off-road roll and pitch indicators."""
+"""! @brief Compact off-road roll and pitch indicators."""
 
 from __future__ import annotations
 
@@ -15,9 +15,14 @@ from .shell_metrics import FONT_SMALL
 
 
 class RollIndicator(tk.Canvas, UiWidget):
-    """Automotive-style lateral tilt indicator."""
+    """! @brief Automotive-style lateral tilt indicator."""
 
     def __init__(self, parent: tk.Misc, *, theme: ThemeBundle) -> None:
+        """! @brief Initialize the roll gauge with an unknown angle.
+        @param self Instance of RollIndicator.
+        @param parent Tk widget that owns the new child.
+        @param theme Current UI theme used for rendering.
+        """
         self._theme = theme
         self._value: float | None = None
         super().__init__(
@@ -30,6 +35,10 @@ class RollIndicator(tk.Canvas, UiWidget):
         self.bind("<Configure>", lambda _event: self._paint())
 
     def set_value(self, value: float | None) -> None:
+        """! @brief Store the current roll angle and redraw the indicator.
+        @param self Instance of RollIndicator.
+        @param value Measurement to map onto the display scale.
+        """
         self._value = value
         self._paint()
 
@@ -94,9 +103,14 @@ class RollIndicator(tk.Canvas, UiWidget):
 
 
 class PitchIndicator(tk.Canvas, UiWidget):
-    """Vertical incline indicator with a centered zero datum."""
+    """! @brief Vertical incline indicator with a centered zero datum."""
 
     def __init__(self, parent: tk.Misc, *, theme: ThemeBundle) -> None:
+        """! @brief Initialize the pitch gauge with an unknown angle.
+        @param self Instance of PitchIndicator.
+        @param parent Tk widget that owns the new child.
+        @param theme Current UI theme used for rendering.
+        """
         self._theme = theme
         self._value: float | None = None
         super().__init__(
@@ -109,6 +123,10 @@ class PitchIndicator(tk.Canvas, UiWidget):
         self.bind("<Configure>", lambda _event: self._paint())
 
     def set_value(self, value: float | None) -> None:
+        """! @brief Store the current pitch angle and redraw the indicator.
+        @param self Instance of PitchIndicator.
+        @param value Measurement to map onto the display scale.
+        """
         self._value = value
         self._paint()
 

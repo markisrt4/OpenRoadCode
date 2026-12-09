@@ -1,4 +1,4 @@
-"""Compact, labelled icon actions inside the selected POI card."""
+"""! @brief Compact, labelled icon actions inside the selected POI card."""
 
 from pathlib import Path
 
@@ -6,11 +6,23 @@ _ASSETS = Path(__file__).with_name("assets")
 
 
 def load_poi_action_icon(parent, filename, toolkit):
-    """Load one bundled presentation asset; business icons arrive via contracts."""
+    """! @brief Load one bundled presentation asset; business icons arrive via contracts.
+    @param parent Tk widget that owns the new child.
+    @param filename Asset file name to resolve for the control.
+    @param toolkit Tk-compatible widget and image toolkit used by the helper.
+    """
     return toolkit.PhotoImage(master=parent, file=str(_ASSETS / filename))
 
 
 def build_poi_icon_button(panel, parent, filename, label, command, toolkit):
+    """! @brief Create a themed POI action button with icon and text fallback.
+    @param panel ORC panel whose presentation is being composed or updated.
+    @param parent Tk widget that owns the new child.
+    @param filename Asset file name to resolve for the control.
+    @param label Human-readable label used in the UI.
+    @param command Callback invoked when the control is activated.
+    @param toolkit Tk-compatible widget and image toolkit used by the helper.
+    """
     ui = panel._theme_bundle.ui
     icon = load_poi_action_icon(parent, filename, toolkit)
     button = toolkit.Button(
@@ -45,6 +57,13 @@ def build_poi_icon_button(panel, parent, filename, label, command, toolkit):
 
 
 def build_earth_control(panel, parent, poi, action, toolkit) -> None:
+    """! @brief Install the Earth-exploration control in the POI card.
+    @param panel ORC panel whose presentation is being composed or updated.
+    @param parent Tk widget that owns the new child.
+    @param poi Selected place and the metadata used to build its actions.
+    @param action Semantic action to request from the bound feature handler.
+    @param toolkit Tk-compatible widget and image toolkit used by the helper.
+    """
     panel._earth_button = build_poi_icon_button(
         panel, parent, "earth.png", "Earth", lambda: panel._execute_poi_action(poi, action), toolkit
     )

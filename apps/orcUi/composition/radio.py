@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Compose radio presentation and feature-scoped dependencies."""
+"""! @brief Compose radio presentation and feature-scoped dependencies."""
 
 from __future__ import annotations
 
@@ -61,24 +61,27 @@ from ui.theme import ThemeBundle, ThemeMode
 
 @dataclass(frozen=True, slots=True)
 class AircraftMenuRequests(AircraftMenuRequestHandlerIf):
-    """Composition-owned routing for persistent Aircraft menu requests."""
+    """! @brief Composition-owned routing for persistent Aircraft menu requests."""
 
     toggle_adsb: Callable[[bool], None]
     open_tracker: Callable[[], None]
     open_airband: Callable[[], None]
 
     def request_adsb_enabled(self, enabled: bool) -> None:
+        """! @brief Queue an ADS-B tracking change. @param self Menu binding. @param enabled True to track."""
         self.toggle_adsb(enabled)
 
     def request_open_tracker(self) -> None:
+        """! @brief Open the tracker and start its configured receiver or simulation. @param self Instance."""
         self.open_tracker()
 
     def request_open_airband(self) -> None:
+        """! @brief Open AM aviation radio. @param self Instance."""
         self.open_airband()
 
 
 def stop_sdrforge_receiver() -> None:
-    """Release RF acquisition at application shutdown, not screen retirement."""
+    """! @brief Release RF acquisition at application shutdown, not screen retirement."""
     try:
         with urllib.request.urlopen(
             authorize_local_sdrforge_request(
@@ -103,8 +106,11 @@ def configure_radio(
     publish_aircraft: Callable[[tuple[AircraftPoint, ...]], None] = lambda _: None,
     open_aircraft_map: Callable[[], None] | None = None,
 ) -> RadioComposition:
-    """Compose radio UI against runtime-owned playback and SDR services."""
-
+    """! @brief Compose radio UI and own RF resources. @param app ORC shell. @param runtime Shared playback runtime.
+    @param visualization_settings Optional RF display preferences.
+    @param publish_aircraft Aircraft snapshot sink. @param open_aircraft_map Native map action.
+    @return Radio feature bindings and owned receiver resources.
+    """
     with ResourceCleanup() as cleanup:
         rigctl_client = RigctlClient()
         simulated = os.environ.get("ORC_ADSB_SIMULATION") == "1"
@@ -182,7 +188,6 @@ def configure_radio(
             if managed is not None
             else OrcUiAdsbControl()
         )
-
         aircraft_transport = (
             SdrForgeAdsbTransport(endpoint="tcp://127.0.0.1:5585", rest_url="http://127.0.0.1:5584")
             if simulated
@@ -202,7 +207,6 @@ def configure_radio(
         def stop_aircraft_transport() -> None:
             aircraft_transport.stop()
             aircraft_snapshots.disconnect()
-
         resources.stop_aircraft_transport = stop_aircraft_transport
         if adsb_enabled:
             logging.getLogger(__name__).info("ADS-B subscriber starting (simulation=%s)", simulated)

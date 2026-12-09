@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Unit tests for ORC trip presentation conversion."""
+"""! @brief Unit tests for ORC trip presentation conversion."""
 
 import pytest
 
@@ -40,6 +40,7 @@ def _data(**overrides):
 
 
 def test_presenter_converts_distance_and_speed_to_imperial() -> None:
+    """! @brief Verify that presenter converts distance and speed to imperial."""
     state = TripPresenter.present(_data())
 
     assert state.distance_miles == pytest.approx(1.0)
@@ -48,6 +49,7 @@ def test_presenter_converts_distance_and_speed_to_imperial() -> None:
 
 
 def test_presenter_leaves_unavailable_fuel_metrics_empty() -> None:
+    """! @brief Verify that presenter leaves unavailable fuel metrics empty."""
     state = TripPresenter.present(_data())
 
     assert state.fuel_used_gallons is None
@@ -57,6 +59,7 @@ def test_presenter_leaves_unavailable_fuel_metrics_empty() -> None:
 
 
 def test_presenter_converts_boost_metrics() -> None:
+    """! @brief Verify that presenter converts boost metrics."""
     state = TripPresenter.present(
         _data(
             fuel_used_m3=0.001,
@@ -75,6 +78,7 @@ def test_presenter_converts_boost_metrics() -> None:
 
 
 def test_presenter_converts_instantaneous_fuel_economy_to_mpg() -> None:
+    """! @brief Verify that presenter converts instantaneous fuel economy to mpg."""
     gallons_per_mile = 1.0 / 30.0
     consumption_m3_per_m = gallons_per_mile * 0.000621371192237334 / 264.1720523581484
     state = TripPresenter.present(

@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
+"""! @brief Unit tests for startup progress."""
+
 from io import StringIO
 from unittest.mock import Mock, patch
 
@@ -8,6 +10,7 @@ from apps.orcUi.main import StartupReporter
 
 
 def test_startup_reporter_prints_stage_and_total_times_and_logs_milliseconds() -> None:
+    """! @brief Verify that startup reporter prints stage and total times and logs milliseconds."""
     output = StringIO()
     clock = Mock(side_effect=[11.25, 13.5])
     logger = Mock()

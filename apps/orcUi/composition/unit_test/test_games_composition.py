@@ -1,4 +1,4 @@
-"""Composition releases its Games session if screen registration fails."""
+"""! @brief Composition releases its Games session if screen registration fails."""
 
 from unittest.mock import Mock
 
@@ -8,6 +8,9 @@ from apps.orcUi.composition.games import configure_games
 
 
 def test_registration_failure_closes_session_without_replacing_original_error(monkeypatch):
+    """! @brief Verify that registration failure closes session without replacing original error.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     session = Mock()
     session.close.side_effect = RuntimeError("cleanup failed")
     app = Mock()

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Regression coverage for feature-owned Home radio presentation."""
+"""! @brief Regression coverage for feature-owned Home radio presentation."""
 
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ from ui.theme import ThemeMode
 
 
 class HomeRadioCompositionTest(unittest.TestCase):
+    """! @brief Exercise home radio composition with isolated dependencies."""
+
     @patch("apps.orcUi.composition.radio.StreamingRadioNowPlaying")
     @patch("apps.orcUi.composition.radio.RadioScreen")
     @patch("apps.orcUi.composition.radio.StreamingRadioFavorites")
@@ -20,6 +22,13 @@ class HomeRadioCompositionTest(unittest.TestCase):
     def test_home_factory_uses_runtime_and_retained_screen(
         self, directory_type, favorites_type, screen_type, now_playing_type
     ):
+        """! @brief Verify that home factory uses runtime and retained screen.
+        @param self Instance of HomeRadioCompositionTest.
+        @param directory_type Patched directory dependency supplied by the test.
+        @param favorites_type Patched favorites dependency supplied by the test.
+        @param screen_type Patched screen dependency supplied by the test.
+        @param now_playing_type Patched now playing dependency supplied by the test.
+        """
         app = Mock()
         app.theme_mode = ThemeMode.DARK
         runtime = Mock()
@@ -53,6 +62,13 @@ class HomeRadioCompositionTest(unittest.TestCase):
     def test_home_factory_stays_in_composition(
         self, _directory_type, _favorites_type, _screen_type, _now_playing_type
     ):
+        """! @brief Verify that home factory stays in composition.
+        @param self Instance of HomeRadioCompositionTest.
+        @param _directory_type Patched directory dependency supplied by the test.
+        @param _favorites_type Patched favorites dependency supplied by the test.
+        @param _screen_type Patched screen dependency supplied by the test.
+        @param _now_playing_type Patched now playing dependency supplied by the test.
+        """
         app = Mock()
         app.theme_mode = ThemeMode.DARK
         configure_radio(app, Mock())

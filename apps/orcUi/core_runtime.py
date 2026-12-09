@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Runtime adapters used by the ORC Tk shell.
+"""! @brief Runtime adapters used by the ORC Tk shell.
 
 The shell consumes these semantic adapters instead of constructing process,
 ZeroMQ, decoder, or presenter infrastructure itself.
@@ -49,9 +49,13 @@ from ui.theme import ThemeMode
 
 
 class MapRuntime:
-    """Own the external map-renderer process, style, and X11 launch details."""
+    """! @brief Own the external map-renderer process, style, and X11 launch details."""
 
     def __init__(self, renderer: MapRendererLauncher | None = None) -> None:
+        """! @brief Select the native renderer and the process X11 display.
+        @param self Instance of MapRuntime.
+        @param renderer Renderer launcher used by the owned map runtime.
+        """
         self._renderer = renderer or MapRendererLauncher()
         self._display = os.environ.get("DISPLAY", ":1")
         self._parent_window_id: int | None = None
@@ -59,10 +63,16 @@ class MapRuntime:
 
     @property
     def state(self):
+        """! @brief Expose the native renderer state.
+        @param self Instance of MapRuntime.
+        """
         return self._renderer.state
 
     def set_theme(self, mode: ThemeMode) -> None:
-        """Install map presentation assets for the requested ORC theme."""
+        """! @brief Install map presentation assets for the requested ORC theme.
+        @param self Instance of MapRuntime.
+        @param mode Requested theme mode.
+        """
         install_map_style(mode)
         if mode is self._theme_mode:
             return
@@ -75,6 +85,10 @@ class MapRuntime:
             )
 
     def launch(self, parent_window_id: int) -> None:
+        """! @brief Launch or reparent the native renderer unless platform policy disables it.
+        @param self Instance of MapRuntime.
+        @param parent_window_id Native window identifier of the embedding parent.
+        """
         if os.environ.get("ORC_NO_NATIVE_MAP") == "1" or os.environ.get("ORC_NO_OPENGL") == "1":
             return
         if (
@@ -91,12 +105,15 @@ class MapRuntime:
         )
 
     def stop(self) -> None:
+        """! @brief Stop the native renderer and forget the parent window.
+        @param self Instance of MapRuntime.
+        """
         self._renderer.stop()
         self._parent_window_id = None
 
 
 class StateIngressRuntime:
-    """Decode transport messages, present them, and dispatch UI-ready state."""
+    """! @brief Decode transport messages, present them, and dispatch UI-ready state."""
 
     _UI_DRAIN_INTERVAL_MS = 16
 
@@ -114,6 +131,20 @@ class StateIngressRuntime:
         apply_weather_alert: Callable[[WeatherAlertPresentationState], None] = lambda _state: None,
         dispatcher: MessageDispatcher | None = None,
     ) -> None:
+        """! @brief Register decoder callbacks and bind retained bus state to the Tk scheduler.
+        @param self Instance of StateIngressRuntime.
+        @param schedule_ui Callback that schedules retained message delivery on the UI thread.
+        @param apply_vehicle_state UI sink for decoded vehicle state from the subscriber.
+        @param apply_engine_analysis UI sink for decoded engine analysis from the subscriber.
+        @param apply_trip_state UI sink for decoded trip state from the subscriber.
+        @param vehicle_configuration Vehicle configuration used for presentation and units.
+        @param apply_position_state UI sink for decoded position state from the subscriber.
+        @param apply_attitude_state UI sink for decoded attitude state from the subscriber.
+        @param apply_route_guidance_state UI sink for decoded route guidance state from the
+            subscriber.
+        @param apply_weather_alert UI sink for decoded weather alert from the subscriber.
+        @param dispatcher UI dispatcher for delivering work to the Tk thread.
+        """
         self._schedule_ui = schedule_ui
         self._apply_vehicle_state = apply_vehicle_state
         self._apply_engine_analysis = apply_engine_analysis
@@ -166,16 +197,24 @@ class StateIngressRuntime:
         self,
         configuration: VehicleConfiguration,
     ) -> None:
-        """Apply vehicle-specific interpretation settings to future snapshots."""
+        """! @brief Apply vehicle-specific interpretation settings to future snapshots.
+        @param self Instance of StateIngressRuntime.
+        @param configuration Current configuration snapshot.
+        """
         self._engine_analyzer = EngineAnalyzer(configuration)
 
     def start(self) -> None:
-        """Start UI draining on the Tk thread, then start transport ingress."""
+        """! @brief Start UI draining on the Tk thread, then start transport ingress.
+        @param self Instance of StateIngressRuntime.
+        """
         self._closing = False
         self._schedule_ui(0, self._drain_ui_queue)
         self._dispatcher.start()
 
     def close(self) -> None:
+        """! @brief Reject further UI delivery and close the message dispatcher.
+        @param self Instance of StateIngressRuntime.
+        """
         self._closing = True
         self._dispatcher.close()
         self._discard_pending_ui()

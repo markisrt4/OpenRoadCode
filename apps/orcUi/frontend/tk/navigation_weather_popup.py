@@ -1,12 +1,19 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Geometry and outside-tap handling for the navigation Weather popup."""
+"""! @brief Geometry and outside-tap handling for the navigation Weather popup."""
 
 import tkinter as tk
 
 
 def weather_panel_label(parent, text, *, foreground, height=0, primary=False):
+    """! @brief Create a text row for the weather details panel.
+    @param parent Tk widget that owns the new child.
+    @param text Text to display.
+    @param foreground Foreground color in Tk color syntax.
+    @param height Available height in pixels.
+    @param primary Primary heading or content supplied to the summary presentation.
+    """
     item = tk.Label(
         parent,
         text=text,
@@ -23,7 +30,7 @@ def weather_panel_label(parent, text, *, foreground, height=0, primary=False):
 
 
 class WeatherPopupPositioning:
-    """Keep placement separate from weather state rendering and requests."""
+    """! @brief Keep placement separate from weather state rendering and requests."""
 
     def _position_weather_popup(self):
         popup = self._popup
@@ -57,3 +64,48 @@ class WeatherPopupPositioning:
         ):
             self._close_popup()
             return "break"
+
+    def _set_city_compact(self, compact):
+        if compact == self._weather_compact:
+            return
+        self._weather_compact = compact
+        popup = self._popup
+        if compact:
+            self._popup_body.pack_forget()
+            self._city_playback_bar.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+            if popup.grab_current() is popup:
+                popup.grab_release()
+        else:
+            self._city_playback_bar.pack_forget()
+            self._popup_body.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+            popup.grab_set()
+            popup.focus_set()
+        popup.update_idletasks()
+        self._position_weather_popup()
+
+
+def _reposition_radar_popup(panel):
+    owner = panel._owner_panel if panel._compact else panel._owner_window
+    width = min(
+        720 if panel._compact else 600,
+        max(280, owner.winfo_width() - 24),
+        panel.winfo_screenwidth(),
+    )
+    panel._data_status.configure(wraplength=max(1, width - 24))
+    panel._timestamp.configure(wraplength=max(1, width - 180))
+    panel._compact_timestamp.configure(wraplength=max(1, width - 36))
+    height = min(panel.winfo_reqheight(), panel.winfo_screenheight())
+    x = max(
+        0,
+        min(
+            owner.winfo_rootx() + (owner.winfo_width() - width) // 2,
+            panel.winfo_screenwidth() - width,
+        ),
+    )
+    desired_y = (
+        owner.winfo_rooty() + owner.winfo_height() - height - 12
+        if panel._compact
+        else owner.winfo_rooty() + (owner.winfo_height() - height) // 2
+    )
+    y = max(0, min(desired_y, panel.winfo_screenheight() - height))
+    panel.geometry(f"{width}x{height}+{x}+{y}")

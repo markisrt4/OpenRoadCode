@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Error dialog lifecycle tests without requiring an X display."""
+"""! @brief Error dialog lifecycle tests without requiring an X display."""
 
 from unittest.mock import MagicMock, patch
 
@@ -7,12 +7,14 @@ from apps.orcUi.frontend.tk.error_dialog import ErrorDialog
 
 
 def test_dismiss_is_safe_without_window():
+    """! @brief Verify that dismiss is safe without window."""
     dialog = ErrorDialog(MagicMock(), lambda: MagicMock())
     dialog.dismiss()
     assert dialog._window is None
 
 
 def test_dismiss_closes_window_once():
+    """! @brief Verify that dismiss closes window once."""
     dialog = ErrorDialog(MagicMock(), lambda: MagicMock())
     window = MagicMock()
     window.winfo_exists.return_value = True
@@ -25,6 +27,7 @@ def test_dismiss_closes_window_once():
 
 
 def test_show_replaces_existing_dialog():
+    """! @brief Verify that show replaces existing dialog."""
     root = MagicMock()
     root.winfo_screenheight.return_value = 720
     theme = MagicMock()

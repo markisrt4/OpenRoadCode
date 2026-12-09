@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Test semantic live/estimated position presentation in shell chrome."""
+"""! @brief Test semantic live/estimated position presentation in shell chrome."""
 
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -9,6 +9,7 @@ from apps.orcUi.navigation_presenter import PositionPresentationState
 
 
 def shell():
+    """! @brief Construct the shell state used to exercise UI lifecycle behavior."""
     view = OrcUiShellView.__new__(OrcUiShellView)
     view._position_status_label = Mock()
     view._position_status_label.winfo_exists.return_value = True
@@ -19,6 +20,7 @@ def shell():
 
 
 def test_cached_fix_is_presented_as_estimated():
+    """! @brief Verify that cached fix is presented as estimated."""
     view = shell()
 
     view.set_position_state(
@@ -37,6 +39,7 @@ def test_cached_fix_is_presented_as_estimated():
 
 
 def test_live_fix_replaces_estimated_status():
+    """! @brief Verify that live fix replaces estimated status."""
     view = shell()
 
     view.set_position_state(

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""HOME-screen assembly for the integrated orcUi Tk frontend."""
+"""! @brief HOME-screen assembly for the integrated orcUi Tk frontend."""
 
 from __future__ import annotations
 
@@ -46,7 +46,22 @@ def build_home_screen(
     radar_enabled: Callable[[], bool] = lambda: False,
     on_radar_toggle: Callable[[bool], None] | None = None,
 ) -> tuple[HomeMapPanel, ContextRail]:
-    """Build HOME content and return the stateful child widgets."""
+    """! @brief Build HOME content and return the stateful child widgets.
+    @param parent Tk widget that owns the new child.
+    @param map_request_handler Sink for semantic map camera and gesture requests.
+    @param theme Current UI theme used for rendering.
+    @param vehicle_state Vehicle telemetry snapshot already transformed for presentation.
+    @param trip_state Trip telemetry already transformed for presentation.
+    @param position_state Immutable position telemetry already prepared for display.
+    @param attitude_state Immutable orientation telemetry already prepared for display.
+    @param on_expand_context Open the full view of the selected dashboard context page.
+    @param radio_factory Factory creating the Home radio presentation.
+    @param media_factory Factory creating Home media presentation.
+    @param visualizer_factory Optional factory creating Home's visualizer widget.
+    @param radar_enabled Whether radar overlay is enabled at construction.
+    @param on_radar_toggle Callback handling the radar toggle request from the map controls.
+    @return The stateful child widgets.
+    """
     ui = theme.ui
     parent.grid_columnconfigure(0, weight=1)
     parent.grid_columnconfigure(1, weight=0, minsize=ContextRail.WIDTH)
@@ -104,7 +119,7 @@ def build_home_screen(
 
 
 class HomeScreen(TkScreen):
-    """Own the HOME destination and its transient Tk presentation."""
+    """! @brief Own the HOME destination and its transient Tk presentation."""
 
     SCREEN_ID = ScreenId("HOME")
 
@@ -122,6 +137,20 @@ class HomeScreen(TkScreen):
         on_radar_toggle: Callable[[bool], None] | None = None,
         refresh_radar: Callable[[], None] | None = None,
     ) -> None:
+        """! @brief Bind Home screen dependencies and retain presentation across visits.
+        @param self Instance of HomeScreen.
+        @param host Local service host or address.
+        @param map_runtime Runtime that owns map renderer lifecycle.
+        @param map_request_handler Sink for semantic map camera and gesture requests.
+        @param theme_bundle Current palette and theme assets.
+        @param presentation Application presentation state or binding used by the composed view.
+        @param telemetry_profile_request Optional callback requesting the profile for the active
+            screen.
+        @param on_expand_context Open the full view of the selected dashboard context page.
+        @param radar_enabled Whether radar overlay is enabled at construction.
+        @param on_radar_toggle Callback handling the radar toggle request from the map controls.
+        @param refresh_radar Callback requesting fresh radar imagery.
+        """
         super().__init__(self.SCREEN_ID)
         self._host = host
         self._map_runtime = map_runtime
@@ -146,12 +175,20 @@ class HomeScreen(TkScreen):
 
     @property
     def context_rail(self) -> ContextRail | None:
-        """Return the active HOME context rail, when HOME is displayed."""
+        """! @brief Return the active HOME context rail, when HOME is displayed.
+        @param self Instance of HomeScreen.
+        @return The active HOME context rail, when HOME is displayed.
+        """
         return self._context_rail
 
     def set_calendar_factory(
         self, factory: Callable[[tk.Misc], tk.Widget], monitor: AppointmentMonitorIf
     ) -> None:
+        """! @brief Bind the Home calendar factory and upcoming-appointment monitor.
+        @param self Instance of HomeScreen.
+        @param factory Factory creating the object or widget used by this feature.
+        @param monitor Appointment monitor bound to the calendar view.
+        """
         self._appointment_monitor = monitor
         self._calendar_factory = factory
 
@@ -159,30 +196,46 @@ class HomeScreen(TkScreen):
         self,
         factory: Callable[[tk.Misc], tk.Widget] | None,
     ) -> None:
-        """Install the radio-owned HOME presentation factory."""
+        """! @brief Install the radio-owned HOME presentation factory.
+        @param self Instance of HomeScreen.
+        @param factory Factory creating the object or widget used by this feature.
+        """
         self._radio_factory = factory
 
     def set_media_factory(
         self,
         factory: Callable[[tk.Misc], tk.Widget] | None,
     ) -> None:
-        """Install the media-owned HOME presentation factory."""
+        """! @brief Install the media-owned HOME presentation factory.
+        @param self Instance of HomeScreen.
+        @param factory Factory creating the object or widget used by this feature.
+        """
         self._media_factory = factory
 
     def set_visualizer_factory(
         self,
         factory: Callable[[tk.Misc], tk.Widget] | None,
     ) -> None:
+        """! @brief Bind the optional visualizer widget factory for Home.
+        @param self Instance of HomeScreen.
+        @param factory Factory creating the object or widget used by this feature.
+        """
         self._visualizer_factory = factory
 
     def apply_vehicle_state(self, state: VehiclePresentationState) -> None:
-        """Refresh the mounted HOME vehicle summary."""
+        """! @brief Refresh the mounted HOME vehicle summary.
+        @param self Instance of HomeScreen.
+        @param state Immutable vehicle telemetry already prepared for display.
+        """
         context = self._context_rail
         if context is not None and context.winfo_exists():
             context.update_vehicle_state(state)
 
     def set_road_speed_limit(self, state: RoadSpeedLimitState) -> None:
-        """Retain the latest limit even while the Home widgets are unmounted."""
+        """! @brief Retain the latest limit even while the Home widgets are unmounted.
+        @param self Instance of HomeScreen.
+        @param state Immutable road limit in metres per second and road name.
+        """
         self._road_speed_limit = state
         self._apply_road_speed_limit()
 
@@ -192,25 +245,36 @@ class HomeScreen(TkScreen):
             context.set_road_speed_limit(self._road_speed_limit)
 
     def apply_trip_state(self, state: TripPresentationState) -> None:
-        """Refresh the mounted HOME trip summary."""
+        """! @brief Refresh the mounted HOME trip summary.
+        @param self Instance of HomeScreen.
+        @param state Immutable trip telemetry already prepared for display.
+        """
         context = self._context_rail
         if context is not None and context.winfo_exists():
             context.update_trip_state(state)
 
     def apply_position_state(self, state: PositionPresentationState) -> None:
-        """Refresh the mounted HOME position summary."""
+        """! @brief Refresh the mounted HOME position summary.
+        @param self Instance of HomeScreen.
+        @param state Immutable position telemetry already prepared for display.
+        """
         context = self._context_rail
         if context is not None and context.winfo_exists():
             context.update_position_state(state)
 
     def apply_attitude_state(self, state: AttitudePresentationState) -> None:
-        """Refresh the mounted HOME attitude summary."""
+        """! @brief Refresh the mounted HOME attitude summary.
+        @param self Instance of HomeScreen.
+        @param state Immutable orientation telemetry already prepared for display.
+        """
         context = self._context_rail
         if context is not None and context.winfo_exists():
             context.update_attitude_state(state)
 
     def show(self) -> None:
-        """Build HOME content and start its embedded map renderer."""
+        """! @brief Build HOME content and start its embedded map renderer.
+        @param self Instance of HomeScreen.
+        """
         self._remember_context()
         self._host.activate_screen(self)
         self._host.clear_screen_content()
@@ -250,7 +314,9 @@ class HomeScreen(TkScreen):
                 self._host.schedule_ui_callback(delay_ms, self._refresh_map_radar)
 
     def hide(self) -> None:
-        """Stop transient HOME resources when navigating away."""
+        """! @brief Stop transient HOME resources when navigating away.
+        @param self Instance of HomeScreen.
+        """
         self._remember_context()
         self._map_runtime.stop()
         self._map_panel = None
@@ -262,7 +328,9 @@ class HomeScreen(TkScreen):
             self._context_selection = context.selection()
 
     def refresh_radar_state(self) -> None:
-        """Refresh the mounted Home toggle after shared radar-state changes."""
+        """! @brief Refresh the mounted Home toggle after shared radar-state changes.
+        @param self Instance of HomeScreen.
+        """
         panel = self._map_panel
         if panel is not None and panel.winfo_exists():
             panel._render_radar_state()

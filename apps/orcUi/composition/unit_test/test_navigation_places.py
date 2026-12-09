@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Composition owns shared stores and fresh, independently closed search sessions."""
+"""! @brief Composition owns shared stores and fresh, independently closed search sessions."""
 
 from unittest.mock import Mock, patch
 
@@ -12,6 +12,9 @@ from apps.orcUi.composition.navigation_places import NavigationPlacesFactory
 
 @pytest.mark.parametrize("terrain", [False, True])
 def test_panera_marker_reopens_after_real_session_close_and_factory_remount(terrain):
+    """! @brief Verify that panera marker reopens after real session close and factory remount.
+    @param terrain Whether the place request is exercised with terrain active.
+    """
     from controllers.poi.poi_search_controller import PoiSearchController
     from protocols.map_renderer.map_poi_source import RawMapClick
     from ui.navigation import GeoPoint
@@ -70,6 +73,7 @@ def test_panera_marker_reopens_after_real_session_close_and_factory_remount(terr
 
 
 def test_factory_creates_fresh_sessions_and_closes_all_remaining_sources():
+    """! @brief Verify that factory creates fresh sessions and closes all remaining sources."""
     searches = [Mock(), Mock()]
     factory = NavigationPlacesFactory(
         favorites=Mock(), actions=Mock(), search_factory=Mock(side_effect=searches)
@@ -87,6 +91,7 @@ def test_factory_creates_fresh_sessions_and_closes_all_remaining_sources():
 
 
 def test_factory_continues_cleanup_if_one_source_fails():
+    """! @brief Verify that factory continues cleanup if one source fails."""
     searches = [Mock(), Mock()]
     searches[0].close.side_effect = RuntimeError("source failed")
     factory = NavigationPlacesFactory(
@@ -101,6 +106,9 @@ def test_factory_continues_cleanup_if_one_source_fails():
 
 
 def test_remount_reloads_saved_places_updated_by_another_store(tmp_path):
+    """! @brief Verify that remount reloads saved places updated by another store.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     from controllers.cache import PersistentCache
     from controllers.navigation.map_favorites import MapFavorites
     from ui.navigation import GeoPoint
@@ -121,6 +129,7 @@ def test_remount_reloads_saved_places_updated_by_another_store(tmp_path):
 
 
 def test_default_local_3d_action_uses_composition_injected_embedding():
+    """! @brief Verify that default local 3d action uses composition injected embedding."""
     from types import SimpleNamespace
 
     from ui.navigation import GeoPoint

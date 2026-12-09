@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Presentation model for automotive trip telemetry shown by orcUi."""
+"""! @brief Presentation model for automotive trip telemetry shown by orcUi."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ GALLONS_PER_CUBIC_METRE = 264.1720523581484
 
 @dataclass(frozen=True, slots=True)
 class TripPresentationState:
-    """Trip telemetry converted into driver-facing units."""
+    """! @brief Trip telemetry converted into driver-facing units."""
 
     status: str = "idle"
     distance_miles: float = 0.0
@@ -39,10 +39,14 @@ class TripPresentationState:
 
 
 class TripPresenter:
-    """Convert the SI-normalized trip contract for cockpit display."""
+    """! @brief Convert the SI-normalized trip contract for cockpit display."""
 
     @staticmethod
     def present(state: TripStateData) -> TripPresentationState:
+        """! @brief Convert normalized trip measurements into the presentation's display units.
+        @param state Current TripStateData snapshot.
+        @return Trip display snapshot with converted distance, speed, and fuel measurements.
+        """
         economy_mpg = None
         if (
             state.average_fuel_consumption_m3_per_m is not None

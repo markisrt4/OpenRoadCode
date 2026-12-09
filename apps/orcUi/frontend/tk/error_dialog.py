@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Application-owned error dialog independent of embedded native surfaces."""
+"""! @brief Application-owned error dialog independent of embedded native surfaces."""
 
 from __future__ import annotations
 
@@ -11,9 +11,14 @@ from ui.ui_widget import UiWidget
 
 
 class ShellPopup(UiWidget):
-    """Own a themed, borderless ORC popup above the application window."""
+    """! @brief Own a themed, borderless ORC popup above the application window."""
 
     def __init__(self, root: tk.Misc, theme: Callable[[], ThemeBundle]) -> None:
+        """! @brief Bind popup ownership to the Tk root and runtime theme.
+        @param self Instance of ShellPopup.
+        @param root Tk root that owns the application window.
+        @param theme Current UI theme used for rendering.
+        """
         self._root = root
         self._theme = theme
         self._window: tk.Toplevel | None = None
@@ -33,6 +38,9 @@ class ShellPopup(UiWidget):
         return window
 
     def dismiss(self) -> None:
+        """! @brief Clear the current popup reference and destroy the open window.
+        @param self Instance of ShellPopup.
+        """
         window = self._window
         self._window = None
         if window is not None and window.winfo_exists():
@@ -40,9 +48,14 @@ class ShellPopup(UiWidget):
 
 
 class ErrorDialog(ShellPopup):
-    """Display a single non-blocking, dismissible error window."""
+    """! @brief Display a single non-blocking, dismissible error window."""
 
     def show(self, title: str, message: str) -> None:
+        """! @brief Create a themed popup containing the supplied error message.
+        @param self Instance of ErrorDialog.
+        @param title Title displayed to the user.
+        @param message Human-readable message shown or logged by the caller.
+        """
         ui = self._theme().ui
         window = self._open(title or "OpenRoadCode error")
         width = min(840, int(self._root.winfo_screenwidth() * 0.85))

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Application-level ownership for ORC media services.
+"""! @brief Application-level ownership for ORC media services.
 
 This module owns the lifecycle of media services shared by ORC screens while
 portable Spotify behavior lives below the application package.
@@ -23,9 +23,14 @@ LOGGER = logging.getLogger("media.lifecycle")
 
 
 class MediaApplicationService:
-    """Own long-lived media services shared by ORC UI screens."""
+    """! @brief Own long-lived media services shared by ORC UI screens."""
 
     def __init__(self, spotify_controller: SpotifyControllerIf) -> None:
+        """! @brief Build the shared Spotify media service with startup rollback for owned
+            resources.
+        @param self Instance of MediaApplicationService.
+        @param spotify_controller Controller providing shared Spotify state and operations.
+        """
         with ResourceCleanup() as cleanup:
             self._spotify = SpotifyStateService(spotify_controller)
             cleanup.callback(self._spotify.close)
@@ -35,16 +40,24 @@ class MediaApplicationService:
 
     @property
     def spotify(self) -> SpotifyStateService:
-        """Return the shared Spotify state/control service."""
+        """! @brief Return the shared Spotify state/control service.
+        @param self Instance of MediaApplicationService.
+        @return The shared Spotify state/control service.
+        """
         return self._spotify
 
     @property
     def spotify_local_player(self) -> SpotifyLocalPlayer:
-        """Return the shared local Spotify Connect player lifecycle."""
+        """! @brief Return the shared local Spotify Connect player lifecycle.
+        @param self Instance of MediaApplicationService.
+        @return The shared local Spotify Connect player lifecycle.
+        """
         return self._spotify_local_player
 
     def start(self) -> None:
-        """Start background media services once."""
+        """! @brief Start background media services once.
+        @param self Instance of MediaApplicationService.
+        """
         if self._started:
             return
         if os.environ.get("ORC_NO_SPOTIFY") == "1":
@@ -65,7 +78,9 @@ class MediaApplicationService:
         event(LOGGER, logging.INFO, "media.started", "Media services started")
 
     def close(self) -> None:
-        """Stop all media-owned background activity and browser playback."""
+        """! @brief Stop all media-owned background activity and browser playback.
+        @param self Instance of MediaApplicationService.
+        """
         started = self._started
         try:
             try:

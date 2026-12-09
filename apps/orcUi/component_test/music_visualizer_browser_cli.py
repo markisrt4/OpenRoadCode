@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
-"""Exercise actual embedded Chromium choices and audio using a synthetic microphone.
+"""! @brief Exercise actual embedded Chromium choices and audio using a synthetic microphone.
 
 Requires an X11 session, Chromium, xdotool, and optional Python playwright.
 Run: python -m apps.orcUi.component_test.music_visualizer_browser_cli
@@ -16,7 +16,10 @@ from tempfile import TemporaryDirectory
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    """! @brief Run the embedded Chromium component exercise using a generated PCM source."""
+    parser = argparse.ArgumentParser(
+        description=__doc__.removeprefix("! @brief ") if __doc__ else None
+    )
     parser.add_argument("--software-rendering", action="store_true")
     parser.add_argument(
         "--no-sandbox",

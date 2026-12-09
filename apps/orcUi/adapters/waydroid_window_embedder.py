@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Recover missed nested-Weston output resizes without blocking the UI."""
+"""! @brief Recover missed nested-Weston output resizes without blocking the UI."""
 
 import subprocess
 from threading import Event, RLock, Thread
@@ -9,14 +9,23 @@ from frontends.x11.x11_window_embedder import X11WindowEmbedder
 
 
 class WaydroidWindowEmbedder(X11WindowEmbedder):
-    """Verify Android's output, since an X11 resize alone is not an acknowledgement."""
+    """! @brief Verify Android's output, since an X11 resize alone is not an acknowledgement."""
 
     def __init__(self):
+        """! @brief Initialize synchronization and cancellation for deferred output resizes.
+        @param self Instance of WaydroidWindowEmbedder.
+        """
         super().__init__()
         self._resize_lock = RLock()
         self._resize_cancel = Event()
 
     def resize(self, width, height):
+        """! @brief Resize the X11 child immediately and schedule output verification for the
+            latest size.
+        @param self Instance of WaydroidWindowEmbedder.
+        @param width Requested viewport width in pixels.
+        @param height Requested viewport height in pixels, before vertical cropping.
+        """
         with self._resize_lock:
             self._resize_cancel.set()
             cancelled = self._resize_cancel = Event()
@@ -67,11 +76,18 @@ class WaydroidWindowEmbedder(X11WindowEmbedder):
                 super().resize(*target)
 
     def clear(self):
+        """! @brief Cancel any pending verification and clear the X11 embedding.
+        @param self Instance of WaydroidWindowEmbedder.
+        """
         with self._resize_lock:
             self._resize_cancel.set()
             super().clear()
 
     def detach(self, parent_window_id):
+        """! @brief Cancel output verification before returning the borrowed window to its parent.
+        @param self Instance of WaydroidWindowEmbedder.
+        @param parent_window_id X11 identifier of the parent to restore.
+        """
         with self._resize_lock:
             self._resize_cancel.set()
             super().detach(parent_window_id)

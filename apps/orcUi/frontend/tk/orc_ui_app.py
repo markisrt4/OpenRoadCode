@@ -1,11 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Integrated OpenRoadCode automotive application shell."""
+"""! @brief Integrated OpenRoadCode automotive application shell."""
 
 from __future__ import annotations
 
-import os
-import signal
 import tkinter as tk
 from collections.abc import Callable
 
@@ -15,8 +13,7 @@ from apps.orcUi.notification_dispatcher import NotificationDispatcher
 from apps.orcUi.orc_theme import toggle
 from apps.orcUi.performance_status import PerformanceStatus
 from apps.orcUi.theme_runtime import theme_bundle
-from common.host_config import installed_target, orcui_borderless_default, orcui_fullscreen_default
-from common.resource_cleanup import ResourceCleanup, close_resources
+from common.resource_cleanup import ResourceCleanup
 from frontends.common.ui_callback_queue import UiCallbackQueue
 from ui.notification_if import Notification
 from ui.radio import AircraftMenuRequestHandlerIf, AircraftMenuUiState
@@ -34,14 +31,22 @@ from .performance_overlay import PerformanceOverlay
 from .power_dialog import PowerDialog
 from .screen_builders import build_placeholder
 from .shell_construction import build_shell, format_volume, toggle_shell_theme
-from .shell_metrics import TARGET_GEOMETRY, TARGET_HEIGHT, TARGET_WIDTH
+from .shell_lifecycle import configure_window, restore_window_decorations, run_shell, shutdown_shell
+from .shell_navigation import (
+    activate_shell_screen,
+    add_navigation_destination,
+    deactivate_shell_screen,
+    navigate_shell,
+    register_shell_screen,
+    set_shell_title,
+)
 from .shell_view import OrcUiShellView
 from .software_update_dialog import SoftwareUpdateDialog
 from .ui_callback_mixin import UiCallbackMixin
 
 
 class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
-    """Own the integrated Tk application shell."""
+    """! @brief Own the Tk shell, active screen lifecycle, and UI-thread callbacks."""
 
     def __init__(
         self,
@@ -50,6 +55,11 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
         online_mode: OnlineModeIf | None = None,
         application_name: str = "OpenRoadCode",
     ) -> None:
+        """! @brief Create the Tk root, chrome, dialogs, and UI callback queue. @param self Shell.
+        @param lifecycle_handler Receives restart and power-off requests.
+        @param online_mode Optional source of the active online policy.
+        @param application_name Base window title.
+        """
         self._lifecycle_handler = lifecycle_handler
         self._application_name = application_name
         self._theme_mode = ThemeMode.DARK
@@ -73,27 +83,8 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
         with ResourceCleanup() as cleanup:
             cleanup.callback(self.shutdown)
             self._root.title(self._application_name)
-            target = installed_target()
-            fullscreen = orcui_fullscreen_default()
-            self._borderless = orcui_borderless_default() and not fullscreen
-            screen_width = self._root.winfo_screenwidth()
-            screen_height = self._root.winfo_screenheight()
-            default_geometry = "1024x600" if target == "termux" else TARGET_GEOMETRY
-            if target != "termux":
-                default_geometry = (
-                    f"{min(TARGET_WIDTH, screen_width)}x{min(TARGET_HEIGHT, screen_height)}"
-                )
-            geometry = os.environ.get("ORCUI_GEOMETRY", default_geometry)
-            if fullscreen:
-                self._root.attributes("-fullscreen", True)
-            else:
-                self._root.geometry(geometry)
-                self._root.resizable(True, True)
-                if target != "termux":
-                    self._root.minsize(min(800, screen_width), min(480, screen_height))
-                if self._borderless:
-                    self._root.overrideredirect(True)
-                    self._root.bind("<Escape>", self._restore_window_decorations)
+            self._borderless: bool
+            configure_window(self)
             self._root.configure(bg=ui.background)
             self._adsb_enabled = False
             self._adsb_simulation = False
@@ -104,6 +95,7 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
             self._initial_destination: str | None = None
             self._nav_items: list[str] = []
             self._screen_registry: dict[str, ScreenUiIf] = {}
+            self._screen_navigation_labels: dict[str, str]
             self._content: tk.Frame
             self._volume_percent: float | None = None
             self._volume_muted: bool | None = None
@@ -125,7 +117,9 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
             cleanup.release()
 
     def set_connectivity_handler(self, handler: Callable[[], None]) -> None:
-        """Bind semantic toggle. @param handler Request callback."""
+        """! @brief Bind the shell's online-mode toggle. @param self Shell.
+        @param handler Semantic toggle callback.
+        """
         self._connectivity_toggle = handler
 
     def _toggle_online_mode(self) -> None:
@@ -133,7 +127,10 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
             self._connectivity_toggle()
 
     def set_online_status(self, online: bool, reachable: bool | None) -> None:
-        """Present mode. @param online Effective mode. @param reachable Internet observation."""
+        """! @brief Paint connectivity and update the weather online policy. @param self Shell.
+        @param online Effective online policy.
+        @param reachable Internet reachability, or None while unknown.
+        """
         self._internet_status = reachable
         if self._shell is not None:
             self._shell.set_online_status(online, reachable)
@@ -141,68 +138,86 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
 
     @property
     def theme_mode(self) -> ThemeMode:
+        """! @brief Expose the active shell theme. @param self Shell.
+        @return Current light or dark mode.
+        """
         return self._theme_mode
 
     @property
     def screen_parent(self) -> tk.Misc:
+        """! @brief Expose the screen container. @param self Shell.
+        @return Tk host that owns the active screen widgets.
+        """
         return self._content
 
-    def set_theme_change_handler(
-        self,
-        handler: Callable[[ThemeMode], None] | None,
-    ) -> None:
-        """Connect semantic theme changes to composition-owned consumers."""
+    def set_theme_change_handler(self, handler: Callable[[ThemeMode], None] | None) -> None:
+        """! @brief Connect theme changes to composition-owned consumers. @param self Shell.
+        @param handler Receiver of the new mode, or None to clear it.
+        """
         self._theme_change_handler = handler
 
     def set_settings_action(self, action: Callable[[], None]) -> None:
-        """Connect the shell settings control to composition-owned navigation."""
+        """! @brief Connect the settings control to composition-owned navigation. @param self Shell.
+        @param action Callback invoked when settings is requested.
+        """
         self._settings_action = action
 
     def bind_bluetooth_settings(self, action: Callable[[], None]) -> Callable[[bool], None]:
+        """! @brief Connect the Bluetooth settings action. @param self Shell.
+        @param action Callback invoked by the Bluetooth control.
+        @return Callback accepting Bluetooth connection updates.
+        @exception RuntimeError If the shell has not been built.
+        """
         if self._shell is None:
             raise RuntimeError("Shell must be built before binding Bluetooth settings")
         self._shell.bind_bluetooth_settings(action)
         return self._shell.set_bluetooth_connected
 
-    def set_volume_request_handler(
-        self,
-        handler: VolumeRequestHandlerIf | None,
-    ) -> None:
-        """Connect the shell volume controls to a semantic request handler."""
+    def set_volume_request_handler(self, handler: VolumeRequestHandlerIf | None) -> None:
+        """! @brief Connect shell volume controls to semantic requests. @param self Shell.
+        @param handler Volume request receiver, or None to clear it.
+        """
         self._volume_request_handler = handler
 
     def set_volume(self, volume_percent: float | None) -> None:
-        """Display normalized system volume state in the shell."""
+        """! @brief Display normalized system volume. @param self Shell.
+        @param volume_percent Percent clamped to 0–100, or None when unknown.
+        """
         self._volume_percent = (
             None if volume_percent is None else max(0.0, min(100.0, volume_percent))
         )
         self._paint_volume()
 
     def set_muted(self, muted: bool | None) -> None:
-        """Display system mute state in the shell."""
+        """! @brief Display system mute state. @param self Shell.
+        @param muted Mute state, or None when unknown.
+        """
         self._volume_muted = muted
         self._paint_volume()
 
     def set_initial_destination(self, label: str) -> None:
-        """Select the composition-owned destination shown when the shell starts."""
+        """! @brief Select the composition-owned startup destination. @param self Shell.
+        @param label Destination name, stripped and uppercased.
+        @exception ValueError If the normalized label is empty.
+        """
         destination = label.strip().upper()
         if not destination:
             raise ValueError("Initial destination must not be empty")
         self._initial_destination = destination
 
     def register_navigation_destination(self, label: str, *, before: str | None = None) -> None:
-        """Add a shell navigation destination without requiring a screen."""
-        nav_label = label.strip().upper()
-        if not nav_label:
-            raise ValueError("Navigation label must not be empty")
-        if nav_label not in self._nav_items:
-            if before is not None and before in self._nav_items:
-                self._nav_items.insert(self._nav_items.index(before), nav_label)
-            else:
-                self._nav_items.append(nav_label)
-        self._rebuild_side_nav()
+        """! @brief Add a sidebar destination independently of screen registration.
+        @param self Shell. @param label Nonempty destination label, stripped and uppercased.
+        @param before Existing sidebar label before which to insert.
+        @exception ValueError If the normalized label is empty.
+        """
+        add_navigation_destination(self, label, before)
 
     def register_navigation_action(self, label: str, action: Callable[[], None]) -> None:
+        """! @brief Bind an action to a normalized sidebar label. @param self Shell.
+        @param label Sidebar label, stripped and uppercased.
+        @param action Callback used in place of standard screen navigation.
+        """
         if not hasattr(self, "_navigation_actions"):
             self._navigation_actions = {}
         self._navigation_actions[label.strip().upper()] = action
@@ -223,90 +238,86 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
         show_in_navigation: bool = True,
         navigation_label: str | None = None,
     ) -> None:
-        nav_label = label.strip().upper()
-        if not nav_label:
-            raise ValueError("Screen navigation label must not be empty")
-        self._screen_registry[nav_label] = screen
-        if not hasattr(self, "_screen_navigation_labels"):
-            self._screen_navigation_labels = {}
-        self._screen_navigation_labels[nav_label] = navigation_label or nav_label
-        if show_in_navigation:
-            self.register_navigation_destination(navigation_label or nav_label, before=before)
+        """! @brief Register a screen and optionally add it to the sidebar. @param self Shell.
+        @param label Nonempty destination name, stripped and uppercased.
+        @param screen Screen with show and hide lifecycle methods.
+        @param before Existing sidebar label before which to insert.
+        @param show_in_navigation Whether to add a sidebar entry.
+        @param navigation_label Optional sidebar label separate from the screen key.
+        @exception ValueError If the normalized screen label is empty.
+        """
+        register_shell_screen(self, label, screen, before, show_in_navigation, navigation_label)
 
     def navigate_to(self, name: str) -> None:
-        """Show a registered screen or built-in shell destination."""
-        nav_name = name.strip().upper()
-        if not nav_name:
-            raise ValueError("Navigation destination must not be empty")
-        if nav_name == "DIAGNOSTICS" and self._active_nav != "DIAGNOSTICS":
-            self._diagnostics_return = self._active_nav or "HOME"
-        self.set_screen_status("")
-        if self._shell is not None:
-            self._shell.set_back_action(None)
-        self._active_nav = nav_name
-        self._paint_nav()
-        screen = self._screen_registry.get(nav_name)
-        if screen is not None:
-            screen.show()
-            return
-        self._deactivate_active_screen()
-        self._show_placeholder(nav_name)
+        """! @brief Show a registered screen or a placeholder and reset prior screen chrome.
+        @param self Shell. @param name Destination, stripped and uppercased.
+        @exception ValueError If the normalized destination is empty.
+        """
+        navigate_shell(self, name)
 
     def close_diagnostics(self) -> None:
-        """Return to the destination that opened Diagnostics."""
+        """! @brief Return to the destination that opened Diagnostics. @param self Shell."""
         self.navigate_to(self._diagnostics_return)
 
     def _toggle_performance_overlay(self, _event: tk.Event[tk.Misc] | None = None) -> None:
         self._performance_overlay.set_visible(not self._performance_overlay.visible)
 
     def update_performance_overlay(self, snapshot: SystemDiagnosticsSnapshot) -> None:
+        """! @brief Forward diagnostics to the performance overlay. @param self Shell.
+        @param snapshot Latest system diagnostics measurements.
+        """
         self._performance_overlay.update(snapshot)
 
     def performance_overlay_enabled(self) -> bool:
+        """! @brief Read the overlay state. @param self Shell.
+        @return True when the performance overlay is visible.
+        """
         return bool(self._performance_overlay.visible)
 
     def set_performance_overlay_enabled(self, enabled: bool) -> None:
+        """! @brief Set performance overlay visibility. @param self Shell.
+        @param enabled Whether to show the overlay.
+        """
         self._performance_overlay.set_visible(enabled)
 
     def toggle_performance_overlay(self) -> None:
+        """! @brief Invert performance overlay visibility. @param self Shell."""
         self._toggle_performance_overlay()
 
     def set_performance_status(self, status: PerformanceStatus) -> None:
-        """Present computing-unit health in persistent shell chrome."""
+        """! @brief Present computing-unit health in persistent chrome. @param self Shell.
+        @param status Latest aggregated performance state.
+        """
         if self._shell is not None:
             self._shell.set_performance_status(status)
 
     def set_position_state(self, state: PositionPresentationState) -> None:
-        """Present semantic vehicle-position availability in shell chrome."""
+        """! @brief Present vehicle-position availability in persistent chrome. @param self Shell.
+        @param state Live, cached, or unavailable position state.
+        """
         if self._shell is not None:
             self._shell.set_position_state(state)
 
     def activate_screen(self, screen: ScreenUiIf) -> None:
-        previous = self._active_screen
-        if previous is screen:
-            return
-        if previous is not None:
-            previous.hide()
-        if self._shell is not None:
-            self._shell.set_back_action(None)
-        self._active_screen = screen
+        """! @brief Hide the previous screen and clear its back action. @param self Shell.
+        @param screen Screen to make active. Re-selecting it has no effect.
+        """
+        activate_shell_screen(self, screen)
 
     def clear_screen_content(self) -> None:
+        """! @brief Destroy the widgets in the shared screen container. @param self Shell."""
         self._clear_content()
 
     def set_screen_title(self, title: str) -> None:
-        title = title.strip()
-        base = getattr(self, "_application_name", "OpenRoadCode")
-        self._root.title(base if not title else f"{base} | {title}")
-        if self._shell is not None:
-            leaf = title.upper()
-            labels = getattr(self, "_screen_navigation_labels", {})
-            current = labels.get(self._active_nav, self._active_nav)
-            parts = (current, leaf) if leaf and leaf != self._active_nav else (current,)
-            self._shell.set_breadcrumb(*parts)
+        """! @brief Update the window title and mounted breadcrumb. @param self Shell.
+        @param title Screen title, or empty to use the application title.
+        """
+        set_shell_title(self, title)
 
     def set_screen_back_action(self, action: Callable[[], None]) -> None:
-        """Show the active screen's semantic back action in persistent chrome."""
+        """! @brief Show the active screen's back action in persistent chrome. @param self Shell.
+        @param action Semantic callback for navigating back.
+        """
         if self._shell is not None:
             self._shell.set_back_action(action)
 
@@ -315,46 +326,35 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
         self._error_dialog.show(notification.title, notification.message)
 
     def show_error(self, title: str, message: str) -> None:
-        """Present a shell-level error without painting over native content."""
+        """! @brief Present an error outside the embedded viewport. @param self Shell.
+        @param title Dialog title. @param message Dialog body.
+        """
         self._error_dialog.show(title, message)
 
     def offer_software_update(self, revision: str, on_accept: Callable[[], None]) -> None:
-        """Present an available ORC checkout update for user approval."""
+        """! @brief Present a checkout update for user approval. @param self Shell.
+        @param revision Available ORC revision.
+        @param on_accept Callback invoked when the user approves.
+        """
         self._software_update_dialog.show(revision, on_accept)
 
     def set_screen_status(self, message: str) -> None:
+        """! @brief Forward status text to mounted chrome. @param self Shell.
+        @param message New status line, or empty to clear.
+        """
         if self._shell is not None:
             self._shell.set_status(message)
 
     def run(self, *, on_ui_ready: Callable[[], None] | None = None) -> None:
-        old_signal_handler = signal.getsignal(signal.SIGINT)
-
-        def restore_signal_handler() -> None:
-            signal.signal(signal.SIGINT, old_signal_handler)
-
-        with ResourceCleanup() as cleanup:
-            cleanup.callback(self.shutdown)
-            cleanup.callback(restore_signal_handler)
-            try:
-                self._root.protocol("WM_DELETE_WINDOW", self._on_close)
-                signal.signal(signal.SIGINT, self._on_sigint)
-                if self._initial_destination is None:
-                    raise RuntimeError("Initial navigation destination is not configured")
-                self.navigate_to(self._initial_destination)
-                if on_ui_ready is not None:
-                    self._root.after_idle(on_ui_ready)
-                self._root.mainloop()
-            except KeyboardInterrupt:
-                pass
+        """! @brief Run Tk on the main thread and restore the prior SIGINT handler at shutdown.
+        @param self Shell. @param on_ui_ready Optional idle callback after initial navigation.
+        @exception RuntimeError If a startup destination has not been configured.
+        """
+        run_shell(self, on_ui_ready)
 
     def _restore_window_decorations(self, _event: object | None = None) -> None:
         """Leave borderless mode without closing the ORC process."""
-        if not self._borderless:
-            return
-        self._borderless = False
-        self._root.overrideredirect(False)
-        self._root.resizable(True, True)
-        self._root.minsize(TARGET_WIDTH, TARGET_HEIGHT)
+        restore_window_decorations(self)
 
     def _on_sigint(self, _signum: int, _frame: object) -> None:
         self._root.after_idle(self._shutdown)
@@ -363,26 +363,18 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
         self.shutdown()
 
     def shutdown(self) -> None:
-        """Reject queued work and attempt all frontend cleanup once on its thread."""
-        if self._closing:
-            return
-        self._closing = True
-        self._callback_queue.close()
-        active_screen, self._active_screen = self._active_screen, None
-        callbacks = tuple(self._ui_callbacks)
-        close_resources(
-            *(lambda token=token: self.cancel_ui_callback(token) for token in callbacks),
-            *([active_screen.hide] if active_screen is not None else []),
-            *([self._power_dialog.close] if self._power_dialog is not None else []),
-            *([self._shell.close] if self._shell is not None else []),
-            self._performance_overlay.close,
-            self._destroy_root,
-        )
+        """! @brief Reject queued work and attempt all frontend cleanup once on its thread.
+        @param self Shell.
+        """
+        shutdown_shell(self)
 
     def _destroy_root(self) -> None:
         destroy_display_root(self._root)
 
     def handle_screen_action(self, action: UiAction) -> None:
+        """! @brief Forward an action to the active screen while the shell is open.
+        @param self Shell. @param action Semantic UI action.
+        """
         if not self._closing and self._active_screen is not None:
             self._active_screen.handle_ui_action(action)
 
@@ -390,16 +382,23 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
         build_shell(self, OrcUiShellView)
 
     def set_weather_status(self, text: str) -> None:
-        """Display current Weather summary in persistent shell chrome."""
+        """! @brief Display the current weather summary in persistent chrome. @param self Shell.
+        @param text Formatted summary from the weather presentation layer.
+        """
         if self._shell is not None:
             self._shell.set_weather_status(text)
 
     def present_weather_alert(self, alert: WeatherAlertUiEvent | None) -> None:
-        """Forward shell-level Weather alert state to persistent chrome."""
+        """! @brief Forward weather alert state to persistent chrome. @param self Shell.
+        @param alert Alert to show, or None to clear it.
+        """
         if self._shell is not None:
             self._shell.show_weather_alert(alert)
 
     def set_breadcrumb(self, *parts: str) -> None:
+        """! @brief Forward breadcrumb segments to mounted chrome. @param self Shell.
+        @param parts Destination and optional nested labels.
+        """
         if self._shell is not None:
             self._shell.set_breadcrumb(*parts)
 
@@ -408,6 +407,9 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
             self._shell.rebuild_navigation()
 
     def set_aircraft_request_handler(self, handler: AircraftMenuRequestHandlerIf | None) -> None:
+        """! @brief Retain the aircraft handler and bind it to mounted chrome. @param self Shell.
+        @param handler Aircraft-menu request receiver, or None to clear it.
+        """
         self._aircraft_handler = handler
         if self._shell is not None:
             self._shell.set_aircraft_request_handler(handler)
@@ -415,6 +417,11 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
     def set_adsb_state(
         self, *, enabled: bool, aircraft_count: int = 0, simulation: bool = False
     ) -> None:
+        """! @brief Retain ADS-B state and forward it to mounted chrome. @param self Shell.
+        @param enabled Whether the receiver is enabled.
+        @param aircraft_count Tracked aircraft count, clamped to zero or greater.
+        @param simulation Whether the displayed traffic is simulated.
+        """
         self._adsb_enabled = bool(enabled)
         self._adsb_simulation = simulation
         self._aircraft_count = max(0, int(aircraft_count))
@@ -460,7 +467,8 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
         self._shutdown()
 
     def show_power_dialog(self) -> None:
-        """Open the shell's power dialog from a semantic UI request."""
+        """! @brief Open the power dialog if the shell is ready and still open. @param self Shell.
+        """
         if not self._closing and self._power_dialog is not None:
             self._power_dialog.show()
 
@@ -472,14 +480,7 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
         toggle_shell_theme(self, toggle, theme_bundle)
 
     def _deactivate_active_screen(self) -> None:
-        active_screen = self._active_screen
-        self._active_screen = None
-        if active_screen is not None:
-            active_screen.hide()
-        if self._shell is not None:
-            self._shell.set_back_action(None)
-            self._shell.set_status("")
-        self._root.title(getattr(self, "_application_name", "OpenRoadCode"))
+        deactivate_shell_screen(self)
 
     def _paint_nav(self) -> None:
         if self._shell is not None:

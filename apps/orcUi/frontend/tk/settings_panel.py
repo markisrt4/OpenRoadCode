@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
+"""! @brief Render vehicle, update, and installed feature settings in the ORC settings screen."""
+
 from __future__ import annotations
 
 import tkinter as tk
@@ -24,7 +26,7 @@ from .shell_metrics import FONT_BODY, FONT_CONTROL, FONT_SMALL
 
 
 class SettingsPanel(RfSettingsMixin, tk.Frame, UiWidget):
-    """Top-level OpenRoadCode settings surface."""
+    """! @brief Top-level OpenRoadCode settings surface."""
 
     def __init__(
         self,
@@ -46,6 +48,23 @@ class SettingsPanel(RfSettingsMixin, tk.Frame, UiWidget):
         on_performance_overlay_changed: Callable[[bool], None] | None = None,
         configure_spotify: Callable[[], None] | None = None,
     ) -> None:
+        """! @brief Build available settings pages. @param self View. @param parent Tk widget that owns the panel.
+        @param vehicle_configuration Vehicle configuration used for presentation and units.
+        @param on_vehicle_configuration_changed Callback invoked for the vehicle configuration
+            changed action or event. @param unit_system Display unit system. Incoming normalized values remain in SI units.
+        @param on_unit_system_changed Callback invoked for the unit system changed action or
+            event. @param on_back Callback invoked when the user requests back navigation.
+        @param theme_bundle Current palette and theme assets.
+        @param host_location_handler Sink for location permission and recovery requests.
+        @param rf_hardware_config Settings contract for RF hardware parameters.
+        @param rf_visualization_settings Settings contract for RF visualization preferences.
+        @param receiver_settings Receiver settings request contract used by the settings view.
+        @param audio_settings Semantic audio settings contract when supported by the host.
+        @param host_location_state Current host location permission and recovery state.
+        @param performance_overlay_enabled Callback reporting whether the diagnostic overlay is
+            currently shown. @param on_performance_overlay_changed Callback invoked for the performance overlay
+            changed action or event. @param configure_spotify Optional callback opening Spotify account setup.
+        """
         self._theme_bundle = theme_bundle or packaged_theme_bundle(ThemeMode.DARK)
         ui = self._theme_bundle.ui
         super().__init__(parent, bg=ui.background)
@@ -359,6 +378,7 @@ class SettingsPanel(RfSettingsMixin, tk.Frame, UiWidget):
         self._show_settings_page("display")
 
     def show_bluetooth(self) -> None:
+        """! @brief Open the audio settings page when configured. @param self View."""
         if "audio" in self._settings_pages:
             self._show_settings_page("audio")
 
@@ -393,6 +413,10 @@ class SettingsPanel(RfSettingsMixin, tk.Frame, UiWidget):
             label.configure(wraplength=wraplength)
 
     def set_host_location_state(self, state: HostLocationState) -> None:
+        """! @brief Present permission-page availability, never infer browser consent.
+        @param self Instance of SettingsPanel.
+        @param state Immutable location permission/recovery presentation state.
+        """
         self._host_location_state = state
         self._location_status.set(
             "\n".join(filter(None, (state.location_status, state.android_status, state.status)))
@@ -412,10 +436,16 @@ class SettingsPanel(RfSettingsMixin, tk.Frame, UiWidget):
 
     @property
     def vehicle_configuration(self) -> VehicleConfiguration:
+        """! @brief Expose the current vehicle settings. @param self View.
+        @return The current vehicle settings.
+        """
         return self._vehicle_configuration
 
     @property
     def unit_system(self) -> UnitSystem:
+        """! @brief Expose the current measurement display units. @param self View.
+        @return The current measurement display units.
+        """
         return self._unit_system
 
     def _style_choice(self, button: tk.Button, selected: bool) -> None:

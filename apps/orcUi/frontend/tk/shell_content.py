@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Small content helpers for the integrated orcUi shell."""
+"""! @brief Small content helpers for the integrated orcUi shell."""
 
 from __future__ import annotations
 
@@ -21,6 +21,15 @@ def panel(
     icon: str = "",
     compact: bool = False,
 ) -> tk.Frame:
+    """! @brief Create a themed shell content card for the named destination.
+    @param parent Tk widget that owns the new child.
+    @param title Title displayed to the user.
+    @param accent Accent color in Tk color syntax.
+    @param theme Current UI theme used for rendering.
+    @param icon Image or semantic icon to present in the control.
+    @param compact Whether to build the compact presentation layout.
+    @return Tk content frame containing the styled destination header.
+    """
     ui = theme.ui
     frame = tk.Frame(
         parent,
@@ -46,6 +55,12 @@ def add_summary(
     *,
     theme: ThemeBundle,
 ) -> None:
+    """! @brief Add primary and secondary summary text to a shell content card.
+    @param parent Tk widget that owns the new child.
+    @param primary Primary heading or content supplied to the summary presentation.
+    @param secondary Supporting summary text for the shell content card.
+    @param theme Current UI theme used for rendering.
+    """
     ui = theme.ui
     tk.Label(
         parent,

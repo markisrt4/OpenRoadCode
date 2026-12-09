@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Adapt AppRuntimeManager browser launchers to the media-player contract."""
+"""! @brief Adapt AppRuntimeManager browser launchers to the media-player contract."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ LOGGER = logging.getLogger("media.browser")
 
 
 class ManagedBrowserMediaPlayer:
-    """Route media browser lifecycle through the shared application runtime."""
+    """! @brief Route media browser lifecycle through the shared application runtime."""
 
     def __init__(
         self,
@@ -27,6 +27,15 @@ class ManagedBrowserMediaPlayer:
         preferred_color_scheme: Callable[[], str] | None = None,
         network_allowed: Callable[[], bool] = lambda: True,
     ) -> None:
+        """! @brief Bind one browser launcher and its network and appearance policies.
+        @param self Instance of ManagedBrowserMediaPlayer.
+        @param manager Shared application runtime that owns the browser process.
+        @param key Runtime registration key for the browser launcher.
+        @param resolve_target Converts a media target to a browser URL.
+        @param preferred_color_scheme Optional callback supplying the current browser color
+            scheme.
+        @param network_allowed Predicate checked before and after browser launch.
+        """
         self._network_allowed = network_allowed
         self._manager = manager
         self._key = key
@@ -41,7 +50,16 @@ class ManagedBrowserMediaPlayer:
         window_position: tuple[int, int] | None = None,
         window_size: tuple[int, int] | None = None,
     ) -> bool:
-        """Launch a media target through the shared X11 runtime manager."""
+        """! @brief Launch a media target through the shared X11 runtime manager.
+        @param self Instance of ManagedBrowserMediaPlayer.
+        @param target Media target passed to the configured resolver.
+        @param display X11 display on the media-player interface. The runtime selects the actual
+            display.
+        @param window_position X11 window origin in pixels, applied with window_size.
+        @param window_size X11 window width and height in pixels, applied with window_position.
+        @return True when the browser is shown and network use is still permitted.
+        @exception RuntimeError Network policy already forbids playback when the request starts.
+        """
         with operation(current_operation()):
             event(
                 LOGGER,
@@ -103,7 +121,10 @@ class ManagedBrowserMediaPlayer:
         return True
 
     def stop(self) -> None:
-        """Close the managed browser through shared runtime lifecycle policy."""
+        """! @brief Close the managed browser through shared runtime lifecycle policy.
+        @param self Instance of ManagedBrowserMediaPlayer.
+        @exception Exception Runtime teardown failed; the original exception is logged and propagated.
+        """
         if self._manager.is_running(self._key):
             with operation(current_operation()):
                 try:
@@ -127,5 +148,8 @@ class ManagedBrowserMediaPlayer:
                 )
 
     def is_active(self) -> bool:
-        """Return whether the managed browser process is running."""
+        """! @brief Report the browser process state from the shared runtime.
+        @param self Instance of ManagedBrowserMediaPlayer.
+        @return Whether the runtime reports the registered browser running.
+        """
         return self._manager.is_running(self._key)

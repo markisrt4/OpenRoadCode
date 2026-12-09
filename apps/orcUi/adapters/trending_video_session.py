@@ -1,4 +1,4 @@
-"""Managed browser operations for Trending video."""
+"""! @brief Managed browser operations for Trending video."""
 
 import os
 import subprocess
@@ -11,9 +11,14 @@ from security.environment_variable_secret_manager import EnvironmentVariableSecr
 
 
 class ManagedTrendingVideoSession:
-    """Resolve one query and own the browser operations for its pane."""
+    """! @brief Resolve one query and own the browser operations for its pane."""
 
     def __init__(self, player: ManagedBrowserMediaPlayer, query: str) -> None:
+        """! @brief Queue one video lookup on a worker owned by the pane.
+        @param self Instance of ManagedTrendingVideoSession.
+        @param player Browser adapter used when the view is ready to play.
+        @param query Search text used for lookup and as the fallback browser target.
+        """
         self._player = player
         self._query = query
         self._closed = False
@@ -26,6 +31,11 @@ class ManagedTrendingVideoSession:
         return first_video_url(self._query, api_key=api_key)
 
     def poll_target(self) -> str | None:
+        """! @brief Read a finished lookup without blocking the UI thread.
+        @param self Instance of ManagedTrendingVideoSession.
+        @return Resolved video URL, the original query if lookup fails, or None while pending or
+            closed.
+        """
         if self._closed or not self._result.done():
             return None
         try:
@@ -34,6 +44,13 @@ class ManagedTrendingVideoSession:
             return self._query
 
     def play(self, target: str, position: tuple[int, int], size: tuple[int, int]) -> bool:
+        """! @brief Show the browser for this pane unless its session has closed.
+        @param self Instance of ManagedTrendingVideoSession.
+        @param target Resolved video URL or fallback search text.
+        @param position X11 window origin in pixels.
+        @param size X11 window width and height in pixels.
+        @return True if the browser adapter showed the target.
+        """
         if self._closed:
             return False
         self._started = self._player.play(
@@ -45,6 +62,10 @@ class ManagedTrendingVideoSession:
         return self._started
 
     def theater(self, window_id: int) -> None:
+        """! @brief Send the theater-mode shortcut to the active video browser window.
+        @param self Instance of ManagedTrendingVideoSession.
+        @param window_id X11 identifier of the targeted browser window.
+        """
         if self._closed or not self._started:
             return
         try:
@@ -58,6 +79,9 @@ class ManagedTrendingVideoSession:
             pass
 
     def close(self) -> None:
+        """! @brief Cancel pending lookups and stop an opened browser on a daemon thread.
+        @param self Instance of ManagedTrendingVideoSession.
+        """
         if self._closed:
             return
         self._closed = True

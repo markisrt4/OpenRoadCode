@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Vehicle-health dashboard for the orcUi vehicle screen."""
+"""! @brief Vehicle-health dashboard for the orcUi vehicle screen."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from ui.ui_widget import UiWidget
 
 
 class EnginePanel(tk.Frame, UiWidget):
-    """Render live vehicle-health instrumentation."""
+    """! @brief Render live vehicle-health instrumentation."""
 
     _GAUGE_IDS = ("coolant", "intake", "load", "voltage")
 
@@ -27,6 +27,12 @@ class EnginePanel(tk.Frame, UiWidget):
         theme: ThemeBundle,
         state: VehiclePresentationState,
     ) -> None:
+        """! @brief Construct the engine instrument panel with its starting telemetry.
+        @param self Instance of EnginePanel.
+        @param parent Tk widget that owns the new child.
+        @param theme Current UI theme used for rendering.
+        @param state Immutable vehicle telemetry already prepared for display.
+        """
         self._theme = theme
         self._state = state
         self._gauges: dict[str, LinearGauge] = {}
@@ -35,6 +41,10 @@ class EnginePanel(tk.Frame, UiWidget):
         self.update_state(state)
 
     def update_state(self, state: VehiclePresentationState) -> None:
+        """! @brief Convert the latest vehicle snapshot into the displayed engine values.
+        @param self Instance of EnginePanel.
+        @param state Immutable vehicle telemetry already prepared for display.
+        """
         self._state = state
         values = {
             "coolant": state.coolant_temperature_f,

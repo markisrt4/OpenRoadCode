@@ -1,4 +1,4 @@
-"""Presentation-only platform selection for the navigation map."""
+"""! @brief Presentation-only platform selection for the navigation map."""
 
 import tkinter as tk
 from dataclasses import replace
@@ -9,6 +9,8 @@ from ui.theme import ThemeBundle
 
 
 class MapPlatformBar(tk.Frame, UiWidget):
+    """! @brief Render the active map platform and switch controls."""
+
     def __init__(
         self,
         parent,
@@ -17,6 +19,13 @@ class MapPlatformBar(tk.Frame, UiWidget):
         theme: ThemeBundle,
         platforms=(MapPlatform.MAPLIBRE, MapPlatform.EARTH),
     ):
+        """! @brief Create the controls for selecting the available map platforms.
+        @param self Instance of MapPlatformBar.
+        @param parent Tk widget that owns the new child.
+        @param handler Semantic request handler, or None where unbinding is supported.
+        @param theme Current UI theme used for rendering.
+        @param platforms Map platforms available to the current session.
+        """
         ui = theme.ui
         super().__init__(parent, bg=ui.surface_alt)
         self._buttons = {}
@@ -57,6 +66,10 @@ class MapPlatformBar(tk.Frame, UiWidget):
         )
 
     def set_state(self, state: MapPlatformState) -> None:
+        """! @brief Replace the current presentation state.
+        @param self Instance of MapPlatformBar.
+        @param state Current MapPlatformState snapshot.
+        """
         self._chase.configure(
             state=tk.NORMAL if state.active is MapPlatform.EARTH and not state.busy else tk.DISABLED
         )
@@ -69,9 +82,16 @@ class MapPlatformBar(tk.Frame, UiWidget):
 
 
 class MapPlatformToggle(tk.Button, UiWidget):
-    """One user-facing Map/Terrain control for the existing navigation toolbar."""
+    """! @brief One user-facing Map/Terrain control for the existing navigation toolbar."""
 
     def __init__(self, parent, *, handler: MapPlatformControlIf, theme: ThemeBundle, on_state=None):
+        """! @brief Bind map-platform request and state callbacks for the toggle.
+        @param self Instance of MapPlatformToggle.
+        @param parent Tk widget that owns the new child.
+        @param handler Semantic request handler, or None where unbinding is supported.
+        @param theme Current UI theme used for rendering.
+        @param on_state Receive the latest platform switch state.
+        """
         self._on_state = on_state
         self._handler = handler
         self._state = MapPlatformState()
@@ -111,6 +131,10 @@ class MapPlatformToggle(tk.Button, UiWidget):
                 raise
 
     def set_state(self, state: MapPlatformState):
+        """! @brief Replace the current presentation state.
+        @param self Instance of MapPlatformToggle.
+        @param state Current MapPlatformState snapshot.
+        """
         self._state = state
         self.configure(
             text="Loading…"

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
-"""Compact ordering-app availability and explicit store shortcut."""
+"""! @brief Compact ordering-app availability and explicit store shortcut."""
 
 import base64
 import tkinter as tk
@@ -10,9 +10,16 @@ from ui.ui_widget import UiWidget
 
 
 class PoiAppIndicator(tk.Canvas, UiWidget):
-    """Draw supplied app state; emit only the supplied store request."""
+    """! @brief Draw supplied app state; emit only the supplied store request."""
 
     def __init__(self, parent, *, icon, theme, open_store):
+        """! @brief Build the POI app indicator and bind its optional installation action.
+        @param self Instance of PoiAppIndicator.
+        @param parent Tk widget that owns the new child.
+        @param icon Image or semantic icon to present in the control.
+        @param theme Current UI theme used for rendering.
+        @param open_store Callback opening the external store for the selected package.
+        """
         super().__init__(
             parent,
             width=54,
@@ -42,6 +49,10 @@ class PoiAppIndicator(tk.Canvas, UiWidget):
         self.set_availability(PoiAppAvailability.UNKNOWN)
 
     def set_enabled(self, enabled):
+        """! @brief Grant or relinquish output control for the host audio analyzer.
+        @param self Instance of PoiAppIndicator.
+        @param enabled True to grant analyzer ownership.
+        """
         self._enabled = enabled
         self.configure(
             cursor="hand2"
@@ -51,6 +62,9 @@ class PoiAppIndicator(tk.Canvas, UiWidget):
         )
 
     def invoke(self):
+        """! @brief Open the app store only for supported missing or unknown availability states.
+        @param self Instance of PoiAppIndicator.
+        """
         if self._enabled and self._availability in {
             PoiAppAvailability.NOT_INSTALLED,
             PoiAppAvailability.UNKNOWN,
@@ -58,6 +72,10 @@ class PoiAppIndicator(tk.Canvas, UiWidget):
             self._open_store()
 
     def set_availability(self, availability):
+        """! @brief Repaint the indicator from the current app availability.
+        @param self Instance of PoiAppIndicator.
+        @param availability Installation and launch status reported for the POI application.
+        """
         self._availability = availability
         self.delete("all")
         color = self._theme.text_muted

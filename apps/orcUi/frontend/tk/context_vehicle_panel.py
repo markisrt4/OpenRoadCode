@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Vehicle gauge construction and updates for the Home context rail."""
+"""! @brief Vehicle gauge construction and updates for the Home context rail."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from .shell_metrics import FONT_CONTROL, FONT_SMALL
 
 
 class ContextVehiclePanel:
-    """Vehicle gauge helpers shared with the context rail."""
+    """! @brief Vehicle gauge helpers shared with the context rail."""
 
     def _build_vehicle(self, parent: tk.Frame) -> None:
         ui = self._theme.ui

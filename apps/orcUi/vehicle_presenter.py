@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Presentation model for vehicle telemetry shown by orcUi."""
+"""! @brief Presentation model for vehicle telemetry shown by orcUi."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ PSI_PER_PA = 0.00014503773773020923
 
 @dataclass(frozen=True, slots=True)
 class VehiclePresentationState:
-    """Vehicle telemetry converted into driver-facing units."""
+    """! @brief Vehicle telemetry converted into driver-facing units."""
 
     speed_mph: float | None = None
     engine_speed_rpm: float | None = None
@@ -43,10 +43,14 @@ class VehiclePresentationState:
 
 
 class VehiclePresenter:
-    """Convert the SI-normalized automotive contract for cockpit display."""
+    """! @brief Convert the SI-normalized automotive contract for cockpit display."""
 
     @staticmethod
     def present(state: VehicleStateData) -> VehiclePresentationState:
+        """! @brief Normalize imported vehicle telemetry to the immutable display snapshot.
+        @param state Current VehicleStateData snapshot.
+        @return Vehicle display snapshot with converted measurements and unavailable fields preserved.
+        """
         gear = None
         if state.transmission_gear == -1:
             gear = "R"

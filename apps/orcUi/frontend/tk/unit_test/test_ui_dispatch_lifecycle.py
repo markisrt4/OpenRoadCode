@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Exercise shell lifecycle without acquiring a real display."""
+"""! @brief Exercise shell lifecycle without acquiring a real display."""
 
 from threading import Thread
 from unittest.mock import Mock
@@ -11,6 +11,7 @@ from frontends.common.ui_callback_queue import UiCallbackQueue
 
 
 def shell():
+    """! @brief Construct the shell state used to exercise UI lifecycle behavior."""
     app = OrcUiApp.__new__(OrcUiApp)
     app._closing = False
     app._callback_queue = UiCallbackQueue()
@@ -25,6 +26,7 @@ def shell():
 
 
 def test_worker_dispatch_never_calls_tk_and_shutdown_discards_delivery():
+    """! @brief Verify that worker dispatch never calls Tk and shutdown discards delivery."""
     app = shell()
     result = Mock()
     worker = Thread(target=lambda: app.dispatch_ui(result))
@@ -42,6 +44,7 @@ def test_worker_dispatch_never_calls_tk_and_shutdown_discards_delivery():
 
 
 def test_shutdown_cancels_timers_and_destroys_root_even_when_screen_hide_fails():
+    """! @brief Verify that shutdown cancels timers and destroys root even when screen hide fails."""
     app = shell()
     screen = app._active_screen
     screen.hide.side_effect = RuntimeError("hide")
@@ -58,6 +61,7 @@ def test_shutdown_cancels_timers_and_destroys_root_even_when_screen_hide_fails()
 
 
 def test_callback_failure_keeps_frontend_pump_scheduled():
+    """! @brief Verify that callback failure keeps frontend pump scheduled."""
     app = shell()
 
     def fail():
@@ -70,6 +74,7 @@ def test_callback_failure_keeps_frontend_pump_scheduled():
 
 
 def test_immediate_timer_delivery_does_not_access_an_unassigned_token():
+    """! @brief Verify that immediate timer delivery does not access an unassigned token."""
     app = shell()
     callback = Mock()
 
@@ -85,6 +90,7 @@ def test_immediate_timer_delivery_does_not_access_an_unassigned_token():
 
 
 def test_inert_or_foreign_timer_tokens_never_reach_tk():
+    """! @brief Verify that inert or foreign timer tokens never reach Tk."""
     app = shell()
     for token in (None, object(), 42, []):
         app.cancel_ui_callback(token)
@@ -92,6 +98,7 @@ def test_inert_or_foreign_timer_tokens_never_reach_tk():
 
 
 def test_callback_running_before_after_returns_leaves_no_pending_token():
+    """! @brief Verify that callback running before after returns leaves no pending token."""
     app = shell()
     callback = Mock()
 

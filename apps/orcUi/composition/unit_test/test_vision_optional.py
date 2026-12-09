@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Optional perception setup must not prevent the cockpit from starting."""
+"""! @brief Optional perception setup must not prevent the cockpit from starting."""
 
 import sys
 from types import ModuleType
@@ -11,6 +11,7 @@ from apps.orcUi.composition.vision import configure_vision
 
 
 def test_model_loading_is_deferred_until_vision_activation():
+    """! @brief Verify that model loading is deferred until vision activation."""
     app = Mock()
     with (
         patch("apps.orcUi.composition.vision.YoloModelReadiness") as readiness,
@@ -31,6 +32,7 @@ def test_model_loading_is_deferred_until_vision_activation():
 
 
 def test_ready_model_keeps_existing_vision_controller_lifecycle():
+    """! @brief Verify that ready model keeps existing vision controller lifecycle."""
     app = Mock()
     with (
         patch("apps.orcUi.composition.vision.YoloModelReadiness") as readiness,
@@ -49,6 +51,7 @@ def test_ready_model_keeps_existing_vision_controller_lifecycle():
 
 
 def test_missing_bytetrack_api_keeps_camera_preview_available():
+    """! @brief Verify that missing bytetrack API keeps camera preview available."""
     with (
         patch("apps.orcUi.composition.vision.YoloModelReadiness"),
         patch("apps.orcUi.composition.vision.CameraVisionScreen"),
@@ -64,6 +67,7 @@ def test_missing_bytetrack_api_keeps_camera_preview_available():
 
 
 def test_missing_tracking_dependency_keeps_live_camera_and_navigation_available():
+    """! @brief Verify that missing tracking dependency keeps live camera and navigation available."""
     with (
         patch("apps.orcUi.composition.vision.YoloModelReadiness"),
         patch("apps.orcUi.composition.vision.CameraVisionScreen") as screen,

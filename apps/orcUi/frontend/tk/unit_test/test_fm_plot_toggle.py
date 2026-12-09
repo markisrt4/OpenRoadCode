@@ -1,4 +1,4 @@
-"""FM plot visibility changes presentation without restarting the receiver."""
+"""! @brief FM plot visibility changes presentation without restarting the receiver."""
 
 from unittest.mock import Mock
 
@@ -6,6 +6,7 @@ from apps.orcUi.frontend.tk.radio_panel_layout_mixin import RadioPanelLayoutMixi
 
 
 def test_hiding_plots_pauses_polling_without_touching_receiver_session():
+    """! @brief Verify that hiding plots pauses polling without touching receiver session."""
     panel = Mock()
     panel._plots_visible = True
     panel._sdrforge_after_id = "poll"

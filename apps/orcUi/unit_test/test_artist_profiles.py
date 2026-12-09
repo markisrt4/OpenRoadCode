@@ -1,4 +1,4 @@
-"""Artist profiles persist through ORC's cache and skip ambiguous pages."""
+"""! @brief Artist profiles persist through ORC's cache and skip ambiguous pages."""
 
 import json
 from unittest.mock import Mock
@@ -8,6 +8,9 @@ from controllers.media.artist_profiles import ArtistProfiles
 
 
 def test_profile_is_reused_by_another_controller(tmp_path):
+    """! @brief Verify that profile is reused by another controller.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     response = {
         "query": {
             "pages": [
@@ -29,6 +32,9 @@ def test_profile_is_reused_by_another_controller(tmp_path):
 
 
 def test_portrait_and_commons_credit_are_cached_with_profile(tmp_path):
+    """! @brief Verify that portrait and commons credit are cached with profile.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     thumbnail = "https://upload.wikimedia.org/test.jpg"
     page = {
         "title": "Burl Ives",
@@ -62,6 +68,9 @@ def test_portrait_and_commons_credit_are_cached_with_profile(tmp_path):
 
 
 def test_uses_wikidata_image_when_article_has_no_thumbnail(tmp_path):
+    """! @brief Use the Wikidata portrait when the article has no thumbnail.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     page = {
         "title": "Burl Ives",
         "extract": "Burl Ives was an American singer.",
@@ -94,6 +103,9 @@ def test_uses_wikidata_image_when_article_has_no_thumbnail(tmp_path):
 
 
 def test_failed_article_portrait_uses_credited_wikidata_photo(tmp_path):
+    """! @brief Verify that failed article portrait uses credited wikidata photo.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     page = {
         "title": "Burl Ives",
         "extract": "Burl Ives was an American singer.",
@@ -128,6 +140,10 @@ def test_failed_article_portrait_uses_credited_wikidata_photo(tmp_path):
 
 
 def test_profile_without_portrait_is_retried_after_one_hour(monkeypatch, tmp_path):
+    """! @brief Verify that profile without portrait is retried after one hour.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     page = {
         "title": "Burl Ives",
         "extract": "Burl Ives was an American singer.",

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Widget behavior for contract-bound POI and saved destination controls."""
+"""! @brief Widget behavior for contract-bound POI and saved destination controls."""
 
 import logging
 import tkinter as tk
@@ -19,7 +19,7 @@ _LOG = logging.getLogger("navigation.poi.ui")
 
 
 class NavigationPlacesControls:
-    """Present places results and emit semantic requests from navigation widgets."""
+    """! @brief Present places results and emit semantic requests from navigation widgets."""
 
     def _destination_shortcut(self, shortcut: str) -> None:
         category = {
@@ -223,6 +223,10 @@ class NavigationPlacesControls:
 
     @property
     def online_actions_allowed(self) -> bool:
+        """! @brief Read the policy governing online actions for places.
+        @param self Instance of NavigationPlacesControls.
+        @return The policy governing online actions for places.
+        """
         return self._online_mode is None or self._online_mode.online
 
     def _navigate_to_poi_with_waze(self, poi: PointOfInterest) -> None:

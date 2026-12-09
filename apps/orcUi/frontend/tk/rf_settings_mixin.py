@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""RF display and receiver configuration presentation."""
+"""! @brief RF display and receiver configuration presentation."""
 
 import tkinter as tk
 
@@ -17,7 +17,7 @@ from .shell_metrics import FONT_BODY, FONT_CONTROL, FONT_SMALL
 
 
 class RfSettingsMixin:
-    """Build and operate the RF settings page."""
+    """! @brief Build and operate the RF settings page."""
 
     _theme_bundle: ThemeBundle
     _rf_hardware_config: RfHardwareConfigIf | None

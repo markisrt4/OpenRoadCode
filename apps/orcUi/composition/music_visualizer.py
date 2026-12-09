@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Compose ORC music visualizer analysis sources."""
+"""! @brief Compose ORC music visualizer analysis sources."""
 
 from __future__ import annotations
 
@@ -29,7 +29,12 @@ def home_spectrum_factory(
     runtime: MusicVisualizerController | MusicVisualizerBrowser,
     on_open: Callable[[], None],
 ) -> Callable[[tk.Misc], tk.Widget]:
-    """Bind the shared Home spectrum strip."""
+    """! @brief Bind the shared Home spectrum strip.
+    @param theme Current UI theme used for rendering.
+    @param runtime Runtime resources owned by the associated application feature.
+    @param on_open Callback invoked when the user opens the associated view.
+    @return Factory attaching the shared analysis strip to its Tk parent.
+    """
     from frontends.tk.media.home_spectrum_bar import HomeSpectrumBar
 
     def create(parent: tk.Misc) -> tk.Widget:
@@ -39,10 +44,12 @@ def home_spectrum_factory(
 
 
 def selected_music_visualizer_source() -> MusicVisualizerSource:
-    """Return the configured visualizer source.
+    """! @brief Return the configured visualizer source.
 
     The simulated source remains the safe default so Android/Termux does not
     accidentally try to start a PipeWire backend that is unavailable there.
+    @return The configured visualizer source.
+    @exception ValueError The configured visualization source is unsupported.
     """
     if os.environ.get("ORC_NO_AUDIO") == "1":
         return MusicVisualizerSource.SIMULATED
@@ -57,7 +64,9 @@ def selected_music_visualizer_source() -> MusicVisualizerSource:
 
 
 def selected_native_visualizer_source() -> MusicVisualizerSource:
-    """Prefer consented phone playback on Termux unless explicitly overridden."""
+    """! @brief Prefer consented phone playback on Termux unless explicitly overridden.
+    @return Selected capture source, with the platform default applied.
+    """
     if os.environ.get("ORC_NO_AUDIO") == "1":
         return MusicVisualizerSource.SIMULATED
     android = (
@@ -89,7 +98,11 @@ def create_music_visualizer_session(
     *,
     source: MusicVisualizerSource | None = None,
 ) -> MusicVisualizerSession | None:
-    """Create the selected real-audio session, or None for simulation."""
+    """! @brief Create the selected real-audio session, or None for simulation.
+    @param callback Callback invoked for the supplied event or state.
+    @param source Selected data source or feature mode.
+    @return Analysis session for real PCM input, or None for simulated visualization.
+    """
     selected = source or selected_music_visualizer_source()
     if os.environ.get("ORC_NO_AUDIO") == "1" or selected is MusicVisualizerSource.SIMULATED:
         return None
@@ -106,7 +119,9 @@ def create_music_visualizer_session(
 
 
 def create_browser_visualizer(app):
-    """Wire shared analysis and the ORC-selected browser host."""
+    """! @brief Wire shared analysis and the ORC-selected browser host.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    """
     import shutil
 
     from apps.launchers.browser_launcher import BrowserKioskLauncher

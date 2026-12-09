@@ -1,4 +1,4 @@
-"""Compose native-map and browser-map lifecycle outside the Tk widgets."""
+"""! @brief Compose native-map and browser-map lifecycle outside the Tk widgets."""
 
 import logging
 import os
@@ -17,9 +17,12 @@ _LOG = logging.getLogger("navigation.earth")
 
 
 class NavigationMapRuntime:
-    """Serialize Earth startup, camera work, detachment, and native fallback."""
+    """! @brief Serialize Earth startup, camera work, detachment, and native fallback."""
 
     def request_retry(self):
+        """! @brief Retry the current map operation.
+        @param self Instance of NavigationMapRuntime.
+        """
         self.request_platform(self.state.requested)
 
     def __init__(
@@ -33,6 +36,16 @@ class NavigationMapRuntime:
         online_allowed=lambda: True,
         earth_enabled=True,
     ) -> None:
+        """! @brief Bind native and Earth runtimes and initialize serialized platform transitions.
+        @param self Instance of NavigationMapRuntime.
+        @param native Native map runtime that owns the fallback renderer.
+        @param native_requests Native map request sink used for camera operations.
+        @param earth Browser renderer for the Earth map platform.
+        @param controller Controller coordinating the owned presentation session.
+        @param embedder X11 adapter that attaches the external window to the Tk host.
+        @param online_allowed Predicate for whether online operations are currently permitted.
+        @param earth_enabled Predicate reporting whether Earth rendering is enabled.
+        """
         self._native = native
         self._earth = earth
         self._controller = controller or EarthNavigationController()
@@ -57,13 +70,25 @@ class NavigationMapRuntime:
 
     @property
     def state(self) -> MapPlatformState:
+        """! @brief Read the current platform presentation under the runtime lock.
+        @param self Instance of NavigationMapRuntime.
+        @return The current platform presentation under the runtime lock.
+        """
         with self._lock:
             return self._state
 
     def set_theme(self, mode) -> None:
+        """! @brief Select map appearance.
+        @param self Instance of NavigationMapRuntime.
+        @param mode Requested theme mode.
+        """
         self._native.set_theme(mode)
 
     def launch(self, parent_window_id: int) -> None:
+        """! @brief Record the new host and mount the currently requested map platform.
+        @param self Instance of NavigationMapRuntime.
+        @param parent_window_id Native window identifier of the embedding parent.
+        """
         with self._lock:
             if self._closed:
                 return
@@ -75,12 +100,23 @@ class NavigationMapRuntime:
             self.request_platform(platform)
 
     def resize(self, width: int, height: int, owner_window_id: int) -> None:
+        """! @brief Retain viewport and host identity before forwarding the resize.
+        @param self Instance of NavigationMapRuntime.
+        @param width Available width in pixels.
+        @param height Available height in pixels.
+        @param owner_window_id Current host window identifier used to reject stale resize
+            requests.
+        """
         with self._lock:
             self._size = (max(1, width), max(1, height))
             self._owner = owner_window_id
         # The periodic worker applies the latest size, coalescing resize events.
 
     def request_platform(self, platform: MapPlatform) -> None:
+        """! @brief Request another map platform.
+        @param self Instance of NavigationMapRuntime.
+        @param platform Desired map platform.
+        """
         platform = MapPlatform(platform)
         with self._lock:
             if self._closed:
@@ -240,6 +276,9 @@ class NavigationMapRuntime:
                 self._worker.submit(self._camera_request, self._generation, name, args, kwargs)
 
     def request_chase(self) -> None:
+        """! @brief Send a follow request to the active camera platform.
+        @param self Instance of NavigationMapRuntime.
+        """
         self._send_camera("request_chase", (True,), {})
 
     def _camera_request(self, generation, name, args, kwargs) -> None:
@@ -252,6 +291,9 @@ class NavigationMapRuntime:
                         self._state = replace(self._state, status=f"Earth camera: {error}")
 
     def stop(self) -> None:
+        """! @brief Invalidate pending work and release the attached map surfaces.
+        @param self Instance of NavigationMapRuntime.
+        """
         with self._lock:
             if self._closed:
                 return
@@ -266,6 +308,9 @@ class NavigationMapRuntime:
             self._native.stop()
 
     def close(self) -> None:
+        """! @brief Stop active map presentation and shut down worker resources.
+        @param self Instance of NavigationMapRuntime.
+        """
         with self._lock:
             if self._closed:
                 return

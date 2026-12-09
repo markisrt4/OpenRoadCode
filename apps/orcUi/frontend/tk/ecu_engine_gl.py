@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Optional native OpenGL cutaway for the Tk ECU screen.
+"""! @brief Optional native OpenGL cutaway for the Tk ECU screen.
 
 Imports stay inside the factory so machines without GL can use the schematic.
 The inline-four is illustrative, not a model of the connected vehicle.
@@ -24,14 +24,19 @@ _LOG = logging.getLogger(__name__)
 
 
 def piston_position(phase: float, cylinder: int) -> tuple[float, float, float]:
-    """Slider-crank geometry: piston height and its crank pin (y, z)."""
+    """! @brief Slider-crank geometry: piston height and its crank pin (y, z).
+    @param phase Position within the animation cycle. @param cylinder Indexed cylinder used in the engine drawing.
+    @return Piston height and crank pin y and z coordinates in model units.
+    """
     angle = phase * math.tau + (0 if cylinder in (0, 3) else math.pi)
     pin_y, pin_z = 0.22 * math.cos(angle), 0.22 * math.sin(angle)
     return pin_y + math.sqrt(0.78**2 - pin_z**2), pin_y, pin_z
 
 
 def point_on_path(points, fraction):
-    """Interpolate by distance so flow keeps a steady speed through elbows."""
+    """! @brief Interpolate by distance to keep flow speed steady. @param points Ordered path coordinates.
+    @param fraction Fraction of the available path or spectrum viewport.
+    """
     lengths = [math.dist(a, b) for a, b in pairwise(points)]
     remaining = max(0.0, min(1.0, fraction)) * sum(lengths)
     for start, end, length in zip(points[:-1], points[1:], lengths, strict=True):
@@ -42,7 +47,12 @@ def point_on_path(points, fraction):
 
 
 def create_engine_gl(parent, *, theme, on_failure, on_unavailable=None, on_frame=None):
-    """Create a GL widget, or return None when the optional backend is absent."""
+    """! @brief Create a GL widget, or return None when the optional backend is absent.
+    @param parent Tk widget that owns the new child. @param theme Current UI theme used for rendering.
+    @param on_failure Receive a rendering error after the GL view is created.
+    @param on_unavailable Receive a failure reported while loading the GL backend.
+    @param on_frame Record each completed engine frame.
+    """
     if os.environ.get("ORC_NO_OPENGL") == "1":
         if on_unavailable is not None:
             on_unavailable("OpenGL intentionally disabled")

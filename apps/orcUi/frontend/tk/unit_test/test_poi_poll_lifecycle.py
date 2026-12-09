@@ -1,5 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
+"""! @brief Unit tests for POI poll lifecycle."""
+
 import tkinter as tk
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -23,6 +25,9 @@ from ui.theme import ThemeMode
 
 
 def test_ordering_popup_has_one_business_action_through_existing_request_contract():
+    """! @brief Verify that ordering popup has one business action through existing request
+        contract.
+    """
     try:
         root = tk.Tk()
     except tk.TclError as error:
@@ -85,6 +90,9 @@ def test_ordering_popup_has_one_business_action_through_existing_request_contrac
 
 @pytest.mark.parametrize("mode", [ThemeMode.DARK, ThemeMode.LIGHT])
 def test_borderless_business_card_has_icon_distinct_navigation_and_bottom_close(mode):
+    """! @brief Verify that borderless business card has icon distinct navigation and bottom close.
+    @param mode Theme mode under which the action is exercised.
+    """
     controller = None
     try:
         root = tk.Tk()
@@ -184,6 +192,7 @@ def test_borderless_business_card_has_icon_distinct_navigation_and_bottom_close(
 
 
 def test_one_failed_poll_does_not_disable_future_poi_clicks():
+    """! @brief Verify that one failed poll does not disable future POI clicks."""
     panel = Mock(_closed=False, _places_closed=False)
     panel.winfo_exists.return_value = True
     panel._poll_poi_events_once.side_effect = [RuntimeError("renderer restarting"), None]
@@ -194,6 +203,7 @@ def test_one_failed_poll_does_not_disable_future_poi_clicks():
 
 
 def test_leaving_navigation_during_poll_does_not_rearm_old_view():
+    """! @brief Verify that leaving navigation during poll does not rearm old view."""
     panel = Mock(_closed=False, _places_closed=False)
 
     def close_during_poll():
@@ -206,6 +216,9 @@ def test_leaving_navigation_during_poll_does_not_rearm_old_view():
 
 @pytest.mark.parametrize("availability", ["INSTALLED", "NOT_INSTALLED", "UNKNOWN", "WEB_ONLY"])
 def test_app_status_updates_only_the_current_live_card(availability):
+    """! @brief Verify that app status updates only the current live card.
+    @param availability Simulated availability reported for the external POI app.
+    """
     from apps.orcUi.frontend.tk.navigation_poi_actions import poll_poi_app_status
     from ui.navigation.poi_models import PoiAppAvailability, PoiAppStatus
 
@@ -229,6 +242,9 @@ def test_app_status_updates_only_the_current_live_card(availability):
 
 
 def test_app_indicator_opens_store_for_missing_or_unknown_only_when_explicitly_clicked():
+    """! @brief Verify that app indicator opens store for missing or unknown only when explicitly
+        clicked.
+    """
     from apps.orcUi.frontend.tk.poi_app_indicator import PoiAppIndicator
     from ui.navigation.poi_models import PoiAppAvailability
 

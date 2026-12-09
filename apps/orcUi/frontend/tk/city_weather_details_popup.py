@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""City weather details render contract state without provider or map access."""
+"""! @brief City weather details render contract state without provider or map access."""
 
 import tkinter as tk
 from tkinter import ttk
@@ -13,9 +13,17 @@ from ui.ui_widget import UiWidget
 
 
 class CityWeatherDetailsPopup(tk.Toplevel, UiWidget):
-    """Show a selected city's model estimates and cached hourly values."""
+    """! @brief Show a selected city's model estimates and cached hourly values."""
 
     def __init__(self, owner, state, *, ui, imperial, on_close):
+        """! @brief Build and position a transient details view owned by the weather panel.
+        @param self Instance of CityWeatherDetailsPopup.
+        @param owner Owning widget for the transient popup.
+        @param state Latest presentation state for the associated weather layer.
+        @param ui Current Tk presentation colors.
+        @param imperial Whether display measurements use imperial units.
+        @param on_close Callback invoked to close the surface.
+        """
         super().__init__(owner, bg=ui.control_background)
         self._closed = False
         self._on_close = on_close
@@ -154,6 +162,9 @@ class CityWeatherDetailsPopup(tk.Toplevel, UiWidget):
             return "break"
 
     def destroy(self):
+        """! @brief Dismiss the popup once and release its Tk resources.
+        @param self Instance of CityWeatherDetailsPopup.
+        """
         if self._closed:
             return
         self._closed = True
@@ -162,7 +173,10 @@ class CityWeatherDetailsPopup(tk.Toplevel, UiWidget):
         super().destroy()
 
     def render(self, state):
-        """Update the same popup after time selection, unit changes or refreshed data."""
+        """! @brief Update the same popup after time selection, unit changes or refreshed data.
+        @param self Instance of CityWeatherDetailsPopup.
+        @param state Latest presentation state for the associated weather layer.
+        """
         details = state.details
         if details is None:
             return

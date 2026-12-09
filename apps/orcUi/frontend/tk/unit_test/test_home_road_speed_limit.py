@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Home preserves only the latest road limit across widget lifetimes."""
+"""! @brief Home preserves only the latest road limit across widget lifetimes."""
 
 from unittest.mock import Mock, patch
 
@@ -10,6 +10,7 @@ from ui.navigation.road_speed_limit_ui_if import RoadSpeedLimitState
 
 
 def test_hidden_home_clears_old_limit_before_rebuilding():
+    """! @brief Verify that hidden home clears old limit before rebuilding."""
     host = Mock()
     home = HomeScreen(
         host,
@@ -38,6 +39,7 @@ def test_hidden_home_clears_old_limit_before_rebuilding():
 
 
 def test_limit_update_skips_destroyed_context():
+    """! @brief Verify that limit update skips destroyed context."""
     home = HomeScreen.__new__(HomeScreen)
     home._context_rail = Mock()
     home._context_rail.winfo_exists.return_value = False

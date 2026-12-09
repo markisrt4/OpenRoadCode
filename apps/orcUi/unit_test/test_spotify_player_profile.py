@@ -1,4 +1,4 @@
-"""Check the Spotify player's dedicated Chromium profile configuration."""
+"""! @brief Check the Spotify player's dedicated Chromium profile configuration."""
 
 import json
 import socket
@@ -8,6 +8,10 @@ from apps.orcUi.adapters.spotify_local_player_factory import _make_browser
 
 
 def test_player_enables_protected_audio_in_its_dedicated_profile(monkeypatch, tmp_path):
+    """! @brief Verify that player enables protected audio in its dedicated profile.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     profile = tmp_path / "openroadcode" / "spotify-player-browser"
     preferences = profile / "Default" / "Preferences"
@@ -27,6 +31,10 @@ def test_player_enables_protected_audio_in_its_dedicated_profile(monkeypatch, tm
 
 
 def test_player_configures_a_new_profile(monkeypatch, tmp_path):
+    """! @brief Verify that player configures a new profile.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
 
     browser = _make_browser("http://127.0.0.1:8771/")
@@ -39,6 +47,10 @@ def test_player_configures_a_new_profile(monkeypatch, tmp_path):
 
 
 def test_abandoned_socket_does_not_block_profile_setup(monkeypatch, tmp_path):
+    """! @brief Verify that abandoned socket does not block profile setup.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path))
     profile = tmp_path / "openroadcode" / "spotify-player-browser"
     profile.mkdir(parents=True)
@@ -54,6 +66,10 @@ def _refuse_singleton_connection(self, address):
 
 
 def test_player_hints_to_installed_pi_widevine(monkeypatch, tmp_path):
+    """! @brief Verify that player hints to installed pi widevine.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     cdm = tmp_path / "system" / "WidevineCdm"
     library = cdm / "_platform_specific" / "linux_arm64" / "libwidevinecdm.so"

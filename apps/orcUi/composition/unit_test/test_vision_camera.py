@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Platform defaults and explicit camera selection are composition decisions."""
+"""! @brief Platform defaults and explicit camera selection are composition decisions."""
 
 from unittest.mock import Mock, patch
 
@@ -13,6 +13,7 @@ from hardware_io.camera.v4l2_camera import V4L2Camera
 
 
 def test_termux_defaults_to_the_bridge_without_opening_it():
+    """! @brief Verify that Termux defaults to the bridge without opening it."""
     camera, controls, label = create_vision_camera({"PREFIX": "/data/data/com.termux/files/usr"})
     assert isinstance(camera, LatestFrameCamera)
     assert isinstance(controls, SoftwareCameraControls)
@@ -20,12 +21,14 @@ def test_termux_defaults_to_the_bridge_without_opening_it():
 
 
 def test_desktop_keeps_v4l2_and_explicit_device_selection():
+    """! @brief Verify that desktop keeps v4l2 and explicit device selection."""
     camera, _, label = create_vision_camera({"OPENROADCODE_VISION_CAMERA_DEVICE": "/dev/video2"})
     assert isinstance(camera, V4L2Camera)
     assert camera.device == label == "/dev/video2"
 
 
 def test_explicit_bridge_can_be_used_from_a_remote_linux_runtime():
+    """! @brief Verify that explicit bridge can be used from a remote Linux runtime."""
     with patch("apps.orcUi.composition.vision_camera.AndroidBridgeCamera") as factory:
         create_vision_camera(
             {
@@ -37,11 +40,13 @@ def test_explicit_bridge_can_be_used_from_a_remote_linux_runtime():
 
 
 def test_bad_source_is_rejected_before_any_device_is_opened():
+    """! @brief Verify that bad source is rejected before any device is opened."""
     with pytest.raises(ValueError, match="android_bridge or v4l2"):
         create_vision_camera({"OPENROADCODE_VISION_CAMERA_SOURCE": "unknown"})
 
 
 def test_termux_composition_wires_bridge_frames_into_existing_vision_controller():
+    """! @brief Verify that Termux composition wires bridge frames into existing vision controller."""
     from apps.orcUi.composition.vision import configure_vision
 
     with (
@@ -62,6 +67,7 @@ def test_termux_composition_wires_bridge_frames_into_existing_vision_controller(
 
 
 def test_desktop_auto_selection_uses_generic_software_controls():
+    """! @brief Verify that desktop auto selection uses generic software controls."""
     camera, controls, label = create_vision_camera({})
     assert isinstance(camera, V4L2Camera)
     assert isinstance(controls, SoftwareCameraControls)
@@ -71,5 +77,6 @@ def test_desktop_auto_selection_uses_generic_software_controls():
 
 
 def test_legacy_camera_device_override_is_preserved():
+    """! @brief Verify that legacy camera device override is preserved."""
     camera, _, label = create_vision_camera({"ORC_CAMERA_DEVICE": "/dev/video4"})
     assert camera.device == label == "/dev/video4"

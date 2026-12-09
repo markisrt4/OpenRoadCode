@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Compose local-only appointment journey estimates in the monitor worker."""
+"""! @brief Compose local-only appointment journey estimates in the monitor worker."""
 
 import sqlite3
 
@@ -28,7 +28,13 @@ from ui.navigation.map_ui_if import GeoPoint
 def estimate_upcoming_journey(
     query: CalendarQueryIf, event: CalendarEvent, origin: GeoPoint, buffer_minutes: int = 10
 ) -> AppointmentJourneyView | None:
-    """Estimate a journey using only installed local navigation resources."""
+    """! @brief Estimate a journey using only installed local navigation resources.
+    @param query Calendar query contract for retrieving local appointment data.
+    @param event Event delivered to this handler.
+    @param origin Geographic position in SI latitude and longitude radians.
+    @param buffer_minutes Minutes to add before the calculated appointment departure.
+    @return Journey estimate for the event, or None when local routing cannot estimate it.
+    """
     try:
         geocoder = SqliteGeocoder(navigation_data_root() / "maps/search/openroadcode-search.sqlite")
         try:
@@ -67,7 +73,9 @@ def estimate_upcoming_journey(
 
 
 def create_appointment_estimate_cache() -> AppointmentEstimateCache:
-    """Wire the cache controller to local navigation and settings providers."""
+    """! @brief Wire the cache controller to local navigation and settings providers.
+    @return Cache backed by the local route and settings providers.
+    """
     settings = AppSettingsStore()
     return AppointmentEstimateCache(
         position=get_current_position,

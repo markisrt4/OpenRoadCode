@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Compose media screens, services, and presentation resources."""
+"""! @brief Compose media screens, services, and presentation resources."""
 
 from __future__ import annotations
 
@@ -77,6 +77,9 @@ NETFLIX_WINDOW_CLASS = "openroadcode-netflix"
 
 
 def configure_media(app: OrcUiApp, runtime) -> MediaComposition:
+    """! @brief Compose media views. @param app ORC shell. @param runtime Shared media runtime.
+    @return Composition owning the visualizer, playback, and setup bindings.
+    """
     with ResourceCleanup() as cleanup:
         composition = _configure_media(app, runtime, cleanup)
         cleanup.release()

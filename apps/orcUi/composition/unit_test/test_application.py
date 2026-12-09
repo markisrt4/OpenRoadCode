@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Tests for top-level ORC UI composition ownership."""
+"""! @brief Tests for top-level ORC UI composition ownership."""
 
 import unittest
 from unittest.mock import ANY, Mock, call, patch
@@ -11,7 +11,12 @@ from apps.orcUi.composition.application_resources import register_navigation_des
 
 
 class OrcUiCompositionTest(unittest.TestCase):
+    """! @brief Exercise ORC UI composition with isolated dependencies."""
+
     def test_shutdown_combines_updater_audio_and_android_resources_once(self) -> None:
+        """! @brief Verify that shutdown combines updater audio and Android resources once.
+        @param self Instance of OrcUiCompositionTest.
+        """
         resources = {
             name: Mock()
             for name in (
@@ -46,6 +51,9 @@ class OrcUiCompositionTest(unittest.TestCase):
                 resource.close.assert_called_once_with()
 
     def test_shutdown_preserves_weather_and_performance_cleanup_after_failure(self) -> None:
+        """! @brief Verify that shutdown preserves weather and performance cleanup after failure.
+        @param self Instance of OrcUiCompositionTest.
+        """
         for failed in ("performance_status", "radar_replay"):
             with self.subTest(failed=failed):
                 resources = {
@@ -80,6 +88,9 @@ class OrcUiCompositionTest(unittest.TestCase):
                 resources["core"].lifecycle.execute_requested_action.assert_not_called()
 
     def test_run_starts_ingress_and_deferred_runtime_then_closes_in_reverse(self) -> None:
+        """! @brief Verify that run starts ingress and deferred runtime then closes in reverse.
+        @param self Instance of OrcUiCompositionTest.
+        """
         app = Mock()
         core = Mock()
         core.app = app
@@ -126,6 +137,9 @@ class OrcUiCompositionTest(unittest.TestCase):
         core.lifecycle.execute_requested_action.assert_called_once_with()
 
     def test_run_executes_lifecycle_action_after_other_resources_close(self) -> None:
+        """! @brief Verify that run executes lifecycle action after other resources close.
+        @param self Instance of OrcUiCompositionTest.
+        """
         events = Mock()
         app = Mock()
         core = Mock()
@@ -169,6 +183,9 @@ class OrcUiCompositionTest(unittest.TestCase):
         )
 
     def test_run_closes_resources_when_app_raises_without_host_action(self) -> None:
+        """! @brief Verify that run closes resources when app raises without host action.
+        @param self Instance of OrcUiCompositionTest.
+        """
         app = Mock()
         app.run.side_effect = RuntimeError("boom")
         core = Mock()
@@ -197,6 +214,9 @@ class OrcUiCompositionTest(unittest.TestCase):
         core.lifecycle.execute_requested_action.assert_not_called()
 
     def test_run_closes_resources_when_core_start_fails(self) -> None:
+        """! @brief Verify that run closes resources when core start fails.
+        @param self Instance of OrcUiCompositionTest.
+        """
         app = Mock()
         core = Mock()
         core.app = app
@@ -226,6 +246,9 @@ class OrcUiCompositionTest(unittest.TestCase):
         core.lifecycle.execute_requested_action.assert_not_called()
 
     def test_diagnostics_cleanup_failure_still_closes_every_owned_resource(self) -> None:
+        """! @brief Verify that diagnostics cleanup failure still closes every owned resource.
+        @param self Instance of OrcUiCompositionTest.
+        """
         for failing_resource in ("performance_status", "performance"):
             with self.subTest(resource=failing_resource):
                 core = Mock()
@@ -275,6 +298,19 @@ class OrcUiCompositionTest(unittest.TestCase):
         configure_weather: Mock,
         configure_road_speed_limit: Mock,
     ) -> None:
+        """! @brief Verify that factory composes every top level feature.
+        @param self Instance of OrcUiCompositionTest.
+        @param create_runtime Patched create runtime dependency supplied by the test.
+        @param create_core Patched create core dependency supplied by the test.
+        @param configure_radio Patched configure radio dependency supplied by the test.
+        @param configure_games Patched configure games dependency supplied by the test.
+        @param configure_lighting Patched configure lighting dependency supplied by the test.
+        @param configure_vision Patched configure vision dependency supplied by the test.
+        @param configure_media Patched configure media dependency supplied by the test.
+        @param configure_weather Patched configure weather dependency supplied by the test.
+        @param configure_road_speed_limit Patched configure road speed limit dependency supplied
+            by the test.
+        """
         runtime = create_runtime.return_value
         core = create_core.return_value
         # Match the real startup state before the navigation service has a route.
@@ -364,6 +400,12 @@ class OrcUiCompositionTest(unittest.TestCase):
         create_core: Mock,
         configure_radio: Mock,
     ) -> None:
+        """! @brief Verify that factory closes core and runtime when feature composition fails.
+        @param self Instance of OrcUiCompositionTest.
+        @param create_runtime Patched create runtime dependency supplied by the test.
+        @param create_core Patched create core dependency supplied by the test.
+        @param configure_radio Patched configure radio dependency supplied by the test.
+        """
         runtime = create_runtime.return_value
         core = create_core.return_value
         configure_radio.side_effect = RuntimeError("bad wiring")
@@ -380,6 +422,7 @@ if __name__ == "__main__":
 
 
 def test_application_closes_places_factory_when_navigation_cleanup_fails():
+    """! @brief Verify that application closes places factory when navigation cleanup fails."""
     import pytest
 
     app, core, runtime, radio, media, games, weather = (Mock() for _ in range(7))
@@ -404,7 +447,12 @@ def test_application_closes_places_factory_when_navigation_cleanup_fails():
 
 
 class NavigationDestinationRegistrationTest(unittest.TestCase):
+    """! @brief Exercise navigation destination registration with isolated dependencies."""
+
     def test_menu_keeps_its_order_with_optional_camera_destination(self):
+        """! @brief Verify that menu keeps its order with optional camera destination.
+        @param self Instance of NavigationDestinationRegistrationTest.
+        """
         for disabled in ("0", "1"):
             with self.subTest(disabled=disabled), patch.dict("os.environ", ORC_NO_CAMERA=disabled):
                 app = Mock()

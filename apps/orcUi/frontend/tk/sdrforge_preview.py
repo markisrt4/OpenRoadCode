@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Hardware-free SDRForge screen preview: python -m apps.orcUi.frontend.tk.sdrforge_preview."""
+"""! @brief Hardware-free SDRForge screen preview: python -m
+    apps.orcUi.frontend.tk.sdrforge_preview.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ from ui.theme import ThemeMode
 
 
 def main() -> None:
+    """! @brief Open a Tk preview for the native SDRForge receiver view."""
     root = tk.Tk()
     root.title("OpenRoadCode | SDRForge preview")
     root.geometry("1280x720")

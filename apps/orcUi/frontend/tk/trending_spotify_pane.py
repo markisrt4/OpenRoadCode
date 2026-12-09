@@ -1,4 +1,4 @@
-"""Inline Spotify view for the Trending radio screen."""
+"""! @brief Inline Spotify view for the Trending radio screen."""
 
 import tkinter as tk
 from collections.abc import Callable
@@ -25,6 +25,23 @@ def build_trending_spotify_pane(
     configured: bool,
     on_setup: Callable[[], None],
 ) -> tk.Widget:
+    """! @brief Compose the Trending Spotify widgets and player registration controls.
+    @param parent Tk widget that owns the new child.
+    @param artist Artist name associated with the current selection.
+    @param title Title displayed to the user.
+    @param theme Current UI theme used for rendering.
+    @param activate Callback binding playback to the panel and returning its teardown action.
+    @param show_error Callback displaying a human-readable error title and message.
+    @param dispatch_ui Dispatcher scheduling callbacks for the UI thread.
+    @param android Whether the host is Android or Termux.
+    @param network_allowed Predicate for whether online operations are currently permitted.
+    @param request_song Callback resolving a requested song with success and error handlers.
+    @param player_state Callback reading current Spotify local player state.
+    @param request_player Callback requesting registration of the local Spotify player.
+    @param configured Predicate reporting whether Spotify account configuration exists.
+    @param on_setup Open Spotify account setup.
+    @return Hosted Spotify control pane for the selected item.
+    """
     colors = theme["colors"]
     host = tk.Frame(parent, bg=colors["background"])
     host.grid_rowconfigure(0, weight=1)

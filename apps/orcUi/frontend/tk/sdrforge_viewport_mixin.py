@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Acquisition viewport controls for the native SDRForge presentation."""
+"""! @brief Acquisition viewport controls for the native SDRForge presentation."""
 
 from __future__ import annotations
 
@@ -9,12 +9,16 @@ from dataclasses import replace
 
 
 class SdrForgeViewportMixin:
-    """Manage the visible RF window independently of listening frequency."""
+    """! @brief Manage the visible RF window independently of listening frequency."""
 
     def _update_recenter_button(self) -> None:
         self._recenter_button.configure(text="CENTER", fg=self._theme.ui.text)
 
     def set_recenter_handler(self, handler) -> None:
+        """! @brief Bind the semantic callback for centering receiver acquisition.
+        @param self Instance of SdrForgeViewportMixin.
+        @param handler Semantic request handler, or None where unbinding is supported.
+        """
         self._on_recenter = handler
 
     def _toggle_recenter(self) -> None:
@@ -28,6 +32,10 @@ class SdrForgeViewportMixin:
             self._schedule_render()
 
     def set_recenter_on_tune(self, enabled: bool) -> None:
+        """! @brief Set the viewport recentering policy.
+        @param self Instance of SdrForgeViewportMixin.
+        @param enabled Whether tuning should recenter the viewport.
+        """
         self._recenter_on_tune = False
         if self._viewport is not None:
             self._viewport = replace(self._viewport, recenter_on_tune=False)
@@ -50,9 +58,17 @@ class SdrForgeViewportMixin:
         self._viewport = replace(viewport, center_hz=center, span_hz=span)
 
     def set_acquisition_pan_handler(self, handler) -> None:
+        """! @brief Bind the callback that can retune acquisition during a spectrum pan.
+        @param self Instance of SdrForgeViewportMixin.
+        @param handler Semantic request handler, or None where unbinding is supported.
+        """
         self._on_acquisition_pan = handler
 
     def pan_spectrum(self, fraction: float) -> None:
+        """! @brief Shift the spectrum viewport and request retuning if needed.
+        @param self Instance of SdrForgeViewportMixin.
+        @param fraction Fraction of the available path or spectrum viewport.
+        """
         if self._viewport is not None:
             self._recenter_on_tune = False
             self._update_recenter_button()
@@ -67,6 +83,10 @@ class SdrForgeViewportMixin:
             self._schedule_render()
 
     def zoom_spectrum(self, factor: float) -> None:
+        """! @brief Scale the displayed spectrum within the current sample-rate span.
+        @param self Instance of SdrForgeViewportMixin.
+        @param factor Multiplicative amount by which to zoom the spectrum viewport.
+        """
         if self._viewport is not None:
             self._viewport = self._viewport.zoom(
                 factor, max_span_hz=float(self._sample_rate_hz or self._viewport.span_hz)

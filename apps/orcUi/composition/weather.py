@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Compose native Weather presentation and provider dependencies."""
+"""! @brief Compose native Weather presentation and provider dependencies."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ from services.navigation.navigation_service_cli import DEFAULT_RUNTIME_CONFIG
 
 @dataclass(slots=True)
 class WeatherComposition:
-    """Own Weather presentation resources created by the composition root."""
+    """! @brief Own Weather presentation resources created by the composition root."""
 
     screen: WeatherScreen
     controller: WeatherController
@@ -48,13 +48,19 @@ class WeatherComposition:
     _closed: bool = field(default=False, init=False)
 
     def close(self) -> None:
+        """! @brief Release the resources owned by weather composition once.
+        @param self Instance of WeatherComposition.
+        """
         if self._closed:
             return
         self._closed = True
         close_resources(self.screen_controller.close, self.radar_tiles.close)
 
     def select_radar_source(self, forecast: bool) -> None:
-        """Select observed radar or experimental NOAA HRRR CONUS forecasts."""
+        """! @brief Select observed radar or experimental NOAA HRRR CONUS forecasts.
+        @param self Instance of WeatherComposition.
+        @param forecast Whether the radar timeline shows forecast frames.
+        """
         self.radar_injection.set_live_provider(
             HrrrRadarProvider() if forecast else RainViewerRadarProvider()
         )
@@ -70,7 +76,17 @@ def configure_weather(
     on_weather_status: Callable[[str], None] | None = None,
     map_renderer=None,
 ) -> WeatherComposition:
-    """Compose GPS-backed Open-Meteo Weather with shared display preferences."""
+    """! @brief Compose GPS-backed Open-Meteo Weather with shared display preferences.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    @param unit_system Display unit system. Incoming normalized values remain in SI units.
+    @param radar_palette Identifier of the radar overlay's current color palette.
+    @param on_weather_radio Open the configured NOAA receiver action.
+    @param on_radar_map Callback handling the radar map request from the map controls.
+    @param on_weather_status Receive a status update to display in the shell.
+    @param map_renderer Renderer receiving map presentation and overlays.
+    @return Weather controls, renderer wiring, and their owned cleanup.
+    @exception ValueError No map renderer was supplied for radar.
+    """
     with ResourceCleanup() as cleanup:
         runtime_config = ServiceRuntimeConfigParser(DEFAULT_RUNTIME_CONFIG).load()
         simulated_fix = runtime_config.navigation.gps.simulation

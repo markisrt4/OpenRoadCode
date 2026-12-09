@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Tests for camera VISION fallback presentation."""
+"""! @brief Tests for camera VISION fallback presentation."""
 
 from unittest.mock import Mock
 
@@ -11,7 +11,7 @@ from ui.vision.vision_ui_state import VisionLifecycle, VisionUiState
 
 
 def test_camera_error_uses_plain_message_without_dependency_details() -> None:
-    """Technical failure details belong in diagnostics, not the camera view."""
+    """! @brief Technical failure details belong in diagnostics, not the camera view."""
     state = VisionUiState(
         lifecycle=VisionLifecycle.ERROR,
         status_message="Camera unavailable: Unable to open /dev/video0",
@@ -21,13 +21,14 @@ def test_camera_error_uses_plain_message_without_dependency_details() -> None:
 
 
 def test_running_without_a_frame_reports_that_capture_is_pending() -> None:
-    """Distinguish a pending first frame from an unavailable camera."""
+    """! @brief Distinguish a pending first frame from an unavailable camera."""
     state = VisionUiState(lifecycle=VisionLifecycle.RUNNING)
 
     assert CameraVisionScreen._empty_image_message(state) == "Waiting for camera frames…"
 
 
 def test_camera_updates_coalesce_and_hide_cancels_render() -> None:
+    """! @brief Verify that camera updates coalesce and hide cancels render."""
     host = Mock()
     screen = CameraVisionScreen(host, theme_bundle=Mock())
     screen._panel = Mock()
@@ -44,6 +45,7 @@ def test_camera_updates_coalesce_and_hide_cancels_render() -> None:
 
 
 def test_hiding_camera_stops_overlay_and_late_state_cannot_touch_canvas():
+    """! @brief Verify that hiding camera stops overlay and late state cannot touch canvas."""
     screen = object.__new__(CameraVisionScreen)
     screen._render_callback = None
     screen._navigation_handler = Mock()
@@ -58,6 +60,7 @@ def test_hiding_camera_stops_overlay_and_late_state_cannot_touch_canvas():
 
 
 def test_overlay_button_emits_semantic_visibility_request():
+    """! @brief Verify that overlay button emits semantic visibility request."""
     screen = object.__new__(CameraVisionScreen)
     screen._navigation = NavigationOverlayState(enabled=True)
     screen._navigation_handler = Mock()
@@ -66,6 +69,7 @@ def test_overlay_button_emits_semantic_visibility_request():
 
 
 def test_camera_only_state_disables_ai_but_still_renders_the_video():
+    """! @brief Verify that camera only state disables ai but still renders the video."""
     screen = object.__new__(CameraVisionScreen)
     screen._state = VisionUiState(
         lifecycle=VisionLifecycle.RUNNING,
@@ -85,6 +89,7 @@ def test_camera_only_state_disables_ai_but_still_renders_the_video():
 
 
 def test_camera_failure_does_not_repeat_diagnostics_in_sidebar():
+    """! @brief Verify that camera failure does not repeat diagnostics in sidebar."""
     screen = CameraVisionScreen(Mock(), theme_bundle=Mock())
     screen._state = VisionUiState(
         lifecycle=VisionLifecycle.ERROR,
@@ -100,6 +105,7 @@ def test_camera_failure_does_not_repeat_diagnostics_in_sidebar():
 
 
 def test_live_camera_sidebar_shows_only_concise_live_summary():
+    """! @brief Verify that live camera sidebar shows only concise live summary."""
     from ui.vision.vision_ui_state import VisionImage, VisionPixelFormat
 
     screen = CameraVisionScreen(Mock(), theme_bundle=Mock())

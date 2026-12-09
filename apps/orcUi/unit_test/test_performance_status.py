@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Verify that the shell reports only observed, fresh diagnostics."""
+"""! @brief Verify that the shell reports only observed, fresh diagnostics."""
 
 from dataclasses import replace
 from unittest import TestCase
@@ -18,6 +18,9 @@ from ui.system_diagnostics import (
 
 
 def sample(**changes):
+    """! @brief Build a performance sample with test-supplied field overrides.
+    @param changes Overrides for the default performance sample fields.
+    """
     return replace(
         SystemDiagnosticsSnapshot(
             sampled_at_unix_s=100,
@@ -33,12 +36,20 @@ def sample(**changes):
 
 
 class PerformanceStatusTests(TestCase):
+    """! @brief Exercise performance status with isolated dependencies."""
+
     def test_multicore_workload_and_unobserved_sensor_do_not_warn(self):
+        """! @brief Verify that multicore workload and unobserved sensor do not warn.
+        @param self Instance of PerformanceStatusTests.
+        """
         status = performance_status(sample(sensors=(SensorHealthSnapshot("GPS", "gps"),)))
         self.assertEqual(status.text, "SYSTEM")
         self.assertEqual(status.tone, "accent_success")
 
     def test_pressure_boundaries_and_host_cpu(self):
+        """! @brief Verify that pressure boundaries and host cpu.
+        @param self Instance of PerformanceStatusTests.
+        """
         for value, tone in (
             (79.9, "accent_success"),
             (80, "accent_warning"),
@@ -59,6 +70,9 @@ class PerformanceStatusTests(TestCase):
         )
 
     def test_thermal_and_sensor_severity(self):
+        """! @brief Verify that thermal and sensor severity.
+        @param self Instance of PerformanceStatusTests.
+        """
         for headroom, tone in ((10, "accent_warning"), (5, "accent_danger")):
             status = performance_status(sample(thermal_headroom_c=headroom))
             self.assertEqual(status.text, "SYSTEM")
@@ -79,6 +93,9 @@ class PerformanceStatusTests(TestCase):
         )
 
     def test_services_warn_only_for_observed_failures(self):
+        """! @brief Verify that services warn only for observed failures.
+        @param self Instance of PerformanceStatusTests.
+        """
         for state in ("dropping", "stopped"):
             self.assertEqual(
                 performance_status(
@@ -91,6 +108,9 @@ class PerformanceStatusTests(TestCase):
         )
 
     def test_battery_health_is_separate_from_cpu_thermal_thresholds(self):
+        """! @brief Verify that battery health is separate from cpu thermal thresholds.
+        @param self Instance of PerformanceStatusTests.
+        """
         self.assertEqual(
             performance_status(
                 sample(
@@ -113,6 +133,9 @@ class PerformanceStatusTests(TestCase):
         )
 
     def test_missing_partial_and_stale_readings_are_neutral(self):
+        """! @brief Verify that missing partial and stale readings are neutral.
+        @param self Instance of PerformanceStatusTests.
+        """
         for value in (
             SystemDiagnosticsSnapshot(),
             sample(memory_used_percent=None),
@@ -123,6 +146,9 @@ class PerformanceStatusTests(TestCase):
         self.assertEqual(performance_status(sample()).text, "SYSTEM")
 
     def test_real_pressure_is_visible_despite_missing_other_data(self):
+        """! @brief Verify that real pressure is visible despite missing other data.
+        @param self Instance of PerformanceStatusTests.
+        """
         self.assertEqual(
             performance_status(sample(workload=OrcWorkloadSnapshot(), disk_used_percent=96)).tone,
             "accent_danger",
@@ -130,7 +156,12 @@ class PerformanceStatusTests(TestCase):
 
 
 class PresenterTests(TestCase):
+    """! @brief Exercise presenter with isolated dependencies."""
+
     def setUp(self):
+        """! @brief Initialize fresh test dependencies before each case.
+        @param self Instance of PresenterTests.
+        """
         self.now = 0
         self.callbacks = []
         self.host = Mock()
@@ -143,11 +174,19 @@ class PresenterTests(TestCase):
         )
 
     def schedule(self, delay, callback):
+        """! @brief Record scheduled work for controlled execution by the test.
+        @param self Instance of PresenterTests.
+        @param delay Delay argument recorded by the fake scheduler.
+        @param callback Pending callback recorded for explicit delivery by the test.
+        """
         self.assertEqual(delay, 1000)
         self.callbacks.append(callback)
         return len(self.callbacks)
 
     def test_start_is_idempotent_and_close_cancels_loop(self):
+        """! @brief Verify that start is idempotent and close cancels loop.
+        @param self Instance of PresenterTests.
+        """
         self.presenter.start()
         self.presenter.start()
         self.assertEqual(len(self.callbacks), 1)
@@ -157,6 +196,9 @@ class PresenterTests(TestCase):
         self.assertEqual(self.present.call_count, 1)
 
     def test_frozen_cache_goes_neutral_and_recovers_on_new_sample(self):
+        """! @brief Verify that frozen cache goes neutral and recovers on new sample.
+        @param self Instance of PresenterTests.
+        """
         self.presenter.start()
         self.now = 4
         self.callbacks[-1]()
@@ -166,6 +208,9 @@ class PresenterTests(TestCase):
         self.assertEqual(self.present.call_args.args[0].tone, "accent_success")
 
     def test_provider_failure_is_neutral_and_loop_continues(self):
+        """! @brief Verify that provider failure is neutral and loop continues.
+        @param self Instance of PresenterTests.
+        """
         self.provider.snapshot.side_effect = RuntimeError("unavailable")
         self.presenter.start()
         self.assertEqual(self.present.call_args.args[0].tone, "text_muted")
