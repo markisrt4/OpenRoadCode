@@ -15,6 +15,7 @@ from apps.orcUi.tracked_camera_runtime import TrackedCameraRuntimeMixin
 from controllers.map_renderer.map_camera_runtime import MapCameraRuntime
 from controllers.navigation.virtual_flight_controller import VirtualFlightController
 from ui.navigation import GeoPoint, MapMarkerSelectionSourceIf
+from ui.navigation.cesium_render_diagnostics import CesiumRenderDiagnostics
 from ui.navigation.cesium_viewer_state import CesiumViewerState
 from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControls
 from ui.navigation.map_platform_if import ExplorationCameraAction, MapPlatform, MapPlatformState
@@ -61,6 +62,7 @@ class CesiumMapRuntime(
         self._position_received = 0.0
         self._position_revision = 0
         self._poll_timeouts = 0
+        self._render_snapshot: tuple[float, CesiumRenderDiagnostics] | None = None
         self._sent_position = None
         self._poi_overlay = PoiOverlayState()
         self._sent_poi_overlay = None
@@ -88,6 +90,21 @@ class CesiumMapRuntime(
     def state(self):
         with self._lock:
             return self._state
+
+    @property
+    def render_diagnostics(self) -> CesiumRenderDiagnostics | None:
+        """Expose fresh worker measurements only for the active 3D map."""
+        with self._lock:
+            snapshot = self._render_snapshot
+            if (
+                self._closed
+                or self._state.busy
+                or self._state.active is not MapPlatform.CESIUM
+                or snapshot is None
+                or time.monotonic() - snapshot[0] > 2.0
+            ):
+                return None
+            return snapshot[1]
 
     def set_theme(self, mode):
         self._native.set_theme(mode)
@@ -147,6 +164,7 @@ class CesiumMapRuntime(
                     if self._last_position is not None
                     else self._initial_view()
                 )
+            self._render_snapshot = None
             self._generation += 1
             generation = self._generation
             self._state = replace(
@@ -424,6 +442,14 @@ class CesiumMapRuntime(
                 self._close_viewer()
                 self._fallback(generation, "MapLibre")
             else:
+                metrics = getattr(self._viewer, "render_diagnostics", None)
+                with self._lock:
+                    if self._current(generation):
+                        self._render_snapshot = (
+                            (time.monotonic(), metrics)
+                            if isinstance(metrics, CesiumRenderDiagnostics)
+                            else None
+                        )
                 if self._viewer.consume_aircraft_camera_cancel() is True:
                     self.end_aircraft_camera()
                 if not self._current(generation):
@@ -469,6 +495,9 @@ class CesiumMapRuntime(
                             self._state = replace(self._state, layer_controls=layers)
                 self._poll_timeouts = 0
         except Exception as error:
+            with self._lock:
+                if self._current(generation):
+                    self._render_snapshot = None
             if isinstance(error, TimeoutError) and self._current(generation):
                 self._poll_timeouts += 1
                 if self._poll_timeouts < 3:
