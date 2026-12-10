@@ -52,7 +52,9 @@ def native(tmp_path, monkeypatch):
     devtools.system_info.return_value = {
         "gpu": {"auxAttributes": {"glRenderer": "ANGLE SwiftShader fixture"}}
     }
-    devtools.targets.return_value = [SimpleNamespace(url="about:blank", web_socket_debugger_url="ws://fixture")]
+    devtools.targets.return_value = [
+        SimpleNamespace(url="about:blank", web_socket_debugger_url="ws://fixture")
+    ]
 
     def command(*args):
         if args[1] == "Page.navigate":
@@ -415,9 +417,7 @@ def test_alternative_startup_page_navigates(native, url):
     target = SimpleNamespace(url=url, web_socket_debugger_url="ws://fixture")
     native.devtools.targets.return_value = (target,)
     native.viewer.open(state(), 100, (640, 320))
-    native.devtools.command.assert_any_call(
-        target, "Page.navigate", {"url": native.server.url}
-    )
+    native.devtools.command.assert_any_call(target, "Page.navigate", {"url": native.server.url})
 
 
 def test_startup_target_rejects_ambiguity_and_missing_socket():
