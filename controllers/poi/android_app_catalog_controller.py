@@ -68,6 +68,7 @@ class AndroidAppCatalogController:
         complete: Callable[[tuple[AndroidAppChoice, ...], str | None], None],
     ) -> None:
         """Read Waydroid's app list on a worker."""
+
         def discover() -> None:
             choices: tuple[AndroidAppChoice, ...] = ()
             error = None

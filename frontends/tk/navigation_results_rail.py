@@ -31,7 +31,10 @@ class NavigationResultsRail(tk.Frame, UiWidget):
         header = tk.Frame(self, bg=theme.surface)
         header.pack(fill=tk.X)
         tk.Label(
-            header, text="Nearby results", bg=theme.surface, fg=theme.text,
+            header,
+            text="Nearby results",
+            bg=theme.surface,
+            fg=theme.text,
             font=("Sans", 13, "bold"),
         ).pack(
             side=tk.LEFT, padx=8, pady=6

@@ -182,7 +182,9 @@ class AndroidAppLauncher:
         self, package: str, apps: tuple[AndroidApp, ...], revision: int
     ) -> None:
         if not any(app.package == "com.android.vending" for app in apps):
-            raise AndroidAppLauncherError("Google Play is unavailable. Enable Google Play in Waydroid.")
+            raise AndroidAppLauncherError(
+                "Google Play is unavailable. Enable Google Play in Waydroid."
+            )
         self._waydroid.launch_uri("market://details?id=" + package)
         self._present("Google Play — install app", "com.android.vending", revision)
 

@@ -24,7 +24,11 @@ def _managed_compositor_pid(environment: dict[str, str]) -> int | None:
         arguments = (Path("/proc") / str(pid) / "cmdline").read_bytes().split(b"\0")
     except (OSError, ValueError):
         return None
-    expected = (b"--backend=x11-backend.so", b"--shell=kiosk-shell.so", f"--socket={display}".encode())
+    expected = (
+        b"--backend=x11-backend.so",
+        b"--shell=kiosk-shell.so",
+        f"--socket={display}".encode(),
+    )
     return pid if all(argument in arguments for argument in expected) else None
 
 

@@ -67,7 +67,8 @@ class SavedPlacesSettingsPanel(tk.Frame, UiWidget):
 
     def _render(self) -> None:
         state = self._requests.state
-        for key, destination in ((SavedPlaceKey.HOME, state.home), (SavedPlaceKey.WORK, state.work)):
+        destinations = ((SavedPlaceKey.HOME, state.home), (SavedPlaceKey.WORK, state.work))
+        for key, destination in destinations:
             text = "Not set"
             if destination is not None:
                 point = destination.position

@@ -155,14 +155,14 @@ def test_theme_install_preserves_muted_mid_zoom_street_styles(tmp_path):
     (tmp_path / "maps/styles").mkdir(parents=True)
     for theme in (ThemeMode.DARK, ThemeMode.LIGHT):
         document = json.loads(install_map_style(theme, tmp_path).read_text())
-        layers = {layer["id"]: layer["paint"] for layer in document["layers"]}
+        layers = {layer["id"]: layer for layer in document["layers"]}
         for layer_id in (
             "primary-roads",
             "primary-roads-casing",
             "secondary-roads",
             "secondary-roads-casing",
         ):
-            paint = layers[layer_id]
+            paint = layers[layer_id]["paint"]
             widths = paint["line-width"]
             opacities = paint["line-opacity"]
             width = dict(zip(widths[3::2], widths[4::2], strict=True))

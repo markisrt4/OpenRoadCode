@@ -216,8 +216,12 @@ def test_local_3d_action_is_selected_and_allowed_offline() -> None:
     ],
 )
 def test_places_list_and_map_marker_preserve_same_exploration_and_business_actions(
-    name: str, business_action: PoiAction
+    name: str, business_action: PoiAction, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(
+        "controllers.poi.navigation_places_controller.get_current_position",
+        lambda: GeoPoint(0.71, -1.4),
+    )
     poi = PointOfInterest(
         "store", name, PoiCategory.FOOD, GeoPoint(0.7, -1.4), actions=(business_action,)
     )
@@ -234,6 +238,7 @@ def test_places_list_and_map_marker_preserve_same_exploration_and_business_actio
     listed = result.pois[0]
     selected = controller.poll_selected()
     assert listed == selected
+    assert listed.distance_m is not None and listed.distance_m > 0
     assert listed.actions[0] is business_action
     assert sum(action.provider_id == "google-earth-explore" for action in listed.actions) == 1
     assert sum(action.kind is PoiActionKind.EXPLORE_3D for action in listed.actions) == 1

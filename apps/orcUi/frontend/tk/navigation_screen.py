@@ -28,8 +28,8 @@ from ui.navigation.navigation_places_request_handler_if import (
     NavigationPlacesFactoryIf,
     NavigationPlacesRequestHandlerIf,
 )
-from ui.navigation.waze_request_handler_if import WazeRequestHandlerIf
 from ui.navigation.saved_places_settings_if import SavedPlaceKey
+from ui.navigation.waze_request_handler_if import WazeRequestHandlerIf
 from ui.screen_ui_if import ScreenId
 from ui.system.online_mode_if import OnlineModeIf
 from ui.theme import ThemeBundle

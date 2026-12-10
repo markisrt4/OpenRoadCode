@@ -74,7 +74,9 @@ class SettingsScreen(TkScreen):
     def set_host_location_request_handler(self, handler: HostLocationRequestHandlerIf) -> None:
         self._host_location_handler = handler
 
-    def set_saved_places_request_handler(self, handler: SavedPlacesSettingsRequestHandlerIf) -> None:
+    def set_saved_places_request_handler(
+        self, handler: SavedPlacesSettingsRequestHandlerIf
+    ) -> None:
         """Bind the saved-destination settings page."""
         self._saved_places = handler
 

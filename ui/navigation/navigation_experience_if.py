@@ -92,7 +92,10 @@ class NavigationExperienceRequestHandlerIf(Protocol):
         ...
 
     def request_android_app_catalog(self) -> AndroidAppCatalogRequestHandlerIf | None:
-        """Create a request handler for the installed-app and Play Store rail."""
+        """Create a request handler for the installed-app and Play Store rail.
+
+        @return Catalog request handler, or None when Android apps are unavailable.
+        """
         ...
 
     def request_clear_places(self) -> None:

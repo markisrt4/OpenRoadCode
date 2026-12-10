@@ -138,17 +138,26 @@ class NavigationPlacesController(NavigationPlacesRequestHandlerIf):
             return result
         # The Places drawer opens these values directly. Give it the same
         # capabilities as a marker selection instead of relying on map clicks.
-        places = tuple(self._with_exploration_actions(poi) for poi in result.pois)
         position = get_current_position()
+        places = tuple(self._present_place(poi, position) for poi in result.pois)
         if position is not None:
-            ranked = [(poi_distance_m(position, poi.position), poi) for poi in places]
-            ranked.sort(key=lambda entry: entry[0])
-            places = tuple(replace(poi, distance_m=distance) for distance, poi in ranked)
+            places = tuple(
+                sorted(
+                    places, key=lambda poi: math.inf if poi.distance_m is None else poi.distance_m
+                )
+            )
         return replace(result, pois=places)
 
     def poll_selected(self) -> PointOfInterest | None:
         poi = None if self._closed else self._search.poll_selected()
-        return self._with_exploration_actions(poi) if poi is not None else None
+        if not isinstance(poi, PointOfInterest):
+            return poi
+        return self._present_place(poi, get_current_position())
+
+    def _present_place(self, poi: PointOfInterest, position: GeoPoint | None) -> PointOfInterest:
+        presented = self._with_exploration_actions(poi)
+        distance = None if position is None else poi_distance_m(position, poi.position)
+        return replace(presented, distance_m=distance)
 
     def _with_exploration_actions(self, poi: PointOfInterest) -> PointOfInterest:
         if not isinstance(poi, PointOfInterest):

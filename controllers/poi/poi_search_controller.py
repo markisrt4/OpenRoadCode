@@ -119,7 +119,9 @@ class PoiSearchController(PoiSearchControllerIf):
         )
         if pois is None:
             return
-        pois = tuple(poi for poi in pois if poi_distance_m(position, poi.position) <= _NEARBY_RADIUS_M)
+        pois = tuple(
+            poi for poi in pois if poi_distance_m(position, poi.position) <= _NEARBY_RADIUS_M
+        )
         self._visible_pois = pois
         self._pending_search_result = _result_for(category, pois)
 

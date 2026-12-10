@@ -134,8 +134,9 @@ def test_borderless_business_card_has_icon_distinct_navigation_and_bottom_close(
         assert gradient
         assert icons[0].itemcget(gradient[0], "fill") != icons[0].itemcget(gradient[-1], "fill")
         assert buttons["Waze"]._action_icon.width() > 0
-        assert buttons["Order in app or on web"]._action_icon.width() > 0
-        assert buttons["Order in app or on web"].cget("fg") != buttons["Order in app or on web"].cget("bg")
+        order_button = buttons["Order in app or on web"]
+        assert order_button._action_icon.width() > 0
+        assert order_button.cget("fg") != order_button.cget("bg")
         for label in ("Earth", "3D Map"):
             assert buttons[label].winfo_ismapped()
             assert (
@@ -161,7 +162,7 @@ def test_borderless_business_card_has_icon_distinct_navigation_and_bottom_close(
             icons[0].itemcget(icons[0].find_withtag("poi-title")[0], "fill").lower()
             == poi.title_style.color.lower()
         )
-        assert buttons["CLOSE"].winfo_rooty() > buttons["Order in app or on web"].winfo_rooty()
+        assert buttons["CLOSE"].winfo_rooty() > order_button.winfo_rooty()
         assert (
             buttons["CLOSE"].winfo_rooty() + buttons["CLOSE"].winfo_height()
             <= popup.winfo_rooty() + popup.winfo_height()
@@ -169,15 +170,15 @@ def test_borderless_business_card_has_icon_distinct_navigation_and_bottom_close(
         indicator = panel._poi_app_indicator
         assert (
             indicator.winfo_rooty()
-            >= buttons["Order in app or on web"].winfo_rooty() + buttons["Order in app or on web"].winfo_height()
+            >= order_button.winfo_rooty() + order_button.winfo_height()
         )
         indicator_center = indicator.winfo_rootx() + indicator.winfo_width() / 2
-        order_center = buttons["Order in app or on web"].winfo_rootx() + buttons["Order in app or on web"].winfo_width() / 2
+        order_center = order_button.winfo_rootx() + order_button.winfo_width() / 2
         assert abs(indicator_center - order_center) <= 2
         buttons["CLOSE"].invoke()
         assert not popup.winfo_exists()
         assert icons[0]._poi_icon is None
-        assert buttons["Order in app or on web"]._action_icon is None
+        assert order_button._action_icon is None
     finally:
         if controller is not None:
             controller.close()

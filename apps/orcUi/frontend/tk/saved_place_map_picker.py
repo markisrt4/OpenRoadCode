@@ -30,9 +30,7 @@ class SavedPlaceMapPicker(tk.Frame, UiWidget):
         )
         self._center = center
         self._save = save
-        self._status = tk.StringVar(
-            master=self, value=f"Center the map on {key.value.title()}."
-        )
+        self._status = tk.StringVar(master=self, value=f"Center the map on {key.value.title()}.")
         tk.Label(self, textvariable=self._status, bg=ui.surface, fg=ui.text).pack(
             side=tk.LEFT, padx=10, pady=6
         )

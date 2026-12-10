@@ -27,15 +27,26 @@ class SavedPlacesSettingsState:
 
 
 class SavedPlacesSettingsRequestHandlerIf(Protocol):
+    """Read and update saved shortcut positions from Settings."""
+
     @property
     def state(self) -> SavedPlacesSettingsState:
-        """Return the latest saved destination values."""
+        """Return the latest saved destination values.
+
+        @return Current immutable Home and Work presentation state.
+        """
         ...
 
     def request_use_current_location(self, key: SavedPlaceKey) -> None:
-        """Save the latest usable live location as the selected shortcut."""
+        """Save the latest usable live location as the selected shortcut.
+
+        @param key Shortcut slot to update.
+        """
         ...
 
     def request_choose_on_map(self, key: SavedPlaceKey) -> None:
-        """Begin explicit map selection for the selected shortcut."""
+        """Begin explicit map selection for the selected shortcut.
+
+        @param key Shortcut slot to update after confirmation.
+        """
         ...
