@@ -35,13 +35,18 @@ from apps.orcUi.frontend.tk.vehicle_screen import VehicleScreen
 from apps.orcUi.map_platform_requests import MapPlatformRequests
 from apps.orcUi.performance_status import PerformanceStatusPresenter
 from common.resource_cleanup import ResourceCleanup, close_resources
+from config.saved_destinations import SavedDestinationsConfig
 from controllers.adsb.aircraft_map_focus import focus_aircraft
 from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
 from controllers.audio.linux_audio_settings import LinuxAudioSettings
+from controllers.map_renderer.map_camera_runtime import MapCameraRuntime
 from controllers.navigation.current_position import get_current_position
+from controllers.navigation.destination_setup_controller import DestinationSetupController
 from controllers.navigation.host_location_settings_controller import HostLocationSettingsController
+from controllers.navigation.map_favorites import MapFavorites
 from controllers.navigation.location_sharing_controller import LocationSharingController
 from controllers.navigation.route_overlay_controller import RouteOverlayController
+from controllers.navigation.saved_places_settings_controller import SavedPlacesSettingsController
 from controllers.navigation.waze_gesture_controller import WazeGestureController
 from controllers.system.android_runtime_sampler import AndroidRuntimeSampler
 from controllers.system.software_update import CheckoutUpdates, SoftwareUpdateController
@@ -54,6 +59,7 @@ from services.common.system_performance_monitor import SystemPerformanceMonitor
 from ui.calendar.calendar_presentation_if import AppointmentMonitorIf
 from ui.navigation import GeoPoint
 from ui.navigation.cesium_viewer_state import CesiumViewerState
+from ui.navigation.saved_places_settings_if import SavedPlaceKey
 
 if TYPE_CHECKING:
     from apps.orcUi.composition.vision import VisionComposition
@@ -335,10 +341,37 @@ def create_system_performance_monitor() -> SystemPerformanceMonitor:
     )
 
 
-def configure_host_location(
-    app: OrcUiApp, settings: SettingsScreen, cleanup: ResourceCleanup
+def configure_location_settings(
+    app: OrcUiApp,
+    settings: SettingsScreen,
+    cleanup: ResourceCleanup,
+    map_camera: MapCameraRuntime,
+    navigation: NavigationScreen,
+    favorites: MapFavorites,
 ) -> tuple[HostLocationSettingsController, HostLocationSession, HostLocationPermission]:
-    """Connect the location permission flow to the Settings screen."""
+    """Connect location permission and saved-destination settings."""
+
+    def return_to_settings() -> None:
+        app.navigate_to("SETTINGS")
+        settings.show_saved_places()
+
+    def choose_on_map(key: SavedPlaceKey) -> None:
+        def save(point: GeoPoint) -> bool:
+            if not places.save_position(key, point):
+                return False
+            return_to_settings()
+            return True
+
+        app.navigate_to("NAVIGATION")
+        navigation.show_saved_place_picker(key, save, return_to_settings)
+
+    places = SavedPlacesSettingsController(
+        DestinationSetupController(SavedDestinationsConfig()),
+        choose_on_map,
+        legacy_position=favorites.shortcut_position,
+    )
+    settings.set_saved_places_request_handler(places)
+    map_camera.observe_location(places.update_location)
     session = HostLocationSession()
     cleanup.callback(session.close)
     permission = HostLocationPermission(recover=session.start)

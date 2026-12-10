@@ -1,5 +1,15 @@
 # Home and Work destinations
 
+## Set destinations in ORC
+
+Open **Settings → Saved Destinations**. For Home or Work, select **Use current
+location** to save a fresh live fix, or **Choose on map** to open Navigation.
+Pan and zoom until the destination is in the center, then select **Save map
+center**. **Cancel** returns to Settings without saving. Each slot is saved
+independently and is available to the existing Home and Work shortcuts.
+
+## Installer setup
+
 The navigation installer offers optional Home/Work setup after installing the
 navigation stack. Run it as the same user who runs ORC, without sudo. With the
 ORC Python environment active, setup can also be run from the repository root:

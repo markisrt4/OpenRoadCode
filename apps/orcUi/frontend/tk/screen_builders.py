@@ -22,6 +22,7 @@ from ui.navigation import (
 from ui.navigation.host_location_ui_if import HostLocationRequestHandlerIf, HostLocationState
 from ui.navigation.map_platform_if import MapPlatformControlIf
 from ui.navigation.navigation_experience_if import NavigationExperienceRequestHandlerIf
+from ui.navigation.saved_places_settings_if import SavedPlacesSettingsRequestHandlerIf
 from ui.navigation.navigation_places_request_handler_if import NavigationPlacesRequestHandlerIf
 from ui.navigation.waze_request_handler_if import WazeRequestHandlerIf
 from ui.radio.radio_visualization_config import RadioVisualizationSettingsIf
@@ -136,6 +137,7 @@ def build_settings_screen(
     theme: ThemeBundle,
     host_location_handler: HostLocationRequestHandlerIf | None = None,
     host_location_state: HostLocationState | None = None,
+    saved_places: SavedPlacesSettingsRequestHandlerIf | None = None,
     rf_hardware_config: RfHardwareConfigIf | None = None,
     rf_visualization_settings: RadioVisualizationSettingsIf | None = None,
     receiver_settings: ReceiverSettingsIf | None = None,
@@ -154,6 +156,7 @@ def build_settings_screen(
         theme_bundle=theme,
         host_location_handler=host_location_handler,
         host_location_state=host_location_state,
+        saved_places=saved_places,
         rf_hardware_config=rf_hardware_config,
         rf_visualization_settings=rf_visualization_settings,
         receiver_settings=receiver_settings,

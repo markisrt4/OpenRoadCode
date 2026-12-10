@@ -10,6 +10,7 @@ from apps.orcUi.theme_runtime import theme_bundle as packaged_theme_bundle
 from common.units import UnitSystem
 from ui.automotive.vehicle_configuration import EngineInductionType, VehicleConfiguration
 from ui.navigation.host_location_ui_if import HostLocationRequestHandlerIf, HostLocationState
+from ui.navigation.saved_places_settings_if import SavedPlacesSettingsRequestHandlerIf
 from ui.radio.radio_visualization_config import RadioVisualizationSettingsIf
 from ui.radio.receiver_settings_if import ReceiverSettingsIf
 from ui.radio.rf_hardware_config_if import RfHardwareConfigIf
@@ -20,6 +21,7 @@ from ui.ui_widget import UiWidget
 from .audio_settings_panel import AudioSettingsPanel
 from .receiver_settings_panel import ReceiverSettingsPanel
 from .rf_settings_mixin import RfSettingsMixin
+from .saved_places_settings_panel import SavedPlacesSettingsPanel
 from .shell_metrics import FONT_BODY, FONT_CONTROL, FONT_SMALL
 
 
@@ -42,6 +44,7 @@ class SettingsPanel(RfSettingsMixin, tk.Frame, UiWidget):
         receiver_settings: ReceiverSettingsIf | None = None,
         audio_settings: AudioSettingsIf | None = None,
         host_location_state: HostLocationState | None = None,
+        saved_places: SavedPlacesSettingsRequestHandlerIf | None = None,
         performance_overlay_enabled: Callable[[], bool] | None = None,
         on_performance_overlay_changed: Callable[[bool], None] | None = None,
         configure_spotify: Callable[[], None] | None = None,
@@ -107,6 +110,8 @@ class SettingsPanel(RfSettingsMixin, tk.Frame, UiWidget):
         page_nav.grid_columnconfigure(0, weight=1)
         self._page_buttons = {}
         pages = [("display", "DISPLAY & LOCATION"), ("vehicle", "VEHICLE")]
+        if saved_places is not None:
+            pages.insert(1, ("saved-places", "SAVED DESTINATIONS"))
         if receiver_settings is not None:
             pages.append(("receivers", "RF RECEIVERS"))
         pages.extend((("rf", "RF DISPLAY"), ("media", "MEDIA")))
@@ -347,6 +352,10 @@ class SettingsPanel(RfSettingsMixin, tk.Frame, UiWidget):
             "rf": (rf,),
             "media": (media,),
         }
+        if saved_places is not None:
+            destinations = SavedPlacesSettingsPanel(content, saved_places, self._theme_bundle)
+            destinations.grid(row=1, column=0, sticky="ew", pady=4)
+            self._settings_pages["saved-places"] = (destinations,)
         if self._receiver_settings_panel is not None:
             self._settings_pages["receivers"] = (self._receiver_settings_panel,)
         self._audio_settings_panel = None
@@ -361,6 +370,11 @@ class SettingsPanel(RfSettingsMixin, tk.Frame, UiWidget):
     def show_bluetooth(self) -> None:
         if "audio" in self._settings_pages:
             self._show_settings_page("audio")
+
+    def show_saved_places(self) -> None:
+        """Reveal Home and Work settings, when configured."""
+        if "saved-places" in self._settings_pages:
+            self._show_settings_page("saved-places")
 
     def _show_settings_page(self, page: str) -> None:
         for frames in self._settings_pages.values():

@@ -22,12 +22,14 @@ from ui.navigation import (
 from ui.navigation.map_controls_drawer_ui import MapControlsDrawerRequestHandlerIf
 from ui.navigation.map_platform_if import MapPlatform, MapPlatformControlIf
 from ui.navigation.map_runtime_if import MapPresentationRequestHandlerIf, MapRuntimeIf
+from ui.navigation.map_ui_if import GeoPoint
 from ui.navigation.navigation_experience_if import NavigationExperienceRequestHandlerIf
 from ui.navigation.navigation_places_request_handler_if import (
     NavigationPlacesFactoryIf,
     NavigationPlacesRequestHandlerIf,
 )
 from ui.navigation.waze_request_handler_if import WazeRequestHandlerIf
+from ui.navigation.saved_places_settings_if import SavedPlaceKey
 from ui.screen_ui_if import ScreenId
 from ui.system.online_mode_if import OnlineModeIf
 from ui.theme import ThemeBundle
@@ -39,6 +41,7 @@ from ui.weather.radar_ui_if import RadarUiState
 
 from .aircraft_details_rail import AircraftDetailsRail
 from .navigation_panel import NavigationPanel
+from .saved_place_map_picker import SavedPlaceMapPicker
 from .screen_builders import build_navigation_screen
 
 
@@ -112,6 +115,27 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._places_session = None
         if session is not None:
             session.close()
+
+    def show_saved_place_picker(
+        self,
+        key: SavedPlaceKey,
+        save: Callable[[GeoPoint], bool],
+        cancel: Callable[[], None],
+    ) -> None:
+        """Show a map-center confirmation for the current Navigation visit."""
+        if self._panel is None:
+            return
+        if self._map_platform is not None:
+            self.request_map_platform(MapPlatform.MAPLIBRE)
+        picker = SavedPlaceMapPicker(
+            self._panel,
+            key,
+            self._theme_bundle(),
+            self._panel.saved_destination_map_center,
+            save,
+            cancel,
+        )
+        picker.grid(row=3, column=0, sticky="ew", pady=(4, 0))
 
     def request_places_drawer(self) -> None:
         if self._panel is not None and self._panel._experience_controls is not None:

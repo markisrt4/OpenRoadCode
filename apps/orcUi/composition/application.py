@@ -21,7 +21,7 @@ from apps.orcUi.composition.application_resources import (
     _report,
     bind_screen_telemetry,
     bind_settings_navigation,
-    configure_host_location,
+    configure_location_settings,
     create_aircraft_overlay,
     create_audio_settings,
     create_navigation_maps,
@@ -419,8 +419,8 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             configure_spotify=media.configure_spotify,
             close_spotify_configuration=media.close_spotify_configuration,
         )
-        host_location, host_location_session, permission = configure_host_location(
-            app, settings, cleanup
+        host_location, host_location_session, permission = configure_location_settings(
+            app, settings, cleanup, core.map_camera, navigation, saved_destinations
         )
         location_sharing.start()
         performance = create_system_performance_monitor()

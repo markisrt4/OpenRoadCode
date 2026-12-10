@@ -5,6 +5,7 @@
 
 import math
 
+from ui.navigation import GeoPoint
 from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControls
 from ui.navigation.map_platform_if import ExplorationCameraAction, MapPlatform
 from ui.navigation.navigation_places_request_handler_if import NavigationCameraState
@@ -29,10 +30,18 @@ class NavigationCameraControls:
         camera = self._places_handler.poll_camera_state()
         if not isinstance(camera, NavigationCameraState):
             return
+        self._observed_map_center = camera.center
         self._zoom_level = camera.zoom
         self._pitch_rad = camera.pitch_rad
         self._zoom_text.set(f"{camera.zoom:.1f}")
         self._dimension_text.set("2D" if camera.pitch_rad > 0 else "3D")
+
+    def saved_destination_map_center(self) -> GeoPoint | None:
+        """Return the latest observed native map center for an explicit save."""
+        if self._terrain_camera(None):
+            return None
+        self._sync_renderer_camera()
+        return getattr(self, "_observed_map_center", None)
 
     def _toggle_follow(self) -> None:
         if self._terrain_camera(None):

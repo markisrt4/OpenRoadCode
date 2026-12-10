@@ -13,6 +13,7 @@ from frontends.tk.tk_screen_host_if import TkScreenHostIf
 from ui.automotive.automotive_telemetry_profile import AutomotiveTelemetryProfile
 from ui.automotive.vehicle_configuration import VehicleConfiguration
 from ui.navigation.host_location_ui_if import HostLocationRequestHandlerIf, HostLocationState
+from ui.navigation.saved_places_settings_if import SavedPlacesSettingsRequestHandlerIf
 from ui.radio.radio_visualization_config import RadioVisualizationSettingsIf
 from ui.radio.receiver_settings_if import ReceiverSettingsIf
 from ui.radio.rf_hardware_config_if import RfHardwareConfigIf
@@ -65,12 +66,22 @@ class SettingsScreen(TkScreen):
         self._on_performance_overlay_changed = on_performance_overlay_changed
         self._host_location_handler: HostLocationRequestHandlerIf | None = None
         self._host_location_state = HostLocationState()
+        self._saved_places: SavedPlacesSettingsRequestHandlerIf | None = None
         self._panel = None
         self._configure_spotify = configure_spotify
         self._close_spotify_configuration = close_spotify_configuration
 
     def set_host_location_request_handler(self, handler: HostLocationRequestHandlerIf) -> None:
         self._host_location_handler = handler
+
+    def set_saved_places_request_handler(self, handler: SavedPlacesSettingsRequestHandlerIf) -> None:
+        """Bind the saved-destination settings page."""
+        self._saved_places = handler
+
+    def show_saved_places(self) -> None:
+        """Select the saved-destination page after returning from the map."""
+        if self._panel is not None:
+            self._panel.show_saved_places()
 
     def set_host_location_state(self, state: HostLocationState) -> None:
         self._host_location_state = state
@@ -113,6 +124,7 @@ class SettingsScreen(TkScreen):
             theme=self._theme_bundle(),
             host_location_handler=self._host_location_handler,
             host_location_state=self._host_location_state,
+            saved_places=self._saved_places,
             rf_hardware_config=self._rf_hardware_config,
             rf_visualization_settings=self._rf_visualization_settings,
             receiver_settings=self._receiver_settings,
