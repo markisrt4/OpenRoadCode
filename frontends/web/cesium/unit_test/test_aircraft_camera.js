@@ -39,6 +39,8 @@ test('aircraft camera applies altitude and attitude, preserves look offset, and 
   virtual = false;
   assert.equal(camera.update({...update,altitude_m:NaN}), false);
   assert.equal(camera.update({...update, mode:'Chase'}), true);
+  assert.equal(camera.update({...update, mode:'Orbit', heading_rad:1.1}), true);
+  assert.equal(views.at(-1).orientation.heading, 1.1);
   assert.equal(camera.update(update), true);
   const beforeDuplicate = views.length;
   const beforeRender = renders;

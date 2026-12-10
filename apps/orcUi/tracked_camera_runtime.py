@@ -19,10 +19,6 @@ _BROWSER_CAMERAS = (
 )
 
 
-def _camera_platform(mode: AircraftCameraMode) -> MapPlatform:
-    return MapPlatform.CESIUM if mode in _BROWSER_CAMERAS else MapPlatform.MAPLIBRE
-
-
 class _AircraftViewer(Protocol):
     def update_aircraft_camera(self, frame: AircraftCameraFrame | None) -> None: ...
 
@@ -54,6 +50,7 @@ class TrackedCameraRuntimeMixin:
         self._aircraft_selections: deque[str] = deque(maxlen=16)
         self._aircraft_camera = aircraft_camera
         self._aircraft_mode: AircraftCameraMode | None = None
+        self._aircraft_platform: MapPlatform | None = None
         self._aircraft_frame: AircraftCameraFrame | None = None
         self._sent_aircraft_frame: AircraftCameraFrame | None = None
         self._previous_aircraft_platform: MapPlatform | None = None
@@ -63,6 +60,19 @@ class TrackedCameraRuntimeMixin:
         with self._lock:
             return self._aircraft_selections.popleft() if self._aircraft_selections else None
 
+    def _camera_platform(self, mode: AircraftCameraMode) -> MapPlatform:
+        if mode in _BROWSER_CAMERAS:
+            return MapPlatform.CESIUM
+        camera = self._aircraft_camera
+        if mode is AircraftCameraMode.ORBIT and camera is not None:
+            if camera.supports_aircraft_altitude or (
+                self._state.active is MapPlatform.CESIUM
+                and camera.previously_reported_aircraft_altitude
+            ):
+                return MapPlatform.MAPLIBRE
+            return MapPlatform.CESIUM
+        return MapPlatform.MAPLIBRE
+
     def aircraft_camera_limit(self, mode: AircraftCameraMode) -> str:
         """Expose mode availability from the mounted map and renderer handshake."""
         with self._lock:
@@ -70,16 +80,9 @@ class TrackedCameraRuntimeMixin:
                 return "Open Navigation to use aircraft cameras"
             if self._flight.frame is not None:
                 return "Stop virtual flight before using an aircraft camera"
-            platform = _camera_platform(mode)
+            platform = self._camera_platform(mode)
             if platform not in self._platforms:
                 return "This view requires the 3D map"
-            if mode is AircraftCameraMode.ORBIT:
-                native_reported = self._aircraft_camera.supports_aircraft_altitude or (
-                    self._state.active is MapPlatform.CESIUM
-                    and self._aircraft_camera.previously_reported_aircraft_altitude
-                )
-                if not native_reported:
-                    return "Open MapLibre with the altitude-aware renderer to use this view"
             return self._terrain_requirement if platform is MapPlatform.CESIUM else ""
 
     def begin_aircraft_camera(self, mode: AircraftCameraMode) -> None:
@@ -90,7 +93,8 @@ class TrackedCameraRuntimeMixin:
             self._aircraft_mode = mode
             self._aircraft_requested_at = time.monotonic()
             self._aircraft_frame = None
-            platform = _camera_platform(mode)
+            platform = self._camera_platform(mode)
+            self._aircraft_platform = platform
             if platform is not self._state.requested:
                 if self._aircraft_camera is not None and platform is MapPlatform.MAPLIBRE:
                     self._aircraft_camera.invalidate_aircraft_renderer()
@@ -101,7 +105,7 @@ class TrackedCameraRuntimeMixin:
             camera = self._aircraft_camera
             if camera is None or frame.mode is not self._aircraft_mode:
                 return "Aircraft camera was closed"
-            expected = _camera_platform(frame.mode)
+            expected = self._aircraft_platform
             if self._state.requested is not expected or self._state.error:
                 return self._state.error or self._state.status
             if expected is MapPlatform.CESIUM:
@@ -125,7 +129,6 @@ class TrackedCameraRuntimeMixin:
                 ):
                     return ""
                 return camera.render_aircraft_camera(frame)
-            self._aircraft_frame = frame
             return ""
 
     def end_aircraft_camera(self) -> None:
@@ -138,6 +141,7 @@ class TrackedCameraRuntimeMixin:
             return
         self._previous_aircraft_platform = None
         self._aircraft_mode = self._aircraft_frame = None
+        self._aircraft_platform = None
         if self._aircraft_camera is not None:
             self._aircraft_camera.restore_aircraft_camera()
         if restore_platform and previous is not self._state.requested:

@@ -49,11 +49,11 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         self._state = AircraftDetailsState()
         self._icao: str | None = None
         self._history = AltitudeHistory()
-        self._overview_visible = True
+        self._page = "Overview"
         self._compact = False
         self.grid_propagate(False)
         self.columnconfigure(0, weight=1)
-        self.rowconfigure(1, weight=1)
+        self.rowconfigure(2, weight=1)
         self._frame = tk.Canvas(self, bg=self.cget("bg"), highlightthickness=0, bd=0)
         self._frame.place(relwidth=1, relheight=1)
 
@@ -67,7 +67,7 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         self._close.place(in_=self._header, relx=1, x=-5, y=5, anchor="ne", width=44, height=44)
 
         self._overview = tk.Frame(self, bg=theme.background)
-        self._overview.grid(row=1, column=0, sticky="nsew", padx=11)
+        self._overview.grid(row=2, column=0, sticky="nsew", padx=11)
         self._overview.columnconfigure(0, weight=1)
         self._overview.rowconfigure(1, weight=1)
         cards = tk.Frame(self._overview, bg=theme.background)
@@ -121,30 +121,25 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         self._chart.grid(row=1, column=0, sticky="nsew", pady=(7, 0))
         self._chart.bind("<Configure>", lambda _event: self._draw_history())
 
-        self._more_panel = tk.Frame(self, bg=theme.background)
-        self._more_panel.grid(row=1, column=0, sticky="nsew", padx=11)
-        self._more_panel.columnconfigure(0, weight=1)
-        self._more_panel.rowconfigure(1, weight=1)
-        tabs = tk.Frame(self._more_panel, bg=theme.background)
-        tabs.grid(row=0, column=0, sticky="ew", pady=(0, 4))
-        for index, (text, cameras) in enumerate((("Cameras", True), ("Aircraft", False))):
-            tabs.columnconfigure(index, weight=1)
-            self._button(tabs, text, partial(self._show_more_page, cameras)).grid(
-                row=0,
-                column=index,
-                sticky="ew",
-                ipady=6,
-                padx=2,
-            )
-        information = self._information = tk.Frame(self._more_panel, bg=theme.background)
-        information.grid(row=1, column=0, sticky="nsew")
+        tabs = tk.Frame(self, bg=theme.background)
+        tabs.grid(row=1, column=0, sticky="ew", padx=11, pady=(0, 5))
+        self._tabs: dict[str, tk.Button] = {}
+        for index, page in enumerate(("Overview", "Cameras")):
+            tabs.columnconfigure(index, weight=1, uniform="page")
+            button = self._button(tabs, page, partial(self._show_page, page))
+            button.configure(font=("Helvetica", -12, "bold"))
+            button.grid(row=0, column=index, sticky="ew", ipady=6, padx=2)
+            self._tabs[page] = button
+
+        information = self._information = tk.Frame(self, bg=theme.background)
+        information.grid(row=2, column=0, sticky="nsew", padx=11)
         information.rowconfigure(0, weight=1)
         self._camera_controls = AircraftCameraControls(
-            self._more_panel,
+            self,
             theme,
             handler.request_aircraft_camera,
         )
-        self._camera_controls.grid(row=1, column=0, sticky="new")
+        self._camera_controls.grid(row=2, column=0, sticky="new", padx=11)
         self._camera_controls.grid_remove()
         self._details = tk.Canvas(
             information,
@@ -153,13 +148,7 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
             yscrollincrement=34,
         )
         self._details.grid(row=0, column=0, columnspan=2, sticky="nsew")
-        self._details_text = self._details.create_text(
-            10,
-            8,
-            anchor="nw",
-            fill=theme.text,
-            font=("Helvetica", -14),
-        )
+        self._detail_rows: tuple[tuple[str, str], ...] = ()
         self._details.bind("<Configure>", self._layout_more)
         self._details.bind("<MouseWheel>", self._scroll_more)
         for column, (label, direction) in enumerate((("↑ Previous", -1), ("↓ Next", 1))):
@@ -169,10 +158,10 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
                 label,
                 partial(self._details.yview_scroll, direction, "pages"),
             ).grid(row=1, column=column, sticky="ew", ipady=8, padx=2, pady=(4, 0))
-        self._more_panel.grid_remove()
+        self._information.grid_remove()
 
         actions = self._actions = tk.Frame(self, bg=theme.background)
-        actions.grid(row=2, column=0, sticky="ew", padx=11, pady=(8, 13))
+        actions.grid(row=3, column=0, sticky="ew", padx=11, pady=(8, 13))
         self._follow = RailAction(
             actions,
             theme,
@@ -185,11 +174,17 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
             "Trail",
             lambda: handler.request_selected_aircraft_trail(not self._state.trail_visible),
         )
-        self._more = RailAction(actions, theme, "More", self._toggle_more)
-        for index, button in enumerate((self._follow, self._trail, self._more)):
+        for index, button in enumerate((self._follow, self._trail)):
             actions.columnconfigure(index, weight=1, uniform="action")
             button.grid(row=0, column=index, sticky="ew", padx=2)
 
+        self._details_button = self._button(
+            actions, "Flight details", self._toggle_flight_details
+        )
+        self._details_button.grid(
+            row=1, column=0, columnspan=2, sticky="ew", ipady=6, padx=2, pady=(5, 0)
+        )
+        self._show_page("Overview")
         self.bind("<Configure>", self._resize)
 
     def _button(self, parent: tk.Misc, label: str, command: Callable[[], None]) -> tk.Button:
@@ -234,7 +229,7 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
             canvas.configure(height=43 if compact else 63)
             canvas.grid_configure(pady=2 if compact else 3)
         self._actions.grid_configure(pady=(6, 9) if compact else (8, 13))
-        for action in (self._follow, self._trail, self._more):
+        for action in (self._follow, self._trail):
             action.configure(height=49 if compact else 66)
 
     def _draw_header(self) -> None:
@@ -299,37 +294,64 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         if bounds:
             canvas.coords(unit, bounds[2] + 3, y + 1)
 
-    def _toggle_more(self) -> None:
-        self._show_overview(not self._overview_visible)
+    def _toggle_flight_details(self) -> None:
+        self._show_page("Overview" if self._page == "Aircraft" else "Aircraft")
 
-    def _show_overview(self, visible: bool) -> None:
-        self._overview_visible = visible
-        if visible:
-            self._more_panel.grid_remove()
-            self._overview.grid()
-        else:
-            self._overview.grid_remove()
-            self._more_panel.grid()
-            self._show_more_page(bool(self._state.camera.options))
+    def _show_page(self, page: str) -> None:
+        self._page = page
+        for name, panel in (
+            ("Overview", self._overview),
+            ("Cameras", self._camera_controls),
+            ("Aircraft", self._information),
+        ):
+            button = self._tabs.get(name)
+            if page == name:
+                panel.grid()
+                if button is not None:
+                    button.configure(bg=self._theme.control_active, fg=self._theme.text)
+            else:
+                panel.grid_remove()
+                if button is not None:
+                    button.configure(bg=self._theme.control_background, fg=self._theme.control_text)
+        details_open = page == "Aircraft"
+        self._details_button.configure(
+            text="Close flight details" if details_open else "Flight details",
+            bg=self._theme.control_active if details_open else self._theme.control_background,
+        )
+        if details_open:
             self._update_more()
             self._details.yview_moveto(0)
-        self._more.set_state(not visible)
-
-    def _show_more_page(self, cameras: bool) -> None:
-        if cameras:
-            self._information.grid_remove()
-            self._camera_controls.grid()
-        else:
-            self._camera_controls.grid_remove()
-            self._information.grid()
 
     def _layout_more(self, _event: tk.Event[tk.Misc] | None = None) -> None:
-        self._details.itemconfigure(
-            self._details_text, width=max(1, self._details.winfo_width() - 20)
-        )
-        box = self._details.bbox(self._details_text)
-        if box:
-            self._details.configure(scrollregion=(0, 0, self._details.winfo_width(), box[3] + 8))
+        canvas = self._details
+        theme = self._theme
+        width = canvas.winfo_width()
+        if width < 24:
+            return
+        canvas.delete("detail")
+        y = 4
+        for label, reading in self._detail_rows:
+            canvas.create_text(
+                11, y + 6, anchor="nw", text=label, fill=theme.text_muted,
+                font=("Helvetica", -11), tags="detail",
+            )
+            number = canvas.create_text(
+                11, y + 20, anchor="nw", text=reading, fill=theme.text,
+                font=("Helvetica", -13, "bold"), width=width - 22, tags="detail",
+            )
+            box = canvas.bbox(number)
+            bottom = max(y + 40, box[3] + 5) if box else y + 40
+            card = rounded(
+                canvas,
+                (2, y, width - 3, bottom),
+                7,
+                theme.background,
+                theme.border,
+                tags="detail",
+            )
+            canvas.tag_lower(card)
+            y = bottom + 4
+        canvas.configure(scrollregion=(0, 0, width, y))
 
     def _scroll_more(self, event: tk.Event[tk.Misc]) -> None:
         self._details.yview_scroll(-1 if event.delta > 0 else 1, "units")
@@ -391,11 +413,9 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
             ("Signal", value(current.signal_dbfs, unit="dBFS")),
             ("Messages", value(current.message_count)),
         )
-        self._details.itemconfigure(
-            self._details_text,
-            text="\n\n".join(f"{label}  {reading}" for label, reading in details),
-        )
-        self._layout_more()
+        if details != self._detail_rows:
+            self._detail_rows = details
+            self._layout_more()
 
     def _draw_history(self) -> None:
         draw_history(self._chart, self._history, self._theme)
@@ -419,7 +439,7 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         if switched:
             self._icao = aircraft.icao
             self._history.clear()
-            self._show_overview(True)
+            self._show_page("Overview")
         previous_aircraft = previous.aircraft
         if (
             switched
@@ -453,7 +473,7 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         self._trail.set_state(state.trail_visible)
         if switched or state.camera != previous.camera:
             self._camera_controls.update_state(state.camera)
-        if not self._overview_visible and (
+        if self._page == "Aircraft" and (
             aircraft != previous_aircraft or state.stale != previous.stale
         ):
             self._update_more()

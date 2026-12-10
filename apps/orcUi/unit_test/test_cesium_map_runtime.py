@@ -500,6 +500,30 @@ def test_cesium_failure_cancels_tracked_mode_and_preserves_native(mounted):
     camera.restore_aircraft_camera.assert_called_once()
 
 
+def test_orbit_uses_cesium_when_native_altitude_is_unavailable(mounted):
+    from ui.navigation.aircraft_camera_if import AircraftCameraFrame, AircraftCameraMode
+
+    runtime, _, viewer = mounted
+    camera = Mock()
+    camera.supports_aircraft_altitude = False
+    camera.previously_reported_aircraft_altitude = False
+    runtime._aircraft_camera = camera
+    orbit = AircraftCameraFrame(AircraftCameraMode.ORBIT, GeoPoint(0.7, -1.4, 3300))
+
+    assert runtime.aircraft_camera_limit(orbit.mode) == ""
+    runtime.begin_aircraft_camera(orbit.mode)
+    flush(runtime)
+    assert runtime.state.active is MapPlatform.CESIUM
+    assert runtime.update_aircraft_camera(orbit) == ""
+    runtime._worker.submit(runtime._tick, runtime._generation).result(timeout=3)
+    viewer.update_aircraft_camera.assert_called_with(orbit)
+    camera.render_aircraft_camera.assert_not_called()
+
+    runtime.end_aircraft_camera()
+    flush(runtime)
+    assert runtime.state.active is MapPlatform.MAPLIBRE
+
+
 def test_switch_from_cockpit_to_native_orbit_requires_fresh_native_capability(mounted):
     from ui.navigation.aircraft_camera_if import AircraftCameraFrame, AircraftCameraMode
 

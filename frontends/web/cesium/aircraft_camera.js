@@ -39,7 +39,7 @@ window.ORCAircraftCamera = (viewer, C, virtualFlightActive) => {
         viewer.scene.requestRender();
         return true;
       }
-      if (virtualFlightActive() || !['Chase', 'Cockpit', 'Free-look'].includes(frame.mode) ||
+      if (virtualFlightActive() || !['Chase', 'Cockpit', 'Orbit', 'Free-look'].includes(frame.mode) ||
           ![frame.longitude_rad, frame.latitude_rad, frame.altitude_m,
             frame.heading_rad, frame.pitch_rad, frame.roll_rad].every(Number.isFinite)) return false;
       if (!previousView) {

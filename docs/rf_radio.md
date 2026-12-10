@@ -78,16 +78,17 @@ starting NOAA or ADS-B. The on-demand `libsdrforge-adsb@.service` uses the assig
 ### Aircraft details on the navigation map
 
 Tap an aircraft to open its information rail. **Follow** opens the overhead
-map view. **More → Cameras** lists the available views and explains why a view
-is unavailable. **More → Aircraft** shows the flight and receiver fields.
+map view. The **Cameras** tab lists the views and explains why a view is
+unavailable. The **Flight details** button below Follow and Trail shows the
+flight and receiver fields.
 **Trail** toggles the selected path. The overview uses nautical miles, knots
 and feet.
 
 - **Track** follows the selected aircraft overhead in MapLibre. Tap Track
   again to exit and restore the previous view.
 - **Orbit** uses the altitude-aware MapLibre camera. The rebuilt renderer
-  advertises this capability after opening. Its traffic symbol is projected
-  onto the map surface.
+  advertises this capability after opening. When that capability is unavailable,
+  Orbit opens in the embedded Cesium map.
 - **Chase**, **Cockpit**, and **Free-look** use the embedded Cesium map. Drag in Free-look to
   change the viewing direction while the camera continues to track the aircraft
   position. ADS-B pitch and bank are labeled as estimated.
