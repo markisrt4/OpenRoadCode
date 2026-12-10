@@ -107,6 +107,20 @@ def build_navigation_panel(panel) -> None:
         pady=10,
     )
     panel._map_host.bind("<Configure>", panel._log_map_allocation, add="+")
+    recenter = tk.Button(
+        bar,
+        text="⌖",
+        command=panel._recenter,
+        bg=ui.control_background,
+        fg=ui.accent_primary,
+        activebackground=ui.control_active,
+        relief=tk.FLAT,
+        font=("Sans", 14, "bold"),
+        padx=8,
+        takefocus=True,
+    )
+    recenter.pack(side=tk.RIGHT, padx=(2, 6), pady=3)
+    panel._add_tooltip(recenter, "Recenter on current location")
     if panel._experience_handler is not None:
         from frontends.tk.navigation_experience_controls import NavigationExperienceControls
 

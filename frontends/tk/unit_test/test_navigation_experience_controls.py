@@ -272,3 +272,19 @@ def test_close_waze_only_appears_for_retained_session(layout):
     bar._poll()
     root.update()
     assert not bar._close_waze_button.winfo_ismapped()
+
+
+def test_app_rail_shares_places_bounds_and_closes_with_places(layout):
+    root, _, bar, handler = layout
+    handler.request_android_app_catalog.return_value = Mock()
+    root.geometry("1250x620")
+    root.update()
+    bar.show_drawer("places")
+    bar._show_app_rail()
+    root.update()
+    app_rail = bar._app_rail
+    assert app_rail.winfo_height() == bar._drawer.winfo_height()
+    assert app_rail.winfo_width() == bar._drawer.winfo_width()
+    assert app_rail.winfo_rootx() == bar._drawer.winfo_rootx() + bar._drawer.winfo_width()
+    bar.close_drawer()
+    assert not app_rail.winfo_exists()

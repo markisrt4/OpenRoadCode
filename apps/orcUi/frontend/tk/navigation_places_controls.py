@@ -7,7 +7,10 @@ import logging
 import tkinter as tk
 
 from ui.navigation import MapMarker, MapMarkerKind
-from ui.navigation.navigation_experience_if import NavigationPlacesDrawerState
+from ui.navigation.navigation_experience_if import (
+    NavigationPlacesDrawerState,
+    RetainedPlacesView,
+)
 from ui.navigation.poi_models import PoiAction, PoiCategory, PointOfInterest, TransitMode
 from ui.navigation.route_types import TravelMode
 
@@ -52,6 +55,33 @@ class NavigationPlacesControls:
                 address=favorite.address,
             )
         )
+
+    def retain_places(self) -> RetainedPlacesView | None:
+        """Capture the active category and results before hiding Navigation."""
+        controls = self.__dict__.get("_experience_controls")
+        if self._active_poi_search is None or controls is None:
+            return None
+        category, transit = self._active_poi_search
+        return RetainedPlacesView(
+            category,
+            transit,
+            self._active_poi_render_category,
+            controls.places_state,
+            controls.places_visible,
+        )
+
+    def restore_places(self, state: RetainedPlacesView) -> None:
+        """Restore results without clearing the retained renderer markers."""
+        controls = self.__dict__.get("_experience_controls")
+        self._active_poi_search = (state.category, state.transit)
+        self._active_poi_render_category = state.render_category
+        self._shortcut_status.set(state.drawer_state.status)
+        if controls is not None:
+            controls.set_places_state(state.drawer_state)
+            if state.drawer_open:
+                controls.show_drawer("places")
+        if not state.drawer_state.places:
+            self._schedule_active_poi_refresh()
 
     def _clear_poi_search(self) -> None:
         """Clear the active POI search and remove its rendered markers."""

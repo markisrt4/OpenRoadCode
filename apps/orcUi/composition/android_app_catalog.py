@@ -6,16 +6,16 @@
 from apps.launchers.android_app_launcher import AndroidAppLauncher
 from apps.launchers.waydroid_launcher import WaydroidLauncher
 from apps.orcUi.frontend.tk.orc_ui_app import OrcUiApp
-from apps.orcUi.theme_runtime import theme_bundle
 from controllers.poi.android_app_catalog_controller import AndroidAppCatalogController
-from frontends.tk.android_app_catalog_dialog import AndroidAppCatalogDialog
 from ui.navigation.android_app_view_if import AndroidAppViewRequestHandlerIf
 
 
-def show_android_app_catalog(app: OrcUiApp, view: AndroidAppViewRequestHandlerIf | None) -> None:
-    """Open the app selector in the current navigation screen."""
+def create_android_app_catalog(
+    app: OrcUiApp, view: AndroidAppViewRequestHandlerIf | None
+) -> AndroidAppCatalogController | None:
+    """Build the request handler for a mounted app rail."""
     if view is None:
-        return
+        return None
     waydroid = WaydroidLauncher()
     launcher = AndroidAppLauncher(
         app_view=view, waydroid=waydroid, navigation_revision=lambda: app.navigation_revision
@@ -26,13 +26,9 @@ def show_android_app_catalog(app: OrcUiApp, view: AndroidAppViewRequestHandlerIf
             raise RuntimeError("Switch ORC online to open Google Play.")
         launcher.open_play_listing(package)
 
-    AndroidAppCatalogDialog(
-        app.screen_parent,
-        AndroidAppCatalogController(
-            open_listing,
-            app.dispatch_ui,
-            installed_packages=lambda: {item.package for item in waydroid.list_apps()},
-            open_app=launcher.open_installed_waydroid_app,
-        ),
-        theme_bundle(app.theme_mode),
+    return AndroidAppCatalogController(
+        open_listing,
+        app.dispatch_ui,
+        installed_packages=lambda: {item.package for item in waydroid.list_apps()},
+        open_app=launcher.open_installed_waydroid_app,
     )

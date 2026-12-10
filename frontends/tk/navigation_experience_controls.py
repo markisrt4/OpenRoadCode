@@ -2,6 +2,7 @@
 
 import tkinter as tk
 
+from frontends.tk.android_app_catalog_rail import AndroidAppCatalogRail
 from frontends.tk.navigation_rail_surface import (
     NAVIGATION_TOOLBAR_FONT,
     draw_rail_backdrop,
@@ -38,6 +39,8 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         on_open=lambda: None,
         on_close=lambda: None,
     ):
+        self._theme_bundle = theme
+        self._app_rail = None
         self._ui = ui = theme.ui
         super().__init__(parent, bg=ui.surface_alt)
         self._handler = handler
@@ -164,7 +167,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         transit.pack(fill=tk.X, padx=10, pady=3)
         if handler.state.android_app_catalog_available:
             self._place_button(
-                self._places, "Android apps", handler.request_android_app_catalog
+                self._places, "Android apps", self._show_app_rail
             ).pack(fill=tk.X, padx=10, pady=3)
         self._place_button(self._places, "Clear results", handler.request_clear_places).pack(
             fill=tk.X, padx=10, pady=3
@@ -408,6 +411,8 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             self._on_close()
         self._on_open()
         self._drawer_kind = kind
+        if kind != "places":
+            self._close_app_rail()
         self._views.pack_forget()
         self._places.pack_forget()
         self._gestures.pack_forget()
@@ -449,10 +454,13 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
     def close_drawer(self):
         self._on_close()
         self._drawer_kind = None
+        self._close_app_rail()
         self._drawer.place_forget()
         self._results_rail.place_forget()
 
     def set_theme(self, theme):
+        self._theme_bundle = theme
+        self._close_app_rail()
         self._ui = ui = theme.ui
         self._rail_ui = rail = navigation_rail_theme(self._drawer, ui)
 
@@ -505,6 +513,14 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self.close_drawer()
         self._handler.request_close_waze()
 
+    @property
+    def places_state(self) -> NavigationPlacesDrawerState:
+        return self._places_state
+
+    @property
+    def places_visible(self) -> bool:
+        return self._drawer_kind == "places"
+
     def set_places_state(self, state: NavigationPlacesDrawerState):
         self._places_state = state
         self._status.configure(text=state.status)
@@ -518,21 +534,47 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self._results_dismissed = True
         self._results_rail.place_forget()
 
+    def _show_app_rail(self):
+        if self._app_rail is not None:
+            self._close_app_rail()
+            self._place_results_rail()
+            return
+        requests = self._handler.request_android_app_catalog()
+        if requests is not None:
+            self._app_rail = AndroidAppCatalogRail(
+                self._drawer_parent, requests, self._theme_bundle, self._back_from_apps
+            )
+            self._place_results_rail()
+
+    def _close_app_rail(self):
+        if self._app_rail is not None:
+            self._app_rail.destroy()
+            self._app_rail = None
+
+    def _back_from_apps(self):
+        self._close_app_rail()
+        self._place_results_rail()
+
     def _place_results_rail(self):
-        if self._drawer_kind != "places" or not self._places_state.places or self._results_dismissed:
-            self._results_rail.place_forget()
+        self._results_rail.place_forget()
+        if self._drawer_kind != "places":
+            return
+        rail = self._app_rail
+        if rail is None and self._places_state.places and not self._results_dismissed:
+            rail = self._results_rail
+        if rail is None:
             return
         geometry = self._drawer.place_info()
         width = int(geometry["width"])
         x = int(geometry["x"])
         dual = self._drawer_parent.winfo_width() - 2 * width >= 420
-        self._results_rail.place(
+        rail.place(
             x=x + width if dual else x,
             y=int(geometry["y"]),
             width=width,
             height=int(geometry["height"]),
         )
-        self._results_rail.lift()
+        rail.lift()
 
     def _destroyed(self, event):
         if event.widget is self:
@@ -549,6 +591,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             ):
                 self._canvas.unbind_class(self._scroll_tag, sequence)
             try:
+                self._close_app_rail()
                 self._drawer.destroy()
                 self._results_rail.destroy()
             finally:

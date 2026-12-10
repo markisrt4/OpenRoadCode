@@ -13,7 +13,7 @@ from apps.launchers.waydroid_location_provider import WaydroidLocationProvider
 from apps.orcUi.adapters.scrcpy_waze_gestures import ScrcpyWazeGestures
 from apps.orcUi.adapters.scrcpy_waze_player import ScrcpyWazePlayer
 from apps.orcUi.application_runtime import create_orc_ui_application_runtime
-from apps.orcUi.composition.android_app_catalog import show_android_app_catalog
+from apps.orcUi.composition.android_app_catalog import create_android_app_catalog
 from apps.orcUi.composition.android_app_view import AndroidAppView
 from apps.orcUi.composition.application_resources import (
     OrcUiComposition,
@@ -263,8 +263,8 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             close_waze=close_waze,
             select_platform=lambda platform: navigation.request_map_platform(platform),
             gestures=waze_gestures,
-            open_app_catalog=(
-                (lambda: show_android_app_catalog(app, android_app_view))
+            app_catalog_factory=(
+                (lambda: create_android_app_catalog(app, android_app_view))
                 if waydroid_enabled
                 else None
             ),
@@ -360,6 +360,7 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             waze_handler=waze,
             experience_handler=experiences,
             on_show=navigation_view.remember_map,
+            map_presentation=core.map_camera,
             places_factory=navigation_places,
             tooltip_factory=TooltipFactory(app),
             map_request_handler=navigation_map_requests,

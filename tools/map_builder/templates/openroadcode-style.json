@@ -1921,23 +1921,21 @@
           "blue_dot"
         ],
         [
-          "!",
-          [
-            "get",
-            "heading_known"
-          ]
+          "any",
+          ["==", ["get", "marker_mode"], "vehicle"],
+          ["!", ["get", "heading_known"]]
         ]
       ],
       "paint": {
         "circle-radius": [
           "*",
-          7,
+          ["case", ["==", ["get", "marker_mode"], "vehicle"], 12, 7],
           [
             "get",
             "marker_scale"
           ]
         ],
-        "circle-color": "#168bd1",
+        "circle-color": ["case", ["==", ["get", "marker_mode"], "vehicle"], "#0a2940", "#168bd1"],
         "circle-stroke-color": "#ffffff",
         "circle-stroke-width": 2
       }
@@ -1964,8 +1962,9 @@
       "layout": {
         "icon-image": "orc-vehicle-chevron",
         "icon-size": [
-          "get",
-          "marker_scale"
+          "*",
+          ["get", "marker_scale"],
+          ["case", ["==", ["get", "marker_mode"], "vehicle"], 0.68, 1]
         ],
         "icon-rotate": [
           "get",

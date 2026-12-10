@@ -21,7 +21,7 @@ from ui.navigation import (
 )
 from ui.navigation.map_controls_drawer_ui import MapControlsDrawerRequestHandlerIf
 from ui.navigation.map_platform_if import MapPlatform, MapPlatformControlIf
-from ui.navigation.map_runtime_if import MapRuntimeIf
+from ui.navigation.map_runtime_if import MapPresentationRequestHandlerIf, MapRuntimeIf
 from ui.navigation.navigation_experience_if import NavigationExperienceRequestHandlerIf
 from ui.navigation.navigation_places_request_handler_if import (
     NavigationPlacesFactoryIf,
@@ -69,6 +69,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         on_show: Callable[[], None] = lambda: None,
         aircraft_handler: AircraftDetailsRequestHandlerIf | None = None,
         aircraft_source: AircraftSelectionSourceIf | None = None,
+        map_presentation: MapPresentationRequestHandlerIf | None = None,
     ) -> None:
         super().__init__(self.SCREEN_ID)
         if not isinstance(places_factory, NavigationPlacesFactoryIf):
@@ -80,6 +81,8 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._tooltip_factory = tooltip_factory
         self._host = host
         self._map_runtime = map_runtime
+        self._map_presentation = map_presentation
+        self._retained_places = None
         self._experience_handler = experience_handler
         self._experience_controls = None
         self._waze_handler = waze_handler
@@ -219,6 +222,8 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             )
             self._aircraft_handler.set_ui(self._aircraft_rail)
             self._poll_aircraft_selection(self._platform_generation)
+        if self._retained_places is not None:
+            self._panel.restore_places(self._retained_places)
         self.set_radar_state(self._radar_state)
         if self._radar_handler is not None:
             self._radar_handler.request_navigation_visible(True)
@@ -274,6 +279,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         if self._panel is not None:
             self._panel.close_radar_menu()
             self._panel._sync_renderer_camera()
+            self._retained_places = self._panel.retain_places()
             self._panel.close_places()
             self._panel.close_tooltips()
         if self.__dict__.get("_route_weather") is not None:
@@ -322,12 +328,26 @@ class NavigationScreen(TkScreen, RadarControlsIf):
                 self._map_platform.resize(width, height, panel.winfo_toplevel().winfo_id())
             self._map_runtime.launch(panel.map_host_window_id)
             self._map_started = True
+            if self.__dict__.get("_map_presentation") is not None:
+                generation = self._platform_generation
+                for delay_ms in (150, 500, 1200, 2600):
+                    self._host.schedule_ui_callback(
+                        delay_ms, lambda revision=generation: self._replay_map(revision)
+                    )
             target = self._pending_platform or self._last_platform
             self._pending_platform = None
             if self._map_platform is not None and target is not self._map_platform.state.requested:
                 self._map_platform.request_platform(target)
         except (OSError, RuntimeError) as error:
             print(f"WARNING: map renderer: {type(error).__name__}: {error}")
+
+    def _replay_map(self, generation: int) -> None:
+        if (
+            generation == self._platform_generation
+            and self._map_started
+            and self._map_presentation is not None
+        ):
+            self._map_presentation.request_replay_map_presentation()
 
     def _poll_platform(self, generation: int) -> None:
         if generation != self._platform_generation or self._panel is None:

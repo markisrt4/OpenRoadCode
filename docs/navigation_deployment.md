@@ -193,7 +193,8 @@ scale = 1.0
 
 Supported marker modes are `blue_dot`, `heading`, and `vehicle`. Marker selection is local configuration; the style definitions themselves travel with the map package.
 
-The intended `vehicle` presentation is a top-down red Hyundai Veloster. Until that artwork is added to the map/style asset package, the style uses a red placeholder marker.
+The default `vehicle` marker shows a circle with a heading arrow when heading is known.
+Use `heading` for an arrow without the circle, or `blue_dot` for a dot only.
 
 ## Updating marker choice
 

@@ -3,7 +3,6 @@
 
 """Tests for shell/map/volume/state-ingress composition."""
 
-import math
 import unittest
 from unittest.mock import ANY, Mock, patch
 
@@ -99,7 +98,7 @@ class CoreCompositionTest(unittest.TestCase):
 
         map_camera_type.assert_called_once_with(
             zoom_level=16.5,
-            pitch_rad=math.radians(45.0),
+            pitch_rad=0.0,
             follow_enabled=True,
         )
         command_client_type.assert_called_once_with()

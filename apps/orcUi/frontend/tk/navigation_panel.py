@@ -6,7 +6,6 @@
 from __future__ import annotations
 
 import logging
-import math
 import tkinter as tk
 from collections.abc import Callable
 
@@ -136,7 +135,7 @@ class NavigationPanel(
         self._poi_search_after_id: str | None = None
         self._zoom_level = float(getattr(self._request_handler, "zoom_level", 16.5))
         self._zoom_text = tk.StringVar(value=f"{self._zoom_level:.1f}")
-        self._pitch_rad = float(getattr(self._request_handler, "pitch_rad", math.radians(45.0)))
+        self._pitch_rad = float(getattr(self._request_handler, "pitch_rad", 0.0))
         self._dimension_text = tk.StringVar(value="2D" if self._pitch_rad > 0 else "3D")
         self._follow_enabled = bool(getattr(self._request_handler, "follow_enabled", True))
         self._shortcut_status = tk.StringVar(value="")

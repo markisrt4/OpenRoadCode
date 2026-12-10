@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Protocol
 
+from ui.navigation.android_app_catalog_if import AndroidAppCatalogRequestHandlerIf
 from ui.navigation.poi_models import PoiCategory, PointOfInterest, TransitMode
 from ui.navigation.waze_gesture_if import WazeGesture
 
@@ -33,6 +34,17 @@ class NavigationExperienceState:
 class NavigationPlacesDrawerState:
     places: tuple[PointOfInterest, ...] = ()
     status: str = "Find places near the current map view."
+
+
+@dataclass(frozen=True, slots=True)
+class RetainedPlacesView:
+    """Search presentation retained across visits to the Navigation screen."""
+
+    category: PoiCategory
+    transit: TransitMode
+    render_category: str
+    drawer_state: NavigationPlacesDrawerState
+    drawer_open: bool
 
 
 class NavigationExperienceRequestHandlerIf(Protocol):
@@ -79,8 +91,8 @@ class NavigationExperienceRequestHandlerIf(Protocol):
         """
         ...
 
-    def request_android_app_catalog(self) -> None:
-        """Show the list of apps available for a user-directed Play Store handoff."""
+    def request_android_app_catalog(self) -> AndroidAppCatalogRequestHandlerIf | None:
+        """Create a request handler for the installed-app and Play Store rail."""
         ...
 
     def request_clear_places(self) -> None:

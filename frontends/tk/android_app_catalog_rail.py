@@ -5,7 +5,9 @@
 
 import base64
 import tkinter as tk
+from collections.abc import Callable
 
+from frontends.tk.navigation_rail_surface import navigation_rail_theme
 from ui import UiWidget
 from ui.navigation.android_app_catalog_if import (
     AndroidAppCatalogRequestHandlerIf,
@@ -15,7 +17,7 @@ from ui.navigation.android_app_catalog_if import (
 from ui.theme import ThemeBundle
 
 
-class AndroidAppCatalogDialog(tk.Toplevel, UiWidget):
+class AndroidAppCatalogRail(tk.Frame, UiWidget):
     """Launch an installed app or select one to install through Google Play."""
 
     def __init__(
@@ -23,56 +25,84 @@ class AndroidAppCatalogDialog(tk.Toplevel, UiWidget):
         parent: tk.Misc,
         requests: AndroidAppCatalogRequestHandlerIf,
         theme: ThemeBundle,
+        close: Callable[[], None],
     ) -> None:
         super().__init__(parent)
-        self.title("Android apps")
-        self.transient(parent.winfo_toplevel())
-        self.configure(bg=theme.ui.surface)
+        self.pack_propagate(False)
+        self._close = close
+        rail = navigation_rail_theme(self, theme.ui)
+        self.configure(bg=rail.surface, highlightthickness=1, highlightbackground=rail.border)
         self._requests = requests
         self._choices: tuple[AndroidAppChoice, ...] = ()
         self._busy = False
         self._store_mode = False
         self._generation = 0
         self._group = AndroidAppGroup.FOOD
-        self._theme = theme.ui
-        tabs = tk.Frame(self, bg=theme.ui.surface)
-        tabs.pack(fill=tk.X, padx=12, pady=8)
+        self._theme = rail
+        header = tk.Frame(self, bg=rail.surface)
+        header.pack(fill=tk.X, padx=8, pady=4)
+        tk.Label(
+            header, text="Android apps", bg=rail.surface, fg=rail.text, font=("Sans", 13, "bold")
+        ).pack(side=tk.LEFT)
+        self._button(header, "×", close).pack(side=tk.RIGHT)
+        tabs = tk.Frame(self, bg=rail.surface)
+        tabs.pack(fill=tk.X, padx=8, pady=4)
         for label, group in (
             ("Food & Drink", AndroidAppGroup.FOOD),
             ("Public Transportation", AndroidAppGroup.TRANSIT),
         ):
-            button = tk.Button(tabs, text=label, command=lambda key=group: self._select(key))
-            button.pack(side=tk.LEFT, padx=4)
-        body = tk.Frame(self, bg=theme.ui.surface)
-        body.pack(fill=tk.BOTH, expand=True, padx=16)
-        self._grid = tk.Frame(body, bg=theme.ui.surface)
+            button = self._button(tabs, label, lambda key=group: self._select(key))
+            button.pack(fill=tk.X, pady=2)
+        body = tk.Frame(self, bg=rail.surface)
+        body.pack(fill=tk.BOTH, expand=True, padx=8)
+        self._grid = tk.Frame(body, bg=rail.surface)
         self._list = tk.Listbox(
             body,
             height=6,
             exportselection=False,
-            bg=theme.ui.surface_alt,
-            fg=theme.ui.text,
-            selectbackground=theme.ui.control_active,
-            selectforeground=theme.ui.control_text,
+            bg=rail.surface_alt,
+            fg=rail.text,
+            selectbackground=rail.control_active,
+            selectforeground=rail.control_text,
             font=("Sans", 13),
             activestyle="none",
         )
         self._list.bind("<<ListboxSelect>>", self._update_button)
         self._list.bind("<Return>", self._open)
-        self._mode = tk.Button(self, text="Get Android apps", command=self._toggle_mode)
+        self._mode = self._button(self, "Get Android apps", self._toggle_mode)
         self._mode.pack(pady=6)
         self._status = tk.StringVar(master=self, value="")
         tk.Label(
             self,
             textvariable=self._status,
-            bg=theme.ui.surface,
-            fg=theme.ui.text,
+            bg=rail.surface,
+            fg=rail.text,
             wraplength=330,
             justify=tk.LEFT,
         ).pack(fill=tk.X, padx=16, pady=6)
-        self._submit = tk.Button(self, text="Open in Google Play", command=self._open)
-        self.bind("<Escape>", lambda _event: self.destroy())
+        self._submit = self._button(self, "Open in Google Play", self._open)
+        self.bind("<Escape>", lambda _event: self._close())
         self._select(AndroidAppGroup.FOOD)
+
+    def _button(self, parent, label, action, **options):
+        theme = self._theme
+        return tk.Button(
+            parent,
+            text=label,
+            command=action,
+            bg=theme.control_background,
+            fg=theme.control_text,
+            activebackground=theme.control_active,
+            activeforeground=theme.text,
+            highlightthickness=1,
+            highlightbackground=theme.border,
+            highlightcolor=theme.accent_primary,
+            relief=tk.FLAT,
+            bd=0,
+            padx=8,
+            pady=8,
+            **options,
+        )
 
     def _toggle_mode(self) -> None:
         if self._busy:
@@ -119,19 +149,15 @@ class AndroidAppCatalogDialog(tk.Toplevel, UiWidget):
         if not self.winfo_exists() or self._generation != generation:
             return
         self._status.set(error or ("" if choices else "No catalog apps installed in this group."))
-        for column in range(3):
+        for column in range(2):
             self._grid.columnconfigure(column, weight=1, uniform="apps")
         for index, choice in enumerate(choices):
-            button = tk.Button(
+            button = self._button(
                 self._grid,
-                text=choice.name,
+                choice.name,
+                lambda app_id=choice.app_id: self._open_installed(app_id),
                 compound=tk.TOP,
                 wraplength=100,
-                padx=8,
-                pady=8,
-                bg=self._theme.control_background,
-                fg=self._theme.text,
-                command=lambda app_id=choice.app_id: self._open_installed(app_id),
             )
             if choice.icon is not None:
                 try:
@@ -143,7 +169,7 @@ class AndroidAppCatalogDialog(tk.Toplevel, UiWidget):
                     button.bind("<Destroy>", lambda _event, keep=image: None)
             if not button.cget("image"):
                 button.configure(text=f"{choice.name[:1]}\n{choice.name}")
-            button.grid(row=index // 3, column=index % 3, sticky="nsew", padx=4, pady=4)
+            button.grid(row=index // 2, column=index % 2, sticky="nsew", padx=4, pady=4)
 
     def _open_installed(self, app_id: str) -> None:
         if self._busy:
@@ -169,7 +195,7 @@ class AndroidAppCatalogDialog(tk.Toplevel, UiWidget):
         if not self.winfo_exists():
             return
         if error is None:
-            self.destroy()
+            self._close()
             return
         self._busy = False
         self._status.set(error)

@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import math
 import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -106,7 +105,7 @@ def create_core_composition() -> CoreComposition:
         cleanup.callback(map_runtime.stop)
         map_camera = MapCameraRuntime(
             zoom_level=16.5,
-            pitch_rad=math.radians(45.0),
+            pitch_rad=0.0,
             follow_enabled=True,
         )
         cleanup.callback(map_camera.close)
