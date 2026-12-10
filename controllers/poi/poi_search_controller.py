@@ -119,7 +119,7 @@ class PoiSearchController(PoiSearchControllerIf):
         )
         if pois is None:
             return
-        pois = tuple(poi for poi in pois if _distance_m(position, poi.position) <= _NEARBY_RADIUS_M)
+        pois = tuple(poi for poi in pois if poi_distance_m(position, poi.position) <= _NEARBY_RADIUS_M)
         self._visible_pois = pois
         self._pending_search_result = _result_for(category, pois)
 
@@ -175,7 +175,7 @@ class PoiSearchController(PoiSearchControllerIf):
         nearest: PointOfInterest | None = None
         nearest_distance_m = click.selection_radius_m
         for poi in self._visible_pois:
-            distance_m = _distance_m(click.position, poi.position)
+            distance_m = poi_distance_m(click.position, poi.position)
             if distance_m <= nearest_distance_m:
                 nearest = poi
                 nearest_distance_m = distance_m
@@ -365,7 +365,8 @@ def _category_for(raw: RawMapPoi) -> PoiCategory:
     return PoiCategory.OTHER
 
 
-def _distance_m(first: GeoPoint, second: GeoPoint) -> float:
+def poi_distance_m(first: GeoPoint, second: GeoPoint) -> float:
+    """Return the great-circle distance between two SI positions in metres."""
     dlat = second.latitude_rad - first.latitude_rad
     dlon = second.longitude_rad - first.longitude_rad
     haversine = (

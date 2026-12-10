@@ -37,6 +37,7 @@ class PoiActionKind(Enum):
     OPEN_WEBSITE = auto()
     EXPLORE_3D = auto()
     OPEN_ANDROID_APP = auto()
+    OPEN_PLAY_LISTING = auto()
 
 
 class PoiAppAvailability(Enum):
@@ -103,6 +104,7 @@ class PointOfInterest:
     icon_id: str | None = None
     icon: PoiIcon | None = None
     title_style: PoiTitleStyle | None = None
+    distance_m: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

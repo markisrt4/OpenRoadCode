@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Protocol
 
+from ui.navigation.poi_models import PoiIcon
+
 
 class AndroidAppGroup(Enum):
     """Categories offered by the Android app catalog."""
@@ -22,6 +24,7 @@ class AndroidAppChoice:
 
     app_id: str
     name: str
+    icon: PoiIcon | None = None
 
 
 class AndroidAppCatalogRequestHandlerIf(Protocol):
@@ -33,4 +36,16 @@ class AndroidAppCatalogRequestHandlerIf(Protocol):
 
     def request_play_listing(self, app_id: str, complete: Callable[[str | None], None]) -> None:
         """Request an app listing, reporting an error or success on the UI thread."""
+        ...
+
+    def request_installed(
+        self,
+        group: AndroidAppGroup,
+        complete: Callable[[tuple[AndroidAppChoice, ...], str | None], None],
+    ) -> None:
+        """Discover installed catalog apps in the requested group."""
+        ...
+
+    def request_open_app(self, app_id: str, complete: Callable[[str | None], None]) -> None:
+        """Open an installed app directly."""
         ...

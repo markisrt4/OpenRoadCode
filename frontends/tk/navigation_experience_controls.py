@@ -7,6 +7,7 @@ from frontends.tk.navigation_rail_surface import (
     draw_rail_backdrop,
     navigation_rail_theme,
 )
+from frontends.tk.navigation_results_rail import NavigationResultsRail
 from frontends.tk.navigation_view_preview import draw_view_preview
 from ui import UiWidget
 from ui.navigation.navigation_experience_if import (
@@ -163,7 +164,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         transit.pack(fill=tk.X, padx=10, pady=3)
         if handler.state.android_app_catalog_available:
             self._place_button(
-                self._places, "Get Android apps", handler.request_android_app_catalog
+                self._places, "Android apps", handler.request_android_app_catalog
             ).pack(fill=tk.X, padx=10, pady=3)
         self._place_button(self._places, "Clear results", handler.request_clear_places).pack(
             fill=tk.X, padx=10, pady=3
@@ -179,8 +180,11 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
             anchor="w",
         )
         self._status.pack(fill=tk.X, padx=12, pady=8)
-        self._results = tk.Frame(self._places, bg=rail.surface)
-        self._results.pack(fill=tk.X)
+        self._results_dismissed = False
+        self._results_rail = NavigationResultsRail(
+            drawer_parent, rail, self._hide_results, handler.request_select_place
+        )
+        self._results = self._results_rail.results
         self._gestures = tk.Frame(self._content, bg=ui.surface_alt)
         tk.Label(
             self._gestures,
@@ -241,6 +245,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         ):
             self._canvas.bind_class(self._scroll_tag, sequence, callback)
         self._bind_scroll(self._canvas)
+        self._bind_scroll(self._results_rail.canvas)
         self.set_places_state(self._places_state)
         self.bind("<Destroy>", self._destroyed, add="+")
         self._poll()
@@ -252,10 +257,18 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         for child in widget.winfo_children():
             self._bind_scroll(child)
 
+    def _scroll_canvas(self, event):
+        widget = getattr(event, "widget", None)
+        while widget is not None:
+            if widget is self._results_rail.canvas:
+                return widget
+            widget = getattr(widget, "master", None)
+        return self._canvas
+
     def _scroll_press(self, event):
         self._drag_origin = event.y_root
         self._dragging = False
-        self._canvas.scan_mark(0, event.y_root)
+        self._scroll_canvas(event).scan_mark(0, event.y_root)
 
     def _scroll_drag(self, event):
         if self._drag_origin is None:
@@ -263,7 +276,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         if abs(event.y_root - self._drag_origin) > 8:
             self._dragging = True
         if self._dragging:
-            self._canvas.scan_dragto(0, event.y_root, gain=1)
+            self._scroll_canvas(event).scan_dragto(0, event.y_root, gain=1)
             return "break"
 
     def _scroll_release(self, event):
@@ -277,7 +290,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
 
     def _scroll_wheel(self, event):
         direction = -1 if event.num == 4 or getattr(event, "delta", 0) > 0 else 1
-        self._canvas.yview_scroll(direction, "units")
+        self._scroll_canvas(event).yview_scroll(direction, "units")
         return "break"
 
     def _button(self, parent, text, command):
@@ -431,11 +444,13 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         )
         self._drawer.lift()
         self._canvas.yview_moveto(0)
+        self._place_results_rail()
 
     def close_drawer(self):
         self._on_close()
         self._drawer_kind = None
         self._drawer.place_forget()
+        self._results_rail.place_forget()
 
     def set_theme(self, theme):
         self._ui = ui = theme.ui
@@ -473,6 +488,8 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self._title.configure(fg=rail.text)
         self._paint_drawer_backdrop()
         repaint(self._places, rail)
+        self._results_rail.set_theme(rail)
+        repaint(self._results_rail, rail)
         self._status.configure(bg=rail.surface_alt, fg=rail.text)
         for card in self._cards.values():
             card.configure(highlightcolor=rail.accent_primary, disabledforeground=rail.text_muted)
@@ -491,16 +508,31 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
     def set_places_state(self, state: NavigationPlacesDrawerState):
         self._places_state = state
         self._status.configure(text=state.status)
-        for child in self._results.winfo_children():
-            child.destroy()
-        for place in state.places:
-            text = place.name + ("\n" + place.address if place.address else "")
-            button = self._place_button(
-                self._results, text, lambda value=place: self._handler.request_select_place(value)
-            )
-            button.configure(wraplength=220, anchor="w", justify=tk.LEFT)
-            button.pack(fill=tk.X, padx=10, pady=3)
+        if not state.places:
+            self._results_dismissed = False
+        self._results_rail.render(state.places)
         self._bind_scroll(self._results)
+        self._place_results_rail()
+
+    def _hide_results(self):
+        self._results_dismissed = True
+        self._results_rail.place_forget()
+
+    def _place_results_rail(self):
+        if self._drawer_kind != "places" or not self._places_state.places or self._results_dismissed:
+            self._results_rail.place_forget()
+            return
+        geometry = self._drawer.place_info()
+        width = int(geometry["width"])
+        x = int(geometry["x"])
+        dual = self._drawer_parent.winfo_width() - 2 * width >= 420
+        self._results_rail.place(
+            x=x + width if dual else x,
+            y=int(geometry["y"]),
+            width=width,
+            height=int(geometry["height"]),
+        )
+        self._results_rail.lift()
 
     def _destroyed(self, event):
         if event.widget is self:
@@ -518,6 +550,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
                 self._canvas.unbind_class(self._scroll_tag, sequence)
             try:
                 self._drawer.destroy()
+                self._results_rail.destroy()
             finally:
                 # Tcl widget destruction does not drop Python PhotoImage objects.
                 # Release them on this thread even if callbacks retain the frame.

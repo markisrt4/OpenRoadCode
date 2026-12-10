@@ -86,6 +86,25 @@ def test_selection_closes_drawer_and_results_emit_semantic_requests(layout):
     handler.request_select_place.assert_called_once_with(place)
 
 
+def test_compact_results_rail_can_return_to_the_category_rail(layout):
+    root, _, bar, _ = layout
+    root.geometry("730x520")
+    root.update()
+    place = PointOfInterest(
+        "1", "Panera Bread", PoiCategory.FOOD, GeoPoint(0.7, -1.4), distance_m=1200
+    )
+    bar.show_drawer("places")
+    bar.set_places_state(NavigationPlacesDrawerState((place,), "1 result"))
+    root.update()
+    assert bar._results_rail.winfo_ismapped()
+    assert bar._results_rail.winfo_rootx() == bar._drawer.winfo_rootx()
+    assert "0.7 mi away" in bar._results.winfo_children()[0].cget("text")
+    bar._hide_results()
+    root.update()
+    assert not bar._results_rail.winfo_ismapped()
+    assert bar._places.winfo_ismapped()
+
+
 def test_home_and_work_keep_their_direct_shortcuts(layout):
     _, _, bar, handler = layout
     toolbar = bar.places_button.master

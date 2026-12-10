@@ -37,3 +37,29 @@ def test_catalog_rejects_packages_outside_the_picker() -> None:
     controller.request_play_listing("shell", complete)
     launcher.assert_not_called()
     complete.assert_called_once_with("Choose an app from the list.")
+
+
+def test_shelf_lists_only_installed_catalog_apps_and_opens_them_directly() -> None:
+    callbacks: list[Callable[[], None]] = []
+    play, launch, complete = Mock(), Mock(), Mock()
+    controller = AndroidAppCatalogController(
+        play,
+        callbacks.append,
+        installed_packages=lambda: {"com.panera.bread", "com.unknown.app"},
+        open_app=launch,
+    )
+    with patch("controllers.poi.android_app_catalog_controller.Thread") as thread:
+        controller.request_installed(AndroidAppGroup.FOOD, complete)
+        worker = thread.call_args.kwargs
+        worker["target"]()
+        callbacks.pop()()
+        choices, error = complete.call_args.args
+        assert error is None
+        assert [choice.app_id for choice in choices] == ["panera"]
+        assert choices[0].icon is not None
+
+        controller.request_open_app("panera", complete)
+        worker = thread.call_args.kwargs
+        worker["target"](*worker["args"])
+    launch.assert_called_once_with("com.panera.bread")
+    play.assert_not_called()

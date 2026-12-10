@@ -203,6 +203,11 @@ class NavigationPlacesControls:
             print(f"[orcUi] showing POI business popup for {poi.name!r}")
             self._show_poi_card(poi)
 
+    def request_show_place(self, place: PointOfInterest) -> None:
+        """Center the map on a selected search result and open its place card."""
+        self._request_handler.request_center_on(place.position)
+        self._show_poi_card(place)
+
     def _show_poi_card(self, poi: PointOfInterest) -> None:
         show_poi_card(self, poi)
 

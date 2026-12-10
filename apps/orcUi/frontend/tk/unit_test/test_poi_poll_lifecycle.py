@@ -58,7 +58,7 @@ def test_ordering_popup_has_one_business_action_through_existing_request_contrac
         )
         show_poi_card(panel, poi)
         root.update()
-        assert [b.cget("text") for b in panel._poi_action_buttons] == ["ORDER"]
+        assert [b.cget("text") for b in panel._poi_action_buttons] == ["Order in app or on web"]
         button = panel._poi_action_buttons[0]
         assert button.winfo_ismapped()
         popup = panel._poi_card
@@ -69,10 +69,12 @@ def test_ordering_popup_has_one_business_action_through_existing_request_contrac
 
         indicator = panel._poi_app_indicator
         indicator.set_availability(PoiAppAvailability.NOT_INSTALLED)
+        assert button.cget("text") == "Order on website"
+        assert indicator._store.cget("text") == "Install app from Google Play"
         indicator.invoke()
         requested, store = panel._execute_poi_action.call_args.args
         assert requested == poi
-        assert store.kind is PoiActionKind.OPEN_ANDROID_APP
+        assert store.kind is PoiActionKind.OPEN_PLAY_LISTING
         assert store.provider_id == "panera"
         panel._execute_poi_action.reset_mock()
         button.invoke()
@@ -132,8 +134,8 @@ def test_borderless_business_card_has_icon_distinct_navigation_and_bottom_close(
         assert gradient
         assert icons[0].itemcget(gradient[0], "fill") != icons[0].itemcget(gradient[-1], "fill")
         assert buttons["Waze"]._action_icon.width() > 0
-        assert buttons["ORDER"]._action_icon.width() > 0
-        assert buttons["ORDER"].cget("fg") != buttons["ORDER"].cget("bg")
+        assert buttons["Order in app or on web"]._action_icon.width() > 0
+        assert buttons["Order in app or on web"].cget("fg") != buttons["Order in app or on web"].cget("bg")
         for label in ("Earth", "3D Map"):
             assert buttons[label].winfo_ismapped()
             assert (
@@ -159,7 +161,7 @@ def test_borderless_business_card_has_icon_distinct_navigation_and_bottom_close(
             icons[0].itemcget(icons[0].find_withtag("poi-title")[0], "fill").lower()
             == poi.title_style.color.lower()
         )
-        assert buttons["CLOSE"].winfo_rooty() > buttons["ORDER"].winfo_rooty()
+        assert buttons["CLOSE"].winfo_rooty() > buttons["Order in app or on web"].winfo_rooty()
         assert (
             buttons["CLOSE"].winfo_rooty() + buttons["CLOSE"].winfo_height()
             <= popup.winfo_rooty() + popup.winfo_height()
@@ -167,16 +169,15 @@ def test_borderless_business_card_has_icon_distinct_navigation_and_bottom_close(
         indicator = panel._poi_app_indicator
         assert (
             indicator.winfo_rooty()
-            >= buttons["ORDER"].winfo_rooty() + buttons["ORDER"].winfo_height()
+            >= buttons["Order in app or on web"].winfo_rooty() + buttons["Order in app or on web"].winfo_height()
         )
         indicator_center = indicator.winfo_rootx() + indicator.winfo_width() / 2
-        order_center = buttons["ORDER"].winfo_rootx() + buttons["ORDER"].winfo_width() / 2
+        order_center = buttons["Order in app or on web"].winfo_rootx() + buttons["Order in app or on web"].winfo_width() / 2
         assert abs(indicator_center - order_center) <= 2
         buttons["CLOSE"].invoke()
-        assert indicator._icon is None
         assert not popup.winfo_exists()
         assert icons[0]._poi_icon is None
-        assert buttons["ORDER"]._action_icon is None
+        assert buttons["Order in app or on web"]._action_icon is None
     finally:
         if controller is not None:
             controller.close()
@@ -239,7 +240,7 @@ def test_app_indicator_opens_store_for_missing_or_unknown_only_when_explicitly_c
     try:
         store = Mock()
         indicator = PoiAppIndicator(
-            root, icon=None, theme=theme_bundle(ThemeMode.DARK).ui, open_store=store
+            root, theme=theme_bundle(ThemeMode.DARK).ui, open_store=store
         )
         for availability in PoiAppAvailability:
             indicator.set_availability(availability)

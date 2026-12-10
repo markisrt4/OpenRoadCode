@@ -330,3 +330,24 @@ def test_close_discards_an_inflight_app_status_without_touching_the_view() -> No
         release.set()
     assert done.wait(2)
     assert controller.poll_app_status() is None
+
+
+def test_search_results_rank_known_distances_from_current_position(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "controllers.poi.navigation_places_controller.get_current_position",
+        lambda: GeoPoint(0.7, -1.4),
+    )
+    far = PointOfInterest("far", "Far cafe", PoiCategory.FOOD, GeoPoint(0.71, -1.4))
+    near = PointOfInterest("near", "Near cafe", PoiCategory.FOOD, GeoPoint(0.701, -1.4))
+    search = Mock()
+    search.poll_search_result.return_value = PoiSearchResult(
+        PoiCategory.FOOD, 2, 40, -81, 41, -80, pois=(far, near)
+    )
+    result = NavigationPlacesController(search, Mock(), Mock()).poll_search_result()
+    assert result is not None
+    first, second = result.pois
+    assert (first.poi_id, second.poi_id) == ("near", "far")
+    assert first.distance_m is not None and second.distance_m is not None
+    assert 0 < first.distance_m < second.distance_m

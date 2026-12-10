@@ -70,6 +70,12 @@ POIs are not globally replaced, and clearing a search clears its logo markers.
 Renderer restarts replay the current search results and their icon payloads.
 This rendering integration currently targets the native MapLibre map.
 
+The Navigation Places results rail shows a logo or category glyph next to each
+name. With a current navigation position, it shows straight-line distance and
+orders the returned places nearest first. Without a position it preserves the
+search order and omits distances. On compact layouts, **Back** restores the
+category rail.
+
 Brand badges scale from about 29 pixels at wide zoom to 40 pixels at street zoom;
 labels and hover text move below the larger badge. POI cards hide the native
 window title bar and use an accent border with a theme-colored gradient header.
@@ -86,14 +92,11 @@ are unavailable, the title uses the listed system fallback. A contrasting backin
 keeps brand-colored titles readable in both themes.
 
 Ordering cards check app availability in the background each time they open or
-regain focus. A compact icon centered below ORDER replaces the status text: an app badge
-with a green check means installed, a Play triangle with a download badge means
-not installed, a globe means website-only ordering, and a Play icon with a question
-badge means unavailable status. Hovering the indicator explains these states.
-The Play/download and Play/question indicators are clickable when online and no
-launch is pending. They use the existing app/store handoff: open the app if it is
-available, otherwise its official Play listing. An inconclusive check must not
-remove the user's app/store shortcut. Google Play controls installation and user confirmation. This does not
+regain focus. The primary button reads **Order in app** when the app is installed and
+**Order on website** when ordering is web-only or the app is missing. An unknown
+state shows **Order in app or on web**. A missing app exposes **Install app from
+Google Play**. An unknown state offers **Find app on Google Play**. These actions
+open the official listing. Google Play controls installation and user confirmation. This does not
 silently install or download APKs. Reopen the POI after installing to refresh its
 status. Store presence, device eligibility, region, and account requirements can
 still prevent installation; a known package is not a guarantee of availability. A failed or ambiguous Android connection is never described

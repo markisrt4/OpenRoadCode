@@ -17,6 +17,7 @@ class _AndroidPoiLauncher(Protocol):
     def open_uri(self, uri: str) -> None: ...
     def open_package_or_uri(self, package: str | None, uri: str) -> str: ...
     def open_android_app(self, package: str) -> str: ...
+    def open_play_listing(self, package: str) -> None: ...
 
 
 class AndroidPoiActionExecutor(PoiActionExecutorIf):
@@ -64,10 +65,13 @@ class AndroidPoiActionExecutor(PoiActionExecutorIf):
             )
             return f"Opening {action.label.casefold()} in {destination}"
 
-        if action.kind is PoiActionKind.OPEN_ANDROID_APP:
+        if action.kind in {PoiActionKind.OPEN_ANDROID_APP, PoiActionKind.OPEN_PLAY_LISTING}:
             provider = get_business_provider(action.provider_id)
             if provider is None or not provider.android_package:
                 raise ValueError("No verified Android app for this business")
+            if action.kind is PoiActionKind.OPEN_PLAY_LISTING:
+                self._launcher.open_play_listing(provider.android_package)
+                return "Opening Google Play"
             destination = self._launcher.open_android_app(provider.android_package)
             return f"Opening {destination}"
 

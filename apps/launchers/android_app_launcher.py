@@ -152,10 +152,23 @@ class AndroidAppLauncher:
         self.open_uri(uri)
         return "browser"
 
+    def open_installed_waydroid_app(self, package: str) -> None:
+        """Launch the requested app directly and present its Waydroid surface."""
+        revision = self._navigation_revision()
+        apps = self._waydroid.list_apps()
+        installed = next((app for app in apps if app.package == package), None)
+        if installed is None:
+            raise AndroidAppLauncherError("This app is no longer installed.")
+        self._waydroid.launch_app(package)
+        self._present(installed.name, package, revision)
+
     def open_play_listing(self, package: str) -> None:
-        """Open a package's Play Store listing in the existing Waydroid session."""
+        """Open a package's official Google Play listing."""
         if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+", package):
             raise ValueError("Invalid Android package")
+        if self._is_native_android():
+            self.open_uri("https://play.google.com/store/apps/details?id=" + package)
+            return
         if not self._waydroid_enabled:
             raise AndroidAppLauncherError("Waydroid integration is unavailable or disabled.")
         revision = self._navigation_revision()

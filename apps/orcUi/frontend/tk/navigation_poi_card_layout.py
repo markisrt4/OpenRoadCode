@@ -164,6 +164,7 @@ def build_poi_card(panel, poi, tk) -> None:
     extra_buttons = tk.Frame(frame, bg=ui.surface_alt)
     if other_actions:
         extra_buttons.pack(pady=(6, 0))
+    order_button = None
     for action in other_actions:
         if (
             action.kind
@@ -173,7 +174,7 @@ def build_poi_card(panel, poi, tk) -> None:
             ordering = action.kind is PoiActionKind.ORDER
             icon = load_poi_action_icon(extra_buttons, "order.png", tk) if ordering else None
             size = (
-                {"width": 180, "height": 42, "padx": 12}
+                {"width": 220, "height": 42, "padx": 12}
                 if ordering
                 else {"width": max(12, min(28, len(action.label) + 2)), "height": 2}
             )
@@ -202,26 +203,24 @@ def build_poi_card(panel, poi, tk) -> None:
             )
             button.pack(side=tk.LEFT, padx=4)
             panel._poi_action_buttons.append(button)
+            if ordering:
+                order_button = button
 
     panel._poi_app_status_request = None
     panel._poi_app_indicator = None
     order = next((action for action in other_actions if action.kind is PoiActionKind.ORDER), None)
     if order is not None:
         store_action = PoiAction(
-            PoiActionKind.OPEN_ANDROID_APP, "Google Play", provider_id=order.provider_id
+            PoiActionKind.OPEN_PLAY_LISTING, "Google Play", provider_id=order.provider_id
         )
         indicator = PoiAppIndicator(
             frame,
-            icon=poi.icon,
             theme=ui,
+            order_button=order_button,
             open_store=lambda: panel._execute_poi_action(poi, store_action),
         )
         indicator.pack(pady=(6, 0))
         panel._poi_app_indicator = indicator
-        panel._add_tooltip(
-            indicator,
-            "Ordering app: green check = installed; Play/download = not installed; Play/? = check unavailable. Click Play to open the app or its store listing. Globe = website only.",
-        )
         request_poi_app_status(panel, poi, indicator)
         popup.bind(
             "<FocusIn>",

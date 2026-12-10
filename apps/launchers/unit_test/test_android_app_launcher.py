@@ -275,7 +275,10 @@ def test_disabled_waydroid_preserves_business_web_ordering(_exists) -> None:
     waydroid.list_apps.assert_not_called()
 
 
-def test_explicit_play_listing_opens_the_store_even_when_app_is_installed() -> None:
+def test_explicit_play_listing_opens_the_store_even_when_app_is_installed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(AndroidAppLauncher, "_is_native_android", staticmethod(lambda: False))
     waydroid, view = Mock(), Mock()
     waydroid.list_apps.return_value = (
         AndroidApp("Panera", "com.panera.bread"),

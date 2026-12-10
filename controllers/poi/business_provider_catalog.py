@@ -11,7 +11,9 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from controllers.poi.business_icons import icon_bytes
 from ui.navigation.android_app_catalog_if import AndroidAppChoice, AndroidAppGroup
+from ui.navigation.poi_models import PoiIcon
 
 _INTEGRATION_DIR = Path(__file__).with_name("catalog") / "integrations"
 
@@ -87,7 +89,11 @@ def android_install_choices(group: AndroidAppGroup) -> tuple[AndroidAppChoice, .
     return tuple(
         sorted(
             (
-                AndroidAppChoice(provider.provider_id, provider.name)
+                AndroidAppChoice(
+                    provider.provider_id,
+                    provider.name,
+                    PoiIcon(icon) if (icon := icon_bytes(provider.provider_id)) else None,
+                )
                 for provider in _PROVIDERS.values()
                 if provider.install_group == group.value and provider.name
             ),

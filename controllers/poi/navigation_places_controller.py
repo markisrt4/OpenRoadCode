@@ -12,8 +12,10 @@ from queue import Empty, SimpleQueue
 
 from common.logging.diagnostics import ComponentLog, diagnostic_action
 from common.logging.structured import current_operation, operation
+from controllers.navigation.current_position import get_current_position
 from controllers.navigation.map_favorites import MapFavorites
 from controllers.poi.poi_action_executor_if import PoiActionExecutorIf
+from controllers.poi.poi_search_controller import poi_distance_m
 from controllers.poi.poi_search_controller_if import PoiSearchControllerIf
 from protocols.map_renderer.map_poi_source import RawMapCamera
 from ui.navigation import GeoPoint
@@ -136,9 +138,13 @@ class NavigationPlacesController(NavigationPlacesRequestHandlerIf):
             return result
         # The Places drawer opens these values directly. Give it the same
         # capabilities as a marker selection instead of relying on map clicks.
-        return replace(
-            result, pois=tuple(self._with_exploration_actions(poi) for poi in result.pois)
-        )
+        places = tuple(self._with_exploration_actions(poi) for poi in result.pois)
+        position = get_current_position()
+        if position is not None:
+            ranked = [(poi_distance_m(position, poi.position), poi) for poi in places]
+            ranked.sort(key=lambda entry: entry[0])
+            places = tuple(replace(poi, distance_m=distance) for distance, poi in ranked)
+        return replace(result, pois=places)
 
     def poll_selected(self) -> PointOfInterest | None:
         poi = None if self._closed else self._search.poll_selected()

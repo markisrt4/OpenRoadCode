@@ -121,7 +121,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
 
     def request_select_place(self, place) -> None:
         if self._panel is not None:
-            self._panel._show_poi_card(place)
+            self._panel.request_show_place(place)
 
     def request_clear_places(self) -> None:
         if self._panel is not None:
