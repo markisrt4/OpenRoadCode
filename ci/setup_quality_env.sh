@@ -5,6 +5,27 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 unset PYTHONPATH PYTHONHOME
 export PYTHONNOUSERSITE=1
+# Node is a host-side test tool, not an ORC runtime dependency.
+if ! command -v node >/dev/null 2>&1; then
+    if [[ -n "${TERMUX_VERSION:-}" || "${PREFIX:-}" == */com.termux/files/usr ]]; then
+        pkg install -y nodejs-lts
+    elif command -v apt-get >/dev/null 2>&1; then
+        if [[ "$(id -u)" == 0 ]]; then
+            apt-get update
+            apt-get install -y nodejs
+        else
+            sudo apt-get update
+            sudo apt-get install -y nodejs
+        fi
+    else
+        echo "Install Node.js 18 or newer using your host package manager." >&2
+        exit 1
+    fi
+fi
+if ! node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 18 ? 1 : 0)'; then
+    echo "Node.js 18 or newer is required for JavaScript unit tests." >&2
+    exit 1
+fi
 bash scripts/install_forge_ci.sh
 env_dir="$PWD/.venv-quality"
 dev_requirements=(-r requirements-dev.txt)
