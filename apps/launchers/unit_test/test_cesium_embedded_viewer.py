@@ -52,7 +52,7 @@ def native(tmp_path, monkeypatch):
     devtools.system_info.return_value = {
         "gpu": {"auxAttributes": {"glRenderer": "ANGLE SwiftShader fixture"}}
     }
-    devtools.targets.return_value = [SimpleNamespace(url="about:blank")]
+    devtools.targets.return_value = [SimpleNamespace(url="about:blank", web_socket_debugger_url="ws://fixture")]
 
     def command(*args):
         if args[1] == "Page.navigate":
@@ -408,3 +408,26 @@ def test_catalog_failure_stops_early_browser(native, monkeypatch):
         native.viewer.open(state(), 100, (640, 320))
     native.browser.stop.assert_called_once()
     native.servers.assert_not_called()
+
+
+@pytest.mark.parametrize("url", ["", "chrome://newtab/", "about:blank"])
+def test_alternative_startup_page_navigates(native, url):
+    target = SimpleNamespace(url=url, web_socket_debugger_url="ws://fixture")
+    native.devtools.targets.return_value = (target,)
+    native.viewer.open(state(), 100, (640, 320))
+    native.devtools.command.assert_any_call(
+        target, "Page.navigate", {"url": native.server.url}
+    )
+
+
+def test_startup_target_rejects_ambiguity_and_missing_socket():
+    from protocols.chromium.chromium_devtools_client import DevToolsTarget
+
+    first = DevToolsTarget("1", "", "chrome://newtab/", "ws://first")
+    second = DevToolsTarget("2", "", "chrome://welcome/", "ws://second")
+    exact = DevToolsTarget("3", "", "about:blank", "ws://exact")
+    missing = DevToolsTarget("4", "", "about:blank", "")
+    assert module._startup_target((), "about:blank") is None
+    assert module._startup_target((first, second), "about:blank") is None
+    assert module._startup_target((missing,), "about:blank") is None
+    assert module._startup_target((first, exact), "about:blank") == exact
