@@ -66,6 +66,9 @@ def test_first_views_click_allocates_drawer_and_controls_return_below_views(
     try:
         root.update()
         controls = panel._experience_controls
+        recenter = controls.recenter_button
+        assert recenter is not None and recenter.winfo_ismapped()
+        assert recenter.winfo_rootx() + recenter.winfo_width() <= controls.views_button.winfo_rootx()
         full_width = panel._map_host.winfo_width()
         controls.views_button.invoke()
         root.update()

@@ -38,6 +38,7 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         theme,
         on_open=lambda: None,
         on_close=lambda: None,
+        on_recenter=None,
     ):
         self._theme_bundle = theme
         self._app_rail = None
@@ -66,6 +67,11 @@ class NavigationExperienceControls(tk.Frame, UiWidget):
         self.gestures_button = self._button(
             right, "Waze Controls ▾", lambda: self.toggle_drawer("gestures")
         )
+        self.recenter_button = None
+        if on_recenter is not None:
+            self.recenter_button = self._button(toolbar, "⌖", on_recenter)
+            self.recenter_button.configure(fg=ui.accent_primary, font=("Sans", 14, "bold"))
+            self.recenter_button.pack(side=tk.RIGHT, padx=(2, 4), pady=3)
         self._loading_label = tk.Label(
             self,
             text="Loading Waze…",
