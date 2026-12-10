@@ -38,8 +38,8 @@ from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from protocols.chromium.chromium_devtools_client import ChromiumDevToolsClient, DevToolsTarget
 from ui.adsb.aircraft_overlay_state import AircraftOverlayState
 from ui.navigation import GeoPoint
-from ui.navigation.cesium_render_diagnostics import CesiumRenderDiagnostics
 from ui.navigation.aircraft_camera_if import AircraftCameraFrame
+from ui.navigation.cesium_render_diagnostics import CesiumRenderDiagnostics
 from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControl, MapLayerControls
 from ui.navigation.map_platform_if import ExplorationCameraAction
 from ui.navigation.poi_overlay_state import PoiOverlayState
@@ -79,7 +79,13 @@ def _catalog_signature() -> tuple[tuple[str, str, int, int, int], ...]:
         try:
             stat = manifest.stat()
             entries.append(
-                (str(manifest), str(manifest.resolve()), stat.st_ino, stat.st_mtime_ns, stat.st_size)
+                (
+                    str(manifest),
+                    str(manifest.resolve()),
+                    stat.st_ino,
+                    stat.st_mtime_ns,
+                    stat.st_size,
+                )
             )
         except FileNotFoundError:
             continue
@@ -104,9 +110,7 @@ def _rendering_arguments():
     raise ValueError("OPENROAD_CESIUM_RENDERER must be default, hardware-override or software")
 
 
-def _startup_target(
-    targets: tuple[DevToolsTarget, ...], startup_url: str
-) -> DevToolsTarget | None:
+def _startup_target(targets: tuple[DevToolsTarget, ...], startup_url: str) -> DevToolsTarget | None:
     """Select an unambiguous page in the isolated startup browser."""
     eligible = tuple(target for target in targets if target.web_socket_debugger_url)
     exact = tuple(target for target in eligible if target.url == startup_url)
