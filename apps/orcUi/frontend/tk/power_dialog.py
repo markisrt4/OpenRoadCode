@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Power-dialog presentation for the ORC shell."""
+"""! @brief Power-dialog presentation for the ORC shell."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from .error_dialog import ShellPopup
 
 
 class PowerDialog(ShellPopup):
-    """Own the modal power controls without owning system power behavior."""
+    """! @brief Own the modal power controls without owning system power behavior."""
 
     def __init__(
         self,
@@ -25,12 +25,23 @@ class PowerDialog(ShellPopup):
         on_restart: Callable[[], None],
         on_shutdown: Callable[[], None],
     ) -> None:
+        """! @brief Bind exit, restart, and system shutdown callbacks to the dialog.
+        @param self Instance of PowerDialog.
+        @param root Tk root that owns the application window.
+        @param theme Current UI theme used for rendering.
+        @param on_exit Request closing the application.
+        @param on_restart Request restarting the application.
+        @param on_shutdown Request shutting down the platform.
+        """
         super().__init__(root, theme)
         self._on_exit = on_exit
         self._on_restart = on_restart
         self._on_shutdown = on_shutdown
 
     def show(self) -> None:
+        """! @brief Raise the existing dialog or construct the power actions popup.
+        @param self Instance of PowerDialog.
+        """
         if self._window is not None and self._window.winfo_exists():
             self._window.lift()
             return
@@ -67,6 +78,9 @@ class PowerDialog(ShellPopup):
         dialog.focus_set()
 
     def close(self) -> None:
+        """! @brief Dismiss the power dialog and release its current window.
+        @param self Instance of PowerDialog.
+        """
         self.dismiss()
 
     def _center(self, dialog: tk.Toplevel) -> None:

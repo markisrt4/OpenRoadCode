@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Tests for shell/map/volume/state-ingress composition."""
+"""! @brief Tests for shell/map/volume/state-ingress composition."""
 
 import unittest
 from unittest.mock import ANY, Mock, patch
@@ -13,7 +13,12 @@ from controllers.automotive import VehicleConfiguration
 
 
 class CoreCompositionTest(unittest.TestCase):
+    """! @brief Exercise core composition with isolated dependencies."""
+
     def test_lifecycle_refreshes_volume_starts_ingress_and_closes_map(self) -> None:
+        """! @brief Verify that lifecycle refreshes volume starts ingress and closes map.
+        @param self Instance of CoreCompositionTest.
+        """
         app = Mock()
         presentation = Mock(spec=OrcUiPresentationState)
         vehicle_configuration = VehicleConfigurationState(VehicleConfiguration())
@@ -85,6 +90,21 @@ class CoreCompositionTest(unittest.TestCase):
         publisher_type: Mock,
         subscriber_type: Mock,
     ) -> None:
+        """! @brief Verify that factory injects shell runtime dependencies and UI state sinks.
+        @param self Instance of CoreCompositionTest.
+        @param map_runtime_type Patched map runtime dependency supplied by the test.
+        @param map_camera_type Patched map camera dependency supplied by the test.
+        @param app_type Patched app dependency supplied by the test.
+        @param command_client_type Patched command client dependency supplied by the test.
+        @param route_handler_type Patched route handler dependency supplied by the test.
+        @param ingress_type Patched ingress dependency supplied by the test.
+        @param lifecycle_type Patched lifecycle dependency supplied by the test.
+        @param volume_type Patched volume dependency supplied by the test.
+        @param audio_type Patched audio dependency supplied by the test.
+        @param trip_runtime_type Patched trip runtime dependency supplied by the test.
+        @param publisher_type Patched publisher dependency supplied by the test.
+        @param subscriber_type Patched subscriber dependency supplied by the test.
+        """
         map_runtime = map_runtime_type.return_value
         map_camera = map_camera_type.return_value
         lifecycle = lifecycle_type.return_value

@@ -1,13 +1,16 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""orcUi radio panel hosting and controlling external radio presentations."""
+"""! @brief orcUi radio panel hosting and controlling external radio presentations."""
 
 from __future__ import annotations
 
 import tkinter as tk
 
 from ui.radio.rf_radio_if import (
+    RadioAction,
+    RadioHost,
+    RadioRequest,
     RfProfile,
     RfRadioState,
     receiver_mode_mismatch,
@@ -15,7 +18,7 @@ from ui.radio.rf_radio_if import (
 
 
 class RadioPanelStateMixin:
-    """Apply radio snapshots and update visible receiver state."""
+    """! @brief Apply radio snapshots and update visible receiver state."""
 
     _pending_group: str | None
     _last_receiver_running: bool | None
@@ -31,6 +34,10 @@ class RadioPanelStateMixin:
         )
 
     def set_radio_state(self, state: RfRadioState) -> None:
+        """! @brief Render an immutable receiver snapshot on the frontend thread.
+        @param self Instance of RadioPanelStateMixin.
+        @param state Immutable receiver presentation values.
+        """
         if (
             self._sdrforge_view is not None
             and state.receiver_running is False
@@ -229,3 +236,22 @@ class RadioPanelStateMixin:
                 self._telemetry_overlay.place(relx=1.0, x=-8, y=8, anchor="ne")
         self._controls_button.configure(state=tk.DISABLED if state.view == "adsb" else tk.NORMAL)
         self._refresh_display_controls()
+
+    def _schedule_telemetry_refresh(self) -> None:
+        self._session.request(RadioRequest(RadioAction.REFRESH))
+        self._telemetry_after_id = self.after(500, self._schedule_telemetry_refresh)
+
+    def _on_host_resize(self, event: tk.Event[tk.Misc]) -> None:
+        if self._sdrforge_view is not None:
+            return
+        self._session.request(
+            RadioRequest(
+                RadioAction.RESIZE,
+                host=RadioHost(
+                    int(self._host.winfo_id()),
+                    int(self.winfo_toplevel().winfo_id()),
+                    max(1, event.width),
+                    max(1, event.height),
+                ),
+            )
+        )

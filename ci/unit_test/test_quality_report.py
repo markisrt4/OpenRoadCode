@@ -126,7 +126,7 @@ def test_all_command_aggregates_earlier_failures_before_last_success() -> None:
 
     report = concise_report(raw, 1)
 
-    assert "FAIL  Ruff lint" in report
+    assert "FAIL  Ruff advisory lint" in report
     assert "FAIL  mypy" in report
     assert "PASS  architecture" in report
     assert "Failed: 2" in report

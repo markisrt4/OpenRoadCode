@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Compact map host used by the ORC home screen."""
+"""! @brief Compact map host used by the ORC home screen."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from .map_disabled_placeholder import MapDisabledPlaceholder
 
 
 class HomeMapPanel(tk.Frame, UiWidget):
-    """Provide the HOME navigation card and its native renderer host."""
+    """! @brief Provide the HOME navigation card and its native renderer host."""
 
     def __init__(
         self,
@@ -29,6 +29,14 @@ class HomeMapPanel(tk.Frame, UiWidget):
         radar_enabled: Callable[[], bool] = lambda: False,
         on_radar_toggle: Callable[[bool], None] | None = None,
     ) -> None:
+        """! @brief Build the Home map hosting area and its themed chrome.
+        @param self Instance of HomeMapPanel.
+        @param parent Tk widget that owns the new child.
+        @param map_request_handler Sink for semantic map camera and gesture requests.
+        @param theme Current UI theme used for rendering.
+        @param radar_enabled Whether radar overlay is enabled at construction.
+        @param on_radar_toggle Callback handling the radar toggle request from the map controls.
+        """
         self._theme = theme or packaged_theme_bundle(ThemeMode.DARK)
         ui = self._theme.ui
         super().__init__(
@@ -48,11 +56,18 @@ class HomeMapPanel(tk.Frame, UiWidget):
 
     @property
     def map_host_window_id(self) -> int:
+        """! @brief Expose the native window identifier for the embedded map.
+        @param self Instance of HomeMapPanel.
+        @return The native window identifier for the embedded map.
+        """
         self.update_idletasks()
         return self._map_host.winfo_id()
 
     def set_theme_bundle(self, theme: ThemeBundle) -> None:
-        """Apply the active CSS-derived theme to the map host chrome."""
+        """! @brief Apply the active CSS-derived theme to the map host chrome.
+        @param self Instance of HomeMapPanel.
+        @param theme Current UI theme used for rendering.
+        """
         self._theme = theme
         ui = theme.ui
         self.configure(bg=ui.surface, highlightcolor=ui.border, highlightbackground=ui.border)

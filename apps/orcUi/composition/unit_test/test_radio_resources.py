@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 
-"""Radio composition owns workers, sessions, subscriptions, and rollback."""
+"""! @brief Radio composition owns workers, sessions, subscriptions, and rollback."""
 
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import Mock
@@ -12,6 +12,7 @@ from ui.theme import ThemeMode
 
 
 def test_close_attempts_all_resources_and_is_idempotent():
+    """! @brief Verify that close attempts all resources and is idempotent."""
     cancel, executor, unsubscribe = Mock(), Mock(spec=ThreadPoolExecutor), Mock()
     session = Mock()
     resources = StreamingRadioResources(cancel, executor=executor)
@@ -30,6 +31,9 @@ def test_close_attempts_all_resources_and_is_idempotent():
 
 
 def test_failed_registration_rolls_back_workers_and_listener(monkeypatch):
+    """! @brief Verify that failed registration rolls back workers and listener.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     executor, artwork_executor = Mock(spec=ThreadPoolExecutor), Mock(spec=ThreadPoolExecutor)
     rf_executor = Mock(spec=ThreadPoolExecutor)
     pools = iter((executor, artwork_executor, rf_executor))
@@ -52,6 +56,9 @@ def test_failed_registration_rolls_back_workers_and_listener(monkeypatch):
 
 
 def test_panel_factory_owns_session_and_rolls_it_back_on_widget_failure(monkeypatch):
+    """! @brief Verify that panel factory owns session and rolls it back on widget failure.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     executor = Mock(spec=ThreadPoolExecutor)
     monkeypatch.setattr(
         "apps.orcUi.composition.radio_resources.ThreadPoolExecutor", lambda **k: executor
@@ -83,6 +90,7 @@ def test_panel_factory_owns_session_and_rolls_it_back_on_widget_failure(monkeypa
 
 
 def test_artwork_scheduler_is_separate_from_playback_workers():
+    """! @brief Verify that artwork scheduler is separate from playback workers."""
     executor, artwork = Mock(spec=ThreadPoolExecutor), Mock(spec=ThreadPoolExecutor)
     resources = StreamingRadioResources(Mock(), executor=executor, artwork_executor=artwork)
     playback_work, image_work = Mock(), Mock()
@@ -95,6 +103,9 @@ def test_artwork_scheduler_is_separate_from_playback_workers():
 
 
 def test_aircraft_requests_and_polling_retire_with_composition(monkeypatch):
+    """! @brief Verify that aircraft requests and polling retire with composition.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     executor = Mock(spec=ThreadPoolExecutor)
     monkeypatch.setattr(
         "apps.orcUi.composition.radio_resources.ThreadPoolExecutor", lambda **k: executor

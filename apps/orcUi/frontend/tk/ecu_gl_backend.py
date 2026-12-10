@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Select the Tk OpenGL backend, including Python 3.14 on Termux:X11."""
+"""! @brief Select the Tk OpenGL backend, including Python 3.14 on Termux:X11."""
 
 import importlib
 import importlib.util
@@ -10,7 +10,9 @@ import sys
 
 
 def load_gl_backend():
-    """Return the frame and GL APIs without pyopengltk's Android import cycle."""
+    """! @brief Return the frame and GL APIs without pyopengltk's Android import cycle.
+    @exception ModuleNotFoundError The OpenGL integration package cannot be imported.
+    """
     if sys.platform == "android":
         # Termux uses X11/GLX here, not an Android EGL window.
         os.environ.setdefault("PYOPENGL_PLATFORM", "glx")

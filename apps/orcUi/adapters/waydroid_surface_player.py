@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Present a user-started, dedicated nested Weston without owning Android."""
+"""! @brief Present a user-started, dedicated nested Weston without owning Android."""
 
 import os
 import subprocess
@@ -65,8 +65,7 @@ def find_managed_window(environment: dict[str, str]) -> int | None:
 
 
 class WaydroidSurfacePlayer:
-    """Implement the hosted-surface lifecycle used by BrowserMediaScreen.
-
+    """! @brief Implement the hosted-surface lifecycle used by BrowserMediaScreen.
     The POI launcher already requested the application. Do not call show-full-ui:
     Waydroid 1.6.2 uses it to select the whole Android desktop and reset its policy.
     Weston, its session, installed apps and navigation survive closing the panel.
@@ -75,7 +74,9 @@ class WaydroidSurfacePlayer:
     window_class = WINDOW_CLASS
 
     def vertical_crop(self):
-        """The kiosk shell has no desktop panel to trim."""
+        """! @brief Read the active Weston's shell flags to choose top and bottom crop margins.
+        @param self Instance of WaydroidSurfacePlayer.
+        """
         runtime = os.environ.get("XDG_RUNTIME_DIR")
         if runtime:
             try:
@@ -88,6 +89,14 @@ class WaydroidSurfacePlayer:
         return (32, 48)
 
     def play(self, target, *, display, window_position=None, window_size=None):
+        """! @brief Validate that exactly one dedicated Weston compositor can be borrowed.
+        @param self Instance of WaydroidSurfacePlayer.
+        @param target Compatibility media target, ignored for the prestarted Android surface.
+        @param display X11 display on which to locate the compositor.
+        @param window_position Compatibility window origin, ignored by the player.
+        @param window_size Compatibility viewport dimensions, ignored by the player.
+        @exception RuntimeError The lookup does not identify one dedicated compositor.
+        """
         del target, window_position, window_size
         if find_managed_window(dict(os.environ, DISPLAY=display)) is None:
             raise RuntimeError(
@@ -96,7 +105,11 @@ class WaydroidSurfacePlayer:
         return True
 
     def request_theme_refresh(self):
-        """Repaint ORC chrome without restarting the external Android activity."""
+        """! @brief Repaint ORC chrome without restarting the external Android activity.
+        @param self Instance of WaydroidSurfacePlayer.
+        """
 
     def stop(self):
-        """The frontend detaches the borrowed window; no Android process is owned."""
+        """! @brief The frontend detaches the borrowed window. The player owns no Android process.
+        @param self Instance of WaydroidSurfacePlayer.
+        """

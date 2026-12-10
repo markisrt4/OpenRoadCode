@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Waze is selected through the shared Views control with semantic requests."""
+"""! @brief Waze is selected through the shared Views control with semantic requests."""
 
 from unittest.mock import Mock, patch
 
@@ -9,6 +9,7 @@ from apps.orcUi.frontend.tk.navigation_panel_layout import build_navigation_pane
 
 
 def test_waze_is_exposed_through_the_shared_views_selector():
+    """! @brief Verify that Waze is exposed through the shared views selector."""
     panel = Mock()
     panel._map_platform = None
     with (
@@ -26,6 +27,7 @@ def test_waze_is_exposed_through_the_shared_views_selector():
 
 
 def test_selecting_waze_in_views_emits_the_semantic_request():
+    """! @brief Verify that selecting Waze in views emits the semantic request."""
     from frontends.tk.navigation_experience_controls import NavigationExperienceControls
     from ui.navigation.navigation_experience_if import NavigationExperience
 
@@ -36,6 +38,7 @@ def test_selecting_waze_in_views_emits_the_semantic_request():
 
 
 def test_no_waze_control_when_configuration_disabled():
+    """! @brief Verify that no Waze control when configuration disabled."""
     panel = Mock()
     panel._map_platform = None
     panel._waze_handler = None
@@ -47,6 +50,7 @@ def test_no_waze_control_when_configuration_disabled():
 
 
 def test_online_change_updates_waze_button():
+    """! @brief Verify that online change updates Waze button."""
     panel = object.__new__(NavigationPanel)
     panel._waze_button = Mock()
     panel._online_mode = Mock(online=False)

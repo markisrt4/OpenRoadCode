@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Construct shell widgets independently of the application's lifecycle owner."""
+"""! @brief Construct shell widgets independently of the application's lifecycle owner."""
 
 from __future__ import annotations
 
@@ -19,6 +19,11 @@ if TYPE_CHECKING:
 
 
 def build_shell(app: OrcUiApp, factory: type[OrcUiShellView]) -> None:
+    """! @brief Mount the shell view and synchronize its initial connectivity.
+    @param app Application supplying chrome callbacks and screen ownership.
+    @param factory Type used to construct the shell view.
+    @exception RuntimeError If the power dialog has not been initialized.
+    """
     if app._power_dialog is None:
         raise RuntimeError("Power dialog must be initialized before shell construction")
     app._shell = factory(
@@ -42,7 +47,11 @@ def build_shell(app: OrcUiApp, factory: type[OrcUiShellView]) -> None:
 
 
 def format_volume(percent: float | None, muted: bool | None) -> str:
-    """Format the shell's retained volume readout."""
+    """! @brief Format the shell's retained volume readout.
+    @param percent Volume as a percentage or None when unknown.
+    @param muted Current mute state, if known.
+    @return Speaker icon followed by a rounded percentage or placeholder.
+    """
     icon = "🔇" if muted else "🔊"
     return f"{icon} --" if percent is None else f"{icon} {round(percent)}%"
 
@@ -52,6 +61,11 @@ def toggle_shell_theme(
     mode_toggle: Callable[[ThemeMode], ThemeMode],
     bundle: Callable[[ThemeMode], ThemeBundle],
 ) -> None:
+    """! @brief Rebuild chrome and coordinate a theme transition for the active screen.
+    @param app Application owning the current mode, theme, and screen.
+    @param mode_toggle Function mapping the current mode to the next mode.
+    @param bundle Function resolving presentation colors and styles for a mode.
+    """
     app._theme_mode = mode_toggle(app._theme_mode)
     app._theme = bundle(app._theme_mode)
     active_screen = app._active_screen

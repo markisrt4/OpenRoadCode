@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Native SDRForge spectrum, waterfall, and listener-facing station presentation.
+"""! @brief Native SDRForge spectrum, waterfall, and listener-facing station presentation.
 
 This widget owns no SDR hardware. Composition supplies immutable snapshots and
 spectrum bins, keeping transport and DSP outside Tk's UI thread.
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 
 class SdrForgeRenderMixin:
-    """Draw spectrum and waterfall from cached presentation data."""
+    """! @brief Draw spectrum and waterfall from cached presentation data."""
 
     def _passband(self) -> tuple[float, float] | None:
         viewport = self._viewport

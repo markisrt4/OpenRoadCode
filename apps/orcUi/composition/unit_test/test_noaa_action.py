@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: MIT
 
+"""! @brief Unit tests for NOAA action."""
+
 from unittest.mock import Mock, patch
 
 import pytest
@@ -12,6 +14,7 @@ from ui.theme import ThemeMode
 
 @pytest.fixture
 def action():
+    """! @brief Create a NOAA action and its recording test collaborators."""
     app, runtime, resources = Mock(), Mock(), Mock()
     app.theme_mode = ThemeMode.DARK
     resources.closed = False
@@ -33,6 +36,9 @@ def action():
 
 
 def test_button_emits_wired_action(caplog):
+    """! @brief Verify that button emits wired action.
+    @param caplog Pytest capture fixture used to inspect log records.
+    """
     panel = object.__new__(OrcWeatherPanel)
     panel._on_weather_radio = Mock()
     with caplog.at_level("INFO", logger="orc.radio.noaa"):
@@ -42,6 +48,10 @@ def test_button_emits_wired_action(caplog):
 
 
 def test_noaa_action_queues_work_and_delivery(action, caplog):
+    """! @brief Verify that NOAA action queues work and delivery.
+    @param action NOAA action fixture used to request weather radio.
+    @param caplog Pytest capture fixture used to inspect log records.
+    """
     request, app, runtime, _, work, deliveries = action
     state = RadioProfileState("WX1", 162550000, "NFM", "weather_band", "Weather Band")
     with (
@@ -66,6 +76,10 @@ def test_noaa_action_queues_work_and_delivery(action, caplog):
 
 
 def test_unexpected_worker_failure_is_logged_and_delivered(action, caplog):
+    """! @brief Verify that unexpected worker failure is logged and delivered.
+    @param action NOAA action fixture used to request weather radio.
+    @param caplog Pytest capture fixture used to inspect log records.
+    """
     request, app, _, _, work, deliveries = action
     with patch(
         "apps.orcUi.composition.radio.RadioProfileController",
@@ -79,6 +93,9 @@ def test_unexpected_worker_failure_is_logged_and_delivered(action, caplog):
 
 
 def test_retirement_drops_queued_noaa_work(action):
+    """! @brief Verify that retirement drops queued NOAA work.
+    @param action NOAA action fixture used to request weather radio.
+    """
     request, _, _, resources, work, deliveries = action
     request()
     resources.closed = True
@@ -89,6 +106,9 @@ def test_retirement_drops_queued_noaa_work(action):
 
 
 def test_retirement_drops_completed_noaa_status(action):
+    """! @brief Verify that retirement drops completed NOAA status.
+    @param action NOAA action fixture used to request weather radio.
+    """
     request, app, _, resources, work, deliveries = action
     state = RadioProfileState("WX1", 162550000, "NFM", "weather_band", "Weather Band")
     with (

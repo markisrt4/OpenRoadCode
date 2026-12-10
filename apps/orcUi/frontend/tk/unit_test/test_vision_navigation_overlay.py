@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Readable, safe fallback text and frontend-owned display conversions."""
+"""! @brief Readable, safe fallback text and frontend-owned display conversions."""
 
 from unittest.mock import Mock
 
@@ -15,6 +15,7 @@ from ui.vision.navigation_overlay import NavigationOverlayState, OverlayGpsStatu
 
 
 def test_si_guidance_formats_in_the_selected_units():
+    """! @brief Verify that SI guidance formats in the selected units."""
     state = NavigationOverlayState(
         instruction="Turn left",
         turn=RouteTurn.LEFT,
@@ -33,6 +34,7 @@ def test_si_guidance_formats_in_the_selected_units():
 
 
 def test_stale_gps_suppresses_the_old_actionable_instruction():
+    """! @brief Verify that stale GPS suppresses the old actionable instruction."""
     state = NavigationOverlayState(
         instruction="Turn right now",
         turn=RouteTurn.RIGHT,
@@ -46,6 +48,7 @@ def test_stale_gps_suppresses_the_old_actionable_instruction():
 
 
 def test_hidden_overlay_only_removes_its_own_canvas_items():
+    """! @brief Verify that hidden overlay only removes its own canvas items."""
     canvas = Mock()
     draw_navigation_overlay(canvas, NavigationOverlayState(enabled=False), x=0, y=0, width=500)
     canvas.delete.assert_called_once_with("navigation-overlay")
@@ -54,12 +57,14 @@ def test_hidden_overlay_only_removes_its_own_canvas_items():
 
 
 def test_arrival_and_off_route_use_clear_labels():
+    """! @brief Verify that arrival and off route use clear labels."""
     assert overlay_text(NavigationOverlayState(complete=True)).headline == "Destination reached"
     state = NavigationOverlayState(off_route=True, gps_status=OverlayGpsStatus.LIVE)
     assert overlay_text(state).headline == "Off route — check Navigation"
 
 
 def test_long_instructions_fit_two_rows_with_ellipsis_and_full_turn_prefix():
+    """! @brief Verify that long instructions fit two rows with ellipsis and full turn prefix."""
     rendered = fit_lines(
         "Turn left onto A Very Long Road Name In This Village", 140, lambda text: len(text) * 7
     )

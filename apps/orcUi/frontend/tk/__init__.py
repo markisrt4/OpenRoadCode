@@ -1,4 +1,4 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Tk presentation unique to the integrated orcUi application shell."""
+"""! @brief Tk presentation unique to the integrated orcUi application shell."""

@@ -1,4 +1,4 @@
-"""Embedded-map lifecycle, fallback, resizing and stale startup behavior."""
+"""! @brief Embedded-map lifecycle, fallback, resizing and stale startup behavior."""
 
 import threading
 from unittest.mock import Mock
@@ -16,6 +16,7 @@ from ui.navigation.route_overlay_state import RouteOverlayState
 
 @pytest.fixture
 def mounted():
+    """! @brief Mount the Cesium runtime with fake native and Earth renderers."""
     native, viewer = Mock(), Mock()
     viewer.tick.return_value = True
     runtime = CesiumMapRuntime(native, viewer)
@@ -26,10 +27,16 @@ def mounted():
 
 
 def flush(runtime):
+    """! @brief Drain pending UI work so the test can observe deferred changes.
+    @param runtime Map runtime whose deferred work the test drives.
+    """
     runtime._worker.submit(lambda: None).result(timeout=3)
 
 
 def test_native_renderer_failure_stays_visible_until_successful_retry(mounted):
+    """! @brief Verify that native renderer failure stays visible until successful retry.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, _ = mounted
     native.state = MapRuntimeState(error="Required map library is incompatible")
     runtime._worker.submit(runtime._tick, runtime._generation).result(timeout=3)
@@ -46,6 +53,9 @@ def test_native_renderer_failure_stays_visible_until_successful_retry(mounted):
 
 
 def test_native_start_exception_becomes_visible_error_instead_of_blank_map(mounted):
+    """! @brief Verify that native start exception becomes visible error instead of blank map.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, _ = mounted
     native.launch.side_effect = OSError("renderer missing")
     runtime.request_retry()
@@ -54,11 +64,17 @@ def test_native_start_exception_becomes_visible_error_instead_of_blank_map(mount
 
 
 def explore(runtime):
+    """! @brief Request an Earth exploration view on the mounted map runtime.
+    @param runtime Map runtime whose deferred work the test drives.
+    """
     runtime.request_explore(CesiumViewerState(GeoPoint(0.7, -1.4), label="Place"))
     flush(runtime)
 
 
 def test_selected_place_is_embedded_and_switching_back_restores_native(mounted):
+    """! @brief Verify that selected place is embedded and switching back restores native.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, viewer = mounted
     explore(runtime)
     assert runtime.state.active is MapPlatform.CESIUM
@@ -73,6 +89,9 @@ def test_selected_place_is_embedded_and_switching_back_restores_native(mounted):
 
 
 def test_return_button_restores_map_and_resizes_on_worker(mounted):
+    """! @brief Verify that return button restores map and resizes on worker.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, viewer = mounted
     explore(runtime)
     runtime.resize(500, 250, 999)
@@ -85,6 +104,9 @@ def test_return_button_restores_map_and_resizes_on_worker(mounted):
 
 
 def test_startup_failure_is_visible_and_restores_native(mounted):
+    """! @brief Verify that startup failure is visible and restores native.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, viewer = mounted
     viewer.open.side_effect = RuntimeError("no xdotool")
     explore(runtime)
@@ -95,6 +117,9 @@ def test_startup_failure_is_visible_and_restores_native(mounted):
 
 
 def test_stop_cancels_pending_startup_before_destroying_host(mounted):
+    """! @brief Verify that stop cancels pending startup before destroying host.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, viewer = mounted
     entered, release = threading.Event(), threading.Event()
     cancelled = []
@@ -127,6 +152,9 @@ def test_stop_cancels_pending_startup_before_destroying_host(mounted):
 
 
 def test_switch_during_startup_discards_stale_completion(mounted):
+    """! @brief Verify that switch during startup discards stale completion.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, viewer = mounted
     entered, release = threading.Event(), threading.Event()
     checks = []
@@ -147,6 +175,9 @@ def test_switch_during_startup_discards_stale_completion(mounted):
 
 
 def test_hidden_screen_rejects_exploration_and_close_is_idempotent(mounted):
+    """! @brief Verify that hidden screen rejects exploration and close is idempotent.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, viewer = mounted
     runtime.stop()
     with pytest.raises(RuntimeError, match="Navigation"):
@@ -156,6 +187,9 @@ def test_hidden_screen_rejects_exploration_and_close_is_idempotent(mounted):
 
 
 def test_x11_resize_failure_returns_to_native_with_visible_error(mounted):
+    """! @brief Verify that X11 resize failure returns to native with visible error.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     import subprocess
 
     runtime, native, viewer = mounted
@@ -168,6 +202,9 @@ def test_x11_resize_failure_returns_to_native_with_visible_error(mounted):
 
 
 def test_camera_requests_only_reach_current_exploration(mounted):
+    """! @brief Verify that camera requests only reach current exploration.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     from ui.navigation.map_platform_if import ExplorationCameraAction
 
     runtime, native, viewer = mounted
@@ -186,6 +223,9 @@ def test_camera_requests_only_reach_current_exploration(mounted):
 
 
 def test_vehicle_follow_preserves_zoom_and_pauses_for_manual_camera(mounted):
+    """! @brief Verify that vehicle follow preserves zoom and pauses for manual camera.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     from ui.navigation.map_platform_if import ExplorationCameraAction
 
     runtime, native, viewer = mounted
@@ -212,6 +252,10 @@ def test_vehicle_follow_preserves_zoom_and_pauses_for_manual_camera(mounted):
 
 
 def test_stale_fix_hides_vehicle_and_waits_without_using_cached_origin(mounted, monkeypatch):
+    """! @brief Verify that stale fix hides vehicle and waits without using cached origin.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     from apps.orcUi import cesium_map_runtime as module
 
     runtime, native, viewer = mounted
@@ -234,6 +278,9 @@ def test_stale_fix_hides_vehicle_and_waits_without_using_cached_origin(mounted, 
 
 
 def test_position_updates_are_coalesced_and_old_generation_cannot_follow(mounted):
+    """! @brief Verify that position updates are coalesced and old generation cannot follow.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, viewer = mounted
     explore(runtime)
     old_generation = runtime._generation
@@ -249,6 +296,9 @@ def test_position_updates_are_coalesced_and_old_generation_cannot_follow(mounted
 
 
 def test_poi_results_are_cached_and_sent_only_to_the_active_3d_view(mounted):
+    """! @brief Verify that POI results are cached and sent only to the active 3d view.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, viewer = mounted
     overlay = PoiOverlayState(
         (MapMarker("fuel", GeoPoint(0.7, -1.4), MapMarkerKind.SEARCH_RESULT, "Fuel"),), "fuel"
@@ -265,6 +315,9 @@ def test_poi_results_are_cached_and_sent_only_to_the_active_3d_view(mounted):
 
 
 def test_route_is_cached_replaced_and_cleared_only_on_active_3d_view(mounted):
+    """! @brief Verify that route is cached replaced and cleared only on active 3d view.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, viewer = mounted
     route = RouteOverlayState()
     runtime.update_route_overlay(route)
@@ -278,6 +331,9 @@ def test_route_is_cached_replaced_and_cleared_only_on_active_3d_view(mounted):
 
 
 def test_cesium_marker_selection_is_exposed_once_to_places(mounted):
+    """! @brief Verify that Cesium marker selection is exposed once to places.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, viewer = mounted
     explore(runtime)
     viewer.consume_poi_selection.return_value = "fuel-1"
@@ -288,6 +344,9 @@ def test_cesium_marker_selection_is_exposed_once_to_places(mounted):
 
 
 def test_one_browser_poll_timeout_keeps_terrain_and_success_resets_budget(mounted):
+    """! @brief Verify that one browser poll timeout keeps terrain and success resets budget.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, viewer = mounted
     runtime._stop_tick.set()
     runtime._ticker.join(timeout=2)
@@ -302,6 +361,10 @@ def test_one_browser_poll_timeout_keeps_terrain_and_success_resets_budget(mounte
 
 
 def test_repeated_browser_poll_timeouts_restore_map_with_reason(mounted, caplog):
+    """! @brief Verify that repeated browser poll timeouts restore map with reason.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    @param caplog Pytest capture fixture used to inspect log records.
+    """
     runtime, native, viewer = mounted
     runtime._stop_tick.set()
     runtime._ticker.join(timeout=2)
@@ -315,6 +378,9 @@ def test_repeated_browser_poll_timeouts_restore_map_with_reason(mounted, caplog)
 
 
 def test_layer_state_and_requests_are_scoped_to_current_terrain_generation(mounted):
+    """! @brief Verify that layer state and requests are scoped to current terrain generation.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControl, MapLayerControls
 
     runtime, native, viewer = mounted
@@ -342,6 +408,9 @@ def test_layer_state_and_requests_are_scoped_to_current_terrain_generation(mount
 
 
 def test_road_terrain_round_trip_reuses_browser_and_replays_latest_overlays(mounted):
+    """! @brief Verify that road terrain round trip reuses browser and replays latest overlays.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, native, viewer = mounted
     explore(runtime)
     viewer.close.reset_mock()
@@ -360,6 +429,9 @@ def test_road_terrain_round_trip_reuses_browser_and_replays_latest_overlays(moun
 
 
 def test_failed_retained_browser_restarts_once(mounted):
+    """! @brief Verify that failed retained browser restarts once.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, _, viewer = mounted
     explore(runtime)
     runtime.request_platform(MapPlatform.MAPLIBRE)
@@ -373,6 +445,9 @@ def test_failed_retained_browser_restarts_once(mounted):
 
 
 def test_new_destination_does_not_resume_stale_exploration(mounted):
+    """! @brief Verify that new destination does not resume stale exploration.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, _, viewer = mounted
     explore(runtime)
     runtime.request_platform(MapPlatform.MAPLIBRE)
@@ -385,6 +460,9 @@ def test_new_destination_does_not_resume_stale_exploration(mounted):
 
 
 def test_leaving_navigation_closes_hidden_retained_browser(mounted):
+    """! @brief Verify that leaving navigation closes hidden retained browser.
+    @param mounted Fixture with the mounted map runtime and its fake renderers.
+    """
     runtime, _, viewer = mounted
     explore(runtime)
     runtime.request_platform(MapPlatform.MAPLIBRE)

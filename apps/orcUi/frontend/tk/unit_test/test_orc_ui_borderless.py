@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Exercise orcUi borderless development-window behavior with real Tk."""
+"""! @brief Exercise orcUi borderless development-window behavior with real Tk."""
 
 import os
 from unittest.mock import Mock, patch
@@ -15,7 +15,7 @@ from apps.orcUi.frontend.tk.shell_metrics import default_window_geometry
 
 
 def test_escape_restores_decorations_without_closing_orc() -> None:
-    """Keep the application alive when Escape leaves borderless mode."""
+    """! @brief Keep the application alive when Escape leaves borderless mode."""
     environment = {
         "OPENROAD_INSTALL_TARGET": "linux-dev",
         "ORCUI_FULLSCREEN": "0",

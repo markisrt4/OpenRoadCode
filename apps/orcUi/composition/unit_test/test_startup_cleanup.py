@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Inject failures at core acquisition boundaries without opening transports."""
+"""! @brief Inject failures at core acquisition boundaries without opening transports."""
 
 from contextlib import ExitStack
 from unittest.mock import Mock, patch
@@ -15,6 +15,9 @@ from apps.orcUi.composition.core import create_core_composition
     "failed", ["MapCameraRuntime", "OrcUiApp", "StateIngressRuntime", "TripRuntime"]
 )
 def test_core_factory_rolls_back_every_acquired_owner(failed):
+    """! @brief Verify that core factory rolls back every acquired owner.
+    @param failed Feature name whose composed startup is configured to fail.
+    """
     names = (
         "MapRuntime",
         "MapCameraRuntime",
@@ -68,6 +71,7 @@ def test_core_factory_rolls_back_every_acquired_owner(failed):
 
 
 def test_application_start_failure_preserves_error_and_closes_once():
+    """! @brief Verify that application start failure preserves error and closes once."""
     resources = {
         name: Mock()
         for name in ("core", "runtime", "radio", "games", "media", "weather", "waze_gestures")
@@ -89,6 +93,7 @@ def test_application_start_failure_preserves_error_and_closes_once():
 
 
 def test_runtime_closes_media_and_apps_when_streaming_close_fails():
+    """! @brief Verify that runtime closes media and apps when streaming close fails."""
     manager, radio, streaming, media = (Mock() for _ in range(4))
     runtime = OrcUiApplicationRuntime(manager, radio, streaming, media)
     streaming.close.side_effect = RuntimeError("streaming")
@@ -102,6 +107,9 @@ def test_runtime_closes_media_and_apps_when_streaming_close_fails():
 
 @pytest.mark.parametrize("earth_enabled", [False, True])
 def test_runtime_preserves_earth_policy_and_terminal_cleanup(earth_enabled):
+    """! @brief Verify that runtime preserves earth policy and terminal cleanup.
+    @param earth_enabled Whether the Earth renderer is enabled for startup.
+    """
     from apps.orcUi.application_runtime import create_orc_ui_application_runtime
 
     names = (
@@ -139,6 +147,7 @@ def test_runtime_preserves_earth_policy_and_terminal_cleanup(earth_enabled):
 
 
 def test_earth_construction_failure_rolls_back_application_manager():
+    """! @brief Verify that earth construction failure rolls back application manager."""
     from apps.orcUi.application_runtime import create_orc_ui_application_runtime
 
     with (

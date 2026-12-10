@@ -1,9 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Camera controls shared by the navigation panel layout and callbacks."""
+"""! @brief Camera controls shared by the navigation panel layout and callbacks."""
 
 import math
+import tkinter as tk
+from collections.abc import Callable
 
 from ui.navigation import GeoPoint
 from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControls
@@ -12,7 +14,7 @@ from ui.navigation.navigation_places_request_handler_if import NavigationCameraS
 
 
 class NavigationCameraControls:
-    """Map control behavior on the navigation panel's camera state."""
+    """! @brief Map control behavior on the navigation panel's camera state."""
 
     def _terrain_camera(self, action):
         if (
@@ -72,7 +74,10 @@ class NavigationCameraControls:
         self._schedule_active_poi_refresh()
 
     def change_zoom(self, delta: float) -> None:
-        """Apply a relative zoom request using the current map platform."""
+        """! @brief Apply a relative zoom request using the current map platform.
+        @param self Instance of NavigationCameraControls.
+        @param delta Requested change relative to the current zoom level.
+        """
         self._change_zoom(delta)
 
     def _change_zoom(self, delta: float) -> None:
@@ -160,3 +165,50 @@ class NavigationCameraControls:
                 state="normal" if available else "disabled",
                 fg=ui.accent_primary if enabled else ui.control_text,
             )
+
+    def _show_map_controls_page(self, name: str) -> None:
+        """Replace drawer contents without changing the native viewport."""
+        if name not in self._map_control_pages:
+            raise ValueError("Unknown map controls page")
+        for page in self._map_control_pages.values():
+            page.grid_remove()
+        self._map_control_pages[name].grid(row=0, column=0, sticky="nsew")
+        self._map_controls_page = name
+
+    def _request_layer(self, action: MapLayerAction) -> None:
+        if self._map_platform is not None:
+            self._map_platform.request_layer(action)
+
+    def _reset_map_view(self) -> None:
+        if not self._terrain_camera("reset"):
+            self._recenter()
+
+    def _toggle_map_controls_drawer(self) -> None:
+        controls = self.__dict__.get("_experience_controls")
+        if controls is not None:
+            controls.close_drawer()
+        self._drawer_handler.request_map_controls_expanded(not self._drawer_state.expanded)
+
+    def _control(
+        self, parent: tk.Misc, text: str, command: Callable[[], None], foreground: str
+    ) -> tk.Button:
+        ui = self._drawer_theme
+        return tk.Button(
+            parent,
+            text=text,
+            command=command,
+            bg=ui.control_background,
+            fg=foreground,
+            activebackground=ui.control_active,
+            activeforeground=ui.control_text,
+            disabledforeground=ui.text_muted,
+            relief=tk.FLAT,
+            highlightthickness=1,
+            highlightbackground=ui.border,
+            highlightcolor=ui.accent_primary,
+            font=("Sans", -14, "bold"),
+            borderwidth=0,
+            padx=3,
+            pady=0,
+            cursor="hand2",
+        )

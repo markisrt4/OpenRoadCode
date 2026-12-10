@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Module entry point for ``python -m apps.orcUi``."""
+"""! @brief Module entry point for ``python -m apps.orcUi``."""
 
 from __future__ import annotations
 

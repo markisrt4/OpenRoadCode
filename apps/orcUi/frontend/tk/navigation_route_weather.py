@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Tk weather controls consume immutable UI state and emit semantic requests."""
+"""! @brief Tk weather controls consume immutable UI state and emit semantic requests."""
 
 import tkinter as tk
 from functools import partial
@@ -29,9 +29,14 @@ from .navigation_weather_popup import WeatherPopupPositioning, weather_panel_lab
 
 
 class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, UiWidget):
-    """Own weather widgets only; providers, workers and map commands stay outside Tk."""
+    """! @brief Own weather widgets only; providers, workers and map commands stay outside Tk."""
 
     def __init__(self, host, theme, unit_system):
+        """! @brief Retain navigation weather presentation dependencies. @param self View.
+        @param host Navigation shell supplying the active Tk presentation.
+        @param theme Current UI theme used for rendering.
+        @param unit_system Display unit system. Incoming normalized values remain in SI units.
+        """
         self._host, self._theme, self._unit_system = host, theme, unit_system
         self._handler: WeatherOverlayRequestHandlerIf | None = None
         self._city_state = CityWeatherOverlayState()
@@ -44,7 +49,10 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         self._city_controls = None
 
     def set_weather_overlay_request_handler(self, handler: WeatherOverlayRequestHandlerIf | None):
-        """Connect a contract-implementing request consumer to the controls."""
+        """! @brief Connect a contract-implementing request consumer to the controls. @param self Instance.
+        @param handler Semantic request consumer, or None to disable actions.
+        @exception TypeError A non-None consumer lacks the weather overlay request contract.
+        """
         if handler is not None and not isinstance(handler, WeatherOverlayRequestHandlerIf):
             raise TypeError("Weather controls require WeatherOverlayRequestHandlerIf")
         if handler is not self._handler:
@@ -53,20 +61,31 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         self._handler = handler
 
     def set_city_weather_state(self, state):
+        """! @brief Present selected hourly city values. @param self Instance.
+        @param state Complete city overlay snapshot, with Kelvin, m/s or metres.
+        """
         self._city_state = state
         self._render()
         self._render_city_details()
 
     def set_model_weather_state(self, state):
+        """! @brief Present a full-area forecast raster and SI legend. @param self Instance.
+        @param state Complete model heatmap snapshot.
+        """
         self._model_state = state
         self._render()
 
     def set_route_weather_state(self, state):
+        """! @brief Present weather at estimated route arrival times. @param self Instance.
+        @param state Complete route checkpoint snapshot in SI units.
+        """
         self._route_state = state
         self._render()
 
     def attach(self, panel):
-        """Attach a compact menu and a caption without changing map height."""
+        """! @brief Attach a compact menu and a caption without changing map height. @param self Instance.
+        @param panel ORC panel whose presentation is being composed or updated.
+        """
         self._panel = panel
         panel.set_weather_menu_callbacks(self._render, self._close_popup)
         ui = self._theme().ui
@@ -101,7 +120,7 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             self._host.schedule_ui_callback(delay, self._replay_if_visible)
 
     def hide(self):
-        """Dismiss transient widgets and emit navigation lifecycle intent."""
+        """! @brief Dismiss transient widgets and emit navigation lifecycle intent. @param self Instance."""
         self._close_popup()
         self._destroy_city_details()
         if self._city_banner is not None:
@@ -117,7 +136,7 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
             self._handler.request_navigation_visible(False)
 
     def close(self):
-        """Disconnect the view; the application composition owns controller cleanup."""
+        """! @brief Disconnect the view; the application composition owns controller cleanup. @param self Instance."""
         self.hide()
         self._handler: WeatherOverlayRequestHandlerIf | None = None
 
@@ -336,24 +355,6 @@ class NavigationRouteWeather(WeatherPopupPositioning, WeatherOverlayControlsIf, 
         for name, tab in self._weather_tabs.items():
             tab.configure_button(selected=name == key)
         self._render()
-
-    def _set_city_compact(self, compact):
-        if compact == self._weather_compact:
-            return
-        self._weather_compact = compact
-        popup = self._popup
-        if compact:
-            self._popup_body.pack_forget()
-            self._city_playback_bar.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
-            if popup.grab_current() is popup:
-                popup.grab_release()
-        else:
-            self._city_playback_bar.pack_forget()
-            self._popup_body.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
-            popup.grab_set()
-            popup.focus_set()
-        popup.update_idletasks()
-        self._position_weather_popup()
 
     def _stop_city_playback(self):
         if self._popup is not None and self._handler is not None:

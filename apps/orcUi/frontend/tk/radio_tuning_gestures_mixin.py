@@ -1,11 +1,18 @@
 # SPDX-License-Identifier: MIT
-"""Profile-aware tuning gestures for the native radio panel."""
+"""! @brief Profile-aware tuning gestures for the native radio panel."""
 
 from ui.radio.rf_radio_if import RadioAction, RadioRequest
 
 
 def next_channel(frequency_hz: int, direction: int, *, low: int, high: int, step: int) -> int:
-    """Move to the next channel center, even from an off-grid frequency."""
+    """! @brief Move to the next channel center, even from an off-grid frequency.
+    @param frequency_hz Tuned frequency in hertz.
+    @param direction Signed direction of the step or detent.
+    @param low Lowest channel frequency allowed by the tuning range.
+    @param high Highest channel frequency allowed by the tuning range.
+    @param step Channel increment in hertz.
+    @return Next permitted channel center in hertz.
+    """
     if step <= 0 or direction == 0:
         return frequency_hz
     if direction > 0:
@@ -16,7 +23,7 @@ def next_channel(frequency_hz: int, direction: int, *, low: int, high: int, step
 
 
 class RadioTuningGesturesMixin:
-    """Keep receiver input routing separate from Tk widget construction."""
+    """! @brief Keep receiver input routing separate from Tk widget construction."""
 
     def _gesture_tune(self, direction: int) -> None:
         state = self._state
@@ -38,7 +45,11 @@ class RadioTuningGesturesMixin:
             self._session.request(RadioRequest(RadioAction.TUNE_FREQUENCY, frequency_hz=target))
 
     def rotate_tuning(self, direction: int) -> bool:
-        """Apply one hardware tuning step to the active RF receiver."""
+        """! @brief Apply one hardware tuning step to the active RF receiver.
+        @param self Instance of RadioTuningGesturesMixin.
+        @param direction Signed direction of the step or detent.
+        @return Whether the current view handled the tuning gesture.
+        """
         if not self._state.receiver_running or self._state.view == "adsb":
             return False
         self._manual_tune(direction)

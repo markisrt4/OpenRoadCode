@@ -1,15 +1,18 @@
 # SPDX-License-Identifier: MIT
-"""Classify graphical display initialization failures."""
+"""! @brief Classify graphical display initialization failures."""
 
 import tkinter as tk
 
 
 class DisplayUnavailableError(RuntimeError):
-    """The configured graphical display cannot be reached."""
+    """! @brief The configured graphical display cannot be reached."""
 
 
 def create_display_root() -> tk.Tk:
-    """Initialize Tk without masking unrelated Tcl failures."""
+    """! @brief Initialize Tk without masking unrelated Tcl failures.
+    @return The application Tk root connected to the selected display.
+    @exception DisplayUnavailableError Tk cannot connect to the requested display.
+    """
     try:
         return tk.Tk()
     except tk.TclError as error:
@@ -25,7 +28,9 @@ def create_display_root() -> tk.Tk:
 
 
 def destroy_display_root(root: tk.Tk) -> None:
-    """Destroy the root, tolerating an already destroyed Tcl window."""
+    """! @brief Destroy the root, tolerating an already destroyed Tcl window.
+    @param root Tk root that owns the application window.
+    """
     try:
         root.destroy()
     except tk.TclError:

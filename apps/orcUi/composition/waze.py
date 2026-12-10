@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Compose native Waze navigation without silently opening a website."""
+"""! @brief Compose native Waze navigation without silently opening a website."""
 
 import logging
 from collections.abc import Callable
@@ -22,6 +22,8 @@ from ui.navigation.waze_request_handler_if import WazeRequestHandlerIf
 
 @dataclass(slots=True)
 class WazeComposition(WazeRequestHandlerIf):
+    """! @brief Route Waze and saved-destination requests to the owned Android surface."""
+
     unsubscribe: Callable[[], None]
     native: WazeAppController | None = None
     status: Callable[[str], None] = lambda _message: None
@@ -29,6 +31,9 @@ class WazeComposition(WazeRequestHandlerIf):
     _closed: bool = field(default=False, init=False)
 
     def request_open_waze(self) -> None:
+        """! @brief Open or restore native Waze without changing the active ORC route.
+        @param self Instance of WazeComposition.
+        """
         if not self._closed:
             if self.native is not None:
                 self.native.request_open_waze()
@@ -36,6 +41,10 @@ class WazeComposition(WazeRequestHandlerIf):
                 self._unconfigured()
 
     def request_navigate_waze(self, destination: GeoPoint) -> None:
+        """! @brief Hand an SI destination to native Waze without changing the ORC route.
+        @param self Instance of WazeComposition.
+        @param destination Destination.
+        """
         if not self._closed:
             if self.native is not None:
                 self.native.request_navigate_waze(destination)
@@ -48,6 +57,10 @@ class WazeComposition(WazeRequestHandlerIf):
         )
 
     def request_navigate_saved_destination(self, key: str) -> None:
+        """! @brief Use ORC's current saved Home/Work coordinates, without account sync.
+        @param self Instance of WazeComposition.
+        @param key Saved destination key, home or work.
+        """
         if not self._closed:
             if self.native is not None:
                 self.native.request_navigate_saved_destination(key)
@@ -55,6 +68,9 @@ class WazeComposition(WazeRequestHandlerIf):
                 self._unconfigured()
 
     def request_close_waze(self) -> None:
+        """! @brief Explicitly stop the Waze session; ordinary navigation only hides it.
+        @param self Instance of WazeComposition.
+        """
         if self._closed:
             return
         if self.native is not None and (self.native.state.active or self.native.state.launching):
@@ -65,6 +81,9 @@ class WazeComposition(WazeRequestHandlerIf):
             self.session_closed()
 
     def close(self) -> None:
+        """! @brief Retire the Waze composition and close the surface it owns.
+        @param self Instance of WazeComposition.
+        """
         if self._closed:
             return
         self._closed = True
@@ -82,7 +101,15 @@ def configure_waze(
     session_changed=lambda _state: None,
     saved_destination=lambda _key: None,
 ) -> WazeComposition | None:
-    """Retain the existing config enable switch; never construct a Waze browser."""
+    """! @brief Retain the existing config enable switch; never construct a Waze browser.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    @param runtime Runtime resources owned by the associated application feature.
+    @param android_app_view Presentation request contract for the Android app surface.
+    @param native_launcher Host adapter used to request native Waze launches.
+    @param session_changed Callback reporting a change in Android session visibility.
+    @param saved_destination Resolver for a configured home or work destination.
+    @return Waze request binding where the host supports it, otherwise None.
+    """
     if not runtime.waze_url:
         return None
     with ResourceCleanup() as cleanup:

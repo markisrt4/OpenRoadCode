@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Top-level composition for the complete ORC UI application."""
+"""! @brief Top-level composition for the complete ORC UI application."""
 
 from __future__ import annotations
 
@@ -75,7 +75,7 @@ from ui.navigation.waze_request_handler_if import WazeSessionState
 
 
 def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> OrcUiComposition:
-    """Create all shell, runtime, and feature dependencies in one place."""
+    """! @brief Assemble ORC. @param progress Optional startup reporter. @return Composition owning the UI."""
     with ResourceCleanup() as cleanup:
         runtime = create_orc_ui_application_runtime()
         cleanup.callback(runtime.close)

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Summarize observed computing-unit health for persistent shell chrome."""
+"""! @brief Summarize observed computing-unit health for persistent shell chrome."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from ui.system_diagnostics import SystemDiagnosticsProviderIf, SystemDiagnostics
 
 @dataclass(frozen=True, slots=True)
 class PerformanceStatus:
-    """Short text plus a semantic color; unknown data never implies failure."""
+    """! @brief Short text plus a semantic color; unknown data never implies failure."""
 
     text: str = "SYSTEM"
     tone: str = "text_muted"
@@ -24,7 +24,11 @@ class PerformanceStatus:
 def performance_status(
     sample: SystemDiagnosticsSnapshot, *, stale: bool = False
 ) -> PerformanceStatus:
-    """Prioritize current resource pressure and observed sensor problems."""
+    """! @brief Prioritize current resource pressure and observed sensor problems.
+    @param sample Current system pressure and service diagnostics snapshot.
+    @param stale Whether the diagnostic sample is older than its allowed freshness window.
+    @return Display severity and reasons derived from the observed diagnostic pressures.
+    """
     if stale or sample.sampled_at_unix_s is None:
         return PerformanceStatus()
     conditions = []
@@ -67,7 +71,7 @@ def performance_status(
 
 
 class PerformanceStatusPresenter:
-    """Refresh shell status from the existing cache without another sampler."""
+    """! @brief Refresh shell status from the existing cache without another sampler."""
 
     def __init__(
         self,
@@ -78,6 +82,14 @@ class PerformanceStatusPresenter:
         on_sample: Callable[[SystemDiagnosticsSnapshot], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        """! @brief Bind the host scheduler, resource sampler, and presentation callbacks.
+        @param self Instance of PerformanceStatusPresenter.
+        @param host Local service host or address.
+        @param provider Source of the latest diagnostic measurements.
+        @param present Callback receiving a snapshot or notification for display.
+        @param on_sample Receive a fresh diagnostic sample for the overlay.
+        @param clock Clock callable used for sampling or timing the operation.
+        """
         self._host = host
         self._provider = provider
         self._present = present
@@ -89,7 +101,9 @@ class PerformanceStatusPresenter:
         self._changed_at = 0.0
 
     def start(self) -> None:
-        """Start one refresh loop on the Tk thread."""
+        """! @brief Start one refresh loop on the Tk thread.
+        @param self Instance of PerformanceStatusPresenter.
+        """
         if self._active:
             return
         self._active = True
@@ -98,7 +112,9 @@ class PerformanceStatusPresenter:
         self._refresh()
 
     def close(self) -> None:
-        """Cancel the pending UI callback, tolerating an already closed host."""
+        """! @brief Cancel the pending UI callback, tolerating an already closed host.
+        @param self Instance of PerformanceStatusPresenter.
+        """
         self._active = False
         if self._callback_id is not None:
             try:

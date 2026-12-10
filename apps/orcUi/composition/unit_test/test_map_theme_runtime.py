@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Tests for ORC MapLibre theme generation."""
+"""! @brief Tests for ORC MapLibre theme generation."""
 
 import json
 import os
@@ -15,7 +15,12 @@ from ui.theme import ThemeMode
 
 
 class MapThemeRuntimeTest(unittest.TestCase):
+    """! @brief Exercise map theme runtime with isolated dependencies."""
+
     def test_read_only_deployed_style_survives_a_theme_change(self) -> None:
+        """! @brief Verify that read only deployed style survives a theme change.
+        @param self Instance of MapThemeRuntimeTest.
+        """
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             style = root / "maps/styles/openroadcode.json"
@@ -31,14 +36,24 @@ class MapThemeRuntimeTest(unittest.TestCase):
 
     @patch.dict(os.environ, {"OPENROADCODE_DATA_ROOT": "/tmp/orc-map-data"}, clear=False)
     def test_explicit_data_root_environment_wins(self) -> None:
+        """! @brief Verify that explicit data root environment wins.
+        @param self Instance of MapThemeRuntimeTest.
+        """
         self.assertEqual(_default_data_root(), Path("/tmp/orc-map-data"))
 
     @patch.dict(os.environ, {}, clear=True)
     @patch("apps.orcUi.map_theme_runtime.Path.is_dir", return_value=True)
     def test_deployed_linux_data_root_is_preferred(self, _is_dir) -> None:
+        """! @brief Verify that deployed Linux data root is preferred.
+        @param self Instance of MapThemeRuntimeTest.
+        @param _is_dir Patched is dir dependency supplied by the test.
+        """
         self.assertEqual(_default_data_root(), Path("/srv/openroadcode"))
 
     def test_dark_style_uses_known_good_semantic_palette(self) -> None:
+        """! @brief Verify that dark style uses known good semantic palette.
+        @param self Instance of MapThemeRuntimeTest.
+        """
         with tempfile.TemporaryDirectory() as temp_dir:
             data_root = Path(temp_dir)
             (data_root / "maps" / "styles").mkdir(parents=True)
@@ -60,6 +75,9 @@ class MapThemeRuntimeTest(unittest.TestCase):
             self.assertIn('"id":"poi-results-label"', style)
 
     def test_state_boundaries_coexist_with_3d_buildings_and_poi_results(self) -> None:
+        """! @brief Verify that state boundaries coexist with 3d buildings and POI results.
+        @param self Instance of MapThemeRuntimeTest.
+        """
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             (root / "maps" / "styles").mkdir(parents=True)
@@ -93,6 +111,9 @@ class MapThemeRuntimeTest(unittest.TestCase):
             self.assertIn("poi-results-icon", layers)
 
     def test_missing_national_freeways_preserves_regional_motorways(self) -> None:
+        """! @brief Verify that missing national freeways preserves regional motorways.
+        @param self Instance of MapThemeRuntimeTest.
+        """
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             (root / "maps" / "styles").mkdir(parents=True)
@@ -107,6 +128,9 @@ class MapThemeRuntimeTest(unittest.TestCase):
             self.assertNotIn("filter", layers["road-labels"])
 
     def test_radar_locator_rings_follow_vehicle_above_radar_and_below_marker(self) -> None:
+        """! @brief Verify that radar locator rings follow vehicle above radar and below marker.
+        @param self Instance of MapThemeRuntimeTest.
+        """
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             (root / "maps" / "styles").mkdir(parents=True)
@@ -125,6 +149,9 @@ class MapThemeRuntimeTest(unittest.TestCase):
                 self.assertLess(ids.index(layer_id), ids.index("vehicle-blue-dot"))
 
     def test_light_style_uses_distinct_school_teal(self) -> None:
+        """! @brief Verify that light style uses distinct school teal.
+        @param self Instance of MapThemeRuntimeTest.
+        """
         with tempfile.TemporaryDirectory() as temp_dir:
             data_root = Path(temp_dir)
             (data_root / "maps" / "styles").mkdir(parents=True)
@@ -142,6 +169,9 @@ if __name__ == "__main__":
 
 
 def test_theme_upgrade_installs_missing_global_reference_sources(tmp_path):
+    """! @brief Verify that theme upgrade installs missing global reference sources.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     (tmp_path / "maps/styles").mkdir(parents=True)
     document = json.loads(install_map_style(ThemeMode.DARK, tmp_path).read_text())
     for name in ("reference-land", "reference-lakes", "country-boundaries", "state-boundaries"):

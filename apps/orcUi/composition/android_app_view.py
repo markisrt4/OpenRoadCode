@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Queue worker presentation requests and host the selected Android surface."""
+"""! @brief Queue worker presentation requests and host the selected Android surface."""
 
 from dataclasses import replace
 from threading import Lock
@@ -13,7 +13,7 @@ from ui.navigation.android_app_view_if import AndroidAppViewRequestHandlerIf, An
 
 
 class AndroidAppView(AndroidAppViewRequestHandlerIf):
-    """Keep Tk calls on the UI thread and reject completions after shutdown."""
+    """! @brief Keep Tk calls on the UI thread and reject completions after shutdown."""
 
     def __init__(
         self,
@@ -36,6 +36,29 @@ class AndroidAppView(AndroidAppViewRequestHandlerIf):
         prepare_app=None,
         full_width_apps=False,
     ):
+        """! @brief Bind Android presentation and lifecycle actions to the application shell.
+        @param self Instance of AndroidAppView.
+        @param app Integrated ORC shell receiving the screen or runtime binding.
+        @param map_runtime Runtime that owns map renderer lifecycle.
+        @param map_platform Map platform state and request contract.
+        @param map_presentation Map presentation binding used to manage the mounted map.
+        @param player Adapter owning or borrowing the external surface.
+        @param window_embedder Adapter owning external window attachment to the Tk host.
+        @param preserve_external_window Whether to detach the borrowed window without closing
+            its process.
+        @param visibility_changed Callback reporting when the Android host becomes visible or
+            hidden.
+        @param screen_label Label for the Android host screen.
+        @param navigation_label Label used when registering navigation for the view.
+        @param persistent_session Whether the Android session survives ordinary screen changes.
+        @param close_action Callback for explicitly retiring the Android surface.
+        @param saved_destination_action Callback initiating navigation to a shortcut
+            destination.
+        @param on_present Present the requested Android surface with its configured placement.
+        @param experience_handler Sink for semantic navigation experience requests.
+        @param prepare_app Callback preparing the requested Android package before presentation.
+        @param full_width_apps Package identifiers that must use the full-width Android surface.
+        """
         self._app = app
         self._lock = Lock()
         self._closed = False
@@ -77,6 +100,11 @@ class AndroidAppView(AndroidAppViewRequestHandlerIf):
         app.register_screen(screen_label, self._screen, show_in_navigation=False, **options)
 
     def request_show_android_app(self, app_name="Android app", package=""):
+        """! @brief Present the running Android app without taking ownership of its runtime.
+        @param self Instance of AndroidAppView.
+        @param app_name Display name of the Android application.
+        @param package Android package identifier.
+        """
         with self._lock:
             if not self._closed:
                 navigation_app = package == "com.waze"
@@ -111,15 +139,25 @@ class AndroidAppView(AndroidAppViewRequestHandlerIf):
         self._app.navigate_to(self._screen_label)
 
     def request_toggle_android_app_expanded(self):
+        """! @brief Toggle between equal map/app panes and the full-width app view.
+        @param self Instance of AndroidAppView.
+        """
         if not self._closed and self._state.can_split:
             self._state = replace(self._state, expanded=not self._state.expanded)
             self._screen.present(self._state)
 
     def request_navigate_saved_destination(self, key):
+        """! @brief Navigate the active Waze session to ORC's saved Home or Work.
+        @param self Instance of AndroidAppView.
+        @param key Saved destination key, home or work.
+        """
         if not self._closed and self._saved_destination_action is not None:
             self._saved_destination_action(key)
 
     def close(self):
+        """! @brief Reject queued presentation and release the currently owned surface.
+        @param self Instance of AndroidAppView.
+        """
         with self._lock:
             if self._closed:
                 return
@@ -129,11 +167,18 @@ class AndroidAppView(AndroidAppViewRequestHandlerIf):
         self._screen.close_session()
 
     def request_close_android_app(self):
+        """! @brief Release this view's retained surface without shutting down the view.
+        @param self Instance of AndroidAppView.
+        """
         if not self._closed:
             with self._lock:
                 self._generation += 1
             self._screen.close_session()
 
     def request_set_android_app_visible(self, visible):
+        """! @brief Scope optional location forwarding to the embedded app's visibility.
+        @param self Instance of AndroidAppView.
+        @param visible Whether the owned surface is visible.
+        """
         if not self._closed and self._visibility_changed is not None:
             self._visibility_changed(visible)

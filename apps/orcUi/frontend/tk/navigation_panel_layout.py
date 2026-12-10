@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Tk widget construction helpers for the ORC navigation panel."""
+"""! @brief Tk widget construction helpers for the ORC navigation panel."""
 
 import logging
 import os
@@ -16,7 +16,9 @@ from .navigation_poi_card_layout import build_poi_card
 
 
 def build_navigation_panel(panel) -> None:
-    """Build the navigation panel widget hierarchy."""
+    """! @brief Build the navigation panel widget hierarchy.
+    @param panel ORC panel whose presentation is being composed or updated.
+    """
     ui = panel._theme_bundle.ui
     panel.grid_rowconfigure(1, weight=1)
     panel.grid_rowconfigure(2, weight=0)
@@ -427,11 +429,18 @@ def _build_map_controls(panel, body: tk.Frame) -> None:
 
 
 def show_poi_card(panel, poi) -> None:
+    """! @brief Present the requested place and its available actions in the navigation panel.
+    @param panel ORC panel whose presentation is being composed or updated.
+    @param poi Selected place and the metadata used to build its actions.
+    """
     build_poi_card(panel, poi, tk)
 
 
 def log_map_allocation(panel, _event=None) -> None:
-    """Trace settled Tk geometry separately from the native viewport."""
+    """! @brief Trace settled Tk geometry separately from the native viewport.
+    @param panel ORC panel whose presentation is being composed or updated.
+    @param _event Tk geometry or expose event triggering the allocation log.
+    """
     logger = logging.getLogger("navigation.map.layout")
     if not logger.isEnabledFor(logging.DEBUG):
         return

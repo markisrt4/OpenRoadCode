@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Present software update consent using the ORC shell popup."""
+"""! @brief Present software update consent using the ORC shell popup."""
 
 import tkinter as tk
 from collections.abc import Callable
@@ -8,9 +8,14 @@ from .error_dialog import ShellPopup
 
 
 class SoftwareUpdateDialog(ShellPopup):
-    """Ask for confirmation before applying the offered update."""
+    """! @brief Ask for confirmation before applying the offered update."""
 
     def show(self, revision: str, on_accept: Callable[[], None]) -> None:
+        """! @brief Present the available revision and confirmation action.
+        @param self Instance of SoftwareUpdateDialog.
+        @param revision Git revision advertised by the available software update.
+        @param on_accept Callback invoked when the user confirms.
+        """
         window = self._open("OpenRoadCode update")
         ui = self._theme().ui
         tk.Label(

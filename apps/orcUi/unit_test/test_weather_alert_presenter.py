@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
+"""! @brief Unit tests for weather alert presenter."""
+
 from datetime import datetime, timezone
 
 from apps.orcUi.weather_alert_presenter import WeatherAlertPresenter
@@ -8,6 +10,7 @@ from messaging.contracts.weather import WeatherAlertData
 
 
 def test_presenter_maps_wire_alert_to_typed_presentation_state() -> None:
+    """! @brief Verify that presenter maps wire alert to typed presentation state."""
     data = WeatherAlertData(
         identifier="urn:example:alert:1",
         correlation_id="correlation-1",

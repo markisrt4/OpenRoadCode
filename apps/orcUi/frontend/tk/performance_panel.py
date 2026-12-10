@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Performance dashboard for the orcUi vehicle screen."""
+"""! @brief Performance dashboard for the orcUi vehicle screen."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from ui.ui_widget import UiWidget
 
 
 class PerformancePanel(tk.Frame, UiWidget):
-    """Render the primary live-driving gauges and gear indicator."""
+    """! @brief Render the primary live-driving gauges and gear indicator."""
 
     _GAUGE_IDS = ("rpm", "boost", "speed", "throttle")
 
@@ -31,6 +31,14 @@ class PerformancePanel(tk.Frame, UiWidget):
         state: VehiclePresentationState,
         trip_state: TripPresentationState,
     ) -> None:
+        """! @brief Build the driving-performance instruments with the selected unit policy.
+        @param self Instance of PerformancePanel.
+        @param parent Tk widget that owns the new child.
+        @param theme Current UI theme used for rendering.
+        @param vehicle_configuration Vehicle configuration used for presentation and units.
+        @param state Immutable vehicle telemetry already prepared for display.
+        @param trip_state Trip telemetry already transformed for presentation.
+        """
         self._theme = theme
         self._vehicle_configuration = vehicle_configuration
         self._state = state
@@ -43,6 +51,10 @@ class PerformancePanel(tk.Frame, UiWidget):
         self.update_state(state)
 
     def update_state(self, state: VehiclePresentationState) -> None:
+        """! @brief Update the dashboard gauges from the current vehicle sample.
+        @param self Instance of PerformancePanel.
+        @param state Immutable vehicle telemetry already prepared for display.
+        """
         self._state = state
         values = {
             "rpm": None if state.engine_speed_rpm is None else state.engine_speed_rpm / 1000.0,
@@ -58,6 +70,10 @@ class PerformancePanel(tk.Frame, UiWidget):
         self._paint_driver_strip()
 
     def update_trip(self, state: TripPresentationState) -> None:
+        """! @brief Retain trip telemetry and repaint the driver summary.
+        @param self Instance of PerformancePanel.
+        @param state Immutable trip telemetry already prepared for display.
+        """
         self._trip_state = state
         self._paint_driver_strip()
 

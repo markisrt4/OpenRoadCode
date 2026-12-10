@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
+"""! @brief Unit tests for settings host location."""
+
 from unittest.mock import Mock, patch
 
 from apps.orcUi.frontend.tk.settings_panel import SettingsPanel
@@ -10,6 +12,7 @@ from ui.navigation.host_location_ui_if import HostLocationState
 
 
 def test_settings_binds_host_requests_and_drops_hidden_panel_updates():
+    """! @brief Verify that settings binds host requests and drops hidden panel updates."""
     host, handler, panel = Mock(), Mock(), Mock()
     screen = SettingsScreen(
         host,
@@ -42,6 +45,7 @@ def test_settings_binds_host_requests_and_drops_hidden_panel_updates():
 
 
 def test_share_button_emits_only_the_semantic_request():
+    """! @brief Verify that share button emits only the semantic request."""
     panel = object.__new__(SettingsPanel)
     panel._location_handler = Mock()
     panel._host_location_state = HostLocationState()
@@ -50,6 +54,7 @@ def test_share_button_emits_only_the_semantic_request():
 
 
 def test_share_control_hides_during_live_sharing_and_returns_when_it_expires():
+    """! @brief Verify that share control hides during live sharing and returns when it expires."""
     panel = object.__new__(SettingsPanel)
     panel._location_handler = Mock()
     panel._location_status = Mock()
@@ -62,6 +67,7 @@ def test_share_control_hides_during_live_sharing_and_returns_when_it_expires():
 
 
 def test_restart_button_emits_only_the_semantic_request():
+    """! @brief Verify that restart button emits only the semantic request."""
     panel = object.__new__(SettingsPanel)
     panel._location_handler = Mock()
     panel._host_location_state = HostLocationState(can_restart=True)
@@ -70,6 +76,7 @@ def test_restart_button_emits_only_the_semantic_request():
 
 
 def test_repeated_resize_events_do_not_reconfigure_the_same_geometry():
+    """! @brief Verify that repeated resize events do not reconfigure the same geometry."""
     label = Mock()
     label.cget.return_value = 200
     SettingsPanel._update_location_wrap(label, 200)

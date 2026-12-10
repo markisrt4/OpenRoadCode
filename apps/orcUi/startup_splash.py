@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Start the optional splash without moving ORC's Tk work off its main thread."""
+"""! @brief Start the optional splash without moving ORC's Tk work off its main thread."""
 
 from __future__ import annotations
 
@@ -10,7 +10,11 @@ from threading import Thread
 
 
 def splash_requested(arguments: Sequence[str], environment: Mapping[str, str]) -> bool:
-    """Resolve an explicit splash flag or the desktop default before importing Tk."""
+    """! @brief Resolve an explicit splash flag or the desktop default before importing Tk.
+    @param arguments Raw command-line arguments used to resolve explicit splash switches.
+    @param environment Process environment mapping used for runtime feature policy.
+    @return Whether startup should display the splash.
+    """
     for argument in reversed(arguments):
         if argument in {"--splash", "--no-splash"}:
             return argument == "--splash"
@@ -22,11 +26,21 @@ def splash_requested(arguments: Sequence[str], environment: Mapping[str, str]) -
 
 
 class StartupSplashProcess:
+    """! @brief Own the child process displaying progress before Tk starts."""
+
     def __init__(self, process: subprocess.Popen[str]) -> None:
+        """! @brief Take ownership of the spawned startup splash process.
+        @param self Instance of StartupSplashProcess.
+        @param process Spawned process with a writable progress stream.
+        """
         self._process = process
 
     @classmethod
     def start(cls) -> StartupSplashProcess | None:
+        """! @brief Launch the startup splash process with a progress input stream.
+        @param cls Class receiving the call.
+        @return Owned splash process, or None when spawning the splash fails.
+        """
         try:
             process = subprocess.Popen(
                 [sys.executable, "-m", "frontends.tk.system.orc_startup_splash"],
@@ -42,7 +56,10 @@ class StartupSplashProcess:
         return cls(process)
 
     def finish(self, failure: str | None = None) -> None:
-        """Close the splash, or leave a short-lived failure message visible."""
+        """! @brief Close the splash, or leave a short-lived failure message visible.
+        @param self Instance of StartupSplashProcess.
+        @param failure Optional startup failure text to show before the splash exits.
+        """
         pipe = self._process.stdin
         if pipe is None or pipe.closed:
             return

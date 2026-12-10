@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Weather-radar controls shared with the navigation panel."""
+"""! @brief Weather-radar controls shared with the navigation panel."""
 
 import tkinter as tk
 
@@ -12,35 +12,49 @@ from .radar_replay_panel import RadarReplayPanel
 
 
 class NavigationRadarControls:
-    """Build radar widgets and handle frame, palette, and visibility controls."""
+    """! @brief Build radar widgets and handle frame, palette, and visibility controls."""
 
     @property
     def weather_controls_parent(self):
-        """Return the Tk container reserved for sibling weather controls."""
+        """! @brief Return the Tk container reserved for sibling weather controls.
+        @param self Instance of NavigationRadarControls.
+        """
         return self._radar_button.master
 
     @property
     def weather_caption_parent(self):
-        """Return the Tk container for captions above the native map window."""
+        """! @brief Return the Tk container for captions above the native map window.
+        @param self Instance of NavigationRadarControls.
+        """
         return self._map_host.master
 
     @property
     def map_width(self):
-        """Return the map's current width for caption wrapping."""
+        """! @brief Return the map's current width for caption wrapping.
+        @param self Instance of NavigationRadarControls.
+        """
         return self._map_host.winfo_width()
 
     @property
     def radar_enabled(self):
-        """Return the radar visibility used by sibling weather controls."""
+        """! @brief Return the radar visibility used by sibling weather controls.
+        @param self Instance of NavigationRadarControls.
+        """
         return self._radar_enabled
 
     def set_radar_enabled(self, enabled):
-        """Emit the existing semantic radar visibility action when it changes."""
+        """! @brief Emit the existing semantic radar visibility action when it changes.
+        @param self Instance of NavigationRadarControls.
+        @param enabled True to enable the named feature.
+        """
         if bool(enabled) != self._radar_enabled:
             self._toggle_radar()
 
     def apply_radar_state(self, state):
-        """Render a radar UI snapshot without emitting request callbacks."""
+        """! @brief Render a radar UI snapshot without emitting request callbacks.
+        @param self Instance of NavigationRadarControls.
+        @param state Current state snapshot supplied by the bound presentation contract.
+        """
         self._radar_enabled, self._radar_frame_time = state.enabled, state.frame_time
         self._radar_times, self._radar_index = state.times, state.index
         self._radar_playing, self._radar_forecast = state.playing, state.forecast
@@ -55,7 +69,11 @@ class NavigationRadarControls:
         self._render_radar_state()
 
     def set_weather_menu_callbacks(self, on_visibility, close_menu):
-        """Connect or disconnect sibling Tk popover synchronization."""
+        """! @brief Connect or disconnect sibling Tk popover synchronization.
+        @param self Instance of NavigationRadarControls.
+        @param on_visibility Receive weather menu visibility changes.
+        @param close_menu Callback for dismissing the weather menu.
+        """
         self._on_weather_visibility_changed = on_visibility
         self._close_weather_menu = close_menu
 
@@ -141,7 +159,9 @@ class NavigationRadarControls:
         self._render_radar_state()
 
     def close_radar_menu(self) -> None:
-        """Dismiss the timeline without changing radar visibility."""
+        """! @brief Dismiss the timeline without changing radar visibility.
+        @param self Instance of NavigationRadarControls.
+        """
         popup = getattr(self, "_radar_replay_panel", None)
         if popup is not None:
             popup.destroy()
@@ -159,7 +179,13 @@ class NavigationRadarControls:
     def set_radar_timeline(
         self, times, index, playing: bool = False, forecast: bool = False
     ) -> None:
-        """Update the timeline and its playback state from the radar controller."""
+        """! @brief Update the timeline and its playback state from the radar controller.
+        @param self Instance of NavigationRadarControls.
+        @param times Available radar frame timestamps ordered for replay.
+        @param index Index of the current radar timeline frame.
+        @param playing Whether radar frame replay is active.
+        @param forecast Whether the radar timeline shows forecast frames.
+        """
         self._radar_times = times
         self._radar_index = index
         self._radar_playing = playing
@@ -167,7 +193,10 @@ class NavigationRadarControls:
         self._render_radar_state()
 
     def set_radar_loading(self, loading: bool) -> None:
-        """Show when playback is waiting for forecast tiles."""
+        """! @brief Show when playback is waiting for forecast tiles.
+        @param self Instance of NavigationRadarControls.
+        @param loading Whether radar data is currently being fetched.
+        """
         self._radar_loading = loading
         self._render_radar_state()
 
@@ -185,7 +214,10 @@ class NavigationRadarControls:
             self._on_radar_palette_changed(self._radar_palette)
 
     def set_radar_frame_time(self, frame_time: int | None) -> None:
-        """Show the timestamp of the radar frame currently on the map."""
+        """! @brief Show the timestamp of the radar frame currently on the map.
+        @param self Instance of NavigationRadarControls.
+        @param frame_time Timestamp of the radar frame currently displayed.
+        """
         self._radar_frame_time = frame_time
         self._render_radar_state()
 

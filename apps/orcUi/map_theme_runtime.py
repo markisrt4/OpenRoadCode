@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""MapLibre style generation owned by the ORC map runtime."""
+"""! @brief MapLibre style generation owned by the ORC map runtime."""
 
 from __future__ import annotations
 
@@ -116,7 +116,11 @@ _MAP_LIGHT = {
 
 
 def install_map_style(mode: ThemeMode, data_root: str | Path | None = None) -> Path | None:
-    """Install the generated MapLibre style for the requested presentation mode."""
+    """! @brief Install the generated MapLibre style for the requested presentation mode.
+    @param mode Selected presentation or operating mode.
+    @param data_root Directory containing renderer style assets.
+    @return Destination of the installed map style, or None when no install was performed.
+    """
     template = (
         Path(__file__).resolve().parents[2]
         / "tools"

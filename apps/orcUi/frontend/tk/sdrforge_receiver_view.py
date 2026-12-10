@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Native SDRForge spectrum, waterfall, and listener-facing station presentation.
+"""! @brief Native SDRForge spectrum, waterfall, and listener-facing station presentation.
 
 This widget owns no SDR hardware. Composition supplies immutable snapshots and
 spectrum bins, keeping transport and DSP outside Tk's UI thread.
@@ -31,7 +31,7 @@ from .sdrforge_viewport_mixin import SdrForgeViewportMixin
 
 
 class SdrForgeReceiverView(tk.Frame, SdrForgeRenderMixin, SdrForgeViewportMixin, UiWidget):
-    """Responsive native receiver visualization for the ORC radio panel."""
+    """! @brief Responsive native receiver visualization for the ORC radio panel."""
 
     def __init__(
         self,
@@ -40,6 +40,11 @@ class SdrForgeReceiverView(tk.Frame, SdrForgeRenderMixin, SdrForgeViewportMixin,
         theme: ThemeBundle,
         visualization: RadioVisualizationConfig | None = None,
     ) -> None:
+        """! @brief Construct the native spectrum controls and embedded SDR display. @param self Instance.
+        @param parent Tk widget that owns the new child. @param theme Current UI theme used for rendering.
+        @param visualization Presentation policy for the receiver's spectrum and display
+            controls.
+        """
         super().__init__(parent, bg=theme.ui.background)
         self._theme = theme
         self._visualization = visualization or RadioVisualizationConfig()
@@ -168,11 +173,17 @@ class SdrForgeReceiverView(tk.Frame, SdrForgeRenderMixin, SdrForgeViewportMixin,
         self._schedule_render()
 
     def set_spectrum_tune_handler(self, handler) -> None:
-        """Receive frequency selections without coupling the widget to radio control."""
+        """! @brief Receive frequency selections without coupling the widget to radio control.
+        @param self Instance of SdrForgeReceiverView.
+        @param handler Semantic request handler, or None where unbinding is supported.
+        """
         self._on_spectrum_tune = handler
 
     def set_tune_step_handler(self, handler) -> None:
-        """Connect wheel and touch channel navigation to the radio controller."""
+        """! @brief Connect wheel and touch channel navigation to the radio controller.
+        @param self Instance of SdrForgeReceiverView.
+        @param handler Semantic request handler, or None where unbinding is supported.
+        """
         self._on_tune_step = handler
 
     def _tune_by_wheel(self, direction: int) -> None:
@@ -202,7 +213,10 @@ class SdrForgeReceiverView(tk.Frame, SdrForgeRenderMixin, SdrForgeViewportMixin,
         self._tune_touch_y = None
 
     def set_tuning_range(self, tuning_range: tuple[int, int, int] | None) -> None:
-        """Use the active profile's band limits and tuning step."""
+        """! @brief Use the active profile's band limits and tuning step. @param self Instance.
+        @param tuning_range Tuning limits and step in hertz, or None when controls are
+            unavailable.
+        """
         self._tune_range = tuning_range
 
     def _handle_spectrum_click(self, event) -> None:
@@ -244,6 +258,9 @@ class SdrForgeReceiverView(tk.Frame, SdrForgeRenderMixin, SdrForgeViewportMixin,
             self._schedule_render()
 
     def set_theme_bundle(self, theme: ThemeBundle) -> None:
+        """! @brief Apply the new theme to the current presentation. @param self Instance.
+        @param theme Current UI theme used for rendering.
+        """
         self._theme = theme
         self.configure(bg=theme.ui.background)
         self._canvas.configure(bg=theme.ui.background)
@@ -265,6 +282,14 @@ class SdrForgeReceiverView(tk.Frame, SdrForgeRenderMixin, SdrForgeViewportMixin,
         bandwidth_hz: int | None = None,
         observed_mode: str | None = None,
     ) -> None:
+        """! @brief Update station presentation when its tuned state changes. @param self Instance.
+        @param frequency_hz Tuned frequency in hertz. @param name Identifier or label of the requested item.
+        @param radio_text Text metadata reported by the tuned radio station.
+        @param stereo Whether the currently received broadcast is stereo.
+        @param signal Current reported receiver signal measurement. @param mode Selected presentation or operating mode.
+        @param bandwidth_hz Selected receiver bandwidth in hertz.
+        @param observed_mode Demodulation mode reported by the receiver.
+        """
         presentation = (
             frequency_hz,
             name,
@@ -293,7 +318,11 @@ class SdrForgeReceiverView(tk.Frame, SdrForgeRenderMixin, SdrForgeViewportMixin,
         self._schedule_render()
 
     def set_display_controls(self, *, waterfall: bool, peak_hold: bool) -> None:
-        """Apply native radio display preferences to the actual renderer."""
+        """! @brief Apply native radio display preferences to the actual renderer.
+        @param self Instance of SdrForgeReceiverView.
+        @param waterfall Whether to show the spectrum waterfall.
+        @param peak_hold Whether the spectrum retains its peak trace.
+        """
         waterfall = bool(waterfall)
         peak_hold = bool(peak_hold)
         if self._waterfall_enabled == waterfall and self._peak_hold_enabled == peak_hold:
@@ -305,13 +334,17 @@ class SdrForgeReceiverView(tk.Frame, SdrForgeRenderMixin, SdrForgeViewportMixin,
         self._schedule_render()
 
     def auto_range(self) -> None:
-        """Discard the previous dB range and recompute it on the next FFT."""
+        """! @brief Discard the previous dB range and recompute it on the next FFT.
+        @param self Instance of SdrForgeReceiverView.
+        """
         self._db_floor = None
         self._db_ceiling = None
         self._schedule_render()
 
     def clear_spectrum(self) -> None:
-        """Discard stale FFT, peak hold, and waterfall after receiver stop."""
+        """! @brief Discard stale FFT, peak hold, and waterfall after receiver stop.
+        @param self Instance of SdrForgeReceiverView.
+        """
         self._bins = ()
         self._peak_bins = ()
         self._history.clear()
@@ -333,7 +366,12 @@ class SdrForgeReceiverView(tk.Frame, SdrForgeRenderMixin, SdrForgeViewportMixin,
         sample_rate_hz: int | None = None,
         power_db: Sequence[float] | None = None,
     ) -> None:
-        """Smooth display bins while retaining the raw waterfall history."""
+        """! @brief Smooth display bins while retaining the raw waterfall history.
+        @param self Instance of SdrForgeReceiverView. @param bins Sequence of spectrum bin values.
+        @param center_frequency_hz Spectrum center frequency in hertz.
+        @param sample_rate_hz Receiver sample rate in samples per second.
+        @param power_db Power level for each spectrum bin in decibels.
+        """
         raw = tuple(max(0.0, min(1.0, float(x))) for x in bins)
         previous_center = self._center_frequency_hz
         previous_rate = self._sample_rate_hz
@@ -404,6 +442,10 @@ class SdrForgeReceiverView(tk.Frame, SdrForgeRenderMixin, SdrForgeViewportMixin,
             self._schedule_render()
 
     def set_presets(self, presets: Sequence[tuple[str, int]], on_tune=None) -> None:
+        """! @brief Replace the configured presets and their tune callback. @param self Instance.
+        @param presets Available receiver presets exposed by the controller.
+        @param on_tune Request the preset selected in the receiver view.
+        """
         self._presets = tuple(presets)
         self._on_tune = on_tune
 

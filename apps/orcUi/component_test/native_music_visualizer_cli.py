@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
-"""Exercise the native ORC layout and every GL scene on X11, without microphone."""
+"""! @brief Exercise the native ORC layout and every GL scene on X11, without microphone."""
 
 import tkinter as tk
 from dataclasses import replace
@@ -26,6 +26,9 @@ from ui.theme import ThemeMode
 
 
 def main():
+    """! @brief Run the native visualizer component exercise against X11.
+    @exception RuntimeError The component exercise recorded an error during rendering.
+    """
     root = tk.Tk()
     root.geometry("900x650")
     root.title("ORC native music visualizer component check")

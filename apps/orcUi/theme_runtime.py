@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Construct ORC application themes from packaged stylesheets."""
+"""! @brief Construct ORC application themes from packaged stylesheets."""
 
 from __future__ import annotations
 
@@ -20,11 +20,14 @@ _THEME_FILES = {
 
 @lru_cache(maxsize=len(_THEME_FILES))
 def theme_bundle(mode: ThemeMode) -> ThemeBundle:
-    """Return the packaged theme bundle for ``mode``.
+    """! @brief Return the packaged theme bundle for ``mode``.
 
     The parsed CSS bundle is immutable presentation data, so it is safe to
     share between panels instead of reparsing the same stylesheet whenever a
     panel is constructed.
+    @param mode Selected presentation or operating mode.
+    @return The packaged theme bundle for ``mode``.
+    @exception ValueError No packaged theme is registered for the specified mode.
     """
 
     try:
@@ -37,7 +40,10 @@ def theme_bundle(mode: ThemeMode) -> ThemeBundle:
 def create_theme_controller(
     initial_mode: ThemeMode = ThemeMode.DARK,
 ) -> ThemeController:
-    """Create a controller backed by the packaged ORC CSS themes."""
+    """! @brief Create a controller backed by the packaged ORC CSS themes.
+    @param initial_mode Light or dark presentation mode.
+    @return Controller initialized to the selected theme with packaged palettes for both modes.
+    """
 
     themes = {mode: theme_bundle(mode) for mode in _THEME_FILES}
     return ThemeController(themes, initial_mode=initial_mode)

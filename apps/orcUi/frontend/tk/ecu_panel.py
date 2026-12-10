@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""ECU dashboard matching the compact OpenRoadCode cockpit design."""
+"""! @brief ECU dashboard matching the compact OpenRoadCode cockpit design."""
 
 from __future__ import annotations
 
@@ -37,6 +37,15 @@ def bounded_marker_x(
     rail_end: float,
     radius: float,
 ) -> float:
+    """! @brief Map a measurement into a rail coordinate, accounting for the marker radius.
+    @param value Measurement to map onto the display scale.
+    @param minimum Lower endpoint for the measurement scale.
+    @param maximum Upper endpoint for the measurement scale.
+    @param rail_start Horizontal pixel coordinate of the rail's starting edge.
+    @param rail_end Horizontal pixel coordinate of the rail's ending edge.
+    @param radius Marker radius in pixels, reserved at the scale endpoints.
+    @return Clamped horizontal marker position in pixels.
+    """
     clamped = max(minimum, min(maximum, value))
     start = rail_start + radius
     end = rail_end - radius
@@ -46,7 +55,7 @@ def bounded_marker_x(
 
 
 class EcuPanel(EcuAnimationMixin, EcuPanelLayoutMixin, tk.Frame, UiWidget):
-    """Dense driver-facing ECU interpretation dashboard."""
+    """! @brief Dense driver-facing ECU interpretation dashboard."""
 
     def __init__(
         self,
@@ -57,6 +66,14 @@ class EcuPanel(EcuAnimationMixin, EcuPanelLayoutMixin, tk.Frame, UiWidget):
         vehicle_state: VehiclePresentationState,
         engine_analysis: EngineAnalysis,
     ) -> None:
+        """! @brief Build ECU gauge and engine presentation using the selected theme and units.
+        @param self Instance of EcuPanel.
+        @param parent Tk widget that owns the new child.
+        @param theme Current UI theme used for rendering.
+        @param vehicle_configuration Vehicle configuration used for presentation and units.
+        @param vehicle_state Vehicle telemetry snapshot already transformed for presentation.
+        @param engine_analysis Current diagnostic and derived engine snapshot.
+        """
         self._theme = theme
         self._vehicle_configuration = vehicle_configuration
         self._vehicle_state = vehicle_state
@@ -77,6 +94,9 @@ class EcuPanel(EcuAnimationMixin, EcuPanelLayoutMixin, tk.Frame, UiWidget):
         self._schedule_engine_animation()
 
     def destroy(self) -> None:
+        """! @brief Cancel the animation timer before releasing ECU widgets.
+        @param self Instance of EcuPanel.
+        """
         if self._animation_job is not None:
             try:
                 self.after_cancel(self._animation_job)
@@ -86,11 +106,19 @@ class EcuPanel(EcuAnimationMixin, EcuPanelLayoutMixin, tk.Frame, UiWidget):
         super().destroy()
 
     def update_vehicle(self, state: VehiclePresentationState) -> None:
+        """! @brief Record an incoming vehicle sample and refresh ECU metrics.
+        @param self Instance of EcuPanel.
+        @param state Immutable vehicle telemetry already prepared for display.
+        """
         self._rate_counter.record_update()
         self._vehicle_state = state
         self._paint()
 
     def update_analysis(self, analysis: EngineAnalysis) -> None:
+        """! @brief Retain the current engine analysis and redraw the ECU display.
+        @param self Instance of EcuPanel.
+        @param analysis Engine analysis snapshot with diagnostics and visual state.
+        """
         self._analysis = analysis
         self._paint()
 

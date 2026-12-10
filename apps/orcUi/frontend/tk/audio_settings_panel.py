@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Render playback and Bluetooth receiver controls on the Settings page."""
+"""! @brief Render playback and Bluetooth receiver controls on the Settings page."""
 
 import tkinter as tk
 from collections.abc import Callable
@@ -18,9 +18,15 @@ from .shell_metrics import FONT_BODY, FONT_CONTROL
 
 
 class AudioSettingsPanel(tk.Frame, UiWidget):
-    """Present an audio snapshot and submit semantic requests."""
+    """! @brief Present an audio snapshot and submit semantic requests."""
 
     def __init__(self, parent: tk.Misc, requests: AudioSettingsIf, theme: ThemeBundle) -> None:
+        """! @brief Construct themed controls and bind the audio-settings request contract.
+        @param self Instance of AudioSettingsPanel.
+        @param parent Tk widget that owns the new child.
+        @param requests Semantic settings request sink for the panel.
+        @param theme Current UI theme used for rendering.
+        """
         color = theme.ui
         super().__init__(parent, bg=color.surface, padx=14, pady=10)
         self._requests = requests
@@ -72,6 +78,9 @@ class AudioSettingsPanel(tk.Frame, UiWidget):
         self._update_buttons()
 
     def refresh(self) -> None:
+        """! @brief Request a fresh audio settings snapshot.
+        @param self Instance of AudioSettingsPanel.
+        """
         self._submit(AudioAction.REFRESH)
 
     @staticmethod

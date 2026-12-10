@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
-"""Touch weather actions, state synchronization and popup lifetime without X11."""
+"""! @brief Touch weather actions, state synchronization and popup lifetime without X11."""
 
 from dataclasses import replace
 from unittest.mock import Mock
@@ -12,6 +12,7 @@ from ui.weather.weather_overlay_state import CityWeatherOverlayState
 
 
 def city_controls():
+    """! @brief Build the city weather controls with test doubles."""
     view = object.__new__(CityWeatherControls)
     view._handler = Mock(spec=WeatherOverlayRequestHandlerIf)
     view._state = CityWeatherOverlayState(hours=6)
@@ -24,6 +25,7 @@ def city_controls():
 
 
 def test_city_snapshots_select_buttons_without_emitting_scrub_requests():
+    """! @brief Verify that city snapshots select buttons without emitting scrub requests."""
     view = city_controls()
     view._hours.set.side_effect = view._scrub
     state = replace(view._state, kind="wind", period="past", hours=12, enabled=True)
@@ -36,6 +38,7 @@ def test_city_snapshots_select_buttons_without_emitting_scrub_requests():
 
 
 def test_city_touch_actions_use_snapshots_and_retired_controls_emit_nothing():
+    """! @brief Verify that city touch actions use snapshots and retired controls emit nothing."""
     view = city_controls()
     handler = view._handler
     view._select_field("wind")
@@ -58,6 +61,7 @@ def test_city_touch_actions_use_snapshots_and_retired_controls_emit_nothing():
 
 
 def test_closing_weather_releases_owned_grab_and_retires_city_requests_once():
+    """! @brief Verify that closing weather releases owned grab and retires city requests once."""
     view = NavigationRouteWeather(Mock(), Mock(), Mock())
     handler = Mock(spec=WeatherOverlayRequestHandlerIf)
     view.set_weather_overlay_request_handler(handler)
@@ -76,6 +80,7 @@ def test_closing_weather_releases_owned_grab_and_retires_city_requests_once():
 
 
 def test_weather_outside_taps_and_hidden_buttons_cannot_act_on_new_screen():
+    """! @brief Verify that weather outside taps and hidden buttons cannot act on new screen."""
     view = NavigationRouteWeather(Mock(), Mock(), Mock())
     popup = view._popup = Mock()
     popup.winfo_rootx.return_value = popup.winfo_rooty.return_value = 100
@@ -92,6 +97,7 @@ def test_weather_outside_taps_and_hidden_buttons_cannot_act_on_new_screen():
 
 
 def test_city_playback_compacts_without_grabbing_map_and_stop_requests_pause():
+    """! @brief Verify that city playback compacts without grabbing map and stop requests pause."""
     view = NavigationRouteWeather(Mock(), Mock(), Mock())
     handler = Mock(spec=WeatherOverlayRequestHandlerIf)
     view.set_weather_overlay_request_handler(handler)

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Compose the ORC shell with map, volume, and state-ingress infrastructure."""
+"""! @brief Compose the ORC shell with map, volume, and state-ingress infrastructure."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ from .rotary_input import RotaryInput, create_rotary_input
 
 @dataclass(slots=True)
 class CoreComposition:
-    """Own the shell-facing infrastructure for one ORC UI process."""
+    """! @brief Own the shell-facing infrastructure for one ORC UI process."""
 
     app: OrcUiApp
     presentation: OrcUiPresentationState
@@ -67,6 +67,9 @@ class CoreComposition:
     _closed: bool = field(default=False, init=False)
 
     def start(self) -> None:
+        """! @brief Start connectivity and state ingress and refresh the restored volume setting.
+        @param self Instance of CoreComposition.
+        """
         if self.connectivity is not None:
             self.connectivity.start()
         if self.volume is not None:
@@ -80,6 +83,9 @@ class CoreComposition:
             self.rotary_input.start()
 
     def close(self) -> None:
+        """! @brief Shut down owned services once, including map rendering and location ingress.
+        @param self Instance of CoreComposition.
+        """
         if self._closed:
             return
         self._closed = True
@@ -99,7 +105,9 @@ class CoreComposition:
 
 
 def create_core_composition() -> CoreComposition:
-    """Create the selected frontend shell and inject runtime-facing dependencies."""
+    """! @brief Create the selected frontend shell and inject runtime-facing dependencies.
+    @return Core shell and its shared map and state-ingress runtime.
+    """
     with ResourceCleanup() as cleanup:
         map_runtime = MapRuntime()
         cleanup.callback(map_runtime.stop)

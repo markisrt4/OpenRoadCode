@@ -1,12 +1,16 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
-"""Present asynchronous place handoffs through navigation request contracts."""
+"""! @brief Present asynchronous place handoffs through navigation request contracts."""
 
 from ui.navigation.poi_models import PoiActionKind, PoiAppAvailability, PoiAppStatus
 
 
 def request_poi_app_status(panel, poi, label):
-    """Scope a background availability observation to this exact popup."""
+    """! @brief Scope a background availability observation to this exact popup.
+    @param panel ORC panel whose presentation is being composed or updated.
+    @param poi Selected place and the metadata used to build its actions.
+    @param label Human-readable label used in the UI.
+    """
     panel._poi_app_status_request = None
     handler = panel.__dict__.get("_places_handler")
     request_id = handler.request_app_status(poi) if handler is not None else None
@@ -17,7 +21,9 @@ def request_poi_app_status(panel, poi, label):
 
 
 def poll_poi_app_status(panel):
-    """Apply only results for the current live card, never a retired one."""
+    """! @brief Apply only results for the current live card, never a retired one.
+    @param panel ORC panel whose presentation is being composed or updated.
+    """
     pending = panel.__dict__.get("_poi_app_status_request")
     if pending is None:
         return
@@ -32,7 +38,7 @@ def poll_poi_app_status(panel):
 
 
 def execute_poi_action(panel, poi, action) -> None:
-    """Request a handoff. @param panel View. @param poi Place. @param action Action."""
+    """! @brief Request a handoff. @param panel View. @param poi Place. @param action Action."""
     if action.kind is not PoiActionKind.EXPLORE_3D and not panel.online_actions_allowed:
         panel._shortcut_status.set("Offline mode: go online to order or open websites")
         return
@@ -48,7 +54,7 @@ def execute_poi_action(panel, poi, action) -> None:
 
 
 def poll_poi_launch_results(panel) -> None:
-    """Apply current completion. @param panel Mounted navigation view."""
+    """! @brief Apply current completion. @param panel Mounted navigation view."""
     result = panel._places_handler.poll_action_result()
     if result is None:
         return

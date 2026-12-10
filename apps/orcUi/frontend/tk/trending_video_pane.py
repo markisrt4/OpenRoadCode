@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Embedded YouTube search inside the Radio Trending left pane."""
+"""! @brief Embedded YouTube search inside the Radio Trending left pane."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from ui.ui_widget import UiWidget
 
 
 class TrendingVideoPane(tk.Frame, UiWidget):
-    """Own a single browser embedding and its managed process lifecycle."""
+    """! @brief Own a single browser embedding and its managed process lifecycle."""
 
     def __init__(
         self,
@@ -25,6 +25,16 @@ class TrendingVideoPane(tk.Frame, UiWidget):
         foreground: str,
         on_error: Callable[[str], None],
     ) -> None:
+        """! @brief Create the hosted video pane and poll the injected session for its target.
+        @param self Instance of TrendingVideoPane.
+        @param parent Tk widget that owns the new child.
+        @param session Request session used by the owning view.
+        @param on_back Callback invoked when the user requests back navigation.
+        @param window_class Expected X11 class of the browser window to embed.
+        @param background Background color in Tk color syntax.
+        @param foreground Foreground color in Tk color syntax.
+        @param on_error Receive a browser hosting or interaction failure.
+        """
         super().__init__(parent, bg=background)
         self._session = session
         self._on_error = on_error
@@ -102,6 +112,9 @@ class TrendingVideoPane(tk.Frame, UiWidget):
             self._embedder.resize(max(1, event.width), max(1, event.height))
 
     def destroy(self) -> None:
+        """! @brief Cancel pending Tk work and close the owned browser session.
+        @param self Instance of TrendingVideoPane.
+        """
         self._closed = True
         if self._pending is not None:
             self.after_cancel(self._pending)

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Verify camera help coverage and lifecycle at the frontend boundary."""
+"""! @brief Verify camera help coverage and lifecycle at the frontend boundary."""
 
 from unittest.mock import Mock, call, patch
 
@@ -13,6 +13,7 @@ from apps.orcUi.frontend.tk.navigation_screen import NavigationScreen
 
 
 def test_right_side_controls_have_action_descriptions():
+    """! @brief Verify that right side controls have action descriptions."""
     panel = Mock()
     panel._map_platform = None
     panel._waze_handler = None
@@ -39,6 +40,7 @@ def test_right_side_controls_have_action_descriptions():
 
 
 def test_panel_cleanup_closes_all_tooltip_sessions_once():
+    """! @brief Verify that panel cleanup closes all tooltip sessions once."""
     panel = object.__new__(NavigationPanel)
     first, second = Mock(), Mock()
     panel._tooltips = [first, second]
@@ -50,6 +52,7 @@ def test_panel_cleanup_closes_all_tooltip_sessions_once():
 
 
 def test_theme_rebuild_closes_tooltips_before_destroying_controls():
+    """! @brief Verify that theme rebuild closes tooltips before destroying controls."""
     panel = object.__new__(NavigationPanel)
     lifecycle = Mock()
     panel._tooltips = [lifecycle.tooltip]
@@ -66,6 +69,9 @@ def test_theme_rebuild_closes_tooltips_before_destroying_controls():
 
 @pytest.mark.parametrize("method", ["hide", "close"])
 def test_navigation_screen_closes_tooltips_when_unmounted(method):
+    """! @brief Verify that navigation screen closes tooltips when unmounted.
+    @param method Navigation lifecycle method to call before flushing queued work.
+    """
     screen = object.__new__(NavigationScreen)
     panel = Mock()
     panel._map_platform = None
@@ -83,6 +89,7 @@ def test_navigation_screen_closes_tooltips_when_unmounted(method):
 
 
 def test_camera_controls_start_as_compact_collapsible_drawer():
+    """! @brief Verify that camera controls start as compact collapsible drawer."""
     frames = []
 
     def frame(*args, **kwargs):

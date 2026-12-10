@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Reference layout metrics for the integrated 1280x720 orcUi shell."""
+"""! @brief Reference layout metrics for the integrated 1280x720 orcUi shell."""
 
 TARGET_WIDTH = 1280
 TARGET_HEIGHT = 720

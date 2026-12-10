@@ -1,4 +1,4 @@
-"""Trending video search remains inert after its pane closes."""
+"""! @brief Trending video search remains inert after its pane closes."""
 
 from concurrent.futures import Future
 from unittest.mock import Mock
@@ -7,6 +7,9 @@ from apps.orcUi.adapters import trending_video_session
 
 
 def test_late_search_cannot_start_playback_after_close(monkeypatch):
+    """! @brief Verify that late search cannot start playback after close.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     result = Future()
     assert result.set_running_or_notify_cancel()
     worker = Mock()

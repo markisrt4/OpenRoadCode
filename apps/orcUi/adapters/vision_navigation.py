@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Wire existing navigation topics and displayed camera frames into the overlay."""
+"""! @brief Wire existing navigation topics and displayed camera frames into the overlay."""
 
 import time
 
@@ -29,16 +29,29 @@ from ui.vision.vision_ui_state import VisionUiState
 
 
 class VisionNavigationUiAdapter(VisionUiIf):
-    """Observe delivered frames at composition, without exposing controllers to widgets."""
+    """! @brief Observe delivered frames at composition, without exposing controllers to widgets."""
 
     def __init__(self, ui: VisionUiIf, navigation: NavigationOverlayController) -> None:
+        """! @brief Bind a Vision view and its frame-synchronized navigation overlay.
+        @param self Instance of VisionNavigationUiAdapter.
+        @param ui Frontend that presents Vision state.
+        @param navigation Controller receiving timestamps of displayed camera frames.
+        """
         self._ui = ui
         self._navigation = navigation
 
     def set_vision_request_handler(self, handler: VisionRequestHandlerIf | None) -> None:
+        """! @brief Forward the Vision request handler through to the view.
+        @param self Instance of VisionNavigationUiAdapter.
+        @param handler Request handler to bind, or None to clear it.
+        """
         self._ui.set_vision_request_handler(handler)
 
     def set_vision_state(self, state: VisionUiState) -> None:
+        """! @brief Present the camera image before advancing the overlay's frame timestamp.
+        @param self Instance of VisionNavigationUiAdapter.
+        @param state Vision state with the displayed image or no image.
+        """
         self._ui.set_vision_state(state)
         # Present the image first: Tk may flush idle redraws during resizing.
         # Publishing the new HUD before that could put future hints on old video.
@@ -46,9 +59,13 @@ class VisionNavigationUiAdapter(VisionUiIf):
 
 
 class VisionNavigationIngress:
-    """Own one lazy, ordered topic subscriber; no camera or routing side effects."""
+    """! @brief Own one lazy, ordered topic subscriber without camera or routing side effects."""
 
     def __init__(self, navigation: NavigationOverlayController) -> None:
+        """! @brief Prepare timestamp tracking for the ordered overlay subscriber.
+        @param self Instance of VisionNavigationIngress.
+        @param navigation Controller receiving decoded navigation and guidance state.
+        """
         self._navigation = navigation
         self._dispatcher: MessageDispatcher | None = None
         self._position_stamp: tuple[int, int] | None = None
@@ -56,6 +73,9 @@ class VisionNavigationIngress:
         self._closed = False
 
     def start(self) -> None:
+        """! @brief Subscribe to local position, motion, and guidance topics on one worker.
+        @param self Instance of VisionNavigationIngress.
+        """
         if self._closed or self._dispatcher is not None:
             return
         dispatcher = MessageDispatcher(ZeroMqSubscriber(LOCAL_SUBSCRIBER_ENDPOINT), max_workers=1)
@@ -68,6 +88,9 @@ class VisionNavigationIngress:
         dispatcher.start()
 
     def close(self) -> None:
+        """! @brief Close the ordered subscriber and reject any late callbacks.
+        @param self Instance of VisionNavigationIngress.
+        """
         self._closed = True
         if self._dispatcher is not None:
             self._dispatcher.close()

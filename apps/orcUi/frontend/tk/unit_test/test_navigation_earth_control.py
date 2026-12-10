@@ -1,4 +1,4 @@
-"""POI-scoped Earth requests, offline presentation, and popup lifecycle."""
+"""! @brief POI-scoped Earth requests, offline presentation, and popup lifecycle."""
 
 import tkinter as tk
 import unittest
@@ -16,7 +16,12 @@ from ui.navigation.poi_models import PoiAction, PoiActionKind, PoiCategory, Poin
 
 
 class EarthPoiControlTest(unittest.TestCase):
+    """! @brief Exercise earth POI control with isolated dependencies."""
+
     def setUp(self):
+        """! @brief Initialize fresh test dependencies before each case.
+        @param self Instance of EarthPoiControlTest.
+        """
         try:
             self.root = tk.Tk()
         except tk.TclError as error:
@@ -50,11 +55,18 @@ class EarthPoiControlTest(unittest.TestCase):
         )
 
     def show(self, poi=None):
+        """! @brief Present the supplied POI and return the resulting card state.
+        @param self Instance of EarthPoiControlTest.
+        @param poi Point of interest shown by the navigation test double.
+        """
         self.panel._show_poi_card(poi or self.poi)
         self.root.update()
         return self.panel._earth_button
 
     def test_globe_only_appears_in_poi_popup_and_launches_its_exact_destination(self):
+        """! @brief Verify that globe only appears in POI popup and launches its exact destination.
+        @param self Instance of EarthPoiControlTest.
+        """
         self.assertIsNone(self.panel._earth_button)
         self.assertFalse(any(isinstance(w, tk.Toplevel) for w in self.panel.winfo_children()))
         button = self.show()
@@ -74,6 +86,9 @@ class EarthPoiControlTest(unittest.TestCase):
         self.assertFalse(button.winfo_exists())
 
     def test_action_row_has_icons_above_labels_and_close_returns_to_map(self):
+        """! @brief Verify that action row has icons above labels and close returns to map.
+        @param self Instance of EarthPoiControlTest.
+        """
         earth = self.show()
 
         def descendants(widget):
@@ -101,6 +116,9 @@ class EarthPoiControlTest(unittest.TestCase):
         self.places.request_action.assert_not_called()
 
     def test_offline_greys_and_disables_icon_and_online_restores_it(self):
+        """! @brief Verify that offline greys and disables icon and online restores it.
+        @param self Instance of EarthPoiControlTest.
+        """
         self.panel._online_mode = Mock(online=False)
         button = self.show()
         self.assertEqual(str(button.cget("state")), "disabled")
@@ -115,6 +133,10 @@ class EarthPoiControlTest(unittest.TestCase):
         self.places.request_action.assert_called_once_with(self.poi, self.action)
 
     def test_replacing_popup_does_not_retarget_click_or_close_new_card_on_old_completion(self):
+        """! @brief Verify that replacing popup does not retarget click or close new card on old
+            completion.
+        @param self Instance of EarthPoiControlTest.
+        """
         old_button = self.show()
         old_button.invoke()
         new_action = PoiAction(
@@ -136,6 +158,9 @@ class EarthPoiControlTest(unittest.TestCase):
         self.places.request_action.assert_called_with(new_poi, new_action)
 
     def test_hide_theme_and_close_leave_no_popup_or_globe(self):
+        """! @brief Verify that hide theme and close leave no popup or globe.
+        @param self Instance of EarthPoiControlTest.
+        """
         button = self.show()
         self.panel.set_theme_bundle(self.panel._theme_bundle)
         self.root.update()
@@ -148,10 +173,17 @@ class EarthPoiControlTest(unittest.TestCase):
         self.places.close.assert_called_once()
 
     def test_place_without_earth_action_has_no_globe(self):
+        """! @brief Verify that place without earth action has no globe.
+        @param self Instance of EarthPoiControlTest.
+        """
         poi = PointOfInterest("unavailable", "Unavailable", PoiCategory.OTHER, GeoPoint(0, 0))
         self.assertIsNone(self.show(poi))
 
     def test_local_3d_button_remains_enabled_offline_and_launches_selected_place(self):
+        """! @brief Verify that local 3d button remains enabled offline and launches selected
+            place.
+        @param self Instance of EarthPoiControlTest.
+        """
         from dataclasses import replace
 
         action = PoiAction(PoiActionKind.EXPLORE_3D, "Offline 3D", provider_id="local-3d")
@@ -171,6 +203,9 @@ class EarthPoiControlTest(unittest.TestCase):
         self.assertEqual(str(button.cget("state")), "disabled")
 
     def test_unified_drawer_pages_fit_without_scrolling_or_resizing_map(self):
+        """! @brief Verify that unified drawer pages fit without scrolling or resizing map.
+        @param self Instance of EarthPoiControlTest.
+        """
         from ui.navigation import MapControlsDrawerState
 
         self.root.geometry("580x260")
@@ -209,7 +244,12 @@ class EarthPoiControlTest(unittest.TestCase):
 
 
 class Local3DOfflineRequestTest(unittest.TestCase):
+    """! @brief Exercise local3 doffline request with isolated dependencies."""
+
     def test_local_3d_request_does_not_require_online_mode(self):
+        """! @brief Verify that local 3d request does not require online mode.
+        @param self Instance of Local3DOfflineRequestTest.
+        """
         from apps.orcUi.frontend.tk.navigation_poi_actions import execute_poi_action
 
         panel = Mock(online_actions_allowed=False, _poi_launching=False)

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Radio source icon drawing for the orcUi radio chooser."""
+"""! @brief Radio source icon drawing for the orcUi radio chooser."""
 
 from __future__ import annotations
 
@@ -14,7 +14,14 @@ from ui.theme import ThemeBundle
 def draw_source_scene(
     canvas: tk.Canvas, *, icon_kind: str, accent: str, theme: ThemeBundle, width: int, height: int
 ) -> None:
-    """Illustrate RF reception or internet stations without live telemetry."""
+    """! @brief Illustrate RF reception or internet stations without live telemetry.
+    @param canvas Tk canvas whose drawing content is updated.
+    @param icon_kind Identifier of the radio source icon variant.
+    @param accent Accent color in Tk color syntax.
+    @param theme Current UI theme used for rendering.
+    @param width Available width in pixels.
+    @param height Available height in pixels.
+    """
     canvas.delete("all")
     if width < 2 or height < 2:
         return
@@ -101,7 +108,12 @@ def draw_source_icon(
     accent: str,
     theme: ThemeBundle,
 ) -> None:
-    """Draw the RF or streaming source icon."""
+    """! @brief Draw the RF or streaming source icon.
+    @param canvas Tk canvas whose drawing content is updated.
+    @param icon_kind Identifier of the radio source icon variant.
+    @param accent Accent color in Tk color syntax.
+    @param theme Current UI theme used for rendering.
+    """
     ui = theme.ui
     canvas.create_oval(5, 5, 59, 59, outline=accent, width=2)
     if icon_kind == "rf":

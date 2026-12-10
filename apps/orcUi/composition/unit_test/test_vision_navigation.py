@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Check frame observation, lazy bus ownership and stale ingress completions."""
+"""! @brief Check frame observation, lazy bus ownership and stale ingress completions."""
 
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -11,6 +11,7 @@ from ui.vision.vision_ui_state import VisionImage, VisionPixelFormat, VisionUiSt
 
 
 def test_image_is_presented_before_new_frame_guidance_can_replace_the_old_hud():
+    """! @brief Verify that image is presented before new frame guidance can replace the old hud."""
     events = Mock()
     navigation, ui = Mock(), Mock()
     navigation.set_frame.side_effect = events.frame
@@ -29,6 +30,7 @@ def test_image_is_presented_before_new_frame_guidance_can_replace_the_old_hud():
 
 
 def test_ingress_is_lazy_ordered_and_closed_once():
+    """! @brief Verify that ingress is lazy ordered and closed once."""
     navigation = Mock()
     with (
         patch("apps.orcUi.adapters.vision_navigation.ZeroMqSubscriber") as subscriber,
@@ -49,6 +51,9 @@ def test_ingress_is_lazy_ordered_and_closed_once():
 
 
 def test_duplicate_positions_do_not_refresh_gps_age_and_closed_handlers_are_inert():
+    """! @brief Verify that duplicate positions do not refresh GPS age and closed handlers are
+    inert.
+    """
     navigation = Mock()
     ingress = VisionNavigationIngress(navigation)
     data = SimpleNamespace(
@@ -68,6 +73,9 @@ def test_duplicate_positions_do_not_refresh_gps_age_and_closed_handlers_are_iner
 
 
 def test_start_does_not_open_camera_or_prepare_ai_and_cleanup_attempts_all_resources():
+    """! @brief Verify that start does not open camera or prepare ai and cleanup attempts all
+    resources.
+    """
     screen, vision, readiness, navigation, ingress = (Mock() for _ in range(5))
     composition = VisionComposition(screen, vision, readiness, navigation, ingress)
     composition.start()

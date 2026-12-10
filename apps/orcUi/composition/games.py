@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Construct and bind all Games dependencies at the application boundary."""
+"""! @brief Construct and bind all Games dependencies at the application boundary."""
 
 import threading
 from collections.abc import Callable
@@ -32,7 +32,10 @@ def _run_work(work: Callable[[], None]) -> None:
 
 
 def configure_games(app: OrcUiApp) -> GamesScreen:
-    """Create dependencies and transfer their cleanup to the registered screen."""
+    """! @brief Create dependencies and transfer their cleanup to the registered screen.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    @return Registered Games screen that owns its controller cleanup.
+    """
     with ResourceCleanup() as cleanup:
         session = GamesSession(
             _load_games(),

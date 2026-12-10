@@ -1,11 +1,16 @@
 # SPDX-License-Identifier: MIT
 
+"""! @brief Unit tests for bluetooth button."""
+
 from unittest.mock import Mock
 
 from apps.orcUi.frontend.tk.bluetooth_button import BluetoothButton
 
 
 def test_bluetooth_shortcut_sets_command_and_uses_same_color_for_icon_and_label(monkeypatch):
+    """! @brief Verify that bluetooth shortcut sets command and uses same color for icon and label.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    """
     image = Mock()
     monkeypatch.setattr(
         "apps.orcUi.frontend.tk.bluetooth_button.tk.PhotoImage", Mock(return_value=image)

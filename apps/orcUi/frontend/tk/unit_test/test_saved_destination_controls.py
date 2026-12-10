@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
+"""! @brief Unit tests for saved destination controls."""
+
 import unittest
 from unittest.mock import Mock
 
@@ -11,7 +13,12 @@ from ui.navigation.route_types import TravelMode
 
 
 class SavedDestinationControlsTest(unittest.TestCase):
+    """! @brief Exercise saved destination controls with isolated dependencies."""
+
     def panel(self):
+        """! @brief Create the test panel without launching its normal application.
+        @param self Instance of SavedDestinationControlsTest.
+        """
         panel = NavigationPlacesControls()
         panel._places_handler = Mock()
         panel._request_handler = Mock()
@@ -27,6 +34,9 @@ class SavedDestinationControlsTest(unittest.TestCase):
         return panel
 
     def test_home_and_work_open_popup_and_wait_for_navigate(self):
+        """! @brief Verify that home and work open popup and wait for navigate.
+        @param self Instance of SavedDestinationControlsTest.
+        """
         for key in ("home", "work"):
             with self.subTest(key=key):
                 panel = self.panel()
@@ -54,6 +64,9 @@ class SavedDestinationControlsTest(unittest.TestCase):
                 )
 
     def test_unconfigured_destination_clears_old_popup_without_routing(self):
+        """! @brief Verify that unconfigured destination clears old popup without routing.
+        @param self Instance of SavedDestinationControlsTest.
+        """
         panel = self.panel()
         old_card = panel._poi_card
         panel._places_handler.favorite.return_value = None

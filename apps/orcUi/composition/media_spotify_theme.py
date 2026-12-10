@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 
-"""Compose the Spotify palette from the active ORC theme."""
+"""! @brief Compose the Spotify palette from the active ORC theme."""
 
 from __future__ import annotations
 
@@ -15,7 +15,10 @@ SPOTIFY_GREEN = "#1DB954"
 
 
 def spotify_theme(app: OrcUiApp) -> dict:
-    """Use active CSS for chrome and Spotify green for provider actions."""
+    """! @brief Use active CSS for chrome and Spotify green for provider actions.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    @return Palette and typography mapping consumed by the Spotify presentation.
+    """
     theme = copy.deepcopy(SPOTIFY_PANEL_THEME)
     ui = theme_bundle(app.theme_mode).ui
     theme["colors"].update(

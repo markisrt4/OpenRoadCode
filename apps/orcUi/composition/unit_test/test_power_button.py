@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
+"""! @brief Unit tests for power button."""
+
 import sys
 from unittest.mock import Mock, patch
 
@@ -11,6 +13,7 @@ from apps.orcUi.frontend.tk.orc_ui_app import OrcUiApp
 
 
 def test_gpio_press_queues_existing_dialog_and_release_does_nothing():
+    """! @brief Verify that GPIO press queues existing dialog and release does nothing."""
     gpio_driver = Mock()
     app = OrcUiApp.__new__(OrcUiApp)
     app._closing = False
@@ -39,6 +42,7 @@ def test_gpio_press_queues_existing_dialog_and_release_does_nothing():
 
 
 def test_power_button_is_opt_in_and_rejects_i2c_clock():
+    """! @brief Verify that power button is opt in and rejects i2c clock."""
     assert create_power_button(None, Mock(), Mock()) is None
     with pytest.raises(ValueError, match="ORC_POWER_BUTTON_PIN"):
         create_power_button("5", Mock(), Mock())

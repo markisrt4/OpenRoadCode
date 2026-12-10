@@ -1,4 +1,4 @@
-"""Trending routes provider launch failures through the shell notification callback."""
+"""! @brief Trending routes provider launch failures through the shell notification callback."""
 
 from unittest.mock import Mock
 
@@ -10,6 +10,7 @@ from ui.media.song_launch import SongDestination
 
 
 def test_artist_selection_displays_loading_before_request():
+    """! @brief Verify that artist selection displays loading before request."""
     panel = Mock(_spotify_pane=None)
     song = {"artist": "Burl Ives"}
 
@@ -23,6 +24,7 @@ def test_artist_selection_displays_loading_before_request():
 
 
 def test_selecting_song_while_spotify_is_open_restores_track_details():
+    """! @brief Verify that selecting song while Spotify is open restores track details."""
     panel = Mock(_spotify_pane=Mock())
     song = {"artist": "Burl Ives"}
 
@@ -33,6 +35,7 @@ def test_selecting_song_while_spotify_is_open_restores_track_details():
 
 
 def test_late_artist_profile_is_ignored_after_selection_changes():
+    """! @brief Verify that late artist profile is ignored after selection changes."""
     panel = Mock(_kind="artists", _selected={"artist": "Elton John"})
     profile = ArtistProfile("Burl Ives", "American singer", "https://example.test")
 
@@ -42,6 +45,7 @@ def test_late_artist_profile_is_ignored_after_selection_changes():
 
 
 def test_spotify_song_opens_in_the_left_trending_pane():
+    """! @brief Verify that Spotify song opens in the left trending pane."""
     panel = Mock(
         _kind="songs",
         _selected={"artist": "Burl Ives", "title": "A Song"},
@@ -64,6 +68,10 @@ def test_spotify_song_opens_in_the_left_trending_pane():
     ],
 )
 def test_artist_selection_opens_provider_search(action, destination):
+    """! @brief Verify that artist selection opens provider search.
+    @param action NOAA action fixture used to request weather radio.
+    @param destination Requested navigation destination used for comparison.
+    """
     panel = Mock(_kind="artists", _selected={"artist": "Burl Ives"})
 
     action(panel)
@@ -73,6 +81,10 @@ def test_artist_selection_opens_provider_search(action, destination):
 
 @pytest.mark.parametrize(("provider", "title"), [("youtube", "YouTube"), ("spotify", "Spotify")])
 def test_provider_action_reports_launch_failure(provider, title):
+    """! @brief Verify that provider action reports launch failure.
+    @param provider Provider identity supplied by the Trending test case.
+    @param title Provider display title supplied by the test case.
+    """
     panel = Mock()
     action = Mock(side_effect=RuntimeError("Player could not open"))
 

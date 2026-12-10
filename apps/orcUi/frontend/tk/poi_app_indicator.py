@@ -37,6 +37,10 @@ class PoiAppIndicator(tk.Frame, UiWidget):
         self.set_availability(PoiAppAvailability.UNKNOWN)
 
     def set_enabled(self, enabled):
+        """! @brief Grant or relinquish output control for the host audio analyzer.
+        @param self Instance of PoiAppIndicator.
+        @param enabled True to grant analyzer ownership.
+        """
         self._enabled = enabled
         self._store.configure(state=tk.NORMAL if enabled and self._can_open else tk.DISABLED)
 

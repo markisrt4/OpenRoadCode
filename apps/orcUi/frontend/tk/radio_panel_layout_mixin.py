@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""orcUi radio panel hosting and controlling external radio presentations."""
+"""! @brief orcUi radio panel hosting and controlling external radio presentations."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from .shell_metrics import FONT_SMALL
 
 
 class RadioPanelLayoutMixin:
-    """Build the receiver layout and controls."""
+    """! @brief Build the receiver layout and controls."""
 
     def _build_radio_layout(self, *, ui, native_sdrforge, theme, visualization) -> None:
         self.grid_columnconfigure(0, weight=1)

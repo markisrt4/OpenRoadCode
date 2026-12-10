@@ -23,6 +23,16 @@ its composition root owns the local geocoder and whiptail adapter. See
 
 OpenRoadCode deliberately separates semantic UI contracts, reusable behavior, reusable frontend rendering, application-specific presentation, host/platform adapters, and application composition so that a feature can be presented by Tk, web, Android, or another frontend without moving its controller logic into the application shell.
 
+## Python documentation scope
+
+The Forge CI Doxygen gate covers `apps/orcUi` recursively, including colocated
+unit tests, fixtures, and component-test entry points. Document the public
+Python API and interface declarations using the `"""! @brief` form. Include a
+`@param` entry for every declared parameter, including `self` and `cls`, and
+include `@return` for a declared value return. Describe normalized SI values
+at composition boundaries and identify any conversion in the presenter.
+Interface-contract enforcement runs independently.
+
 ## Application-wide notifications
 
 Notifications are semantic events, not widget commands. The toolkit-independent
@@ -63,9 +73,11 @@ notification_sink.publish(
 )
 ```
 
-The ADS-B launcher checks dashboard reachability before embedding its browser.
-Its map service (typically port 8081) is independent of SDRForge REST (typically
-port 5570). Failure to reach the former must not be reported as an RF failure.
+The Aircraft menu opens the native navigation map. The radio composition
+requests ADS-B acquisition through the libSDRForge receiver coordinator and
+passes aircraft snapshots to the native overlay. Receiver operations run on
+the RF executor. Closing a frontend surface does not retire application-owned
+tracking.
 
 ## Tk control chrome
 

@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Reusable shell chrome builders for the integrated orcUi window."""
+"""! @brief Reusable chrome builders for the integrated orcUi window."""
 
 from __future__ import annotations
 
+import math
 import tkinter as tk
 from collections.abc import Callable
 
@@ -19,6 +20,7 @@ from .shell_metrics import (
     FONT_SMALL,
     FONT_STATUS,
     FOOTER_HEIGHT,
+    SHELL_PAD_X,
     TOP_BAR_HEIGHT,
 )
 
@@ -30,7 +32,13 @@ def build_top_bar(
     on_power: Callable[[], None],
     on_online_toggle: Callable[[], None] = lambda: None,
 ) -> tuple[tk.Label, tk.Label, tk.Label, BluetoothButton, ConnectivityButton]:
-    """Build the branded top bar and return clock and weather labels."""
+    """! @brief Build and grid the branded top bar with status and power controls.
+    @param root Tk parent for the top bar.
+    @param theme Top-bar palette and control styles.
+    @param on_power Callback invoked to open the power dialog.
+    @param on_online_toggle Callback invoked to request a change in online mode.
+    @return Clock, weather, and position labels followed by Bluetooth and connectivity controls.
+    """
     ui = theme.ui
     bar = tk.Frame(root, bg=ui.surface_alt, height=TOP_BAR_HEIGHT)
     bar.grid(row=0, column=0, columnspan=2, sticky="ew")
@@ -121,7 +129,11 @@ def build_top_bar(
 
 
 def build_footer(root: tk.Misc, *, theme: ThemeBundle) -> tuple[tk.Label, tk.Label]:
-    """Build the persistent breadcrumb/service-status footer."""
+    """! @brief Build and grid the persistent breadcrumb and service-status footer.
+    @param root Tk parent for the footer.
+    @param theme Footer palette and label styles.
+    @return Breadcrumb and status labels that the shell updates after construction.
+    """
     ui = theme.ui
     footer = tk.Frame(root, bg=ui.surface_alt, height=FOOTER_HEIGHT)
     footer.grid(row=3, column=0, columnspan=2, sticky="ew")
@@ -161,3 +173,67 @@ def _build_logo_mark(parent: tk.Misc, theme: ThemeBundle) -> None:
     logo.create_line(3, 26, 29, 26, fill=ui.accent_danger, width=4)
     logo.create_line(29, 26, 16, 3, fill=ui.accent_success, width=4)
     logo.create_line(16, 9, 16, 21, fill=ui.text_muted, width=2, dash=(3, 3))
+
+
+def build_settings_button(
+    root: tk.Misc, *, current_theme: Callable[[], ThemeBundle], on_settings: Callable[[], None]
+) -> tk.Canvas:
+    """! @brief Build the focusable settings gear and bind pointer and keyboard activation.
+    @param root Shell window that owns the control.
+    @param current_theme Supplies the palette used during construction and hover events.
+    @param on_settings Callback invoked when the user activates the gear.
+    @return Canvas containing the updated gear.
+    """
+    ui = current_theme().ui
+    settings_space = tk.Frame(root, bg=ui.background)
+    settings_space.place(relx=1.0, rely=1.0, x=-SHELL_PAD_X, anchor="se", width=78, height=74)
+    button = tk.Canvas(
+        settings_space,
+        bg=ui.background,
+        bd=0,
+        highlightthickness=0,
+        cursor="hand2",
+        takefocus=True,
+    )
+    button.place(
+        relx=0.5,
+        rely=0.5,
+        anchor="center",
+        width=64,
+        height=64,
+    )
+    # Draw the gear around its geometric center; font glyphs carry uneven
+    # baseline padding even when their button is centered.
+    points: list[float] = []
+    for tooth in range(12):
+        for fraction, radius in ((0.0, 15), (0.2, 19), (0.6, 19), (0.8, 15)):
+            angle = (tooth + fraction) * math.tau / 12
+            points.extend((32 + radius * math.cos(angle), 32 + radius * math.sin(angle)))
+    button.create_polygon(
+        *points,
+        fill=ui.text_muted,
+        outline="",
+        tags="gear",
+    )
+    button.create_oval(
+        23,
+        23,
+        41,
+        41,
+        fill=ui.background,
+        outline="",
+    )
+    button.bind(
+        "<Enter>",
+        lambda _event: button.itemconfigure("gear", fill=current_theme().ui.accent_primary),
+    )
+    button.bind(
+        "<Leave>",
+        lambda _event: button.itemconfigure("gear", fill=current_theme().ui.text_muted),
+    )
+    button.bind("<Button-1>", lambda _event: on_settings())
+    button.bind("<Return>", lambda _event: on_settings())
+    button.bind("<space>", lambda _event: on_settings())
+    settings_space.lift()
+    tk.Misc.lift(button)
+    return button

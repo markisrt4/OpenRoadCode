@@ -1,4 +1,4 @@
-"""Alternative-map lifecycle, request routing, and stale completion tests."""
+"""! @brief Alternative-map lifecycle, request routing, and stale completion tests."""
 
 import threading
 import unittest
@@ -11,7 +11,12 @@ from ui.navigation.map_platform_if import MapPlatform
 
 
 class NavigationMapRuntimeTest(unittest.TestCase):
+    """! @brief Exercise navigation map runtime with isolated dependencies."""
+
     def setUp(self):
+        """! @brief Initialize fresh test dependencies before each case.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         self.native = Mock()
         self.requests = Mock(spec=MapRequestHandlerIf)
         self.earth = Mock()
@@ -46,13 +51,22 @@ class NavigationMapRuntimeTest(unittest.TestCase):
         self.runtime.launch(100)
 
     def flush(self):
+        """! @brief Drain pending UI work so the test can observe deferred changes.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         self.runtime._worker.submit(lambda: None).result(timeout=3)
 
     def select_earth(self):
+        """! @brief Select the Earth platform in the test runtime.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         self.runtime.request_platform(MapPlatform.EARTH)
         self.flush()
 
     def test_switches_back_and_recreates_browser_before_loading_earth(self):
+        """! @brief Recreate the browser when returning from the native map to Earth.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         self.select_earth()
         self.assertEqual(MapPlatform.EARTH, self.runtime.state.active)
         self.embedder.embed.assert_called_once_with(0, 100, 800, 400, window_class="earth")
@@ -65,6 +79,9 @@ class NavigationMapRuntimeTest(unittest.TestCase):
         self.earth.show.assert_not_called()
 
     def test_manual_camera_requests_route_to_active_platform(self):
+        """! @brief Verify that manual camera requests route to active platform.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         self.runtime.requests.request_zoom(17.5)
         self.flush()
         self.controller.request_zoom.assert_not_called()
@@ -77,6 +94,9 @@ class NavigationMapRuntimeTest(unittest.TestCase):
         self.requests.request_pan_screen.assert_called_once_with(100, -50)
 
     def test_embedding_failure_returns_to_native_map(self):
+        """! @brief Verify that embedding failure returns to native map.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         self.embedder.embed.side_effect = RuntimeError("no X11 window")
         self.select_earth()
         self.assertEqual(MapPlatform.MAPLIBRE, self.runtime.state.active)
@@ -84,6 +104,9 @@ class NavigationMapRuntimeTest(unittest.TestCase):
         self.native.launch.assert_called_with(100)
 
     def test_switch_during_startup_does_not_embed_stale_browser(self):
+        """! @brief Verify that switch during startup does not embed stale browser.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         entered, release = threading.Event(), threading.Event()
 
         def launch(display):
@@ -101,6 +124,9 @@ class NavigationMapRuntimeTest(unittest.TestCase):
         self.assertEqual(MapPlatform.MAPLIBRE, self.runtime.state.active)
 
     def test_hide_closes_before_transient_host_can_be_destroyed(self):
+        """! @brief Verify that hide closes before transient host can be destroyed.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         self.select_earth()
         self.runtime.stop()
         self.embedder.detach.assert_not_called()
@@ -112,6 +138,9 @@ class NavigationMapRuntimeTest(unittest.TestCase):
         self.assertEqual(self.embedder.embed.call_args.args[1], 200)
 
     def test_close_rejects_pending_and_future_work(self):
+        """! @brief Verify that close rejects pending and future work.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         self.select_earth()
         self.runtime.close()
         calls = self.earth.mock_calls[:]
@@ -122,6 +151,9 @@ class NavigationMapRuntimeTest(unittest.TestCase):
         self.controller.close.assert_called_once()
 
     def test_offline_rejects_earth_without_stopping_native_map(self):
+        """! @brief Verify that offline rejects earth without stopping native map.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         self.runtime._online_allowed = lambda: False
         self.runtime.request_platform(MapPlatform.EARTH)
         self.flush()
@@ -129,6 +161,9 @@ class NavigationMapRuntimeTest(unittest.TestCase):
         self.assertEqual(MapPlatform.MAPLIBRE, self.runtime.state.active)
 
     def test_browser_exit_restores_native_map(self):
+        """! @brief Verify that browser exit restores native map.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         self.select_earth()
         self.earth.is_running.return_value = False
         self.runtime._worker.submit(self.runtime._tick, self.runtime._generation).result(3)
@@ -136,6 +171,9 @@ class NavigationMapRuntimeTest(unittest.TestCase):
         self.assertIn("exited", self.runtime.state.status)
 
     def test_gps_ticks_do_not_reconfigure_unchanged_surface(self):
+        """! @brief Verify that GPS ticks do not reconfigure unchanged surface.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         self.select_earth()
         for _ in range(3):
             self.runtime._worker.submit(self.runtime._tick, self.runtime._generation).result(3)
@@ -146,6 +184,9 @@ class NavigationMapRuntimeTest(unittest.TestCase):
         self.embedder.resize.assert_called_once_with(640, 360)
 
     def test_reembedding_applies_size_even_if_previous_host_had_same_size(self):
+        """! @brief Verify that reembedding applies size even if previous host had same size.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         self.select_earth()
         self.runtime.stop()
         self.runtime.launch(200)
@@ -154,6 +195,9 @@ class NavigationMapRuntimeTest(unittest.TestCase):
         self.embedder.embed.assert_called_with(0, 200, 800, 400, window_class="earth")
 
     def test_page_navigation_occurs_only_after_embedding(self):
+        """! @brief Verify that page navigation occurs only after embedding.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         calls = Mock()
         calls.attach_mock(self.embedder, "embedder")
         calls.attach_mock(self.runtime._devtools, "devtools")
@@ -167,6 +211,9 @@ class NavigationMapRuntimeTest(unittest.TestCase):
         )
 
     def test_navigation_failure_restores_maplibre_and_closes_browser(self):
+        """! @brief Verify that navigation failure restores maplibre and closes browser.
+        @param self Instance of NavigationMapRuntimeTest.
+        """
         self.runtime._devtools.command.return_value = {"errorText": "network error"}
         # Expire the retry window after one attempt.
         from unittest.mock import patch

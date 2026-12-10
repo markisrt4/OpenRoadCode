@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Presentation-state ownership for the integrated orcUi shell."""
+"""! @brief Presentation-state ownership for the integrated orcUi shell."""
 
 from __future__ import annotations
 
@@ -49,7 +49,7 @@ def _empty_engine_analysis() -> EngineAnalysis:
 
 @dataclass
 class OrcUiPresentationState:
-    """Hold the latest presented state independent of mounted Tk widgets."""
+    """! @brief Hold the latest presented state independent of mounted Tk widgets."""
 
     vehicle: VehiclePresentationState = field(default_factory=VehiclePresentationState)
     trip: TripPresentationState = field(default_factory=TripPresentationState)
@@ -98,73 +98,113 @@ class OrcUiPresentationState:
         self,
         observer: Callable[[VehiclePresentationState], None],
     ) -> None:
-        """Subscribe to future vehicle presentation updates."""
+        """! @brief Subscribe to future vehicle presentation updates.
+        @param self Instance of OrcUiPresentationState.
+        @param observer Callback receiving the published state.
+        """
         self._vehicle_observers.append(observer)
 
     def observe_trip(
         self,
         observer: Callable[[TripPresentationState], None],
     ) -> None:
-        """Subscribe to future trip presentation updates."""
+        """! @brief Subscribe to future trip presentation updates.
+        @param self Instance of OrcUiPresentationState.
+        @param observer Callback receiving the published state.
+        """
         self._trip_observers.append(observer)
 
     def observe_position(
         self,
         observer: Callable[[PositionPresentationState], None],
     ) -> None:
-        """Subscribe to future position presentation updates."""
+        """! @brief Subscribe to future position presentation updates.
+        @param self Instance of OrcUiPresentationState.
+        @param observer Callback receiving the published state.
+        """
         self._position_observers.append(observer)
 
     def observe_attitude(
         self,
         observer: Callable[[AttitudePresentationState], None],
     ) -> None:
-        """Subscribe to future attitude presentation updates."""
+        """! @brief Subscribe to future attitude presentation updates.
+        @param self Instance of OrcUiPresentationState.
+        @param observer Callback receiving the published state.
+        """
         self._attitude_observers.append(observer)
 
     def observe_weather_alert(
         self,
         observer: Callable[[WeatherAlertUiEvent | None], None],
     ) -> None:
-        """Subscribe to future shell-level Weather alert changes."""
+        """! @brief Subscribe to future shell-level Weather alert changes.
+        @param self Instance of OrcUiPresentationState.
+        @param observer Callback receiving the published state.
+        """
         self._weather_alert_observers.append(observer)
 
     def observe_route_guidance(
         self,
         observer: Callable[[RouteGuidanceStateMessage], None],
     ) -> None:
-        """Subscribe to future route-guidance presentation updates."""
+        """! @brief Subscribe to future route-guidance presentation updates.
+        @param self Instance of OrcUiPresentationState.
+        @param observer Callback receiving the published state.
+        """
         self._route_guidance_observers.append(observer)
 
     def observe_engine_analysis(
         self,
         observer: Callable[[EngineAnalysis], None],
     ) -> None:
-        """Subscribe to future engine-analysis presentation updates."""
+        """! @brief Subscribe to future engine-analysis presentation updates.
+        @param self Instance of OrcUiPresentationState.
+        @param observer Callback receiving the published state.
+        """
         self._engine_analysis_observers.append(observer)
 
     def apply_vehicle(self, state: VehiclePresentationState) -> None:
+        """! @brief Retain current vehicle presentation and notify a snapshot of observers.
+        @param self Instance of OrcUiPresentationState.
+        @param state Immutable vehicle telemetry already prepared for display.
+        """
         self.vehicle = state
         for observer in tuple(self._vehicle_observers):
             observer(state)
 
     def apply_trip(self, state: TripPresentationState) -> None:
+        """! @brief Retain current trip presentation and notify a snapshot of observers.
+        @param self Instance of OrcUiPresentationState.
+        @param state Immutable trip telemetry already prepared for display.
+        """
         self.trip = state
         for observer in tuple(self._trip_observers):
             observer(state)
 
     def apply_position(self, state: PositionPresentationState) -> None:
+        """! @brief Retain current position presentation and notify a snapshot of observers.
+        @param self Instance of OrcUiPresentationState.
+        @param state Immutable position telemetry already prepared for display.
+        """
         self.position = state
         for observer in tuple(self._position_observers):
             observer(state)
 
     def apply_attitude(self, state: AttitudePresentationState) -> None:
+        """! @brief Retain current attitude presentation and notify a snapshot of observers.
+        @param self Instance of OrcUiPresentationState.
+        @param state Immutable orientation telemetry already prepared for display.
+        """
         self.attitude = state
         for observer in tuple(self._attitude_observers):
             observer(state)
 
     def apply_weather_alert(self, event: WeatherAlertUiEvent) -> None:
-        """Apply correlated Weather alert lifecycle semantics."""
+        """! @brief Apply correlated Weather alert lifecycle semantics.
+        @param self Instance of OrcUiPresentationState.
+        @param event Event delivered to this handler.
+        """
         if event.operation == "active":
             self.weather_alert = event
         elif (
@@ -179,11 +219,19 @@ class OrcUiPresentationState:
             observer(self.weather_alert)
 
     def apply_route_guidance(self, state: RouteGuidanceStateMessage) -> None:
+        """! @brief Retain current guidance presentation and notify a snapshot of observers.
+        @param self Instance of OrcUiPresentationState.
+        @param state Current RouteGuidanceStateMessage snapshot.
+        """
         self.route_guidance = state
         for observer in tuple(self._route_guidance_observers):
             observer(state)
 
     def apply_engine_analysis(self, analysis: EngineAnalysis) -> None:
+        """! @brief Retain current engine analysis and notify a snapshot of observers.
+        @param self Instance of OrcUiPresentationState.
+        @param analysis Engine analysis snapshot with diagnostics and visual state.
+        """
         self.engine_analysis = analysis
         for observer in tuple(self._engine_analysis_observers):
             observer(analysis)

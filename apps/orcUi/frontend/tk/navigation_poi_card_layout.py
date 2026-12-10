@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""Build the selected POI card using the navigation panel's supplied toolkit."""
+"""! @brief Build the selected POI card using the navigation panel's supplied toolkit."""
 
 from ui.navigation.poi_models import PoiAction, PoiActionKind
 
@@ -15,7 +15,11 @@ from .poi_card_header import PoiCardHeader
 
 
 def build_poi_card(panel, poi, tk) -> None:
-    """Show selected business information above the native map window."""
+    """! @brief Show selected business information above the native map window.
+    @param panel ORC panel whose presentation is being composed or updated.
+    @param poi Selected place and the metadata used to build its actions.
+    @param tk Tk toolkit implementation used to construct the card widgets.
+    """
     ui = panel._theme_bundle.ui
     if panel._poi_card is not None and panel._poi_card.winfo_exists():
         panel._poi_card.destroy()

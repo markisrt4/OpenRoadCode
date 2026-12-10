@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""orcUi radio panel hosting and controlling external radio presentations."""
+"""! @brief orcUi radio panel hosting and controlling external radio presentations."""
 
 from __future__ import annotations
 
@@ -33,7 +33,9 @@ RADIO_GROUPS = tuple(name for name, _ in MAIN_GROUPS)
 
 
 def receiver_sidebar_width(panel_width: int) -> int:
-    """Reserve room for the FFT while scaling the controls on smaller windows."""
+    """! @brief Reserve room for the FFT while scaling the controls on smaller windows.
+    @param panel_width Current radio panel width in pixels. @return Receiver sidebar width in pixels.
+    """
     return max(240, min(320, panel_width // 4))
 
 
@@ -45,7 +47,7 @@ class RadioPanel(
     RadioGroupMenuMixin,
     RadioDisplayControlsMixin,
 ):
-    """Automotive controls for native RF and embedded ADS-B views."""
+    """! @brief Automotive controls for native RF and embedded ADS-B views."""
 
     def __init__(
         self,
@@ -57,6 +59,13 @@ class RadioPanel(
         visualization: RadioVisualizationConfig | None = None,
         fm_only: bool = False,
     ) -> None:
+        """! @brief Build radio presentation and bind its session. @param self View.
+        @param parent Tk widget that owns the radio panel.
+        @param session Request session used by the owning view. @param theme Current UI theme used for rendering.
+        @param native_sdrforge Native libSDRForge presentation and receiver control binding.
+        @param visualization Presentation policy for the receiver's spectrum and display
+            controls. @param fm_only Whether to restrict the radio view to FM presentation.
+        """
         self._theme = theme
         self._driving_radio = native_sdrforge
         self._fm_only = fm_only
@@ -108,6 +117,9 @@ class RadioPanel(
             self._sdrforge_after_id = self.after(100, self._poll_sdrforge_spectrum)
 
     def set_spectrum_presentation(self, snapshot: SpectrumPresentation) -> None:
+        """! @brief Present an immutable spectrum snapshot. @param self View.
+        @param snapshot Validated spectrum display values.
+        """
         if self._sdrforge_view is not None:
             self._sdrforge_view.set_spectrum(
                 snapshot.bins,
@@ -117,6 +129,7 @@ class RadioPanel(
             )
 
     def destroy(self) -> None:
+        """! @brief Cancel pending receiver and telemetry sampling and destroy the panel. @param self View."""
         if self._sdrforge_after_id is not None:
             self.after_cancel(self._sdrforge_after_id)
             self._sdrforge_after_id = None
@@ -130,7 +143,7 @@ class RadioPanel(
         super().destroy()
 
     def set_theme_bundle(self, theme: ThemeBundle) -> None:
-        """Repaint ORC radio chrome without disturbing the embedded X11 window."""
+        """! @brief Repaint radio chrome around X11. @param self View. @param theme New palette and assets."""
         self._theme = theme
         ui = theme.ui
         self.configure(bg=ui.background)
@@ -265,11 +278,12 @@ class RadioPanel(
         )
 
     def launch(self) -> None:
-        """Request RF startup without accessing a launcher from Tk."""
+        """! @brief Request RF startup without accessing a launcher from Tk. @param self View."""
         if self._sdrforge_view is None:
             self._session.request(RadioRequest(RadioAction.LAUNCH, host=self._native_host()))
 
     def show_adsb(self) -> None:
+        """! @brief Show the aircraft tracking action and native map path. @param self View."""
         self._show_adsb()
 
     def _show_adsb(self) -> None:
@@ -289,9 +303,14 @@ class RadioPanel(
 
     @property
     def active_group(self) -> str:
+        """! @brief Return the current radio display group. @param self View. @return The current radio display group."""
         return self._active_group
 
     def select_group(self, name: str) -> None:
+        """! @brief Switch the radio presentation to a registered group. @param self View.
+        @param name Identifier of the configured radio group.
+        @exception ValueError No radio group with that identifier exists.
+        """
         if name not in RADIO_GROUPS:
             raise ValueError(f"Unknown radio group: {name}")
         self._active_group = name
@@ -320,6 +339,10 @@ class RadioPanel(
                 self._pending_group = None
 
     def set_station(self, label: str, frequency_hz: int, mode_name: str | None = None) -> None:
+        """! @brief Update the visible station label and mode suffix. @param self View.
+        @param label Human-readable label used in the UI. @param frequency_hz Tuned frequency in hertz.
+        @param mode_name Optional mode name appended to the visible station label.
+        """
         self._station_label.configure(text=label)
         suffix = f"   {mode_name}" if mode_name else ""
         self._frequency_label.configure(
@@ -327,12 +350,16 @@ class RadioPanel(
         )
 
     def deactivate(self) -> None:
+        """! @brief Deactivate the radio session and cancel queued presentation updates. @param self View."""
         self._session.deactivate()
         if self._telemetry_after_id is not None:
             self.after_cancel(self._telemetry_after_id)
             self._telemetry_after_id = None
 
     def detach_native_client(self, parent_window_id: int) -> None:
+        """! @brief Deactivate the session before detaching native radio presentation. @param self View.
+        @param parent_window_id Native window identifier of the embedding parent.
+        """
         self.deactivate()
 
     def _toggle_receiver_power(self) -> None:
@@ -358,7 +385,7 @@ class RadioPanel(
         self._session.request(RadioRequest(action))
 
     def auto_range_spectrum(self) -> None:
-        """Reset native spectrum scaling locally."""
+        """! @brief Reset native spectrum scaling locally. @param self View."""
         if self._sdrforge_view is not None:
             self._sdrforge_view.auto_range()
 
@@ -460,22 +487,3 @@ class RadioPanel(
         max_page = max(0, (len(profile.presets) - 1) // self._preset_page_size)
         self._preset_page = max(0, min(max_page, self._preset_page + delta))
         self._render_favorites(self._state)
-
-    def _schedule_telemetry_refresh(self) -> None:
-        self._session.request(RadioRequest(RadioAction.REFRESH))
-        self._telemetry_after_id = self.after(500, self._schedule_telemetry_refresh)
-
-    def _on_host_resize(self, event: tk.Event[tk.Misc]) -> None:
-        if self._sdrforge_view is not None:
-            return
-        self._session.request(
-            RadioRequest(
-                RadioAction.RESIZE,
-                host=RadioHost(
-                    int(self._host.winfo_id()),
-                    int(self.winfo_toplevel().winfo_id()),
-                    max(1, event.width),
-                    max(1, event.height),
-                ),
-            )
-        )

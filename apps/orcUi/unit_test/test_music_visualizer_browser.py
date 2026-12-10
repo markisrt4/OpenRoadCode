@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
-"""Exercise the actual embedded host HTTP and capture lifecycle."""
+"""! @brief Exercise the actual embedded host HTTP and capture lifecycle."""
 
 import json
 from unittest.mock import Mock
@@ -14,6 +14,7 @@ from controllers.audio.music_analysis.music_analysis_session import (
 
 
 def test_host_serves_shared_webgl_and_releases_audio_with_browser():
+    """! @brief Verify that host serves shared webgl and releases audio with browser."""
     capture = PushAudioCapture()
     session = MusicAnalysisSession({"browser": lambda: capture})
     browser = Mock()

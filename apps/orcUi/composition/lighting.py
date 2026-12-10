@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Bind the shared lighting screen to the ORC UI shell."""
+"""! @brief Bind the shared lighting screen to the ORC UI shell."""
 
 import os
 from collections.abc import Callable
@@ -16,7 +16,10 @@ from frontends.tk.lighting import LightingScreen
 
 
 def configure_lighting(app: OrcUiApp) -> Callable[[], None]:
-    """Register the Lighting destination and return its resource cleanup."""
+    """! @brief Register the Lighting destination and return its resource cleanup.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    @return Its resource cleanup.
+    """
     with ResourceCleanup() as startup:
         controller = create_lighting_controller(
             project_root=Path(__file__).resolve().parents[3],

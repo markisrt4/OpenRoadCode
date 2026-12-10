@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Portable canvas-drawn icon controls for Tk frontends."""
+"""! @brief Portable canvas-drawn icon controls for Tk frontends."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from ui.ui_widget import UiWidget
 
 
 class CanvasIconButton(tk.Canvas, UiWidget):
-    """Small icon-only control that does not depend on Unicode glyph support."""
+    """! @brief Small icon-only control that does not depend on Unicode glyph support."""
 
     def __init__(
         self,
@@ -25,6 +25,15 @@ class CanvasIconButton(tk.Canvas, UiWidget):
         width: int = 40,
         height: int = 34,
     ) -> None:
+        """! @brief Create the themed canvas and bind its icon and action.
+        @param self Instance of CanvasIconButton.
+        @param parent Tk widget that owns the new child.
+        @param theme Current UI theme used for rendering.
+        @param icon Image or semantic icon to present in the control.
+        @param command Callback invoked when the control is activated.
+        @param width Available width in pixels.
+        @param height Available height in pixels.
+        """
         self._theme = theme
         self._icon = icon
         self._command = command

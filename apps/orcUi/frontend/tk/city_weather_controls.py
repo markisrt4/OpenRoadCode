@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Touch-friendly city weather selection and independent playback."""
+"""! @brief Touch-friendly city weather selection and independent playback."""
 
 import tkinter as tk
 from functools import partial
@@ -14,7 +14,7 @@ from ui.weather.weather_overlay_state import CityWeatherOverlayState
 
 
 class CityWeatherControls(UiWidget):
-    """Render city snapshots and emit explicit, toolkit-independent requests."""
+    """! @brief Render city snapshots and emit explicit, toolkit-independent requests."""
 
     def __init__(
         self,
@@ -25,6 +25,14 @@ class CityWeatherControls(UiWidget):
         *,
         compact=False,
     ):
+        """! @brief Bind weather request and presentation state to compact or full controls.
+        @param self Instance of CityWeatherControls.
+        @param parent Tk widget that owns the new child.
+        @param handler Semantic request handler, or None where unbinding is supported.
+        @param state Current CityWeatherOverlayState snapshot.
+        @param ui Current Tk presentation colors.
+        @param compact Whether to build the compact presentation layout.
+        """
         self._handler, self._state, self._ui = handler, state, ui
         self._compact = compact
         self._updating = False
@@ -138,7 +146,10 @@ class CityWeatherControls(UiWidget):
             self._handler.request_city_selection(self._state.kind, self._state.period, hours)
 
     def set_state(self, state: CityWeatherOverlayState):
-        """Synchronize selected buttons and slider without emitting requests."""
+        """! @brief Synchronize selected buttons and slider without emitting requests.
+        @param self Instance of CityWeatherControls.
+        @param state Current CityWeatherOverlayState snapshot.
+        """
         if self._handler is None:
             return
         self._updating = True
@@ -168,6 +179,8 @@ class CityWeatherControls(UiWidget):
             self._updating = False
 
     def close(self):
-        """Retire actions before the popup's widgets are destroyed."""
+        """! @brief Retire actions before the popup's widgets are destroyed.
+        @param self Instance of CityWeatherControls.
+        """
         self._handler = None
         self._hours = None

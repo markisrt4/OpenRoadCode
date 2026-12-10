@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Compose shared application lifecycle policy for orcUi."""
+"""! @brief Compose shared application lifecycle policy for orcUi."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ TERMUX_APPLICATIONS_CONFIG_PATH = PROJECT_ROOT / "config" / "applications.termux
 
 @dataclass(frozen=True, slots=True)
 class OrcUiApplicationRuntime:
-    """Managed application services composed for the ORC frontend."""
+    """! @brief Managed application services composed for the ORC frontend."""
 
     manager: AppRuntimeManager
     radio: NativeRadioApplicationService
@@ -39,12 +39,16 @@ class OrcUiApplicationRuntime:
     _closed: bool = field(default=False, init=False)
 
     def start_background_apps(self) -> None:
-        """Apply configured external-app policy and start shared media work."""
+        """! @brief Apply configured external-app policy and start shared media work.
+        @param self Instance of OrcUiApplicationRuntime.
+        """
         self.manager.start_background_apps(_report_background_status)
         self.media.start()
 
     def close(self) -> None:
-        """Close feature services before terminating managed applications."""
+        """! @brief Close feature services before terminating managed applications.
+        @param self Instance of OrcUiApplicationRuntime.
+        """
         if self._closed:
             return
         object.__setattr__(self, "_closed", True)
@@ -54,7 +58,9 @@ class OrcUiApplicationRuntime:
 
 
 def create_orc_ui_application_runtime() -> OrcUiApplicationRuntime:
-    """Load platform application policy and compose ORC application services."""
+    """! @brief Load platform application policy and compose ORC application services.
+    @return Runtime owning shared application, media, and Spotify resources.
+    """
     with ResourceCleanup() as cleanup:
         config = ApplicationsConfigParser(_applications_config_path()).load()
         fallback_display = os.environ.get("DISPLAY", ":1" if _is_termux() else ":0")

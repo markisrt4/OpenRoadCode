@@ -1,4 +1,4 @@
-"""Serialize optional embedded Cesium exploration and native-map fallback."""
+"""! @brief Serialize optional embedded Cesium exploration and native-map fallback."""
 
 import logging
 import math
@@ -21,9 +21,14 @@ _PLATFORMS = (MapPlatform.MAPLIBRE, MapPlatform.CESIUM)
 
 
 class CesiumMapRuntime(MapMarkerSelectionSourceIf):
-    """Composition-owned lifecycle adapter; no browser access from widgets."""
+    """! @brief Composition-owned lifecycle adapter; no browser access from widgets."""
 
     def __init__(self, native, viewer, *, initial_view=None):
+        """! @brief Initialize renderer selection, cached overlays, and lifecycle synchronization. @param self Instance.
+        @param native Native map runtime that owns the fallback renderer.
+        @param viewer Embedded Cesium viewer used for the Earth platform.
+        @param initial_view Initial Earth camera to use before a place is selected.
+        """
         self._native, self._viewer = native, viewer
         self._platforms = (
             (MapPlatform.MAPLIBRE,) if os.environ.get("ORC_NO_OPENGL") == "1" else _PLATFORMS
@@ -64,17 +69,26 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
 
     @property
     def state(self):
+        """! @brief Read the immutable map platform state under the lifecycle lock. @param self Instance."""
         with self._lock:
             return self._state
 
     def set_theme(self, mode):
+        """! @brief Select map appearance. @param self Instance. @param mode Requested theme mode."""
         self._native.set_theme(mode)
 
     def resize(self, width, height, owner_window_id):
+        """! @brief Cache the host dimensions for the next Earth viewer resize. @param self Runtime.
+        @param width Host width in pixels. @param height Host height in pixels.
+        @param owner_window_id Compatibility host identifier; this runtime does not use it.
+        """
         with self._lock:
             self._size = (max(1, width), max(1, height))
 
     def launch(self, parent_window_id):
+        """! @brief Attach the host window and start the currently requested platform. @param self Instance.
+        @param parent_window_id Native window identifier of the embedding parent.
+        """
         with self._lock:
             if self._closed:
                 return
@@ -92,6 +106,11 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             self.request_platform(platform)
 
     def request_explore(self, state):
+        """! @brief Record a new destination camera and request the Earth platform. @param self Instance.
+        @param state Destination camera, including geographic target and offset.
+        @exception TypeError The state is not a CesiumViewerState.
+        @exception RuntimeError No navigation host is attached or Earth rendering is disabled.
+        """
         if not isinstance(state, CesiumViewerState):
             raise TypeError("3D exploration requires CesiumViewerState")
         with self._lock:
@@ -104,6 +123,7 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             self.request_platform(MapPlatform.CESIUM)
 
     def request_platform(self, platform):
+        """! @brief Request another map platform. @param self Instance. @param platform Desired map platform."""
         platform = MapPlatform(platform)
         if platform not in _PLATFORMS:
             raise ValueError("This prototype supports MapLibre and the local 3D map")
@@ -127,12 +147,16 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             self._worker.submit(self._select, platform, generation)
 
     def request_retry(self):
+        """! @brief Retry the current map operation. @param self Instance."""
         self.request_platform(self.state.requested)
 
     def request_chase(self):
-        """Live vehicle-follow is outside this destination-exploration prototype."""
+        """! @brief Live vehicle-follow is outside this destination-exploration prototype. @param self Instance."""
 
     def request_camera(self, action):
+        """! @brief Apply a relative camera action to the active exploration surface. @param self Instance.
+        @param action Relative camera movement or view adjustment.
+        """
         action = ExplorationCameraAction(action)
         with self._lock:
             if self._closed or self._state.busy or self._state.active is not MapPlatform.CESIUM:
@@ -145,7 +169,10 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             self._worker.submit(self._camera, action, self._generation)
 
     def update_position(self, position):
-        """Receive a live SI fix from composition without transport or GUI access."""
+        """! @brief Receive a live SI fix from composition without transport or GUI access.
+        @param self Instance of CesiumMapRuntime.
+        @param position Latest geographic position fix in normalized SI coordinates.
+        """
         if position is not None and (
             not isinstance(position, GeoPoint)
             or not math.isfinite(position.latitude_rad)
@@ -162,7 +189,10 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             self._position_revision += 1
 
     def update_poi_overlay(self, state):
-        """Cache one semantic marker snapshot and update the active 3D renderer."""
+        """! @brief Cache one semantic marker snapshot and update the active 3D renderer.
+        @param self Instance of CesiumMapRuntime.
+        @param state Complete marker snapshot to replace the current Earth overlay.
+        """
         if not isinstance(state, PoiOverlayState):
             raise TypeError("3D POI overlay requires PoiOverlayState")
         with self._lock:
@@ -175,12 +205,15 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             self._worker.submit(self._send_poi_overlay, generation)
 
     def poll_selected_marker_id(self):
-        """Consume a semantic selection reported by the active 3D renderer."""
+        """! @brief Consume a semantic selection reported by the active 3D renderer. @param self Instance."""
         with self._lock:
             return self._poi_selections.popleft() if self._poi_selections else None
 
     def update_route_overlay(self, state):
-        """Cache one semantic route snapshot and update the active 3D renderer."""
+        """! @brief Cache one semantic route snapshot and update the active 3D renderer.
+        @param self Instance of CesiumMapRuntime.
+        @param state Complete route geometry snapshot to replace the current Earth overlay.
+        """
         if not isinstance(state, RouteOverlayState):
             raise TypeError("3D route overlay requires RouteOverlayState")
         with self._lock:
@@ -221,6 +254,7 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
                         self._state = replace(self._state, status=f"3D POIs unavailable: {error}")
 
     def request_follow(self, enabled):
+        """! @brief Set vehicle follow. @param self Runtime. @param enabled True to follow the latest fix."""
         if type(enabled) is not bool:
             raise TypeError("Follow enabled must be a boolean")
         with self._lock:
@@ -270,6 +304,10 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
                     self._state = replace(self._state, status=f"3D camera unavailable: {error}")
 
     def request_layer(self, action):
+        """! @brief Toggle an available layer, or cycle its terrain height multiplier.
+        @param self Instance of CesiumMapRuntime.
+        @param action Layer visibility toggle or terrain height cycle.
+        """
         action = MapLayerAction(action)
         with self._lock:
             if self._closed or self._state.busy or self._state.active is not MapPlatform.CESIUM:
@@ -434,6 +472,7 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
                 self._fallback(generation, f"3D map unavailable: {error}")
 
     def stop(self):
+        """! @brief Invalidate queued work and detach the host and both renderers. @param self Instance."""
         with self._lock:
             if self._closed:
                 return
@@ -447,6 +486,7 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             self._native.stop()
 
     def close(self):
+        """! @brief Stop rendering and shut down the runtime worker. @param self Instance."""
         with self._lock:
             if self._closed:
                 return

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
-"""One rail destination restores the selected map through injected requests."""
+"""! @brief One rail destination restores the selected map through injected requests."""
 
 import os
 import tkinter as tk
@@ -16,6 +16,9 @@ from ui.theme import ThemeMode
 
 
 def test_nav_rail_restores_last_selected_view_without_intercepting_explicit_map_requests():
+    """! @brief Verify that nav rail restores last selected view without intercepting explicit map
+    requests.
+    """
     map_view, waze = Mock(), Mock()
     selection = NavigationViewController(open_map=map_view, open_waze=waze)
     app = OrcUiApp.__new__(OrcUiApp)
@@ -35,6 +38,7 @@ def test_nav_rail_restores_last_selected_view_without_intercepting_explicit_map_
 
 @pytest.mark.skipif(not os.environ.get("DISPLAY"), reason="real rail geometry needs X11")
 def test_rail_has_one_full_navigation_tile_and_one_icon():
+    """! @brief Verify that rail has one full navigation tile and one icon."""
     root = tk.Tk()
     root.geometry("110x700")
     items = ["HOME", "NAVIGATION", "RADIO", "VEHICLE", "WEATHER", "VISION", "MEDIA", "GAMES"]

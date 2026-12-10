@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Compose the dashboard calendar and own its visible panel lifecycle."""
+"""! @brief Compose the dashboard calendar and own its visible panel lifecycle."""
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, tzinfo
@@ -42,7 +42,7 @@ def _local_zone() -> tzinfo:
 
 @dataclass(frozen=True)
 class CalendarConfiguration:
-    """Shared configuration for all calendar consumers."""
+    """! @brief Shared configuration for all calendar consumers."""
 
     cache_path: Path = field(
         default_factory=lambda: Path.home() / ".local/share/openroadcode/calendar/events.sqlite3"
@@ -57,11 +57,18 @@ class CalendarConfiguration:
     zone: tzinfo = field(default_factory=_local_zone)
 
     def multi_account(self) -> MultiAccountPresentation:
+        """! @brief Create presentation services for the configured account and cache paths.
+        @param self Instance of CalendarConfiguration.
+        @return Presentation service for the configured account list and on-disk caches.
+        """
         return MultiAccountPresentation(
             self.accounts_path, self.accounts_path.parent / "calendar-accounts"
         )
 
     def health(self):
+        """! @brief Read cached provider health using current online policy.
+        @param self Instance of CalendarConfiguration.
+        """
         if self.accounts_path.exists():
             return self.multi_account().health(offline=not saved_online_mode())
         return calendar_health_view(
@@ -69,6 +76,9 @@ class CalendarConfiguration:
         )
 
     def selection(self):
+        """! @brief Select the account-aware or legacy calendar selection provider.
+        @param self Instance of CalendarConfiguration.
+        """
         if self.accounts_path.exists():
             return self.multi_account()
         return CalendarSelectionPresentation(
@@ -76,7 +86,12 @@ class CalendarConfiguration:
         )
 
     def coverage(self, day: date, days: int) -> frozenset[date]:
-        """Read cached coverage for the configured account and timezone."""
+        """! @brief Read cached coverage for the configured account and timezone.
+        @param self Instance of CalendarConfiguration.
+        @param day Starting calendar date for the requested coverage.
+        @param days Number of calendar days to inspect.
+        @return Cached coverage for the configured account and timezone.
+        """
         if self.accounts_path.exists():
             return self.multi_account().coverage(
                 CalendarEventCache(self.cache_path), self.zone, day, days
@@ -92,6 +107,10 @@ class CalendarConfiguration:
         )
 
     def query(self) -> CalendarQueryIf:
+        """! @brief Select the multi-account cache or legacy agenda provider.
+        @param self Instance of CalendarConfiguration.
+        @return An agenda controller using the account cache or legacy provider.
+        """
         if self.accounts_path.exists():
             return CalendarAgendaController(
                 MultiAccountCachedProvider(
@@ -110,6 +129,10 @@ class CalendarConfiguration:
 
 
 def configure_calendar(app, config: CalendarConfiguration | None = None):
+    """! @brief Compose the calendar view and its controller with shared configuration.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    @param config Configuration snapshot used by this composition.
+    """
     config = config or CalendarConfiguration()
 
     settings = AppSettingsStore()
@@ -138,12 +161,20 @@ def configure_calendar(app, config: CalendarConfiguration | None = None):
 
 
 class HomeCalendarFactory:
+    """! @brief Create calendar widgets that share one composition configuration."""
+
     def __init__(
         self,
         app,
         config: CalendarConfiguration | None = None,
         route_handler: RouteRequestHandlerIf | None = None,
     ):
+        """! @brief Retain the shell, route handler, and optional shared calendar policy.
+        @param self Instance of HomeCalendarFactory.
+        @param app Integrated ORC shell receiving the screen or runtime binding.
+        @param config Configuration snapshot used by this composition.
+        @param route_handler Sink for semantic route requests.
+        """
         self._route_handler = route_handler
         self._app = app
         config = config or CalendarConfiguration()
@@ -164,6 +195,11 @@ class HomeCalendarFactory:
         self.monitor: AppointmentMonitorIf = AppointmentMonitor(load)
 
     def __call__(self, parent):
+        """! @brief Build a calendar view for the supplied parent and attach its panel-owned
+            controller.
+        @param self Instance of HomeCalendarFactory.
+        @param parent Tk widget that owns the new child.
+        """
         return UpcomingPanel(
             parent,
             theme=theme_bundle(self._app.theme_mode),
@@ -178,4 +214,9 @@ def create_home_calendar_factory(
     config: CalendarConfiguration | None = None,
     route_handler: RouteRequestHandlerIf | None = None,
 ):
+    """! @brief Prepare the calendar factory used by Home and context views.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    @param config Configuration snapshot used by this composition.
+    @param route_handler Sink for semantic route requests.
+    """
     return HomeCalendarFactory(app, config, route_handler)

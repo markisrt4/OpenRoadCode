@@ -1,4 +1,4 @@
-"""Touch controls and play counts for a page of airplay chart entries."""
+"""! @brief Touch controls and play counts for a page of airplay chart entries."""
 
 import tkinter as tk
 from collections.abc import Callable, Sequence
@@ -41,6 +41,17 @@ def render_chart_rows(
     on_trend: Callable[[dict], None],
     on_stations: Callable[[dict], None],
 ) -> None:
+    """! @brief Replace Trending chart rows with the current page and bind row actions.
+    @param parent Tk widget that owns the new child.
+    @param theme Current UI theme used for rendering.
+    @param entries Ranked chart rows for the current page.
+    @param offset Starting rank offset for the current page.
+    @param selected Selection value used to highlight the active control or row.
+    @param artists Whether entries represent artists rather than tracks.
+    @param on_select Select the chart row associated with the touch control.
+    @param on_trend Request period comparison for the chart row.
+    @param on_stations Request the chart row breakdown by station.
+    """
     ui = theme.ui
     for child in parent.winfo_children():
         child.destroy()

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Built-in orcUi screen constructors."""
+"""! @brief Built-in orcUi screen constructors."""
 
 from __future__ import annotations
 
@@ -68,6 +68,35 @@ def build_navigation_screen(
     on_radar_speed: Callable[[float], None] | None = None,
     on_radar_source: Callable[[bool], None] | None = None,
 ) -> NavigationPanel:
+    """! @brief Build the navigation panel from its injected map and feature contracts.
+    @param parent Tk widget that owns the new child.
+    @param map_request_handler Sink for semantic map camera and gesture requests.
+    @param places_handler Sink that executes semantic place requests.
+    @param drawer_handler Sink for map controls drawer requests.
+    @param route_request_handler Sink for route start and cancellation requests.
+    @param route_simulation_handler Sink for route simulation controls.
+    @param on_back Callback invoked when the user requests back navigation.
+    @param theme Current UI theme used for rendering.
+    @param online_mode Application policy for enabling or disabling online operations.
+    @param tooltip_factory Factory creating tooltip request bindings for the active view.
+    @param map_platform Map platform state and request contract.
+    @param waze_handler Sink for Waze launch and destination requests.
+    @param experience_handler Sink for semantic navigation experience requests.
+    @param radar_enabled Whether radar overlay is enabled at construction.
+    @param radar_frame_time Timestamp associated with the displayed radar frame.
+    @param radar_palette Identifier of the radar overlay's current color palette.
+    @param on_radar_palette_changed Callback handling the radar palette changed request from the
+        map controls.
+    @param on_radar_toggle Callback handling the radar toggle request from the map controls.
+    @param on_radar_previous Callback handling the radar previous request from the map controls.
+    @param on_radar_next Callback handling the radar next request from the map controls.
+    @param on_radar_live Callback handling the radar live request from the map controls.
+    @param on_radar_play Callback handling the radar play request from the map controls.
+    @param on_radar_seek Callback handling the radar seek request from the map controls.
+    @param on_radar_speed Callback handling the radar speed request from the map controls.
+    @param on_radar_source Callback handling the radar source request from the map controls.
+    @return Navigation panel mounted under the supplied parent.
+    """
     screen = NavigationPanel(
         parent,
         map_request_handler=map_request_handler,
@@ -111,6 +140,18 @@ def build_vehicle_screen(
     vehicle_configuration: VehicleConfiguration,
     engine_analysis: EngineAnalysis,
 ) -> VehiclePanel:
+    """! @brief Build the vehicle panel and bind navigation and telemetry intent.
+    @param parent Tk widget that owns the new child.
+    @param on_back Callback invoked when the user requests back navigation.
+    @param on_view_changed Receive the newly selected vehicle page.
+    @param on_telemetry_profile Request the telemetry stream profile for the active vehicle view.
+    @param state Immutable vehicle telemetry already prepared for display.
+    @param trip_state Trip telemetry already transformed for presentation.
+    @param theme Current UI theme used for rendering.
+    @param vehicle_configuration Vehicle configuration used for presentation and units.
+    @param engine_analysis Current diagnostic and derived engine snapshot.
+    @return Vehicle panel configured for the current telemetry contract.
+    """
     screen = VehiclePanel(
         parent,
         on_back=on_back,
@@ -146,6 +187,28 @@ def build_settings_screen(
     on_performance_overlay_changed: Callable[[bool], None] | None = None,
     configure_spotify: Callable[[], None] | None = None,
 ) -> SettingsPanel:
+    """! @brief Build settings controls using the current units and available services.
+    @param parent Tk widget that owns the new child.
+    @param vehicle_configuration Vehicle configuration used for presentation and units.
+    @param on_vehicle_configuration_changed Callback invoked for the vehicle configuration
+        changed action or event.
+    @param unit_system Display unit system. Incoming normalized values remain in SI units.
+    @param on_unit_system_changed Persist a newly selected measurement display convention.
+    @param on_back Callback invoked when the user requests back navigation.
+    @param theme Current UI theme used for rendering.
+    @param host_location_handler Sink for location permission and recovery requests.
+    @param host_location_state Current host location permission and recovery state.
+    @param rf_hardware_config Settings contract for RF hardware parameters.
+    @param rf_visualization_settings Settings contract for RF visualization preferences.
+    @param receiver_settings Receiver settings request contract used by the settings view.
+    @param audio_settings Semantic audio settings contract when supported by the host.
+    @param performance_overlay_enabled Callback reporting whether the diagnostic overlay is
+        currently shown.
+    @param on_performance_overlay_changed Callback invoked for the performance overlay changed
+        action or event.
+    @param configure_spotify Optional callback opening Spotify account setup.
+    @return Settings panel created for the supplied parent and feature bindings.
+    """
     screen = SettingsPanel(
         parent,
         vehicle_configuration=vehicle_configuration,
@@ -170,6 +233,11 @@ def build_settings_screen(
 
 
 def build_placeholder(parent: tk.Misc, name: str, *, theme: ThemeBundle) -> None:
+    """! @brief Create the shell's placeholder content for a destination.
+    @param parent Tk widget that owns the new child.
+    @param name Identifier or label of the requested item.
+    @param theme Current UI theme used for rendering.
+    """
     ui = theme.ui
     frame = panel(parent, name, ui.accent_success, theme=theme)
     frame.pack(fill=tk.BOTH, expand=True)

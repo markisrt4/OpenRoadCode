@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
+"""! @brief Unit tests for rotary input."""
+
 import sys
 from unittest.mock import Mock, patch
 
@@ -12,6 +14,7 @@ from ui.ui_action import UiAction
 
 
 def test_rotary_events_reuse_semantic_actions_and_drop_delivery_after_close():
+    """! @brief Verify that rotary events reuse semantic actions and drop delivery after close."""
     first, second, volume, screen = Mock(), Mock(), Mock(), Mock()
     pending = []
     runtime = RotaryInput((first, second), pending.append, screen, volume)
@@ -55,6 +58,10 @@ def test_rotary_events_reuse_semantic_actions_and_drop_delivery_after_close():
     ],
 )
 def test_configured_encoders_share_i2c_and_keep_role_order(override, expected):
+    """! @brief Verify that configured encoders share i2c and keep role order.
+    @param override Explicit environment override supplied to feature selection.
+    @param expected Expected result for this parametrized input.
+    """
     board, driver = Mock(), Mock()
     config = RotaryEncoderConfig(
         devices=(
@@ -82,6 +89,7 @@ def test_configured_encoders_share_i2c_and_keep_role_order(override, expected):
 
 
 def test_rotary_input_is_opt_in_and_rejects_duplicate_addresses():
+    """! @brief Verify that rotary input is opt in and rejects duplicate addresses."""
     assert create_rotary_input(None, Mock(), Mock(), None, config=RotaryEncoderConfig()) is None
     with pytest.raises(ValueError, match="two distinct I²C addresses"):
         create_rotary_input("0x36,0x36", Mock(), Mock(), None)

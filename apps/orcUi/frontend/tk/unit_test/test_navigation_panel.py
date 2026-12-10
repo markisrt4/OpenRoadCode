@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Unit tests for ORC navigation panel camera and POI controls."""
+"""! @brief Unit tests for ORC navigation panel camera and POI controls."""
 
 import math
 import os
@@ -26,7 +26,7 @@ from ui.navigation.route_types import TravelMode
 
 @pytest.fixture(scope="module")
 def navigation_tk_root():
-    """Keep one Tcl/Tk interpreter for this module's display tests."""
+    """! @brief Keep one Tcl/Tk interpreter for this module's display tests."""
     root = tk.Tk()
     try:
         yield root
@@ -39,6 +39,11 @@ def navigation_tk_root():
 def test_first_views_click_allocates_drawer_and_controls_return_below_views(
     navigation_tk_root, width, height
 ):
+    """! @brief Verify that first views click allocates drawer and controls return below views.
+    @param navigation_tk_root Tk root supplied by the navigation test fixture.
+    @param width Test viewport width in pixels.
+    @param height Test viewport height in pixels.
+    """
     from apps.orcUi.theme_runtime import theme_bundle
     from controllers.navigation.map_controls_drawer_controller import MapControlsDrawerController
     from ui.navigation import MapRequestHandlerStub
@@ -144,6 +149,11 @@ def test_first_views_click_allocates_drawer_and_controls_return_below_views(
     "name,source", [("Home", "saved-destination"), ("Work", "saved-destination"), ("Panera", "osm")]
 )
 def test_destination_popup_has_visible_themed_waze_action(navigation_tk_root, name, source):
+    """! @brief Verify that destination popup has visible themed Waze action.
+    @param navigation_tk_root Tk root supplied by the navigation test fixture.
+    @param name Name of the platform configuration file loaded by the test.
+    @param source Selected visualizer or installer source under test.
+    """
     from apps.orcUi.frontend.tk.navigation_panel_layout import show_poi_card
     from apps.orcUi.theme_runtime import theme_bundle
     from ui.theme import ThemeMode
@@ -180,9 +190,12 @@ def test_destination_popup_has_visible_themed_waze_action(navigation_tk_root, na
 
 
 class NavigationPanelControlTest(unittest.TestCase):
-    """Verify semantic requests without requiring an X display."""
+    """! @brief Verify semantic requests without requiring an X display."""
 
     def test_waze_handoff_closes_popup_without_changing_orc_route(self):
+        """! @brief Verify that Waze handoff closes popup without changing ORC route.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._waze_handler = Mock()
         panel._route_active = True
@@ -195,6 +208,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         self.assertTrue(panel._route_active)
 
     def test_offline_waze_destination_request_is_ignored(self):
+        """! @brief Verify that offline Waze destination request is ignored.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._waze_handler = Mock()
         panel._online_mode = Mock(online=False)
@@ -244,6 +260,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         return panel
 
     def test_radar_toggle_preserves_camera_and_route_state(self) -> None:
+        """! @brief Verify that radar toggle preserves camera and route state.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._radar_enabled = False
         panel._on_radar_toggle = Mock()
@@ -261,6 +280,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         self.assertTrue(panel._route_active)
 
     def test_layout_builds_radar_alongside_poi_and_route_controls(self) -> None:
+        """! @brief Verify that layout builds radar alongside POI and route controls.
+        @param self Instance of NavigationPanelControlTest.
+        """
         from apps.orcUi.frontend.tk.navigation_panel_layout import build_navigation_panel
 
         panel = Mock()
@@ -289,6 +311,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         self.assertIsNotNone(panel._cancel_route_button)
 
     def test_zoom_preserves_follow_and_requests_zoom(self) -> None:
+        """! @brief Verify that zoom preserves follow and requests zoom.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._change_zoom(1.0)
         panel._zoom_text.set.assert_called_once_with("17.5")
@@ -297,6 +322,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._request_handler.request_zoom.assert_called_once_with(17.5)
 
     def test_toolbar_zoom_continues_from_native_double_click_camera(self) -> None:
+        """! @brief Verify that toolbar zoom continues from native double click camera.
+        @param self Instance of NavigationPanelControlTest.
+        """
         from ui.navigation.navigation_places_request_handler_if import NavigationCameraState
 
         panel = self._panel()
@@ -312,6 +340,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._places_handler.poll_camera_state.assert_called_once()
 
     def test_3d_view_tilts_and_zooms_current_viewport(self) -> None:
+        """! @brief Verify that 3d view tilts and zooms current viewport.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._pitch_rad = 0.0
         panel._schedule_active_poi_refresh = Mock()
@@ -328,6 +359,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._schedule_active_poi_refresh.assert_called_once_with()
 
     def test_dimension_toggle_returns_to_flat_view_without_recenter_or_zoom(self) -> None:
+        """! @brief Verify that dimension toggle returns to flat view without recenter or zoom.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._toggle_map_dimension()
         self.assertAlmostEqual(panel._pitch_rad, math.radians(60))
@@ -341,6 +375,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._request_handler.request_recenter.assert_not_called()
 
     def test_tilt_controls_update_dimension_toggle_label(self) -> None:
+        """! @brief Verify that tilt controls update dimension toggle label.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._change_pitch(5)
         panel._dimension_text.set.assert_called_with("2D")
@@ -348,12 +385,18 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._dimension_text.set.assert_called_with("3D")
 
     def test_north_up_disables_follow(self) -> None:
+        """! @brief Verify that north up disables follow.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._north_up()
         panel.set_follow_enabled.assert_called_once_with(False)
         panel._request_handler.request_bearing.assert_called_once_with(0.0)
 
     def test_recenter_restores_follow(self) -> None:
+        """! @brief Verify that recenter restores follow.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._follow_enabled = False
         panel._recenter()
@@ -361,12 +404,18 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._request_handler.request_recenter.assert_called_once_with()
 
     def test_toggle_follow_emits_semantic_request(self) -> None:
+        """! @brief Verify that toggle follow emits semantic request.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._toggle_follow()
         panel.set_follow_enabled.assert_called_once_with(False)
         panel._request_handler.request_follow.assert_called_once_with(False)
 
     def test_follow_indicator_tracks_camera_state(self) -> None:
+        """! @brief Verify that follow indicator tracks camera state.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._drawer_theme = Mock()
         panel._follow_button = Mock()
@@ -381,6 +430,9 @@ class NavigationPanelControlTest(unittest.TestCase):
             self.assertEqual(panel._follow_button.configure.call_args.kwargs["bg"], background)
 
     def test_collapsed_map_controls_release_rail_and_float_handle(self) -> None:
+        """! @brief Verify that collapsed map controls release rail and float handle.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._map_host = Mock()
         panel._map_controls = Mock()
@@ -407,6 +459,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._map_controls_handle.lift.assert_called_once_with()
 
     def test_expanded_map_controls_replace_floating_handle(self) -> None:
+        """! @brief Verify that expanded map controls replace floating handle.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._map_host = Mock()
         panel._map_controls = Mock()
@@ -427,24 +482,36 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._map_controls_handle.place.assert_not_called()
 
     def test_gas_shortcut_starts_fuel_search(self) -> None:
+        """! @brief Verify that gas shortcut starts fuel search.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._start_poi_search = Mock()
         panel._destination_shortcut("gas")
         panel._start_poi_search.assert_called_once_with(PoiCategory.FUEL)
 
     def test_grocery_shortcut_starts_grocery_search(self) -> None:
+        """! @brief Verify that grocery shortcut starts grocery search.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._start_poi_search = Mock()
         panel._destination_shortcut("grocery")
         panel._start_poi_search.assert_called_once_with(PoiCategory.GROCERY)
 
     def test_food_shortcut_starts_food_search(self) -> None:
+        """! @brief Verify that food shortcut starts food search.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._start_poi_search = Mock()
         panel._destination_shortcut("food")
         panel._start_poi_search.assert_called_once_with(PoiCategory.FOOD)
 
     def test_home_shortcut_opens_popup_before_routing(self) -> None:
+        """! @brief Verify that home shortcut opens popup before routing.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         position = GeoPoint(math.radians(42.8), math.radians(-83.0))
         panel._places_handler.favorite.return_value = MapFavorite(
@@ -465,6 +532,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         )
 
     def test_work_shortcut_reports_unconfigured_location(self) -> None:
+        """! @brief Verify that work shortcut reports unconfigured location.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._places_handler.favorite.return_value = None
 
@@ -474,6 +544,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._shortcut_status.set.assert_called_with("Work location not configured")
 
     def test_sim_drive_starts_active_route_simulation(self) -> None:
+        """! @brief Verify that sim drive starts active route simulation.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._route_active = True
 
@@ -486,6 +559,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._shortcut_status.set.assert_called_with("Simulating route at 60×")
 
     def test_sim_drive_toggle_stops_active_simulation(self) -> None:
+        """! @brief Verify that sim drive toggle stops active simulation.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._route_active = True
         panel._simulation_active = True
@@ -497,6 +573,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._shortcut_status.set.assert_called_with("Route simulation stopped")
 
     def test_cancel_route_stops_simulation_and_clears_active_route(self) -> None:
+        """! @brief Verify that cancel route stops simulation and clears active route.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._route_active = True
         panel._simulation_active = True
@@ -514,6 +593,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._shortcut_status.set.assert_called_with("Route cancelled")
 
     def test_clear_poi_search_removes_rendered_results(self) -> None:
+        """! @brief Verify that clear POI search removes rendered results.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._active_poi_render_category = "transit"
 
@@ -526,6 +608,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._shortcut_status.set.assert_called_once_with("")
 
     def test_clear_poi_search_cancels_pending_search(self) -> None:
+        """! @brief Verify that clear POI search cancels pending search.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._poi_search_after_id = "pending-search"
 
@@ -536,6 +621,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._places_handler.clear.assert_called_once_with()
 
     def test_issue_poi_search_forwards_default_mode(self) -> None:
+        """! @brief Verify that issue POI search forwards default mode.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._places_handler = Mock()
         panel._shortcut_status = Mock()
@@ -546,6 +634,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._shortcut_status.set.assert_called_once_with("Searching nearby fuel…")
 
     def test_issue_poi_search_forwards_transit_mode(self) -> None:
+        """! @brief Verify that issue POI search forwards transit mode.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         panel._places_handler = Mock()
         panel._shortcut_status = Mock()
@@ -555,6 +646,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._shortcut_status.set.assert_called_once_with("Searching nearby bus…")
 
     def test_poi_navigate_action_starts_route_to_selected_poi(self) -> None:
+        """! @brief Verify that POI navigate action starts route to selected POI.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         poi = PointOfInterest(
             poi_id="panera",
@@ -573,6 +667,9 @@ class NavigationPanelControlTest(unittest.TestCase):
         panel._shortcut_status.set.assert_called_with("Routing to Panera Bread")
 
     def test_poi_order_action_delegates_to_platform_executor(self) -> None:
+        """! @brief Verify that POI order action delegates to platform executor.
+        @param self Instance of NavigationPanelControlTest.
+        """
         panel = self._panel()
         from apps.orcUi.frontend.tk.navigation_poi_actions import poll_poi_launch_results
         from ui.navigation.navigation_places_request_handler_if import PlaceActionResult
@@ -601,6 +698,7 @@ if __name__ == "__main__":
 
 
 def test_close_places_cancels_poll_and_debounce_and_rejects_late_callbacks():
+    """! @brief Verify that close places cancels poll and debounce and rejects late callbacks."""
     panel = NavigationPanelControlTest()._panel()
     panel._poi_poll_after_id = "poll"
     panel._poi_search_after_id = "debounce"
@@ -617,6 +715,7 @@ def test_close_places_cancels_poll_and_debounce_and_rejects_late_callbacks():
 
 
 def test_embedded_platform_keeps_host_geometry_and_enables_follow():
+    """! @brief Verify that embedded platform keeps host geometry and enables follow."""
     from ui.navigation.map_platform_if import MapPlatform, MapPlatformState
 
     panel = object.__new__(NavigationPanel)
@@ -644,6 +743,7 @@ def test_embedded_platform_keeps_host_geometry_and_enables_follow():
 
 
 def test_terrain_toolbar_routes_camera_actions_without_native_requests():
+    """! @brief Verify that terrain toolbar routes camera actions without native requests."""
     from ui.navigation.map_platform_if import ExplorationCameraAction, MapPlatform, MapPlatformState
 
     panel = object.__new__(NavigationPanel)
@@ -669,6 +769,7 @@ def test_terrain_toolbar_routes_camera_actions_without_native_requests():
 
 
 def test_loading_cover_stays_above_map_until_ready():
+    """! @brief Verify that loading cover stays above map until ready."""
     from ui.navigation.map_platform_if import MapPlatform, MapPlatformState
 
     panel = object.__new__(NavigationPanel)
@@ -697,6 +798,7 @@ def test_loading_cover_stays_above_map_until_ready():
 
 
 def test_failed_map_has_visible_error_cover_and_retry_control():
+    """! @brief Verify that failed map has visible error cover and retry control."""
     from ui.navigation.map_platform_if import MapPlatformState
 
     panel = object.__new__(NavigationPanel)
@@ -725,6 +827,9 @@ def test_failed_map_has_visible_error_cover_and_retry_control():
 
 @pytest.mark.skipif(not os.environ.get("DISPLAY"), reason="real map error overlay needs X11")
 def test_map_failure_overlay_and_retry_are_visible_and_actionable_in_tk(navigation_tk_root):
+    """! @brief Verify that map failure overlay and retry are visible and actionable in Tk.
+    @param navigation_tk_root Tk root supplied by the navigation test fixture.
+    """
     from ui.navigation.map_platform_if import MapPlatformState
 
     root = navigation_tk_root
@@ -767,6 +872,7 @@ def test_map_failure_overlay_and_retry_are_visible_and_actionable_in_tk(navigati
 
 
 def test_layer_presentation_uses_reported_state_and_disables_native_map_options():
+    """! @brief Verify that layer presentation uses reported state and disables native map options."""
     from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControl, MapLayerControls
 
     panel = object.__new__(NavigationPanel)
@@ -782,6 +888,7 @@ def test_layer_presentation_uses_reported_state_and_disables_native_map_options(
 
 
 def test_reset_preserves_existing_native_recenter_and_routes_terrain_reset():
+    """! @brief Verify that reset preserves existing native recenter and routes terrain reset."""
     from ui.navigation.map_platform_if import MapPlatform
 
     panel = object.__new__(NavigationPanel)
@@ -798,6 +905,7 @@ def test_reset_preserves_existing_native_recenter_and_routes_terrain_reset():
 
 
 def test_drawer_page_navigation_replaces_contents_without_viewport_requests():
+    """! @brief Verify that drawer page navigation replaces contents without viewport requests."""
     panel = object.__new__(NavigationPanel)
     panel._map_control_pages = {name: Mock() for name in ("camera", "layers", "terrain")}
     panel._request_handler = Mock()

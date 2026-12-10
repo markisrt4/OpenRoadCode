@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Themed, animated aircraft instrument rail."""
+"""! @brief Themed, animated aircraft instrument rail."""
 
 import math
 import tkinter as tk
@@ -17,7 +17,7 @@ from ui.ui_widget import UiWidget
 
 
 class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
-    """Present live aircraft instruments using persistent widgets."""
+    """! @brief Present live aircraft instruments using persistent widgets."""
 
     def __init__(
         self,
@@ -27,6 +27,13 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         *,
         theme: UiTheme,
     ) -> None:
+        """! @brief Lay out the aircraft details and animation sections for the navigation panel.
+        @param self Instance of AircraftDetailsRail.
+        @param parent Tk widget that owns the new child.
+        @param panel ORC panel whose presentation is being composed or updated.
+        @param handler Semantic request handler, or None where unbinding is supported.
+        @param theme Current UI theme used for rendering.
+        """
         super().__init__(parent, width=300, bg=theme.background)
         self._panel = panel
         self._theme = theme
@@ -257,7 +264,8 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         draw_aircraft(canvas, self._theme)
 
     def set_aircraft_details_state(self, state: AircraftDetailsState) -> None:
-        """Update instruments from the immutable presentation snapshot.
+        """! @brief Update instruments from the immutable presentation snapshot.
+        @param self Instance of AircraftDetailsRail.
         @param state Current aircraft details.
         """
         aircraft = state.aircraft
@@ -432,6 +440,9 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
             self._animation = self.after(16, self._animate)
 
     def destroy(self) -> None:
+        """! @brief Cancel aircraft animation before destroying the rail.
+        @param self Instance of AircraftDetailsRail.
+        """
         if self._animation is not None:
             self.after_cancel(self._animation)
             self._animation = None

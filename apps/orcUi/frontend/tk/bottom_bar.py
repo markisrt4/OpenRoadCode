@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Persistent bottom controls for the integrated orcUi shell."""
+"""! @brief Persistent bottom controls for the integrated orcUi shell."""
 
 from __future__ import annotations
 
@@ -22,7 +22,11 @@ from .shell_metrics import (
 
 
 def aircraft_button_text(*, enabled: bool, aircraft_count: int) -> str:
-    """Format the compact persistent Aircraft menu status."""
+    """! @brief Format the compact persistent Aircraft menu status.
+    @param enabled True to enable the named feature.
+    @param aircraft_count Number of aircraft reported by the current tracking state.
+    @return Visible Aircraft button label for the current tracking state.
+    """
     del enabled, aircraft_count
     return "✈  AIRCRAFT ▾"
 
@@ -30,7 +34,12 @@ def aircraft_button_text(*, enabled: bool, aircraft_count: int) -> str:
 def aircraft_menu_labels(
     *, enabled: bool, aircraft_count: int, simulation: bool = False
 ) -> tuple[str, str, str]:
-    """Describe Aircraft actions without coupling their behavior to Tk."""
+    """! @brief Describe Aircraft actions without coupling their behavior to Tk.
+    @param enabled True to enable the named feature.
+    @param aircraft_count Number of aircraft reported by the current tracking state.
+    @param simulation Whether the source is a simulated acquisition.
+    @return Labels for tracking, tracker navigation, and airband actions, in that order.
+    """
     receiver = (
         "Simulated data · no live receiver"
         if simulation
@@ -48,7 +57,7 @@ def aircraft_menu_labels(
 
 
 class OrcUiBottomBar(tk.Frame, UiWidget):
-    """Own persistent volume, Aircraft, diagnostics, and theme controls."""
+    """! @brief Own persistent volume, Aircraft, diagnostics, and theme controls."""
 
     def __init__(
         self,
@@ -62,6 +71,17 @@ class OrcUiBottomBar(tk.Frame, UiWidget):
         on_theme_toggle: Callable[[], None],
         on_diagnostics: Callable[[], None],
     ) -> None:
+        """! @brief Build the bottom-bar controls and bind semantic shell actions.
+        @param self Instance of OrcUiBottomBar.
+        @param parent Tk widget that owns the new child.
+        @param theme Current UI theme used for rendering.
+        @param volume_text Formatted volume label displayed in the shell.
+        @param theme_label Label describing the appearance available from the theme toggle.
+        @param on_volume_down Request a decrease in application audio volume.
+        @param on_volume_up Request an increase in application audio volume.
+        @param on_theme_toggle Request that the application switch between light and dark.
+        @param on_diagnostics Open system diagnostics from the bottom bar.
+        """
         ui = theme.ui
         super().__init__(parent, bg=ui.background, height=BOTTOM_BAR_HEIGHT)
         self._theme = theme
@@ -139,18 +159,33 @@ class OrcUiBottomBar(tk.Frame, UiWidget):
         )
 
     def set_performance_status(self, status: PerformanceStatus) -> None:
-        """Present observed computing-unit health alongside the shell controls."""
+        """! @brief Present observed computing-unit health alongside the shell controls.
+        @param self Instance of OrcUiBottomBar.
+        @param status Current status rendered for this feature.
+        """
         self._performance_button.configure(
             text=status.text, fg=getattr(self._theme.ui, status.tone)
         )
 
     def set_volume_text(self, text: str) -> None:
+        """! @brief Replace the visible volume label.
+        @param self Instance of OrcUiBottomBar.
+        @param text Text to display.
+        """
         self._volume_label.configure(text=text)
 
     def set_aircraft_request_handler(self, handler: AircraftMenuRequestHandlerIf | None) -> None:
+        """! @brief Bind the handler used by aircraft menu actions.
+        @param self Instance of OrcUiBottomBar.
+        @param handler Semantic request handler, or None where unbinding is supported.
+        """
         self._aircraft_handler = handler
 
     def set_aircraft_state(self, state: AircraftMenuUiState) -> None:
+        """! @brief Update aircraft menu presentation from the current tracking snapshot.
+        @param self Instance of OrcUiBottomBar.
+        @param state Current aircraft menu and ADS-B tracking presentation.
+        """
         self._adsb_enabled = bool(state.adsb_enabled)
         self._adsb_simulation = state.simulation
         self._aircraft_count = max(0, int(state.aircraft_count))
@@ -231,6 +266,9 @@ class OrcUiBottomBar(tk.Frame, UiWidget):
             popup.destroy()
 
     def destroy(self) -> None:
+        """! @brief Dismiss the aircraft menu before destroying the bottom bar.
+        @param self Instance of OrcUiBottomBar.
+        """
         self._close_aircraft_menu()
         super().destroy()
 

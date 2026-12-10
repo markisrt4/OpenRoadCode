@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 OpenRoadCode contributors
 # SPDX-License-Identifier: MIT
 
-"""Shared disabled-map presentation for HOME and NAV."""
+"""! @brief Shared disabled-map presentation for HOME and NAV."""
 
 import tkinter as tk
 
@@ -10,9 +10,14 @@ from ui.ui_widget import UiWidget
 
 
 class MapDisabledPlaceholder(tk.Frame, UiWidget):
-    """Centered map icon and status, independent of native rendering."""
+    """! @brief Centered map icon and status, independent of native rendering."""
 
     def __init__(self, parent: tk.Misc, theme: ThemeBundle) -> None:
+        """! @brief Create the themed placeholder shown when native mapping is unavailable.
+        @param self Instance of MapDisabledPlaceholder.
+        @param parent Tk widget that owns the new child.
+        @param theme Current UI theme used for rendering.
+        """
         super().__init__(parent, bg=theme.ui.background)
         self._icon = tk.Canvas(self, width=48, height=40, highlightthickness=0)
         self._icon.pack(pady=(0, 6))
@@ -29,6 +34,10 @@ class MapDisabledPlaceholder(tk.Frame, UiWidget):
         self.place(relx=0.5, rely=0.5, anchor="center")
 
     def set_theme_bundle(self, theme: ThemeBundle) -> None:
+        """! @brief Apply the new theme to the current presentation.
+        @param self Instance of MapDisabledPlaceholder.
+        @param theme Current UI theme used for rendering.
+        """
         ui = theme.ui
         self.configure(bg=ui.background)
         self._icon.configure(bg=ui.background)

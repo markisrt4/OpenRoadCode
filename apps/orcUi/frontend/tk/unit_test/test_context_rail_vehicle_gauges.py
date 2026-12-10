@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Headless tests for the Tk orcUi context-rail vehicle gauge binding."""
+"""! @brief Headless tests for the Tk orcUi context-rail vehicle gauge binding."""
 
 from unittest.mock import Mock
 
@@ -33,6 +33,7 @@ def _rail_with_gauges() -> ContextRail:
 
 
 def test_vehicle_values_feed_compact_home_gauges() -> None:
+    """! @brief Verify that vehicle values feed compact home gauges."""
     rail = _rail_with_gauges()
     rail._vehicle_state = VehiclePresentationState(
         speed_mph=47.0,
@@ -54,6 +55,7 @@ def test_vehicle_values_feed_compact_home_gauges() -> None:
 
 
 def test_missing_vehicle_values_leave_gauges_unset() -> None:
+    """! @brief Verify that missing vehicle values leave gauges unset."""
     rail = _rail_with_gauges()
 
     rail._paint_vehicle_values()
@@ -69,6 +71,10 @@ def test_missing_vehicle_values_leave_gauges_unset() -> None:
     [(47.4, "47"), (0.0, "0"), (-2.0, "0"), (None, "—"), (float("nan"), "—")],
 )
 def test_digital_speed_handles_missing_and_invalid_telemetry(speed, expected) -> None:
+    """! @brief Verify that digital speed handles missing and invalid telemetry.
+    @param speed Simulated vehicle speed.
+    @param expected Expected result for this parametrized input.
+    """
     rail = _rail_with_gauges()
     rail._speed_value_label = Mock()
     rail._vehicle_state = VehiclePresentationState(speed_mph=speed)
@@ -89,6 +95,11 @@ def test_digital_speed_handles_missing_and_invalid_telemetry(speed, expected) ->
     ],
 )
 def test_digital_boost_keeps_threshold_colors(boost, text, color) -> None:
+    """! @brief Verify that digital boost keeps threshold colors.
+    @param boost Simulated engine boost value.
+    @param text Expected rendered text.
+    @param color Expected rendered color.
+    """
     rail = _rail_with_gauges()
     rail._theme = theme_bundle(ThemeMode.DARK)
     rail._boost_value_label = Mock()
@@ -102,6 +113,7 @@ def test_digital_boost_keeps_threshold_colors(boost, text, color) -> None:
 
 
 def test_unknown_limit_clears_overspeed_highlight():
+    """! @brief Verify that unknown limit clears overspeed highlight."""
     rail = _rail_with_gauges()
     rail._theme = theme_bundle(ThemeMode.DARK)
     rail._speed_value_label = Mock()

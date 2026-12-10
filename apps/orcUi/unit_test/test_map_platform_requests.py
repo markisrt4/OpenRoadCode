@@ -1,4 +1,4 @@
-"""Renderer-neutral POI requests update native and optional secondary maps."""
+"""! @brief Renderer-neutral POI requests update native and optional secondary maps."""
 
 from unittest.mock import Mock
 
@@ -7,6 +7,7 @@ from ui.navigation import GeoPoint, MapMarker, MapMarkerKind, MapRequestHandlerI
 
 
 def test_poi_results_are_forwarded_as_complete_immutable_overlay():
+    """! @brief Verify that POI results are forwarded as complete immutable overlay."""
     native = Mock(spec=MapRequestHandlerIf)
     native.camera_initialized = True
     secondary = Mock()
@@ -21,6 +22,7 @@ def test_poi_results_are_forwarded_as_complete_immutable_overlay():
 
 
 def test_clearing_focus_and_results_replaces_secondary_state():
+    """! @brief Verify that clearing focus and results replaces secondary state."""
     native, secondary = Mock(spec=MapRequestHandlerIf), Mock()
     requests = MapPlatformRequests(native, Mock(), secondary)
     requests.request_poi_focus("fuel")
@@ -31,6 +33,7 @@ def test_clearing_focus_and_results_replaces_secondary_state():
 
 
 def test_secondary_overlay_requests_preserve_native_camera_state_on_remount():
+    """! @brief Verify that secondary overlay requests preserve native camera state on remount."""
     from types import SimpleNamespace
 
     native = SimpleNamespace(
@@ -46,6 +49,7 @@ def test_secondary_overlay_requests_preserve_native_camera_state_on_remount():
 
 
 def test_native_camera_refresh_reaches_original_handler_after_platform_wrapping():
+    """! @brief Verify that native camera refresh reaches original handler after platform wrapping."""
     native, secondary = Mock(), Mock()
     requests = MapPlatformRequests(native, secondary)
     requests.refresh_renderer_state()
@@ -54,6 +58,7 @@ def test_native_camera_refresh_reaches_original_handler_after_platform_wrapping(
 
 
 def test_native_zoom_and_pan_reach_original_handler():
+    """! @brief Verify that native zoom and pan reach original handler."""
     native, secondary = Mock(spec=MapRequestHandlerIf), Mock()
     requests = MapPlatformRequests(native, secondary)
     requests.request_zoom(5.5)

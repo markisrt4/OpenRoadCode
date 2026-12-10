@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Composition-owned notification delivery and flood protection."""
+"""! @brief Composition-owned notification delivery and flood protection."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from ui.notification_if import Notification, NotificationSeverity
 
 
 class NotificationDispatcher:
-    """Thread-safe sink; only the supplied UI callback touches presentation."""
+    """! @brief Thread-safe sink; only the supplied UI callback touches presentation."""
 
     def __init__(
         self,
@@ -22,6 +22,14 @@ class NotificationDispatcher:
         cooldown_seconds: float = 5.0,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        """! @brief Configure logging, UI dispatch, and duplicate notification suppression.
+        @param self Instance of NotificationDispatcher.
+        @param run_ui Callback queuing work on the application UI thread.
+        @param present Callback receiving a snapshot or notification for display.
+        @param cooldown_seconds Interval in seconds during which duplicate notifications are
+            hidden.
+        @param clock Clock callable used for sampling or timing the operation.
+        """
         self._run_ui = run_ui
         self._present = present
         self._cooldown = cooldown_seconds
@@ -31,7 +39,10 @@ class NotificationDispatcher:
         self._logger = logging.getLogger("orc.notifications")
 
     def publish(self, notification: Notification) -> None:
-        """Log every event, but suppress repeated on-screen notifications."""
+        """! @brief Log every event, but suppress repeated on-screen notifications.
+        @param self Instance of NotificationDispatcher.
+        @param notification Structured notification to present.
+        """
         self._logger.log(
             logging.ERROR
             if notification.severity

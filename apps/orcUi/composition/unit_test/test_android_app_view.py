@@ -1,5 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
+"""! @brief Unit tests for Android app view."""
+
 import subprocess
 from unittest.mock import Mock, patch
 
@@ -13,6 +15,9 @@ from frontends.x11.x11_window_embedder import X11WindowEmbedder
 
 
 def test_business_package_is_prepared_on_ui_dispatch_before_full_width_presentation():
+    """! @brief Verify that business package is prepared on UI dispatch before full width
+    presentation.
+    """
     app, prepare = Mock(), Mock()
     events = []
     prepare.side_effect = lambda package: events.append(("prepare", package))
@@ -37,6 +42,9 @@ def test_business_package_is_prepared_on_ui_dispatch_before_full_width_presentat
 
 
 def test_dedicated_waze_surface_is_retained_but_explicit_close_rejects_queued_present():
+    """! @brief Verify that dedicated Waze surface is retained but explicit close rejects queued
+    present.
+    """
     app = Mock()
     with patch("apps.orcUi.composition.android_app_view.AndroidAppScreen") as screen:
         view = AndroidAppView(
@@ -60,6 +68,7 @@ def test_dedicated_waze_surface_is_retained_but_explicit_close_rejects_queued_pr
 
 
 def test_android_view_visibility_controls_location_scope_and_close_revokes_it():
+    """! @brief Verify that Android view visibility controls location scope and close revokes it."""
     app, visibility = Mock(), Mock()
     with patch("apps.orcUi.composition.android_app_view.AndroidAppScreen"):
         view = AndroidAppView(
@@ -77,6 +86,7 @@ def test_android_view_visibility_controls_location_scope_and_close_revokes_it():
 
 
 def test_waze_is_fullscreen_only_and_other_apps_still_start_split():
+    """! @brief Verify that Waze is fullscreen only and other apps still start split."""
     app = Mock()
     with patch("apps.orcUi.composition.android_app_view.AndroidAppScreen") as screen:
         view = AndroidAppView(app, map_runtime=Mock(), map_platform=Mock())
@@ -93,6 +103,7 @@ def test_waze_is_fullscreen_only_and_other_apps_still_start_split():
 
 
 def test_worker_request_dispatches_and_close_discards_queued_open():
+    """! @brief Verify that worker request dispatches and close discards queued open."""
     app = Mock()
     with patch("apps.orcUi.composition.android_app_view.AndroidAppScreen") as screen:
         view = AndroidAppView(app, map_runtime=Mock(), map_platform=Mock())
@@ -120,6 +131,7 @@ def test_worker_request_dispatches_and_close_discards_queued_open():
 
 
 def test_expand_collapses_with_no_app_relaunch_and_next_app_starts_split():
+    """! @brief Verify that expand collapses with no app relaunch and next app starts split."""
     app = Mock()
     with patch("apps.orcUi.composition.android_app_view.AndroidAppScreen") as screen:
         view = AndroidAppView(app, map_runtime=Mock(), map_platform=Mock())
@@ -144,6 +156,7 @@ def test_expand_collapses_with_no_app_relaunch_and_next_app_starts_split():
 
 
 def test_frame_crop_sizes_and_offsets_the_borrowed_window_without_scaling():
+    """! @brief Verify that frame crop sizes and offsets the borrowed window without scaling."""
     embedder = X11WindowEmbedder()
     embedder._window_id = 12
     embedder._host_window_id = 99
@@ -161,6 +174,10 @@ def test_frame_crop_sizes_and_offsets_the_borrowed_window_without_scaling():
 
 
 def test_kiosk_crop_does_not_cut_an_absent_desktop_panel(monkeypatch, tmp_path):
+    """! @brief Verify that kiosk crop does not cut an absent desktop panel.
+    @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    @param tmp_path Isolated directory for temporary files created by the test.
+    """
     import os
 
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
@@ -233,6 +250,7 @@ def test_surface_reopens_after_weston_restart_without_starting_or_stopping_it(mo
 
 
 def test_external_surface_detaches_to_x_root_before_orc_window_destruction():
+    """! @brief Verify that external surface detaches to X root before ORC window destruction."""
     screen = BrowserMediaScreen(
         "android",
         Mock(),
@@ -252,6 +270,7 @@ def test_external_surface_detaches_to_x_root_before_orc_window_destruction():
 
 
 def test_root_lookup_uses_real_x11_window_identifier():
+    """! @brief Verify that root lookup uses real X11 window identifier."""
     with patch(
         "frontends.x11.x11_window_embedder.subprocess.run",
         return_value=subprocess.CompletedProcess(
@@ -265,6 +284,7 @@ def test_root_lookup_uses_real_x11_window_identifier():
 
 
 def test_root_lookup_failure_is_actionable():
+    """! @brief Verify that root lookup failure is actionable."""
     with patch(
         "frontends.x11.x11_window_embedder.subprocess.run",
         side_effect=subprocess.CalledProcessError(1, "xwininfo"),
@@ -274,6 +294,7 @@ def test_root_lookup_failure_is_actionable():
 
 
 def test_failed_external_embed_restores_safe_parent():
+    """! @brief Verify that failed external embed restores safe parent."""
     embedder = X11WindowEmbedder(timeout_seconds=0.01)
 
     def fail_mapping(command, **kwargs):

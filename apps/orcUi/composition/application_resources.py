@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Own top-level ORC runtime startup, lifecycle, and resource cleanup."""
+"""! @brief Own top-level ORC runtime startup, lifecycle, and resource cleanup."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ StartupProgress = Callable[[str, str], None]
 
 @dataclass(slots=True)
 class OrcUiComposition:
-    """Own every top-level object created for one ORC UI process."""
+    """! @brief Own every top-level object created for one ORC UI process."""
 
     core: CoreComposition
     runtime: OrcUiApplicationRuntime
@@ -109,10 +109,17 @@ class OrcUiComposition:
 
     @property
     def app(self) -> OrcUiApp:
+        """! @brief Expose the shell created by core composition.
+        @param self Instance of OrcUiComposition.
+        @return The shell created by core composition.
+        """
         return self.core.app
 
     def run(self, *, on_ui_ready: Callable[[], None] | None = None) -> None:
-        """Run Tk, close every owned resource, then honor host lifecycle intent."""
+        """! @brief Run Tk, close every owned resource, then honor host lifecycle intent.
+        @param self Instance of OrcUiComposition.
+        @param on_ui_ready Optional callback invoked when Tk is ready.
+        """
         with ResourceCleanup() as cleanup:
             cleanup.callback(self.close)
             _report(self.startup_progress, "runtime_start", "Starting background runtimes…")
@@ -146,7 +153,9 @@ class OrcUiComposition:
                 self.app.schedule_ui_callback(100, self._poll_route_start)
 
     def close(self) -> None:
-        """Attempt all owned cleanup once, including before the UI loop starts."""
+        """! @brief Attempt all owned cleanup once, including before the UI loop starts.
+        @param self Instance of OrcUiComposition.
+        """
         if self._closed:
             return
         self._closed = True
@@ -197,7 +206,9 @@ def _report(
 
 
 def initial_terrain_view() -> CesiumViewerState:
-    """Use the current position, retaining the existing Detroit fallback."""
+    """! @brief Use the current position, retaining the existing Detroit fallback.
+    @return Initial Earth view centered on the current fix or the Detroit fallback.
+    """
     return CesiumViewerState(
         get_current_position() or GeoPoint(math.radians(42.3314), math.radians(-83.0458)),
         label="3D map",
@@ -206,7 +217,10 @@ def initial_terrain_view() -> CesiumViewerState:
 
 
 def create_audio_settings(app: OrcUiApp) -> LinuxAudioSettings | None:
-    """Keep Linux audio configuration out of Android/Termux sessions."""
+    """! @brief Keep Linux audio configuration out of Android/Termux sessions.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    @return Settings adapter on supported Linux hosts, otherwise None.
+    """
     if os.environ.get("ORC_NO_AUDIO") == "1":
         return None
     if sys.platform == "linux" and not (
@@ -219,6 +233,12 @@ def create_audio_settings(app: OrcUiApp) -> LinuxAudioSettings | None:
 def bind_settings_navigation(
     app: OrcUiApp, settings: SettingsScreen, audio: LinuxAudioSettings | None
 ) -> None:
+    """! @brief Register Settings and the optional Linux audio action with the ORC shell.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    @param settings Settings screen receiving the shell navigation action.
+    @param audio Optional Linux audio settings adapter.
+    """
+
     def open_settings() -> None:
         app.navigate_to("SETTINGS")
 
@@ -233,7 +253,11 @@ def bind_settings_navigation(
 
 
 def create_software_update(core: CoreComposition, app: OrcUiApp) -> SoftwareUpdateController:
-    """Bind updates to the current online mode and lifecycle restart request."""
+    """! @brief Bind updates to the current online mode and lifecycle restart request.
+    @param core Core composition providing the shell and shared runtime dependencies.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    @return Update controller bound to online policy and the shell restart action.
+    """
     online_mode = app.online_mode
 
     def restart_after_update() -> None:
@@ -253,7 +277,11 @@ def create_software_update(core: CoreComposition, app: OrcUiApp) -> SoftwareUpda
 def create_navigation_maps(
     core: CoreComposition, cleanup: ResourceCleanup
 ) -> tuple[CesiumMapRuntime, MapPlatformRequests]:
-    """Own the map runtime and bind the retained position, route, and POI overlays."""
+    """! @brief Own the map runtime and bind the retained position, route, and POI overlays.
+    @param core Core composition providing the shell and shared runtime dependencies.
+    @param cleanup Resource owner that records cleanup callbacks.
+    @return Owned Cesium runtime and platform request adapter for the composed screens.
+    """
     navigation_maps = CesiumMapRuntime(
         core.map_runtime,
         CesiumEmbeddedViewer(),
@@ -279,7 +307,12 @@ def create_navigation_maps(
 def bind_screen_telemetry(
     core: CoreComposition, home: HomeScreen, vehicle: VehicleScreen, offroad: OffRoadScreen
 ) -> None:
-    """Bind retained telemetry and vehicle configuration to application screens."""
+    """! @brief Bind retained telemetry and vehicle configuration to application screens.
+    @param core Core composition providing the shell and shared runtime dependencies.
+    @param home Home screen or its presentation contract.
+    @param vehicle Vehicle screen or the current vehicle presentation supplied to the panel.
+    @param offroad Off-road screen receiving retained telemetry.
+    """
     app = core.app
     core.presentation.observe_vehicle(home.apply_vehicle_state)
     core.presentation.observe_trip(home.apply_trip_state)
@@ -297,7 +330,9 @@ def bind_screen_telemetry(
 
 
 def register_navigation_destinations(app: OrcUiApp) -> None:
-    """Register the main menu, omitting intentionally disabled camera support."""
+    """! @brief Register the main menu, omitting intentionally disabled camera support.
+    @param app Integrated ORC shell receiving the screen or runtime binding.
+    """
     for destination in (
         "HOME",
         "NAVIGATION",
@@ -315,7 +350,10 @@ def register_navigation_destinations(app: OrcUiApp) -> None:
 def create_aircraft_overlay(
     core: CoreComposition,
 ) -> tuple[AircraftOverlayController, Callable[[], None]]:
-    """Compose aircraft presentation and the navigation action."""
+    """! @brief Compose aircraft presentation and the navigation action.
+    @param core Core composition providing the shell and shared runtime dependencies.
+    @return Aircraft overlay controller and the callback opening its map destination.
+    """
     app = core.app
     aircraft_overlay = AircraftOverlayController(
         MapAircraftOverlayUi(core.map_camera.renderer_client)

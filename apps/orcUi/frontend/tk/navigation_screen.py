@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Navigation-screen lifecycle for the integrated orcUi Tk frontend."""
+"""! @brief Navigation-screen lifecycle for the integrated orcUi Tk frontend."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ from .screen_builders import build_navigation_screen
 
 
 class NavigationScreen(TkScreen, RadarControlsIf):
-    """Own the NAVIGATION destination and its transient map presentation."""
+    """! @brief Own the NAVIGATION destination and its transient map presentation."""
 
     SCREEN_ID = ScreenId("NAVIGATION")
 
@@ -74,6 +74,30 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         aircraft_source: AircraftSelectionSourceIf | None = None,
         map_presentation: MapPresentationRequestHandlerIf | None = None,
     ) -> None:
+        """! @brief Bind the navigation shell, map runtime, and feature-scoped request contracts.
+        @param self Instance of NavigationScreen.
+        @param host Local service host or address.
+        @param map_runtime Runtime that owns map renderer lifecycle.
+        @param places_factory Factory producing a feature-scoped navigation places session.
+        @param map_request_handler Sink for semantic map camera and gesture requests.
+        @param route_request_handler Sink for route start and cancellation requests.
+        @param route_simulation_handler Sink for route simulation controls.
+        @param theme_bundle Current palette and theme assets.
+        @param telemetry_profile_request Optional callback requesting the profile for the active
+            screen.
+        @param on_back Callback invoked when the user requests back navigation.
+        @param route_weather Presentation adapter for weather along the active route.
+        @param drawer_handler Sink for map controls drawer requests.
+        @param online_mode Application policy for enabling or disabling online operations.
+        @param tooltip_factory Factory creating tooltip request bindings for the active view.
+        @param map_platform Map platform state and request contract.
+        @param waze_handler Sink for Waze launch and destination requests.
+        @param experience_handler Sink for semantic navigation experience requests.
+        @param on_show Run any composition action when the navigation screen mounts.
+        @param aircraft_handler Sink for semantic aircraft tracking and navigation requests.
+        @param aircraft_source Aircraft presentation source bound to the screen.
+        @exception TypeError The places factory lacks the required session factory contract.
+        """
         super().__init__(self.SCREEN_ID)
         if not isinstance(places_factory, NavigationPlacesFactoryIf):
             raise TypeError("Navigation requires NavigationPlacesFactoryIf")
@@ -138,40 +162,70 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         picker.grid(row=3, column=0, sticky="ew", pady=(4, 0))
 
     def request_places_drawer(self) -> None:
+        """! @brief Toggle place controls on the mounted navigation panel.
+        @param self Instance of NavigationScreen.
+        """
         if self._panel is not None and self._panel._experience_controls is not None:
             self._panel._experience_controls.toggle_drawer("places")
 
     def request_search_places(self, category, transit) -> None:
+        """! @brief Search for places in the requested category.
+        @param self Instance of NavigationScreen.
+        @param category POI category to search.
+        @param transit Transit mode filter for the search.
+        """
         if self._panel is not None:
             self._panel._experience_controls.show_drawer("places")
             self._panel._start_poi_search(category, transit)
 
     def request_select_place(self, place) -> None:
+        """! @brief Select a discovered place for presentation.
+        @param self Instance of NavigationScreen.
+        @param place Selected point of interest.
+        """
         if self._panel is not None:
             self._panel.request_show_place(place)
 
     def request_clear_places(self) -> None:
+        """! @brief Clear place search and selection on the mounted panel.
+        @param self Instance of NavigationScreen.
+        """
         if self._panel is not None:
             self._panel._clear_poi_search()
 
     def request_saved_destination(self, key) -> None:
+        """! @brief Navigate to a saved Home or Work location.
+        @param self Instance of NavigationScreen.
+        @param key Saved destination key, home or work.
+        """
         if self._panel is not None:
             self._panel._destination_shortcut(key)
 
     def request_map_platform(self, platform) -> None:
+        """! @brief Send the platform request immediately or retain it until the map mounts.
+        @param self Instance of NavigationScreen.
+        @param platform Requested map renderer platform.
+        """
         if self._map_started:
             self._map_platform.request_platform(platform)
         else:
             self._pending_platform = platform
 
     def set_radar_request_handler(self, handler: RadarRequestHandlerIf | None):
-        """Bind radar actions to an explicit UI request contract."""
+        """! @brief Bind radar actions to an explicit UI request contract.
+        @param self Instance of NavigationScreen.
+        @param handler Radar request consumer, or None to disable actions.
+        @exception TypeError A non-None handler does not implement the radar request contract.
+        """
         if handler is not None and not isinstance(handler, RadarRequestHandlerIf):
             raise TypeError("Radar controls require RadarRequestHandlerIf")
         self._radar_handler = handler
 
     def set_radar_state(self, state: RadarUiState) -> None:
-        """Present a complete snapshot without accessing a weather controller."""
+        """! @brief Present a complete snapshot without accessing a weather controller.
+        @param self Instance of NavigationScreen.
+        @param state Immutable radar replay snapshot.
+        """
         previous = self._radar_state
         self._radar_state = state
         if self._panel is not None:
@@ -180,7 +234,10 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             self._host.set_screen_status(state.status)
 
     def show(self) -> None:
-        """Build NAVIGATION content and start its embedded map renderer."""
+        """! @brief Build NAVIGATION content and start its embedded map renderer.
+        @param self Instance of NavigationScreen.
+        @exception TypeError The places factory returned a session without the request handler contract.
+        """
         if self._panel is not None:
             self.hide()
         self._on_show()
@@ -285,6 +342,11 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             self._aircraft_rail = None
 
     def handle_ui_action(self, action: UiAction) -> bool:
+        """! @brief Handle supported up or down actions on the current navigation panel.
+        @param self Instance of NavigationScreen.
+        @param action Requested UiAction operation.
+        @return True if the mounted panel consumed the action.
+        """
         panel = self._panel
         if panel is None or action not in (UiAction.NAVIGATE_UP, UiAction.NAVIGATE_DOWN):
             return False
@@ -292,7 +354,9 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         return True
 
     def hide(self) -> None:
-        """Stop transient navigation resources when navigating away."""
+        """! @brief Stop transient navigation resources when navigating away.
+        @param self Instance of NavigationScreen.
+        """
         if self._map_platform is not None and self._panel is not None:
             self._last_platform = self._map_platform.state.requested
         self._map_started = False
@@ -318,7 +382,9 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._drawer_controller = None
 
     def close(self) -> None:
-        """Disconnect transient weather widgets when the application exits."""
+        """! @brief Disconnect transient weather widgets when the application exits.
+        @param self Instance of NavigationScreen.
+        """
         self._platform_generation = self.__dict__.get("_platform_generation", 0) + 1
         if self.__dict__.get("_map_platform") is not None:
             self._map_platform.close()
@@ -388,11 +454,17 @@ class NavigationScreen(TkScreen, RadarControlsIf):
 
     @property
     def radar_enabled(self) -> bool:
-        """Return requested visibility from the most recent UI snapshot."""
+        """! @brief Return requested visibility from the most recent UI snapshot.
+        @param self Instance of NavigationScreen.
+        @return Requested visibility from the most recent UI snapshot.
+        """
         return self._radar_state.enabled
 
     def set_radar_enabled(self, enabled: bool) -> None:
-        """Emit a visibility request shared by Home and Weather shortcuts."""
+        """! @brief Emit a visibility request shared by Home and Weather shortcuts.
+        @param self Instance of NavigationScreen.
+        @param enabled True to enable the named feature.
+        """
         if self._radar_handler is not None:
             self._radar_handler.request_enabled(enabled)
 
