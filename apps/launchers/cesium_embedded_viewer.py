@@ -35,7 +35,7 @@ from apps.launchers.state_boundary_overlay import load_state_boundary_overlay
 from common.logging.logging_paths import logging_file_path
 from common.xdg_paths import openroadcode_data_dir
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
-from protocols.chromium.chromium_devtools_client import ChromiumDevToolsClient
+from protocols.chromium.chromium_devtools_client import ChromiumDevToolsClient, DevToolsTarget
 from ui.adsb.aircraft_overlay_state import AircraftOverlayState
 from ui.navigation import GeoPoint
 from ui.navigation.cesium_render_diagnostics import CesiumRenderDiagnostics
@@ -102,6 +102,19 @@ def _rendering_arguments():
             "--disable-features=Vulkan",
         )
     raise ValueError("OPENROAD_CESIUM_RENDERER must be default, hardware-override or software")
+
+
+def _startup_target(
+    targets: tuple[DevToolsTarget, ...], startup_url: str
+) -> DevToolsTarget | None:
+    """Select an unambiguous page in the isolated startup browser."""
+    eligible = tuple(target for target in targets if target.web_socket_debugger_url)
+    exact = tuple(target for target in eligible if target.url == startup_url)
+    if len(exact) == 1:
+        return exact[0]
+    if not exact and len(eligible) == 1:
+        return eligible[0]
+    return None
 
 
 class CesiumEmbeddedViewer:
@@ -270,14 +283,19 @@ class CesiumEmbeddedViewer:
             deadline = time.monotonic() + 10
             last_status = "waiting for Chromium DevToolsActivePort"
             port_file = Path(profile) / "DevToolsActivePort"
+            last_targets: tuple[str, ...] | None = None
             while current() and time.monotonic() < deadline:
                 try:
                     port = int(port_file.read_text().splitlines()[0])
                     last_status = "waiting for the local Chromium startup page"
                     devtools = ChromiumDevToolsClient(port=port)
-                    target = next(
-                        (item for item in devtools.targets() if item.url == startup_url), None
-                    )
+                    targets = devtools.targets()
+                    urls = tuple(item.url for item in targets)
+                    if urls != last_targets:
+                        _diagnostic("startup-page-targets", urls=urls)
+                        last_targets = urls
+                    target = _startup_target(targets, startup_url)
+                    last_status = f"waiting for an unambiguous startup page ({len(targets)} pages)"
                     if target is not None:
                         _diagnostic("graphics-info-request")
                         try:
