@@ -14,11 +14,6 @@ from typing import TYPE_CHECKING
 
 from controllers.navigation.ground_motion_source_if import GroundMotionSourceIf
 from controllers.navigation.motion_calibration import MotionCalibration
-from controllers.navigation.navigationforge_adapter import (
-    adapt_orientation_estimator,
-    to_forge_vector,
-    to_orc_vector,
-)
 from controllers.navigation.navigation_controller_if import NavigationControllerIf
 from controllers.navigation.navigation_gps_source_if import NavigationGpsSourceIf
 from controllers.navigation.navigation_sensor_if import MotionSample, NavigationSensorIf
@@ -26,6 +21,11 @@ from controllers.navigation.navigation_state import (
     GroundMotionState,
     NavigationState,
     PositionState,
+)
+from controllers.navigation.navigationforge_adapter import (
+    adapt_orientation_estimator,
+    to_forge_vector,
+    to_orc_vector,
 )
 from controllers.navigation.orientation_estimator_if import OrientationEstimatorIf
 from hardware_io.imu import Vector3
