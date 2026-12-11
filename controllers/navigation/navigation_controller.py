@@ -10,12 +10,15 @@ import time
 from collections.abc import Callable
 from datetime import datetime
 from threading import Lock
+from typing import TYPE_CHECKING
 
-from controllers.navigation.complementary_orientation_estimator import (
-    ComplementaryOrientationEstimator,
-)
 from controllers.navigation.ground_motion_source_if import GroundMotionSourceIf
 from controllers.navigation.motion_calibration import MotionCalibration
+from controllers.navigation.navigationforge_adapter import (
+    adapt_orientation_estimator,
+    to_forge_vector,
+    to_orc_vector,
+)
 from controllers.navigation.navigation_controller_if import NavigationControllerIf
 from controllers.navigation.navigation_gps_source_if import NavigationGpsSourceIf
 from controllers.navigation.navigation_sensor_if import MotionSample, NavigationSensorIf
@@ -26,6 +29,17 @@ from controllers.navigation.navigation_state import (
 )
 from controllers.navigation.orientation_estimator_if import OrientationEstimatorIf
 from hardware_io.imu import Vector3
+
+if TYPE_CHECKING:
+    from navigationforge.inertial import InertialSample
+
+
+def _inertial_sample(motion: MotionSample) -> InertialSample:
+    from navigationforge.inertial import InertialSample
+
+    return InertialSample(
+        to_forge_vector(motion.acceleration_mps2), to_forge_vector(motion.angular_velocity_rad_s)
+    )
 
 
 class NavigationController(NavigationControllerIf):
@@ -45,14 +59,20 @@ class NavigationController(NavigationControllerIf):
         sleeper: Callable[[float], None] = time.sleep,
         motion_retry_interval_s: float = 3.0,
     ) -> None:
+        from navigationforge.complementary_orientation_estimator import (
+            ComplementaryOrientationEstimator,
+        )
+        from navigationforge.inertial import InertialEstimator
+
         self._sensor = sensor
         self._gps_source = gps_source
         self._ground_motion_source = ground_motion_source
-        self._orientation_estimator = (
-            orientation_estimator
+        estimator = (
+            adapt_orientation_estimator(orientation_estimator)
             if orientation_estimator is not None
             else ComplementaryOrientationEstimator(filter_time_constant_s=filter_time_constant_s)
         )
+        self._inertial_estimator = InertialEstimator(estimator)
         self._monotonic_clock = monotonic_clock
         self._wall_clock = wall_clock
         if motion_retry_interval_s < 0.0:
@@ -101,8 +121,7 @@ class NavigationController(NavigationControllerIf):
         try:
             try:
                 self._sensor.connect()
-                motion = self._correct_motion(self._sensor.read_motion())
-                self._orientation_estimator.start(motion.acceleration_mps2)
+                self._start_inertial_estimator(self._sensor.read_motion())
                 self._motion_available = True
                 self._motion_status = None
                 self._next_motion_retry_time = None
@@ -130,7 +149,7 @@ class NavigationController(NavigationControllerIf):
             if gps_started and self._gps_source is not None:
                 self._gps_source.stop()
             if self._motion_available:
-                self._orientation_estimator.stop()
+                self._inertial_estimator.stop()
                 self._sensor.disconnect()
             raise
 
@@ -147,7 +166,7 @@ class NavigationController(NavigationControllerIf):
         finally:
             if self._motion_available:
                 try:
-                    self._orientation_estimator.stop()
+                    self._inertial_estimator.stop()
                 finally:
                     self._sensor.disconnect()
 
@@ -157,7 +176,7 @@ class NavigationController(NavigationControllerIf):
         self._next_motion_retry_time = None
 
     def reset_heading(self, heading_deg: float = 0.0) -> None:
-        self._orientation_estimator.reset_heading(heading_deg)
+        self._inertial_estimator.reset_heading(math.radians(heading_deg))
 
     def calibrate_stationary(
         self,
@@ -172,40 +191,31 @@ class NavigationController(NavigationControllerIf):
         if sample_interval_s < 0.0:
             raise ValueError("sample_interval_s must not be negative")
 
-        acceleration_sum = Vector3(0.0, 0.0, 0.0)
-        angular_velocity_sum = Vector3(0.0, 0.0, 0.0)
+        from navigationforge.inertial import InertialSample, calibrate_stationary
+        from navigationforge.kinematics import Vector3 as ForgeVector
 
+        samples = []
         for index in range(sample_count):
-            motion = self._sensor.read_motion()
-            acceleration_sum = self._add_vectors(acceleration_sum, motion.acceleration_mps2)
-            angular_velocity_sum = self._add_vectors(
-                angular_velocity_sum, motion.angular_velocity_rad_s
-            )
+            samples.append(_inertial_sample(self._sensor.read_motion()))
             if sample_interval_s > 0.0 and index + 1 < sample_count:
                 self._sleeper(sample_interval_s)
 
-        average_acceleration = self._divide_vector(acceleration_sum, sample_count)
-        average_angular_velocity = self._divide_vector(angular_velocity_sum, sample_count)
-        acceleration_magnitude = self._vector_magnitude(average_acceleration)
-        if acceleration_magnitude <= 1e-9:
-            raise RuntimeError("stationary calibration measured no gravity vector")
-
-        expected_gravity = self._scale_vector(
-            average_acceleration,
-            self.STANDARD_GRAVITY_MPS2 / acceleration_magnitude,
-        )
+        biases = calibrate_stationary(samples)
         calibration = MotionCalibration(
-            acceleration_bias_mps2=self._subtract_vectors(average_acceleration, expected_gravity),
-            angular_velocity_bias_rad_s=average_angular_velocity,
-            sample_count=sample_count,
+            acceleration_bias_mps2=to_orc_vector(biases.acceleration_bias_mps2),
+            angular_velocity_bias_rad_s=to_orc_vector(biases.angular_velocity_bias_rad_s),
+            sample_count=biases.sample_count,
+        )
+        average_acceleration = ForgeVector(
+            math.fsum(sample.acceleration_mps2.x for sample in samples) / sample_count,
+            math.fsum(sample.acceleration_mps2.y for sample in samples) / sample_count,
+            math.fsum(sample.acceleration_mps2.z for sample in samples) / sample_count,
+        )
+        self._inertial_estimator.stop()
+        self._inertial_estimator.start(
+            InertialSample(average_acceleration, biases.angular_velocity_bias_rad_s), biases
         )
         self._calibration = calibration
-
-        corrected_acceleration = self._subtract_vectors(
-            average_acceleration, calibration.acceleration_bias_mps2
-        )
-        self._orientation_estimator.stop()
-        self._orientation_estimator.start(corrected_acceleration)
         self._last_sample_time = self._monotonic_clock()
         return calibration
 
@@ -260,28 +270,21 @@ class NavigationController(NavigationControllerIf):
             self._retry_motion_source(sample_time)
         if self._motion_available:
             raw_motion = self._sensor.read_motion()
-            motion = self._correct_motion(raw_motion)
-            elapsed_s = max(0.0, sample_time - self._last_sample_time)
-            orientation = self._orientation_estimator.update(
-                acceleration_mps2=motion.acceleration_mps2,
-                angular_velocity_rad_s=motion.angular_velocity_rad_s,
-                elapsed_s=elapsed_s,
+            timestamp = self._wall_clock()
+            estimate = self._inertial_estimator.update(
+                _inertial_sample(raw_motion),
+                max(0.0, sample_time - self._last_sample_time),
+                timestamp,
             )
-            heading_deg = orientation.heading_deg
-            pitch_deg = orientation.pitch_deg
-            roll_deg = orientation.roll_deg
-            linear_acceleration = self._remove_gravity(
-                acceleration=motion.acceleration_mps2,
-                pitch_deg=pitch_deg,
-                roll_deg=roll_deg,
-            )
+            heading_deg = math.degrees(estimate.heading_rad)
+            pitch_deg = math.degrees(estimate.pitch_rad)
+            roll_deg = math.degrees(estimate.roll_rad)
+            linear_acceleration = to_orc_vector(estimate.linear_acceleration_mps2)
+            angular_velocity = to_orc_vector(estimate.angular_velocity_rad_s)
         else:
             zero = Vector3(0.0, 0.0, 0.0)
             raw_motion = MotionSample(zero, zero)
-            motion = raw_motion
-            # GPS course is the best available heading-like value when the
-            # inertial source is unavailable. Pitch/roll are intentionally
-            # neutral rather than fabricated from nonexistent sensor data.
+            # GPS course is the best available heading-like value without an IMU.
             with self._state_lock:
                 fallback_ground_motion = self._ground_motion_state
             heading_deg = (
@@ -293,6 +296,8 @@ class NavigationController(NavigationControllerIf):
             pitch_deg = 0.0
             roll_deg = 0.0
             linear_acceleration = zero
+            angular_velocity = zero
+            timestamp = self._wall_clock()
         self._last_sample_time = sample_time
 
         with self._state_lock:
@@ -306,13 +311,13 @@ class NavigationController(NavigationControllerIf):
             ground_motion_state = self._ground_motion_state
 
         return NavigationState(
-            timestamp=self._wall_clock(),
+            timestamp=timestamp,
             heading_deg=heading_deg,
             pitch_deg=pitch_deg,
             roll_deg=roll_deg,
             acceleration_mps2=raw_motion.acceleration_mps2,
             linear_acceleration_mps2=linear_acceleration,
-            angular_velocity_rad_s=motion.angular_velocity_rad_s,
+            angular_velocity_rad_s=angular_velocity,
             position=position_state,
             ground_motion=ground_motion_state,
         )
@@ -324,8 +329,7 @@ class NavigationController(NavigationControllerIf):
             return
         try:
             self._sensor.connect()
-            motion = self._correct_motion(self._sensor.read_motion())
-            self._orientation_estimator.start(motion.acceleration_mps2)
+            self._start_inertial_estimator(self._sensor.read_motion())
         except Exception as error:
             self._motion_status = f"IMU unavailable: {error}"
             self._next_motion_retry_time = sample_time + self._motion_retry_interval_s
@@ -339,57 +343,17 @@ class NavigationController(NavigationControllerIf):
         self._next_motion_retry_time = None
         self._last_sample_time = sample_time
 
-    def _correct_motion(self, motion: MotionSample) -> MotionSample:
+    def _start_inertial_estimator(self, motion: MotionSample) -> None:
+        from navigationforge.motion_calibration import MotionCalibration as ForgeCalibration
+
         calibration = self._calibration
-        if calibration is None:
-            return motion
-        return MotionSample(
-            acceleration_mps2=self._subtract_vectors(
-                motion.acceleration_mps2,
-                calibration.acceleration_bias_mps2,
-            ),
-            angular_velocity_rad_s=self._subtract_vectors(
-                motion.angular_velocity_rad_s,
-                calibration.angular_velocity_bias_rad_s,
-            ),
+        biases = (
+            None
+            if calibration is None
+            else ForgeCalibration(
+                to_forge_vector(calibration.acceleration_bias_mps2),
+                to_forge_vector(calibration.angular_velocity_bias_rad_s),
+                calibration.sample_count,
+            )
         )
-
-    @classmethod
-    def _remove_gravity(
-        cls,
-        acceleration: Vector3,
-        pitch_deg: float,
-        roll_deg: float,
-    ) -> Vector3:
-        """Remove the estimated gravity vector from body-frame acceleration."""
-        pitch_rad = math.radians(pitch_deg)
-        roll_rad = math.radians(roll_deg)
-        gravity = cls.STANDARD_GRAVITY_MPS2
-        gravity_x = -gravity * math.sin(pitch_rad)
-        gravity_y = gravity * math.sin(roll_rad) * math.cos(pitch_rad)
-        gravity_z = gravity * math.cos(roll_rad) * math.cos(pitch_rad)
-        return Vector3(
-            x=acceleration.x - gravity_x,
-            y=acceleration.y - gravity_y,
-            z=acceleration.z - gravity_z,
-        )
-
-    @staticmethod
-    def _add_vectors(left: Vector3, right: Vector3) -> Vector3:
-        return Vector3(left.x + right.x, left.y + right.y, left.z + right.z)
-
-    @staticmethod
-    def _subtract_vectors(left: Vector3, right: Vector3) -> Vector3:
-        return Vector3(left.x - right.x, left.y - right.y, left.z - right.z)
-
-    @staticmethod
-    def _divide_vector(vector: Vector3, divisor: int) -> Vector3:
-        return Vector3(vector.x / divisor, vector.y / divisor, vector.z / divisor)
-
-    @staticmethod
-    def _scale_vector(vector: Vector3, scale: float) -> Vector3:
-        return Vector3(vector.x * scale, vector.y * scale, vector.z * scale)
-
-    @staticmethod
-    def _vector_magnitude(vector: Vector3) -> float:
-        return math.sqrt(vector.x**2 + vector.y**2 + vector.z**2)
+        self._inertial_estimator.start(_inertial_sample(motion), biases)

@@ -3,7 +3,7 @@
 Audit revisions: [OpenRoadCode `d66a115`](https://github.com/markisrt4/OpenRoadCode/tree/d66a11546190727a20a3451830ff7e56245df0ec)
 and [libNavigationForge `4d72114`](https://github.com/markisrt4/libNavigationForge/tree/4d72114cda3f6f62634d88a32cb40a79f6fc68a0).
 
-The audited OpenRoadCode revision has no `navigationforge` imports. Both
+At the audit baseline, OpenRoadCode had no `navigationforge` imports. Both
 repositories therefore contain implementations in the areas below. A library
 implementation can replace ORC logic once the existing entry points delegate
 to it and the behavior required by their callers is verified.
@@ -68,3 +68,23 @@ at their existing entry points. Migrate route session and playback after
 checking lifecycle and result parity. Treat native packaging and regional
 graph assembly as separate consumer changes, and remove each duplicate only
 after its consumers are switched over.
+
+## Inertial integration
+
+ORC's Linux and Termux Python installers consume the dependency pin in
+`requirements-navigation.txt`. The Linux quality environment receives it
+through `requirements-dev.txt`. The library requires Python 3.12 or later.
+For an existing runtime environment, install the pinned requirements into
+the same virtual environment that launches the navigation service.
+
+`NavigationController` still selects the current position and ground-motion
+reports from its configured sources and owns IMU startup, retry, shutdown,
+and stationary sample collection. It sends normalized motion samples to
+`InertialEstimator` and maps the library's result to ORC's degree-based
+telemetry. The public ORC complementary estimator delegates to the library
+while retaining the existing degree-based interface. The injected-estimator
+adapter preserves compatibility with callers supplying their own estimator.
+
+The component boundary preserves the existing message topics and layouts.
+A GPS-only solution follows the existing ORC path while the IMU is unavailable.
+The remaining audit rows describe follow-up migrations.

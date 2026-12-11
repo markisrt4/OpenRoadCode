@@ -141,6 +141,22 @@ class NavigationControllerTests(unittest.TestCase):
         self.assertAlmostEqual(state.linear_acceleration_mps2.x, 0.0)
         self.assertAlmostEqual(state.linear_acceleration_mps2.z, 0.0)
 
+    def test_rolled_stationary_sensor_reports_body_axis_gravity_compensation(self) -> None:
+        roll = math.radians(-35)
+        imu = FakeNavigationSensor(
+            acceleration=Vector3(0.0, 9.80665 * math.sin(roll), 9.80665 * math.cos(roll))
+        )
+        controller = NavigationController(imu, monotonic_clock=FakeClock())
+
+        controller.start()
+        state = controller.read_state()
+
+        self.assertAlmostEqual(state.roll_deg, -35.0)
+        self.assertEqual(state.acceleration_mps2, imu.acceleration)
+        self.assertAlmostEqual(state.linear_acceleration_mps2.y, 0.0)
+        self.assertAlmostEqual(state.linear_acceleration_mps2.z, 0.0)
+        controller.stop()
+
     def test_reset_heading_normalizes_degrees(self) -> None:
         controller = NavigationController(FakeNavigationSensor())
 
@@ -176,20 +192,18 @@ class NavigationControllerTests(unittest.TestCase):
             angular_velocity=Vector3(0.0, 0.0, 0.1),
         )
         clock = FakeClock()
-        controller = NavigationController(
-            sensor,
-            monotonic_clock=clock,
-            sleeper=lambda _seconds: None,
-        )
+        sleeps: list[float] = []
+        controller = NavigationController(sensor, monotonic_clock=clock, sleeper=sleeps.append)
 
         controller.start()
         calibration = controller.calibrate_stationary(
             sample_count=10,
-            sample_interval_s=0.0,
+            sample_interval_s=0.01,
         )
         clock.now = 1.0
         state = controller.read_state()
 
+        self.assertEqual(sleeps, [0.01] * 9)
         self.assertEqual(calibration.sample_count, 10)
         self.assertAlmostEqual(
             calibration.acceleration_bias_mps2.z,
@@ -199,6 +213,7 @@ class NavigationControllerTests(unittest.TestCase):
         self.assertAlmostEqual(state.heading_deg, 0.0)
         self.assertAlmostEqual(state.linear_acceleration_mps2.z, 0.0)
         self.assertEqual(state.acceleration_mps2.z, 10.0)
+        self.assertAlmostEqual(state.angular_velocity_rad_s.z, 0.0)
 
     def test_calibration_requires_started_controller(self) -> None:
         controller = NavigationController(FakeNavigationSensor())
@@ -217,9 +232,9 @@ class NavigationControllerTests(unittest.TestCase):
         state = controller.read_state()
 
         self.assertTrue(estimator.started)
-        self.assertEqual(state.heading_deg, 123.0)
-        self.assertEqual(state.pitch_deg, 4.0)
-        self.assertEqual(state.roll_deg, 5.0)
+        self.assertAlmostEqual(state.heading_deg, 123.0)
+        self.assertAlmostEqual(state.pitch_deg, 4.0)
+        self.assertAlmostEqual(state.roll_deg, 5.0)
 
     def test_includes_optional_gps_state(self) -> None:
         gps_state = GpsState(

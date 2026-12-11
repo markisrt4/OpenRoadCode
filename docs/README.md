@@ -15,6 +15,7 @@ The [project README](../README.md) remains the repository landing page. [Doxygen
 - [Android sensor pipeline](android_sensor_pipeline.md)
 - [Navigation runtime](navigation_runtime.md)
 - [Navigation deployment](navigation_deployment.md)
+- [Migration to libNavigationForge](navigationforge_migration.md)
 - [XDG path policy](xdg_paths.md)
 - [Message bus interface design](messaging/message_bus_idd.md)
 - [Automotive Trip-state interface](idd/automotive_trip_state.md)

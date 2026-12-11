@@ -103,6 +103,9 @@ if (( ${#python_packages[@]} > 0 )); then
   python -m pip install "${python_packages[@]}"
 fi
 
+echo "[*] Installing shared navigation engine..."
+python -m pip install -r "$PROJECT_ROOT/requirements-navigation.txt"
+
 echo "[*] Installing shared music-analysis engine..."
 bash "$PROJECT_ROOT/scripts/installers/install_libmusicforge.sh"
 
