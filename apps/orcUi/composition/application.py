@@ -25,6 +25,7 @@ from apps.orcUi.composition.application_resources import (
     create_aircraft_overlay,
     create_audio_settings,
     create_navigation_maps,
+    create_performance_diagnostics,
     create_software_update,
     register_navigation_destinations,
 )
@@ -54,7 +55,6 @@ from apps.orcUi.frontend.tk.navigation_screen import NavigationScreen
 from apps.orcUi.frontend.tk.offroad_screen import OffRoadScreen
 from apps.orcUi.frontend.tk.settings_screen import SettingsScreen
 from apps.orcUi.frontend.tk.vehicle_screen import VehicleScreen
-from apps.orcUi.performance_status import PerformanceStatusPresenter
 from apps.orcUi.theme_runtime import theme_bundle
 from common.app_settings import AppSettingsStore
 from common.resource_cleanup import ResourceCleanup
@@ -67,10 +67,8 @@ from controllers.navigation.navigation_view_controller import NavigationViewCont
 from controllers.navigation.waze_gesture_controller import WazeGestureController
 from controllers.weather.radar_palette import RadarPalette
 from controllers.weather.radar_replay_controller import RadarReplayController
-from frontends.tk.system.diagnostics_screen import DiagnosticsScreen
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from protocols.map_renderer.map_aircraft_selection_source import MapAircraftSelectionSource
-from services.common.system_performance_monitor import SystemPerformanceMonitor
 from ui.navigation.map_platform_if import MapPlatform
 from ui.navigation.waze_request_handler_if import WazeSessionState
 
@@ -427,26 +425,9 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
         settings.set_host_location_request_handler(host_location)
         host_location.restore_if_running()
         location_sharing.start()
-        performance = SystemPerformanceMonitor(
-            cesium_diagnostics=lambda: navigation_maps.render_diagnostics,
+        performance, diagnostics, performance_status = create_performance_diagnostics(
+            app, navigation_maps, radio, cleanup
         )
-        cleanup.callback(performance.close)
-        diagnostics = DiagnosticsScreen(
-            app,
-            provider=performance,
-            history=performance.history,
-            theme_bundle=lambda: theme_bundle(app.theme_mode),
-            on_back=app.close_diagnostics,
-            sdrforge_diagnostics=(
-                radio.rigctl_client.connection_diagnostics
-                if radio.rigctl_client is not None
-                else None
-            ),
-        )
-        performance_status = PerformanceStatusPresenter(
-            app, performance, app.set_performance_status, on_sample=app.update_performance_overlay
-        )
-        cleanup.callback(performance_status.close)
         home.set_radio_factory(radio.home_factory)
         home.set_media_factory(media.home_factory)
         home.set_visualizer_factory(media.home_visualizer_factory)

@@ -3,6 +3,7 @@
 
 """Unit tests for followed-map bearing stabilization."""
 
+import json
 import math
 import time
 from datetime import datetime, timedelta, timezone
@@ -15,7 +16,6 @@ import pytest
 from controllers.cache import PersistentCache
 from controllers.map_renderer.map_camera_runtime import MapCameraRuntime
 from controllers.map_renderer.map_request_handler import MapRequestHandler
-from controllers.navigation.navigation_state import PositionState
 from controllers.navigation.position_snapshot_cache import PositionSnapshotCache
 from messaging.contracts.common.timestamp import Timestamp
 from messaging.contracts.navigation import (
@@ -38,9 +38,15 @@ def test_cached_center_accepts_aware_and_legacy_timestamps(
         received_at = received_at.astimezone().replace(tzinfo=None)
     else:
         received_at = received_at.astimezone(timezone(timedelta(hours=-5)))
-    PositionSnapshotCache(PersistentCache(tmp_path)).store(
-        PositionState(received_at=received_at, latitude_deg=42.5, longitude_deg=-83.1, fix_mode=3)
+    cache = PersistentCache(tmp_path)
+    key = PositionSnapshotCache.LEGACY_KEY if legacy_cache else PositionSnapshotCache.KEY
+    coordinates = (
+        {"latitude_deg": 42.5, "longitude_deg": -83.1}
+        if legacy_cache
+        else {"latitude_rad": math.radians(42.5), "longitude_rad": math.radians(-83.1)}
     )
+    snapshot = {"received_at": received_at.isoformat(), "fix_mode": 3, **coordinates}
+    cache.put(key, json.dumps(snapshot).encode("utf-8"))
 
     center = MapCameraRuntime._load_cached_center(
         tmp_path, clock=lambda: now.astimezone().replace(tzinfo=None), max_age_seconds=60

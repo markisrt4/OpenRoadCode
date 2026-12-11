@@ -174,13 +174,11 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
             "Trail",
             lambda: handler.request_selected_aircraft_trail(not self._state.trail_visible),
         )
-        for index, button in enumerate((self._follow, self._trail)):
+        for index, action in enumerate((self._follow, self._trail)):
             actions.columnconfigure(index, weight=1, uniform="action")
-            button.grid(row=0, column=index, sticky="ew", padx=2)
+            action.grid(row=0, column=index, sticky="ew", padx=2)
 
-        self._details_button = self._button(
-            actions, "Flight details", self._toggle_flight_details
-        )
+        self._details_button = self._button(actions, "Flight details", self._toggle_flight_details)
         self._details_button.grid(
             row=1, column=0, columnspan=2, sticky="ew", ipady=6, padx=2, pady=(5, 0)
         )
@@ -332,12 +330,23 @@ class AircraftDetailsRail(tk.Frame, AircraftDetailsUiIf, UiWidget):
         y = 4
         for label, reading in self._detail_rows:
             canvas.create_text(
-                11, y + 6, anchor="nw", text=label, fill=theme.text_muted,
-                font=("Helvetica", -11), tags="detail",
+                11,
+                y + 6,
+                anchor="nw",
+                text=label,
+                fill=theme.text_muted,
+                font=("Helvetica", -11),
+                tags="detail",
             )
             number = canvas.create_text(
-                11, y + 20, anchor="nw", text=reading, fill=theme.text,
-                font=("Helvetica", -13, "bold"), width=width - 22, tags="detail",
+                11,
+                y + 20,
+                anchor="nw",
+                text=reading,
+                fill=theme.text,
+                font=("Helvetica", -13, "bold"),
+                width=width - 22,
+                tags="detail",
             )
             box = canvas.bbox(number)
             bottom = max(y + 40, box[3] + 5) if box else y + 40

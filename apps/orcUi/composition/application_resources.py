@@ -33,6 +33,7 @@ from apps.orcUi.frontend.tk.settings_screen import SettingsScreen
 from apps.orcUi.frontend.tk.vehicle_screen import VehicleScreen
 from apps.orcUi.map_platform_requests import MapPlatformRequests
 from apps.orcUi.performance_status import PerformanceStatusPresenter
+from apps.orcUi.theme_runtime import theme_bundle
 from common.resource_cleanup import ResourceCleanup, close_resources
 from controllers.adsb.aircraft_map_focus import focus_aircraft
 from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
@@ -332,3 +333,33 @@ def create_aircraft_overlay(
         focus_aircraft(core.map_camera.request_handler, aircraft_overlay.state.aircraft)
 
     return aircraft_overlay, open_aircraft_map
+
+
+def create_performance_diagnostics(
+    app: OrcUiApp,
+    navigation_maps: CesiumMapRuntime,
+    radio: RadioComposition,
+    cleanup: ResourceCleanup,
+) -> tuple[SystemPerformanceMonitor, DiagnosticsScreen, PerformanceStatusPresenter]:
+    """Wire runtime measurements and register their cleanup during assembly."""
+    performance = SystemPerformanceMonitor(
+        cesium_diagnostics=lambda: navigation_maps.render_diagnostics,
+    )
+    cleanup.callback(performance.close)
+    diagnostics = DiagnosticsScreen(
+        app,
+        provider=performance,
+        history=performance.history,
+        theme_bundle=lambda: theme_bundle(app.theme_mode),
+        on_back=app.close_diagnostics,
+        sdrforge_diagnostics=(
+            radio.rigctl_client.connection_diagnostics
+            if radio.rigctl_client is not None
+            else None
+        ),
+    )
+    performance_status = PerformanceStatusPresenter(
+        app, performance, app.set_performance_status, on_sample=app.update_performance_overlay
+    )
+    cleanup.callback(performance_status.close)
+    return performance, diagnostics, performance_status

@@ -37,7 +37,9 @@ class CesiumRenderDiagnostics:
             type(interval) not in (int, float) or not math.isfinite(interval) or interval <= 0
         ):
             return None
-        if type(scale) not in (int, float) or not math.isfinite(scale) or not 0 < scale <= 1:
+        if type(scale) is not int and type(scale) is not float:
+            return None
+        if not math.isfinite(scale) or not 0 < scale <= 1:
             return None
         if type(target) is not int or target <= 0:
             return None
