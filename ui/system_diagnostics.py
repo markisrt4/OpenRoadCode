@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from ui.navigation.cesium_render_diagnostics import CesiumRenderDiagnostics
+from ui.cesium_render_diagnostics import CesiumRenderDiagnostics
 
 
 @dataclass(frozen=True, slots=True)

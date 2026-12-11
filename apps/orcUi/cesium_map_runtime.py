@@ -14,8 +14,8 @@ from apps.orcUi.cesium_prewarm import CesiumPrewarmMixin
 from apps.orcUi.tracked_camera_runtime import TrackedCameraRuntimeMixin
 from controllers.map_renderer.map_camera_runtime import MapCameraRuntime
 from controllers.navigation.virtual_flight_controller import VirtualFlightController
+from ui.cesium_render_diagnostics import CesiumRenderDiagnostics
 from ui.navigation import GeoPoint, MapMarkerSelectionSourceIf
-from ui.navigation.cesium_render_diagnostics import CesiumRenderDiagnostics
 from ui.navigation.cesium_viewer_state import CesiumViewerState
 from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControls
 from ui.navigation.map_platform_if import ExplorationCameraAction, MapPlatform, MapPlatformState

@@ -353,9 +353,7 @@ def create_performance_diagnostics(
         theme_bundle=lambda: theme_bundle(app.theme_mode),
         on_back=app.close_diagnostics,
         sdrforge_diagnostics=(
-            radio.rigctl_client.connection_diagnostics
-            if radio.rigctl_client is not None
-            else None
+            radio.rigctl_client.connection_diagnostics if radio.rigctl_client is not None else None
         ),
     )
     performance_status = PerformanceStatusPresenter(

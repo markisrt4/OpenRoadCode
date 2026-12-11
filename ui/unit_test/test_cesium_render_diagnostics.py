@@ -2,7 +2,7 @@
 
 import pytest
 
-from ui.navigation.cesium_render_diagnostics import CesiumRenderDiagnostics
+from ui.cesium_render_diagnostics import CesiumRenderDiagnostics
 
 
 def _document() -> dict[str, object]:

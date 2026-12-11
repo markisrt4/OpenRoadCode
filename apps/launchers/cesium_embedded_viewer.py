@@ -37,9 +37,9 @@ from common.xdg_paths import openroadcode_data_dir
 from frontends.x11.x11_window_embedder import X11WindowEmbedder
 from protocols.chromium.chromium_devtools_client import ChromiumDevToolsClient, DevToolsTarget
 from ui.adsb.aircraft_overlay_state import AircraftOverlayState
+from ui.cesium_render_diagnostics import CesiumRenderDiagnostics
 from ui.navigation import GeoPoint
 from ui.navigation.aircraft_camera_if import AircraftCameraFrame
-from ui.navigation.cesium_render_diagnostics import CesiumRenderDiagnostics
 from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControl, MapLayerControls
 from ui.navigation.map_platform_if import ExplorationCameraAction
 from ui.navigation.poi_overlay_state import PoiOverlayState

@@ -22,7 +22,7 @@ from controllers.system.system_diagnostics_controller import SystemDiagnosticsCo
 from services.common.network_usb_inventory import collect_inventory
 from services.common.sensor_health_monitor import SensorHealthMonitor
 from services.common.termux_battery_monitor import TermuxBatteryMonitor
-from ui.navigation.cesium_render_diagnostics import CesiumRenderDiagnostics
+from ui.cesium_render_diagnostics import CesiumRenderDiagnostics
 from ui.system_diagnostics import OrcWorkloadSnapshot, SystemDiagnosticsSnapshot
 
 LOGGER = logging.getLogger("runtime.performance")
