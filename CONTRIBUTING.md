@@ -523,6 +523,11 @@ ABI. Termux uses native Ruff and mypy 2.4.1 with the pure Python parser.
 Setup accepts unsupported wheel-tag notices for ABI-verified native packages
 that import successfully. Pinned Doxygen generation runs on Linux CI.
 
+The **Ruff and documentation contracts** PR check runs on draft and ready
+pull requests. It checks formatting, Doxygen and interface docstrings,
+Markdown and Mermaid, and the generated documentation index. The separate
+documentation job generates the API reference for ready pull requests.
+
 If provisioning prints `Using native numpy==None`, check the metadata
 that Forge CI uses to construct its NumPy constraint:
 
