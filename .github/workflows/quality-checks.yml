@@ -15,7 +15,7 @@ concurrency:
 jobs:
   fast:
     name: Ruff and documentation contracts
-    uses: markisrt4/forge-ci/.github/workflows/fast-quality.yml@27aba41ab07a0eddd560b8f34fcc4002d5c9fc90
+    uses: markisrt4/forge-ci/.github/workflows/fast-quality.yml@0b182b9ffb2f3e218befab73a251485ccd2b9947
     with:
       docs-inventory: true
 
