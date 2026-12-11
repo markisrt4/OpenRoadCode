@@ -123,6 +123,7 @@ Generated from the canonical documentation files. Every component README and sta
 - [Navigation Deployment](navigation_deployment.md)
 - [Navigation Runtime](navigation_runtime.md)
 - [Navigation Views](navigation_views.md)
+- [Navigationforge Migration](navigationforge_migration.md)
 - [Online Offline Mode](online_offline_mode.md)
 - [Orc Ui Architecture Audit](orc_ui_architecture_audit.md)
 - [Poi Ordering](poi_ordering.md)
