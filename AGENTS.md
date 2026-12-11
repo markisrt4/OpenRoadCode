@@ -259,7 +259,10 @@ Development agents must not:
 - Create commits solely to retrigger CI or block implementation delivery on
   CI completion.
 
-Normal automatic workflows triggered by authorized Git pushes are permitted.
+Use a plain Git push when publication is authorized. The normal quality
+workflow runs only read-only, changed-file micro checks on a push. A push
+does not authorize the agent to run a local suite, invoke `forge-ci quality
+--push`, or dispatch full CI.
 General requests to implement, fix or verify functionality do not authorize
 additional CI or Codex VM validation work. Authorization must cover the specific
 execution or CI activity. Static review of source code, tests and diffs is permitted.
