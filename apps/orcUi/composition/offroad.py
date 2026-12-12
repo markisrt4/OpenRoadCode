@@ -14,6 +14,7 @@ from controllers.navigation.offroad_command_controller import OffroadCommandCont
 from frontends.tk.tk_screen_host_if import TkScreenHostIf
 from services.navigation.navigation_command_client import NavigationCommandClient
 from services.navigation.navigation_service_cli import DEFAULT_RUNTIME_CONFIG
+from ui.navigation.navigation_request_handler_if import NavigationCommandState
 from ui.notification_if import Notification, NotificationSeverity, NotificationSinkIf
 from ui.system import StatusMessage, StatusSeverity
 from ui.theme import ThemeBundle
@@ -48,8 +49,8 @@ def configure_offroad(
         def run_work(callback: Callable[[], None]) -> None:
             workers.submit(callback)
 
-        def show_status(status: StatusMessage) -> None:
-            screen.apply_command_status(status)
+        def show_state(state: NavigationCommandState) -> None:
+            screen.apply_command_state(state)
 
         def show_calibration_result(status: StatusMessage) -> None:
             failed = status.severity is StatusSeverity.ERROR
@@ -71,7 +72,7 @@ def configure_offroad(
             NavigationCommandClient(navigation.command_endpoint, timeout_ms=15000),
             host,
             run_work,
-            show_status,
+            show_state,
             show_calibration_result,
         )
         cleanup.callback(controller.close)

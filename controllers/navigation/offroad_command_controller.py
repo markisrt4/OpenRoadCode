@@ -4,7 +4,10 @@
 
 from collections.abc import Callable
 
-from ui.navigation.navigation_request_handler_if import NavigationRequestHandlerIf
+from ui.navigation.navigation_request_handler_if import (
+    NavigationCommandState,
+    NavigationRequestHandlerIf,
+)
 from ui.system import StatusMessage, StatusSeverity
 from ui.ui_dispatcher_if import UiDispatcherIf
 
@@ -17,13 +20,13 @@ class OffroadCommandController(NavigationRequestHandlerIf):
         commands: NavigationRequestHandlerIf,
         dispatcher: UiDispatcherIf,
         run_work: Callable[[Callable[[], None]], None],
-        show_status: Callable[[StatusMessage], None],
+        show_state: Callable[[NavigationCommandState], None],
         on_calibration_result: Callable[[StatusMessage], None],
     ) -> None:
         self._commands = commands
         self._dispatcher = dispatcher
         self._run_work = run_work
-        self._show_status = show_status
+        self._show_state = show_state
         self._on_calibration_result = on_calibration_result
         self._pending = False
         self._closed = False
@@ -63,7 +66,7 @@ class OffroadCommandController(NavigationRequestHandlerIf):
         if self._closed or self._pending:
             return
         self._pending = True
-        self._show_status(StatusMessage(pending))
+        self._show_state(NavigationCommandState(pending=True, status=StatusMessage(pending)))
 
         def work() -> None:
             try:
@@ -87,6 +90,6 @@ class OffroadCommandController(NavigationRequestHandlerIf):
     ) -> None:
         self._pending = False
         if not self._closed:
-            self._show_status(status)
+            self._show_state(NavigationCommandState(pending=False, status=status))
             if on_complete is not None:
                 on_complete(status)

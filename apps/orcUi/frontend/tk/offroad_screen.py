@@ -12,9 +12,11 @@ from apps.orcUi.navigation_presenter import AttitudePresentationState, PositionP
 from frontends.tk.automotive import OffroadDashboardPanel
 from frontends.tk.tk_screen import TkScreen
 from frontends.tk.tk_screen_host_if import TkScreenHostIf
-from ui.navigation.navigation_request_handler_if import NavigationRequestHandlerIf
+from ui.navigation.navigation_request_handler_if import (
+    NavigationCommandState,
+    NavigationRequestHandlerIf,
+)
 from ui.screen_ui_if import ScreenId
-from ui.system import StatusMessage
 from ui.theme import ThemeBundle
 
 from .offroad_dashboard_presenter import apply_offroad_dashboard_state
@@ -48,7 +50,7 @@ class OffRoadScreen(TkScreen):
         self._presentation = presentation
         self._on_back = on_back
         self._request_handler = request_handler
-        self._command_status: StatusMessage | None = None
+        self._command_state: NavigationCommandState | None = None
         self._panel: OffroadDashboardPanel | None = None
 
     def show(self) -> None:
@@ -68,8 +70,8 @@ class OffRoadScreen(TkScreen):
         panel.set_style_sheet(self._theme_bundle().style_sheet)
         panel.pack(fill="both", expand=True)
         self._panel = panel
-        if self._command_status is not None:
-            panel.set_status(self._command_status)
+        if self._command_state is not None:
+            panel.set_command_state(self._command_state)
         self._apply_navigation_state()
 
     def hide(self) -> None:
@@ -78,15 +80,15 @@ class OffRoadScreen(TkScreen):
         """
         self._panel = None
 
-    def apply_command_status(self, status: StatusMessage) -> None:
+    def apply_command_state(self, state: NavigationCommandState) -> None:
         """! @brief Retain command feedback and update the dashboard if mounted.
         @param self Instance of OffRoadScreen.
-        @param status Latest result or progress for an off-road command.
+        @param state Latest progress, result and availability for the controls.
         """
-        self._command_status = status
+        self._command_state = state
         panel = self._panel
         if panel is not None and panel.winfo_exists():
-            panel.set_status(status)
+            panel.set_command_state(state)
 
     def apply_position_state(self, state: PositionPresentationState) -> None:
         """! @brief Repaint visible navigation instruments using the latest position.
