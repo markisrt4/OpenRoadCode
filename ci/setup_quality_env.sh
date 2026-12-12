@@ -9,7 +9,7 @@ bash scripts/install_forge_ci.sh
 env_dir="$PWD/.venv-quality"
 dev_requirements=(-r requirements-dev.txt)
 if [[ -n "${TERMUX_VERSION:-}" || "${PREFIX:-}" == */com.termux/files/usr ]]; then
-    dev_requirements=(pytest==9.2.0 mypy==2.4.1)
+    dev_requirements=(pytest==9.2.0 mypy==2.4.1 -r requirements-navigation.txt)
 fi
 # Reuse portable feature dependencies without invoking runtime installers,
 # hardware provisioning, or SDR region configuration.
@@ -24,6 +24,6 @@ done
     --native numpy --native scipy --native pillow --native pyzmq \
     --drop-constraint mypy --drop-constraint ruff --drop-constraint librt \
     --drop-constraint mypy_extensions --drop-constraint pathspec -- "${dev_requirements[@]}" \
-    "${packages[@]}" PyYAML scipy python-dateutil \
+    "${packages[@]}" PyYAML scipy python-dateutil httpx types-requests \
     'libmusicforge[analysis] @ git+https://github.com/markisrt4/libMusicForge.git@9edc8a51bca70bbd98fbb866272a44a212e351af' \
     'libsdrforge[zmq,audio] @ git+https://github.com/markisrt4/libSDRForge.git@7871e0d392fa8af6ca7af8f7648ad17ee0ada9b3'

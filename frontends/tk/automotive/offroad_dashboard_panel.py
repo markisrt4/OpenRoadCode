@@ -21,6 +21,7 @@ from ui.navigation import (
     SatelliteInfo,
     TranslationUiIf,
 )
+from ui.navigation.navigation_request_handler_if import NavigationCommandState
 from ui.system import StatusMessage, StatusSeverity, StatusUiIf, StatusValue
 from ui.theme import StyleSheet
 from ui.ui_widget import UiWidget
@@ -151,6 +152,7 @@ class OffroadDashboardPanel(
         self._pitch_warning_deg = pitch_warning_deg
         self._roll_warning_deg = roll_warning_deg
         self._request_handler = request_handler
+        self._command_pending = False
         self._state = _DashboardState()
         self._has_orientation = False
         self._position: PositionFix | None = None
@@ -167,12 +169,12 @@ class OffroadDashboardPanel(
         controls = tk.Frame(self, bg=self._theme.panel)
         self._controls = controls
         controls.pack(fill=tk.X)
-        self._button(controls, "CALIBRATE", self._request_calibration).pack(
-            side=tk.LEFT, padx=(10, 4), pady=7
-        )
-        self._button(controls, "ZERO HEADING", self._request_heading_reset).pack(
-            side=tk.LEFT, padx=4, pady=7
-        )
+        calibrate = self._button(controls, "CALIBRATE", self._request_calibration)
+        calibrate.pack(side=tk.LEFT, padx=(10, 4), pady=7)
+        zero_heading = self._button(controls, "ZERO HEADING", self._request_heading_reset)
+        zero_heading.pack(side=tk.LEFT, padx=4, pady=7)
+        self._command_buttons = (calibrate, zero_heading)
+        self._update_command_buttons()
 
         self._status = tk.StringVar(value="STARTING")
         self._status_label = tk.Label(
@@ -192,14 +194,14 @@ class OffroadDashboardPanel(
         self._canvas.configure(bg=theme.background)
         self._controls.configure(bg=theme.panel)
         self._status_label.configure(bg=theme.panel)
-        for child in self._controls.winfo_children():
-            if isinstance(child, tk.Button):
-                child.configure(
-                    bg=theme.control_background,
-                    fg=theme.control_text,
-                    activebackground=theme.control_active,
-                    activeforeground=theme.control_text,
-                )
+        for button in self._command_buttons:
+            button.configure(
+                bg=theme.control_background,
+                fg=theme.control_text,
+                activebackground=theme.control_active,
+                activeforeground=theme.control_text,
+                disabledforeground=theme.muted,
+            )
         self._draw()
 
     def set_style_sheet(self, sheet: StyleSheet) -> None:
@@ -216,6 +218,21 @@ class OffroadDashboardPanel(
         @param handler Request consumer, or None to disable the controls.
         """
         self._request_handler = handler
+        self._update_command_buttons()
+
+    def set_command_state(self, state: NavigationCommandState) -> None:
+        """Render the status and availability of the navigation controls.
+
+        @param state Latest presentation state from the command controller.
+        """
+        self._command_pending = state.pending
+        self._update_command_buttons()
+        self.set_status(state.status)
+
+    def _update_command_buttons(self) -> None:
+        enabled = self._request_handler is not None and not self._command_pending
+        for button in self._command_buttons:
+            button.configure(state=tk.NORMAL if enabled else tk.DISABLED)
 
     def set_heading(
         self,
@@ -351,6 +368,7 @@ class OffroadDashboardPanel(
             fg=self._theme.control_text,
             activebackground=self._theme.control_active,
             activeforeground=self._theme.control_text,
+            disabledforeground=self._theme.muted,
             relief=tk.FLAT,
             padx=14,
             font=("TkDefaultFont", 9, "bold"),

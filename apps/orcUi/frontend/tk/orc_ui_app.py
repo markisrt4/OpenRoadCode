@@ -15,7 +15,7 @@ from apps.orcUi.performance_status import PerformanceStatus
 from apps.orcUi.theme_runtime import theme_bundle
 from common.resource_cleanup import ResourceCleanup
 from frontends.common.ui_callback_queue import UiCallbackQueue
-from ui.notification_if import Notification
+from ui.notification_if import Notification, NotificationSeverity
 from ui.radio import AircraftMenuRequestHandlerIf, AircraftMenuUiState
 from ui.screen_ui_if import ScreenUiIf
 from ui.system import SystemLifecycleRequestHandlerIf, VolumeRequestHandlerIf, VolumeUiIf
@@ -323,7 +323,8 @@ class OrcUiApp(UiCallbackMixin, VolumeUiIf, UiWidget):
 
     def _present_notification(self, notification: Notification) -> None:
         """Present on Tk's UI thread; never paint in an embedded viewport."""
-        self._error_dialog.show(notification.title, notification.message)
+        info = notification.severity is NotificationSeverity.INFO
+        self._error_dialog.show(notification.title, notification.message, informational=info)
 
     def show_error(self, title: str, message: str) -> None:
         """! @brief Present an error outside the embedded viewport. @param self Shell.

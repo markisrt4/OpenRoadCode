@@ -1,6 +1,8 @@
 name: Quality checks
 
 on:
+  push:
+    branches: ['**']
   pull_request:
     types: [opened, reopened, ready_for_review, synchronize, converted_to_draft]
   workflow_dispatch:
@@ -9,12 +11,24 @@ permissions:
   contents: read
 
 concurrency:
-  group: quality-checks-${{ github.workflow }}-${{ github.ref }}
+  group: quality-checks-${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  fast:
+    if: >-
+      (github.event_name == 'push' && github.event.deleted == false) ||
+      (github.event_name == 'pull_request' &&
+       github.event.pull_request.head.repo.full_name != github.repository)
+    name: Ruff and documentation contracts
+    uses: markisrt4/forge-ci/.github/workflows/fast-quality.yml@accf4d58e6de464ab3340c2c505ee5c652ed45a1
+    with:
+      docs-inventory: true
+
   documentation:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.action == 'ready_for_review')
     name: Documentation checks
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -32,15 +46,6 @@ jobs:
 
       - name: Test documentation inventory
         run: python -m unittest discover -s ci/unit_test -p 'test_docs_inventory.py'
-
-      - name: Validate generated documentation index
-        run: python ci/docs_inventory.py --check
-
-      - name: Validate shared documentation contracts
-        run: |
-          bash scripts/install_forge_ci.sh
-          source .venv-quality/bin/activate
-          forge-ci docs
 
       - name: Cache pinned Doxygen
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
@@ -76,7 +81,9 @@ jobs:
           test ! -s build/doxygen-warnings.log
 
   logging:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.action == 'ready_for_review')
     name: Logging quality gate
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -112,7 +119,9 @@ jobs:
         run: ctest --test-dir build/logging --output-on-failure
 
   validate:
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.action == 'ready_for_review')
     name: Quality checks
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -135,7 +144,6 @@ jobs:
       - name: Run static quality gates
         run: |
           source .venv-quality/bin/activate
-          forge-ci check
           forge-ci types
           forge-ci size
           python ci/check_ui_boundaries.py

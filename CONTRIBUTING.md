@@ -509,8 +509,40 @@ Ubuntu CI for this gate. No system Doxygen installation is modified.
 
 ### Termux quality environment
 
-Use native Termux Python, NumPy, SciPy, Pillow, PyZMQ and Ruff. Run `bash ci/setup_quality_env.sh` to link the native packages into the isolated quality environment after checking Python ABI compatibility. Termux uses mypy 2.4.1 with the pure Python parser; Linux pins remain unchanged. If pip reports unsupported wheel tags for ABI-verified, linked Termux packages that import successfully, setup accepts those notices and still rejects dependency errors. Run `bash ci/dev_check.sh --all` and `bash ci/dev_check.sh --test`. Failed checks are copied to the Termux clipboard when available. Pinned Doxygen generation remains a Linux CI check.
+Use OpenRoadCode's `.venv-quality` for repository checks and `venv-termux`
+for the application. Start in the OpenRoadCode checkout in a fresh Termux
+shell so setup uses Termux's native Python. The ORC wrapper selects its own
+quality interpreter and prints its path before checks.
 
+On the branch you intend to test, run `bash ci/setup_quality_env.sh` and
+wait for provisioning to succeed. Run the checks with
+`bash ci/dev_check.sh --all`.
+
+Setup links native NumPy, SciPy, Pillow, and PyZMQ after checking the Python
+ABI. Termux uses native Ruff and mypy 2.4.1 with the pure Python parser.
+Setup accepts unsupported wheel-tag notices for ABI-verified native packages
+that import successfully. Pinned Doxygen generation runs on Linux CI.
+
+The **Ruff and documentation contracts** job checks only files changed
+in a push. The same job checks pull requests from forks. The generated
+docs index is verified when Markdown or the generator changes. Use the
+manual quality workflow to validate a specific revision with the full
+suite and API reference generation. Marking a draft PR ready also starts
+those full jobs.
+
+If provisioning prints `Using native numpy==None`, check the metadata
+that Forge CI uses to construct its NumPy constraint:
+
+Compare `importlib.metadata.version("numpy")` using `$PREFIX/bin/python`
+and `.venv-quality/bin/python`. Invoke each interpreter with `-I` to match
+the isolated import path used by Forge CI.
+
+Both interpreters should report a valid NumPy version. If the native
+interpreter reports `None` or missing metadata, reinstall the Termux
+`python-numpy` package and rerun this probe. If the native metadata is valid
+and only the ORC virtual environment reports the wrong version, move ORC's
+`.venv-quality` aside and rerun `ci/setup_quality_env.sh` to create a fresh
+environment. Preserve other repositories' virtual environments.
 
 ### Concise local check reports
 
