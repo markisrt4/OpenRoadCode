@@ -18,11 +18,13 @@ class OffroadCommandController(NavigationRequestHandlerIf):
         dispatcher: UiDispatcherIf,
         run_work: Callable[[Callable[[], None]], None],
         show_status: Callable[[StatusMessage], None],
+        on_calibration_result: Callable[[StatusMessage], None],
     ) -> None:
         self._commands = commands
         self._dispatcher = dispatcher
         self._run_work = run_work
         self._show_status = show_status
+        self._on_calibration_result = on_calibration_result
         self._pending = False
         self._closed = False
 
@@ -33,6 +35,7 @@ class OffroadCommandController(NavigationRequestHandlerIf):
             "Calibrating · keep vehicle still",
             "Stationary calibration complete",
             "Calibration failed",
+            on_complete=self._on_calibration_result,
         )
 
     def request_heading_reset(self) -> None:
@@ -54,6 +57,8 @@ class OffroadCommandController(NavigationRequestHandlerIf):
         pending: str,
         success: str,
         failure: str,
+        *,
+        on_complete: Callable[[StatusMessage], None] | None = None,
     ) -> None:
         if self._closed or self._pending:
             return
@@ -67,14 +72,21 @@ class OffroadCommandController(NavigationRequestHandlerIf):
                 status = StatusMessage(failure, StatusSeverity.ERROR, str(error), "navigation")
             else:
                 status = StatusMessage(success, StatusSeverity.SUCCESS, source="navigation")
-            self._dispatcher.dispatch_ui(lambda: self._complete(status))
+            self._dispatcher.dispatch_ui(lambda: self._complete(status, on_complete))
 
         try:
             self._run_work(work)
         except RuntimeError as error:
-            self._complete(StatusMessage(failure, StatusSeverity.ERROR, str(error), "navigation"))
+            self._complete(
+                StatusMessage(failure, StatusSeverity.ERROR, str(error), "navigation"),
+                on_complete,
+            )
 
-    def _complete(self, status: StatusMessage) -> None:
+    def _complete(
+        self, status: StatusMessage, on_complete: Callable[[StatusMessage], None] | None
+    ) -> None:
         self._pending = False
         if not self._closed:
             self._show_status(status)
+            if on_complete is not None:
+                on_complete(status)

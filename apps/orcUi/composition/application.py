@@ -233,7 +233,6 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             ),
         )
         app.register_navigation_action("NAVIGATION", navigation_view.request_resume_navigation)
-
         def close_waze():
             return waze.request_close_waze() if waze is not None else None
 
@@ -387,6 +386,7 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             app,
             theme_bundle=lambda: theme_bundle(app.theme_mode),
             presentation=core.presentation,
+            notification_sink=app.notification_sink,
             on_back=lambda: app.navigate_to("HOME"),
         )
         cleanup.callback(close_offroad)

@@ -277,8 +277,9 @@ tracked in MAR-15.
 ## Off Road commands
 
 The integrated ORC Off Road screen sends **Calibrate** and **Zero Heading**
-through the navigation service's command endpoint. It shows progress and the
-outcome in the dashboard status line. Keep the vehicle still until the
+through the navigation service's command endpoint. The dashboard status line
+shows progress and the outcome. Calibration completion also appears in the
+themed ORC popup, including the service's error message on failure. Keep the vehicle still until the
 calibration finishes. Zero Heading resets relative heading. GPS course is
 reported separately.
 
