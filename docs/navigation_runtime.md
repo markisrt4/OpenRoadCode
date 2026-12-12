@@ -273,3 +273,15 @@ or refresh-policy changes are introduced by this UI recovery. Popup dismissal
 retains master's UI-thread cleanup of Tcl variable owners. Verify the recovered
 layouts at the current primary target of 1280×720; CI and device evidence are
 tracked in MAR-15.
+
+## Off Road commands
+
+The integrated ORC Off Road screen sends **Calibrate** and **Zero Heading**
+through the navigation service's command endpoint. It shows progress and the
+outcome in the dashboard status line. Keep the vehicle still until the
+calibration finishes. Zero Heading resets relative heading. GPS course is
+reported separately.
+
+The UI sends commands from a worker and processes feedback on the UI
+thread. The navigation controller serializes motion sampling and estimator
+changes so a command cannot interrupt a sample update.

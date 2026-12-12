@@ -42,6 +42,7 @@ from apps.orcUi.composition.games import configure_games
 from apps.orcUi.composition.lighting import configure_lighting
 from apps.orcUi.composition.media import configure_media
 from apps.orcUi.composition.navigation_places import NavigationPlacesFactory
+from apps.orcUi.composition.offroad import configure_offroad
 from apps.orcUi.composition.radio import configure_radio
 from apps.orcUi.composition.road_speed_limit import configure_road_speed_limit
 from apps.orcUi.composition.tooltips import TooltipFactory
@@ -51,7 +52,6 @@ from apps.orcUi.composition.weather_overlays import configure_weather_overlays
 from apps.orcUi.frontend.tk.home_screen import HomeScreen
 from apps.orcUi.frontend.tk.navigation_route_weather import NavigationRouteWeather
 from apps.orcUi.frontend.tk.navigation_screen import NavigationScreen
-from apps.orcUi.frontend.tk.offroad_screen import OffRoadScreen
 from apps.orcUi.frontend.tk.settings_screen import SettingsScreen
 from apps.orcUi.frontend.tk.vehicle_screen import VehicleScreen
 from apps.orcUi.performance_status import PerformanceStatusPresenter
@@ -166,7 +166,6 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
         def refresh_radar_map_state() -> None:
             core.map_camera.refresh_renderer_position()
             weather.radar.refresh_renderer_state()
-
         home = HomeScreen(
             app,
             map_runtime=core.map_runtime,
@@ -206,7 +205,6 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
         def host_sharing_changed(sharing):
             if host_location is not None:
                 host_location.update_host_sharing(sharing)
-
         location_sharing = LocationSharingController(
             WaydroidLocationProvider.from_config() if waydroid_enabled else None,
             status=location_status,
@@ -385,12 +383,13 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             vehicle_configuration=lambda: core.vehicle_configuration.configuration,
             on_back=lambda: app.navigate_to("HOME"),
         )
-        offroad = OffRoadScreen(
+        offroad, close_offroad = configure_offroad(
             app,
             theme_bundle=lambda: theme_bundle(app.theme_mode),
             presentation=core.presentation,
             on_back=lambda: app.navigate_to("HOME"),
         )
+        cleanup.callback(close_offroad)
         audio_settings = create_audio_settings(app)
         if audio_settings is not None:
             cleanup.callback(audio_settings.close)
@@ -476,6 +475,7 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             navigation=navigation,
             vehicle=vehicle,
             offroad=offroad,
+            close_offroad=close_offroad,
             settings=settings,
             weather_overlays=overlays,
             radar_replay=radar_replay,
