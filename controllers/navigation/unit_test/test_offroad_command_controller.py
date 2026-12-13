@@ -12,7 +12,9 @@ from ui.system import StatusMessage, StatusSeverity
 from ui.ui_dispatcher_if import UiDispatcherIf
 
 
-def _setup(results: list[StatusMessage]) -> tuple[
+def _setup(
+    results: list[StatusMessage],
+) -> tuple[
     OffroadCommandController,
     Mock,
     list[Callable[[], None]],
