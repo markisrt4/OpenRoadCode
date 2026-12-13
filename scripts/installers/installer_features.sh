@@ -194,7 +194,7 @@ get_feature_packages() {
       ;;
     android-integration) echo "adb scrcpy" ;;
     waydroid) echo "weston" ;;
-    video) echo "python3-opencv" ;;
+    video) echo "python3-opencv build-essential python3-dev cmake ninja-build" ;;
     video-v4l2) echo "v4l-utils" ;;
     sdrforge) echo "libportaudio2" ;;
     navigation)

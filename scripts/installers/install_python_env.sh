@@ -206,6 +206,15 @@ fi
 echo "[*] Installing shared navigation engine..."
 pip_install -r "$PROJECT_ROOT/requirements-navigation.txt"
 
+echo "[*] Installing shared camera and perception backend..."
+if [[ " ${FEATURES[*]} " == *" video "* || " ${FEATURES[*]} " == *" video-v4l2 "* ||
+      " ${FEATURES[*]} " == *" video-perception "* ]]; then
+  # A previous non-video install may have cached a portable wheel at this revision.
+  pip_install --no-cache-dir --force-reinstall --no-deps -r "$PROJECT_ROOT/requirements-vision.txt"
+else
+  SKBUILD_WHEEL_CMAKE=false SKBUILD_WHEEL_PLATLIB=false pip_install -r "$PROJECT_ROOT/requirements-vision.txt"
+fi
+
 echo "[*] Installing shared music-analysis engine..."
 bash "$SCRIPT_DIR/install_libmusicforge.sh"
 

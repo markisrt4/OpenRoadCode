@@ -33,6 +33,7 @@ echo
 
 sudo apt-get update
 sudo apt-get install -y \
+    git build-essential cmake ninja-build python3-dev \
     python3-opencv \
     python3-pip \
     python3-venv \
@@ -47,6 +48,7 @@ fi
 
 "${venv_python}" -m pip install --upgrade pip
 "${venv_python}" -m pip install --upgrade ultralytics pillow 'supervision==0.28.0'
+"${venv_python}" -m pip install --no-cache-dir --force-reinstall --no-deps -r "${repo_root}/requirements-vision.txt"
 
 echo
 "${venv_python}" - <<'PY'

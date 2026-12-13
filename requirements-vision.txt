@@ -1,0 +1,2 @@
+# Shared camera and vision contracts are imported even in camera-only mode.
+libAVForge @ git+https://github.com/markisrt4/libAVForge.git@023266e835ba6d3f4916830fc2c76d52dcb8578c

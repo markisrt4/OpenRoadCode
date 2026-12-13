@@ -10,6 +10,8 @@ from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 
+from avforge_vision.stream import open_stream
+
 from hardware_io.camera.camera_if import CameraFrame, CameraIf
 
 
@@ -65,43 +67,9 @@ class AndroidBridgeCamera(CameraIf):
             self.check_status()
             if self._closing.is_set():
                 raise RuntimeError("Bridge camera startup was cancelled")
-            try:
-                import cv2
-            except ModuleNotFoundError as exc:
-                raise RuntimeError(
-                    "OpenCV with FFmpeg support is required for the Android camera"
-                ) from exc
-            except (ImportError, OSError) as exc:
-                raise RuntimeError(
-                    "OpenCV is installed but its native libraries cannot load. "
-                    "On Termux, update and reinstall matching OpenCV/libprotobuf packages."
-                ) from exc
-            registry = getattr(cv2, "videoio_registry", None)
-            if (
-                registry is None
-                or not hasattr(registry, "hasBackend")
-                or not registry.hasBackend(cv2.CAP_FFMPEG)
-                or not hasattr(cv2, "CAP_PROP_OPEN_TIMEOUT_MSEC")
-                or not hasattr(cv2, "CAP_PROP_READ_TIMEOUT_MSEC")
-            ):
-                raise RuntimeError(
-                    "This OpenCV build needs an FFmpeg backend with stream timeout support"
-                )
-            try:
-                capture = cv2.VideoCapture(
-                    self._base_url + "/video",
-                    cv2.CAP_FFMPEG,
-                    [
-                        cv2.CAP_PROP_OPEN_TIMEOUT_MSEC,
-                        self._open_timeout_ms,
-                        cv2.CAP_PROP_READ_TIMEOUT_MSEC,
-                        self._read_timeout_ms,
-                    ],
-                )
-            except (cv2.error, TypeError) as exc:
-                raise RuntimeError(
-                    "OpenCV could not create the bounded Android video decoder"
-                ) from exc
+            capture = open_stream(
+                self._base_url + "/video", self._open_timeout_ms, self._read_timeout_ms
+            )
             if self._closing.is_set() or not capture.isOpened():
                 capture.release()
                 raise RuntimeError(

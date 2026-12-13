@@ -4,6 +4,21 @@ The computer-vision layer consumes `CameraFrame` objects and publishes
 presentation-neutral object detections. Camera ownership remains in
 `hardware_io.camera`; perception does not open video devices directly.
 
+The pinned dependency in `requirements-vision.txt` supplies the shared
+`avforge_vision` contracts, camera providers, frame processor, pipeline,
+model loader, detector, tracker and worker. Existing ORC module paths
+preserve imports and attach structured logging. `VisionController` owns
+activation, cancellation, camera profiles and UI delivery. It publishes
+one processed frame for preview and optional background inference.
+The application keeps the local weights path and Android Bridge status checks.
+
+Linux video installations build the native extension with C++20, Python
+development headers and CMake. Termux and non-video installations use
+the portable package. Both require the shared contracts at startup.
+Only the native build offers the optional native V4L2 source and accelerated
+bounding-box association. See [camera selection](../../hardware_io/camera/README.md).
+Re-run the installer when switching from a portable environment to native video.
+
 The integrated Vision screen also supports a switchable navigation overlay with
 typed maneuver direction, turn distance, road name, speed and GPS status. See
 [navigation over live video](../../docs/vision_navigation_overlay.md) for timestamp
@@ -84,8 +99,8 @@ python -m apps.orcUi
 ```
 
 Select `VISION` from the side navigation. Entering the screen sends a semantic
-activation request to `VisionController`. The controller opens `/dev/video0`,
-starts YOLO inference, and publishes immutable `VisionUiState` snapshots with
+activation request to `VisionController`. The controller opens the configured camera,
+starts YOLO inference when available, and publishes immutable `VisionUiState` snapshots with
 RGB image data and normalized object overlays. Leaving the screen sends a
 deactivation request; the controller invalidates queued callbacks, stops
 inference, restores daytime camera defaults, and releases the camera.

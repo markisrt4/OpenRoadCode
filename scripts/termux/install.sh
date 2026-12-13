@@ -105,6 +105,8 @@ fi
 
 echo "[*] Installing shared navigation engine..."
 python -m pip install -r "$PROJECT_ROOT/requirements-navigation.txt"
+echo "[*] Installing portable camera and perception backend..."
+SKBUILD_WHEEL_CMAKE=false SKBUILD_WHEEL_PLATLIB=false python -m pip install -r "$PROJECT_ROOT/requirements-vision.txt"
 
 echo "[*] Installing shared music-analysis engine..."
 bash "$PROJECT_ROOT/scripts/installers/install_libmusicforge.sh"

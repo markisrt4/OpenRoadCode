@@ -5,6 +5,8 @@
 import os
 from collections.abc import Mapping
 
+from avforge_vision.native_camera import NativeCamera
+
 from hardware_io.camera.android_bridge_camera import AndroidBridgeCamera
 from hardware_io.camera.camera_controls_if import CameraControlsIf
 from hardware_io.camera.camera_if import CameraIf
@@ -34,13 +36,17 @@ def create_vision_camera(
             SoftwareCameraControls(),
             "Android Bridge camera",
         )
-    if source == "v4l2":
+    if source in ("v4l2", "native_v4l2"):
         device = environment.get("OPENROADCODE_VISION_CAMERA_DEVICE") or environment.get(
             "ORC_CAMERA_DEVICE"
         )
         return (
-            V4L2Camera(device, width=1920, height=1080, fps=30.0, pixel_format="MJPG"),
+            NativeCamera(device, width=1920, height=1080, fps=30)
+            if source == "native_v4l2"
+            else V4L2Camera(device, width=1920, height=1080, fps=30.0, pixel_format="MJPG"),
             V4L2CameraProfileController(device) if device else SoftwareCameraControls(),
             device or "Automatic Linux camera",
         )
-    raise ValueError("OPENROADCODE_VISION_CAMERA_SOURCE must be android_bridge or v4l2")
+    raise ValueError(
+        "OPENROADCODE_VISION_CAMERA_SOURCE must be android_bridge or v4l2 or native_v4l2"
+    )

@@ -1,7 +1,13 @@
 # OpenRoadCode camera input
 
-This package owns presentation-neutral camera capture. Linux USB cameras are
-currently supported through `V4L2Camera`, which uses OpenCV's V4L2 backend.
+ORC selects a camera at composition time and owns its session and road-camera
+profiles. The pinned libAVForge wheel supplies capture, discovery and decoding.
+The desktop default (`v4l2`) uses OpenCV for 1080p MJPEG. For a streaming
+single-plane BGR24 or YUYV camera on Linux with the native wheel, set
+`OPENROADCODE_VISION_CAMERA_SOURCE=native_v4l2`. This explicitly selects
+memory-mapped capture. The native path requests 1920×1080 at 30 fps and
+accepts driver-adjusted modes. Revert to `v4l2` for MJPEG-only devices.
+Both Linux paths honor `OPENROADCODE_VISION_CAMERA_DEVICE` and `ORC_CAMERA_DEVICE`.
 
 Android Bridge video is supported through `AndroidBridgeCamera`, which checks the
 bridge's `/status` endpoint and decodes its H.264/MPEG-TS `/video` stream using the
@@ -15,7 +21,7 @@ On Pi 5, select **Linux USB cameras and V4L2 controls** in the host installer
 TUI, or use the equivalent command:
 
 ```bash
-git switch feature/rpi5-integration
+git switch feature/libavforge-vision
 git fetch origin
 git pull --ff-only
 ./scripts/installers/host_setup.sh --target rpi5 --feature video-v4l2
@@ -72,7 +78,7 @@ nothing about UI, recording, or computer vision. Perception consumes those
 frames through `controllers.computer_vision.ObjectDetectorIf`, allowing the
 preview, recorder, and future YOLO implementation to evolve independently.
 `CameraControlsIf` similarly exposes hardware-neutral `DAY` and `LOW_LIGHT`
-profiles. Linux-specific V4L2 commands remain in its platform adapter.
+profiles. libAVForge applies named V4L2 controls selected by the ORC profile adapter.
 
 
 ## Hardware control profiles

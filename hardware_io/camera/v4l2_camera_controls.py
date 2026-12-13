@@ -5,9 +5,10 @@
 
 from __future__ import annotations
 
-import subprocess
 from dataclasses import dataclass
 from enum import Enum
+
+from avforge_vision.v4l2_controls import set_control
 
 from common.logging.diagnostics import ComponentLog, diagnostic_action
 from hardware_io.camera.camera_controls_if import CameraControlsIf, CameraProfile
@@ -104,22 +105,4 @@ class V4L2CameraProfileController(CameraControlsIf):
         self.apply(CameraProfile.DAY)
 
     def _set_control(self, name: str, value: int) -> None:
-        try:
-            completed = subprocess.run(
-                [
-                    "v4l2-ctl",
-                    "-d",
-                    self._device,
-                    "--set-ctrl",
-                    f"{name}={value}",
-                ],
-                check=False,
-                capture_output=True,
-                text=True,
-            )
-        except FileNotFoundError as exc:
-            raise RuntimeError("v4l2-ctl is required for camera hardware controls") from exc
-
-        if completed.returncode != 0:
-            detail = completed.stderr.strip() or completed.stdout.strip()
-            raise RuntimeError(f"Unable to set {name}={value}: {detail}")
+        set_control(self._device, name, value)

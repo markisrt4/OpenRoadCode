@@ -38,8 +38,8 @@ def test_discovery_filters_nodes_and_prefers_usb_capture(monkeypatch):
         buffer[48 : 48 + len(bus)] = bus
 
     closing = Mock()
-    monkeypatch.setattr("hardware_io.camera.v4l2_discovery.os.open", opening)
-    monkeypatch.setattr("hardware_io.camera.v4l2_discovery.os.close", closing)
+    monkeypatch.setattr("avforge_vision.v4l2_discovery.os.open", opening)
+    monkeypatch.setattr("avforge_vision.v4l2_discovery.os.close", closing)
     monkeypatch.setattr(fcntl, "ioctl", query)
     assert capture_devices() == ["/dev/video2", "/dev/video4", "/dev/video0"]
     assert closing.call_count == 5
@@ -49,9 +49,9 @@ def test_failed_capability_probe_closes_descriptor(monkeypatch):
     import fcntl
 
     monkeypatch.setattr(Path, "glob", lambda *_: [Path("/dev/video0")])
-    monkeypatch.setattr("hardware_io.camera.v4l2_discovery.os.open", lambda *_: 9)
+    monkeypatch.setattr("avforge_vision.v4l2_discovery.os.open", lambda *_: 9)
     closing = Mock()
-    monkeypatch.setattr("hardware_io.camera.v4l2_discovery.os.close", closing)
+    monkeypatch.setattr("avforge_vision.v4l2_discovery.os.close", closing)
     monkeypatch.setattr(fcntl, "ioctl", Mock(side_effect=OSError("not a video device")))
     assert capture_devices() == []
     closing.assert_called_once_with(9)

@@ -80,3 +80,29 @@ def test_legacy_camera_device_override_is_preserved():
     """! @brief Verify that legacy camera device override is preserved."""
     camera, _, label = create_vision_camera({"ORC_CAMERA_DEVICE": "/dev/video4"})
     assert camera.device == label == "/dev/video4"
+
+
+def test_native_v4l2_uses_the_selected_device_and_shares_pixels():
+    """! @brief Preserve capture metadata and buffer ownership across the native boundary."""
+    import sys
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    source = Mock()
+    image = np.zeros((2, 2, 3), dtype=np.uint8)
+    source.read.return_value = SimpleNamespace(image=image, sequence=8, timestamp_s=3.25)
+    factory = Mock(return_value=source)
+    with patch.dict(sys.modules, avforge=SimpleNamespace(V4L2Camera=factory)):
+        camera, _, _ = create_vision_camera(
+            {
+                "OPENROADCODE_VISION_CAMERA_SOURCE": "native_v4l2",
+                "OPENROADCODE_VISION_CAMERA_DEVICE": "/dev/video3",
+            }
+        )
+        with camera:
+            frame = camera.read()
+        factory.assert_called_once_with("/dev/video3", 1920, 1080, 30)
+        source.close.assert_called_once()
+        assert frame.image is image
+        assert (frame.timestamp_s, frame.sequence) == (3.25, 8)

@@ -107,7 +107,7 @@ def test_camera_open_capture_recovery_and_close_are_private(caplog):
 def test_camera_profile_failure_and_recovery_do_not_log_control_output(caplog):
     caplog.set_level(logging.DEBUG)
     controls = V4L2CameraProfileController(PRIVATE)
-    with patch("hardware_io.camera.v4l2_camera_controls.subprocess.run") as run:
+    with patch("avforge_vision.v4l2_controls.subprocess.run") as run:
         run.return_value = SimpleNamespace(returncode=1, stderr=PRIVATE, stdout=PRIVATE)
         for _ in range(2):
             with pytest.raises(RuntimeError):
@@ -203,7 +203,7 @@ def test_worker_start_failure_does_not_claim_running(caplog):
     caplog.set_level(logging.DEBUG)
     worker = PerceptionWorker(Mock())
     with patch(
-        "controllers.computer_vision.perception_worker.threading.Thread.start",
+        "avforge_vision.perception_worker.threading.Thread.start",
         side_effect=OSError(PRIVATE),
     ):
         with pytest.raises(OSError):

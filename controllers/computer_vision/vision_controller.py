@@ -10,6 +10,8 @@ import threading
 import time
 from collections.abc import Callable
 
+from avforge_vision.pipeline import VideoPipeline
+
 from common.logging.diagnostics import ComponentLog, diagnostic_action
 from common.logging.structured import current_operation, operation
 from controllers.computer_vision.camera_frame_processor import CameraFrameProcessor, CameraMode
@@ -54,6 +56,7 @@ class VisionController(VisionRequestHandlerIf):
         self._camera = camera
         self._controls = controls
         self._processor = processor
+        self._pipeline = VideoPipeline(processor)
         self._worker = worker
         self._source_label = source_label
         self._prepare_model = prepare_model
@@ -167,6 +170,7 @@ class VisionController(VisionRequestHandlerIf):
             self._closed = True
             self._generation += 1
             self._pending_delivery = None
+        self._pipeline.close()
         self._diagnostics.changed("lifecycle", "closed", self._operation_id)
         self._ui.set_vision_request_handler(None)
 
@@ -251,7 +255,8 @@ class VisionController(VisionRequestHandlerIf):
                 measured = 1.0 / elapsed
                 self._camera_rate_hz = self._smooth(self._camera_rate_hz, measured, 0.1)
             self._last_capture_time = now
-            processed = self._processor.process(frame.image)
+            worker = self._worker if self._ai_enabled else None
+            processed_frame = self._pipeline.publish(frame, inference=worker)
             effective_mode = self._processor.last_effective_mode
             target_profile = (
                 CameraProfile.LOW_LIGHT
@@ -260,12 +265,8 @@ class VisionController(VisionRequestHandlerIf):
             )
             self._apply_hardware_profile(target_profile)
             self._diagnostics.changed("effective_profile", target_profile.value)
-            ai_enabled = self._ai_enabled
 
-        processed_frame = CameraFrame(processed, frame.timestamp_s, frame.sequence)
-        worker = self._worker
-        if ai_enabled and worker is not None:
-            worker.submit(processed_frame)
+        if worker is not None:
             detection = worker.latest_result
             tracks = worker.latest_tracks
             self._update_inference_rate(now, worker.processed_frames)
