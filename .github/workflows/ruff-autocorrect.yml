@@ -1,0 +1,21 @@
+name: Safe Ruff PR corrections
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, converted_to_draft]
+
+permissions:
+  contents: read
+
+jobs:
+  correct:
+    if: >-
+      github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
+    uses: markisrt4/forge-ci/.github/workflows/ruff-autocorrect.yml@c55e20ee958a20de175dfed579908c922b1b4f61
+    with:
+      recheck-workflow: quality-checks.yml

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""! @brief Application-owned error dialog independent of embedded native surfaces."""
+"""! @brief Application-owned notification dialog independent of embedded native surfaces."""
 
 from __future__ import annotations
 
@@ -48,13 +48,14 @@ class ShellPopup(UiWidget):
 
 
 class ErrorDialog(ShellPopup):
-    """! @brief Display a single non-blocking, dismissible error window."""
+    """! @brief Display a single non-blocking, dismissible notification window."""
 
-    def show(self, title: str, message: str) -> None:
+    def show(self, title: str, message: str, *, informational: bool = False) -> None:
         """! @brief Create a themed popup containing the supplied error message.
         @param self Instance of ErrorDialog.
         @param title Title displayed to the user.
         @param message Human-readable message shown or logged by the caller.
+        @param informational Use the normal notification accent for informational results.
         """
         ui = self._theme().ui
         window = self._open(title or "OpenRoadCode error")
@@ -64,12 +65,13 @@ class ErrorDialog(ShellPopup):
         x = (self._root.winfo_screenwidth() - width) // 2
         y = (self._root.winfo_screenheight() - height) // 2
         window.geometry(f"{width}x{height}+{x}+{y}")
-        tk.Frame(window, bg=ui.accent_danger, height=6).pack(fill=tk.X)
+        accent = ui.accent_primary if informational else ui.accent_danger
+        tk.Frame(window, bg=accent, height=6).pack(fill=tk.X)
         tk.Label(
             window,
             text=title or "ERROR",
             bg=ui.surface,
-            fg=ui.accent_danger,
+            fg=accent,
             font=("Sans", 20 if compact else 28, "bold"),
             anchor="w",
         ).pack(fill=tk.X, padx=24, pady=(18, 8))

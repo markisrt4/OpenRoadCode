@@ -18,8 +18,10 @@ from controllers.route_planning.route_planning_types import (
 )
 from services.navigation.navigation_command_service import (
     CALCULATE_ROUTE_COMMAND,
+    CALIBRATE_STATIONARY_COMMAND,
     CANCEL_ROUTE_COMMAND,
     PREPARE_HOST_LOCATION_COMMAND,
+    RESET_HEADING_COMMAND,
     SIMULATE_ROUTE_COMMAND,
     START_ROUTE_COMMAND,
     STOP_ROUTE_SIMULATION_COMMAND,
@@ -27,6 +29,7 @@ from services.navigation.navigation_command_service import (
 from services.navigation.zeromq_navigation_command_server import (
     DEFAULT_NAVIGATION_COMMAND_ENDPOINT,
 )
+from ui.navigation.navigation_request_handler_if import NavigationRequestHandlerIf
 
 
 class NavigationCommandUnavailableError(RuntimeError):
@@ -37,7 +40,7 @@ class NavigationCommandError(RuntimeError):
     """Raised when the navigation service rejects a command."""
 
 
-class NavigationCommandClient:
+class NavigationCommandClient(NavigationRequestHandlerIf):
     """Send typed commands to the navigation service over ZeroMQ."""
 
     def __init__(
@@ -48,6 +51,14 @@ class NavigationCommandClient:
     ) -> None:
         self._endpoint = endpoint
         self._timeout_ms = timeout_ms
+
+    def request_stationary_calibration(self) -> None:
+        """Ask the navigation service to collect samples and calibrate the IMU."""
+        self._request(CALIBRATE_STATIONARY_COMMAND, {})
+
+    def request_heading_reset(self) -> None:
+        """Reset the relative heading to zero through the navigation service."""
+        self._request(RESET_HEADING_COMMAND, {})
 
     def calculate_route(self, request: RouteRequest) -> RouteResult:
         """Calculate a route through the navigation service."""

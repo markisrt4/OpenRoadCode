@@ -203,6 +203,9 @@ else
   echo "[*] All requested Python packages are already installed in the virtual environment."
 fi
 
+echo "[*] Installing shared navigation engine..."
+pip_install -r "$PROJECT_ROOT/requirements-navigation.txt"
+
 echo "[*] Installing shared music-analysis engine..."
 bash "$SCRIPT_DIR/install_libmusicforge.sh"
 

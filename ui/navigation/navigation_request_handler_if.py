@@ -4,6 +4,21 @@
 """Requests emitted by navigation and orientation controls."""
 
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
+
+from ui.system.status_ui_if import StatusMessage
+
+
+@dataclass(frozen=True, slots=True)
+class NavigationCommandState:
+    """! @brief Progress and result for navigation controls.
+
+    @param pending Whether a command is running and the controls should be disabled.
+    @param status Human-readable progress or result.
+    """
+
+    pending: bool
+    status: StatusMessage
 
 
 class NavigationRequestHandlerIf(ABC):
