@@ -6,6 +6,15 @@ on:
   pull_request:
     types: [opened, reopened, ready_for_review, synchronize, converted_to_draft]
   workflow_dispatch:
+    inputs:
+      micro-only:
+        description: Run only the changed-file Ruff and documentation checks
+        type: boolean
+        default: false
+      comparison-base:
+        description: Base commit for the micro recheck
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -18,16 +27,18 @@ jobs:
   fast:
     if: >-
       (github.event_name == 'push' && github.event.deleted == false) ||
+      (github.event_name == 'workflow_dispatch' && inputs.micro-only) ||
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name != github.repository)
     name: Ruff and documentation contracts
-    uses: markisrt4/forge-ci/.github/workflows/fast-quality.yml@accf4d58e6de464ab3340c2c505ee5c652ed45a1
+    uses: markisrt4/forge-ci/.github/workflows/fast-quality.yml@c55e20ee958a20de175dfed579908c922b1b4f61
     with:
       docs-inventory: true
+      comparison-base: ${{ inputs.comparison-base || '' }}
 
   documentation:
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.micro-only) ||
       (github.event_name == 'pull_request' && github.event.action == 'ready_for_review')
     name: Documentation checks
     runs-on: ubuntu-24.04
@@ -82,7 +93,7 @@ jobs:
 
   logging:
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.micro-only) ||
       (github.event_name == 'pull_request' && github.event.action == 'ready_for_review')
     name: Logging quality gate
     runs-on: ubuntu-24.04
@@ -120,7 +131,7 @@ jobs:
 
   validate:
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.micro-only) ||
       (github.event_name == 'pull_request' && github.event.action == 'ready_for_review')
     name: Quality checks
     runs-on: ubuntu-24.04

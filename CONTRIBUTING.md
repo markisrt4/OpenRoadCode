@@ -530,6 +530,11 @@ manual quality workflow to validate a specific revision with the full
 suite and API reference generation. Marking a draft PR ready also starts
 those full jobs.
 
+Same-repository draft PRs also receive safe Ruff lint and formatting
+corrections on changed Python files. The correction job checks the current
+draft head before publishing a bot commit. It requests a read-only micro
+recheck when the PR leaves the quality workflow file intact.
+
 If provisioning prints `Using native numpy==None`, check the metadata
 that Forge CI uses to construct its NumPy constraint:
 
