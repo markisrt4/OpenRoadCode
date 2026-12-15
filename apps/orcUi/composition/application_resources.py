@@ -287,6 +287,7 @@ def create_navigation_maps(
         core.map_camera.request_handler,
         lambda _name, _args, _kwargs: None,
         navigation_maps.update_poi_overlay,
+        replay_native=core.map_camera.request_replay_map_presentation,
     )
     core.map_camera.observe_position(navigation_maps.update_position)
     route_overlay = RouteOverlayController(navigation_maps.update_route_overlay)

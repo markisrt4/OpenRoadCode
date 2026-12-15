@@ -1,23 +1,60 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Prefer recent primary fixes while allowing an explicitly shared host fix."""
+"""Adapt ORC position providers to NavigationForge fix selection."""
 
 from __future__ import annotations
 
-import logging
-import math
-import threading
 from collections.abc import Callable
-from functools import partial
+from dataclasses import dataclass
+from math import radians
 from time import monotonic
+
+from navigationforge.fallback_position_source import FallbackPositionSource as ForgeFallbackSource
+from navigationforge.navigation_state import PositionState as ForgePositionState
+from navigationforge.position_source_if import PositionSourceIf as ForgePositionSourceIf
+from navigationforge.position_source_if import PositionStateCallback as ForgePositionCallback
 
 from controllers.navigation.navigation_state import PositionState
 from controllers.navigation.position_source_if import PositionSourceIf, PositionStateCallback
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _ArbitrationFix(ForgePositionState):
+    """Carry the original snapshot through selection without rounding or dropping fields."""
+
+    original: PositionState
+
+
+class _PositionProvider(ForgePositionSourceIf):
+    """Supply the fix eligibility fields used by NavigationForge."""
+
+    def __init__(self, source: PositionSourceIf) -> None:
+        self._source = source
+
+    def start(self, callback: ForgePositionCallback) -> None:
+        def report(state: PositionState) -> None:
+            latitude, longitude = state.latitude_deg, state.longitude_deg
+            callback(
+                _ArbitrationFix(
+                    original=state,
+                    received_at=state.received_at,
+                    latitude_rad=radians(latitude) if latitude is not None else None,
+                    longitude_rad=radians(longitude) if longitude is not None else None,
+                    fix_mode=state.fix_mode,
+                    source=state.source,
+                    is_cached=state.is_cached,
+                )
+            )
+
+        self._source.start(report)
+
+    def stop(self) -> None:
+        self._source.stop()
+
+
 class FallbackPositionSource(PositionSourceIf):
-    """Run both sources; stale or invalid primary reports cannot suppress fallback."""
+    """Select between ORC providers while retaining their original position snapshots."""
 
     def __init__(
         self,
@@ -27,72 +64,38 @@ class FallbackPositionSource(PositionSourceIf):
         freshness_s: float = 10.0,
         clock: Callable[[], float] = monotonic,
     ) -> None:
-        if not math.isfinite(freshness_s) or freshness_s <= 0:
-            raise ValueError("freshness_s must be finite and positive")
-        self._primary, self._fallback = primary, fallback
-        self._freshness_s, self._clock = freshness_s, clock
-        self._lifecycle_lock = threading.RLock()
-        self._delivery_lock = threading.RLock()
-        self._callback: PositionStateCallback | None = None
-        self._generation = 0
-        self._primary_at: float | None = None
+        """Configure the preferred provider and the fallback freshness window.
+
+        @param self Source being initialized.
+        @param primary Preferred live position provider.
+        @param fallback Provider used when the primary fix is missing or stale.
+        @param freshness_s Seconds for which a primary fix takes precedence.
+        @param clock Monotonic clock returning seconds.
+        """
+        if primary is fallback:
+            raise ValueError("Primary and fallback must be distinct position sources")
+        self._selection = ForgeFallbackSource(
+            _PositionProvider(primary),
+            _PositionProvider(fallback),
+            freshness_s=freshness_s,
+            clock=clock,
+        )
 
     def start(self, callback: PositionStateCallback) -> None:
-        """Offer the host source even if the primary cannot connect at startup."""
-        with self._lifecycle_lock:
-            with self._delivery_lock:
-                if self._callback is not None:
-                    return
-                self._generation += 1
-                generation = self._generation
-                self._callback = callback
-                self._primary_at = None
-            started = False
-            for source, primary in ((self._primary, True), (self._fallback, False)):
-                try:
-                    source.start(partial(self._deliver, generation=generation, primary=primary))
-                    started = True
-                except Exception as error:
-                    logging.getLogger(__name__).warning(
-                        "%s position source unavailable: %s",
-                        "Primary" if primary else "Host",
-                        error,
-                    )
-                    source.stop()
-            if not started:
-                self.stop()
-                raise RuntimeError("Neither primary nor host position source could start")
+        """Start both providers and deliver selected ORC snapshots.
+
+        @param self Source receiving the call.
+        @param callback Consumer invoked serially on provider threads.
+        """
+        def deliver(state: ForgePositionState) -> None:
+            assert isinstance(state, _ArbitrationFix)
+            callback(state.original)
+
+        self._selection.start(deliver)
 
     def stop(self) -> None:
-        """Invalidate queued reports before stopping both providers."""
-        with self._lifecycle_lock:
-            with self._delivery_lock:
-                self._generation += 1
-                self._callback = None
-                self._primary_at = None
-            try:
-                self._primary.stop()
-            finally:
-                self._fallback.stop()
+        """Stop both providers and invalidate queued reports.
 
-    def _deliver(self, state: PositionState, generation: int, primary: bool) -> None:
-        if (
-            not state.has_fix
-            or state.is_cached
-            or state.latitude_deg is None
-            or state.longitude_deg is None
-            or not math.isfinite(state.latitude_deg)
-            or not math.isfinite(state.longitude_deg)
-            or not -90 <= state.latitude_deg <= 90
-            or not -180 <= state.longitude_deg <= 180
-        ):
-            return
-        with self._delivery_lock:
-            if self._callback is None or generation != self._generation:
-                return
-            now = self._clock()
-            if primary:
-                self._primary_at = now
-            elif self._primary_at is not None and now - self._primary_at < self._freshness_s:
-                return
-            self._callback(state)
+        @param self Source receiving the call.
+        """
+        self._selection.stop()
