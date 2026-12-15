@@ -5,10 +5,12 @@ import math
 import os
 import threading
 import time
+import traceback
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 
+from apps.launchers.cesium_embedded_viewer import _diagnostic
 from apps.orcUi.cesium_overlay_runtime import CesiumOverlayRuntimeMixin
 from apps.orcUi.cesium_prewarm import CesiumPrewarmMixin
 from apps.orcUi.tracked_camera_runtime import TrackedCameraRuntimeMixin
@@ -356,6 +358,7 @@ class CesiumMapRuntime(
             return
         try:
             if not self._viewer.tick(self._size):
+                _diagnostic("runtime-viewer-requested-close")
                 logging.getLogger(__name__).warning("3D viewer requested close")
                 self._close_viewer()
                 self._fallback(generation, "MapLibre")
@@ -413,6 +416,13 @@ class CesiumMapRuntime(
                             self._state = replace(self._state, layer_controls=layers)
                 self._poll_timeouts = 0
         except Exception as error:
+            _diagnostic(
+                "runtime-tick-failed",
+                error=str(error),
+                error_type=type(error).__name__,
+                traceback=traceback.format_exc(),
+                consecutive_timeouts=self._poll_timeouts,
+            )
             logging.getLogger(__name__).exception("3D viewer runtime tick failed")
             with self._lock:
                 if self._current(generation):
