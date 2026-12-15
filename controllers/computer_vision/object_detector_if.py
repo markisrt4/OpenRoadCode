@@ -5,6 +5,10 @@
 
 from avforge_vision.object_detector_if import (
     Detection as Detection,
+)
+from avforge_vision.object_detector_if import (
     DetectionFrame as DetectionFrame,
+)
+from avforge_vision.object_detector_if import (
     ObjectDetectorIf as ObjectDetectorIf,
 )

@@ -5,5 +5,7 @@
 
 from avforge_vision.camera_if import (
     CameraFrame as CameraFrame,
+)
+from avforge_vision.camera_if import (
     CameraIf as CameraIf,
 )

@@ -5,6 +5,10 @@
 
 from avforge_vision.object_tracker_if import (
     ObjectTrack as ObjectTrack,
-    TrackFrame as TrackFrame,
+)
+from avforge_vision.object_tracker_if import (
     ObjectTrackerIf as ObjectTrackerIf,
+)
+from avforge_vision.object_tracker_if import (
+    TrackFrame as TrackFrame,
 )

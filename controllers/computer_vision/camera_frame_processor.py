@@ -5,5 +5,7 @@
 
 from avforge_vision.camera_frame_processor import (
     CameraFrameProcessor as CameraFrameProcessor,
+)
+from avforge_vision.camera_frame_processor import (
     CameraMode as CameraMode,
 )
