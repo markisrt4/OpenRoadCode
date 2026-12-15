@@ -356,6 +356,7 @@ class CesiumMapRuntime(
             return
         try:
             if not self._viewer.tick(self._size):
+                logging.getLogger(__name__).warning("3D viewer requested close")
                 self._close_viewer()
                 self._fallback(generation, "MapLibre")
             else:
@@ -412,6 +413,7 @@ class CesiumMapRuntime(
                             self._state = replace(self._state, layer_controls=layers)
                 self._poll_timeouts = 0
         except Exception as error:
+            logging.getLogger(__name__).exception("3D viewer runtime tick failed")
             with self._lock:
                 if self._current(generation):
                     self._render_snapshot = None
