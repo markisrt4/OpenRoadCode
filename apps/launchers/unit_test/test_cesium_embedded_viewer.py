@@ -431,3 +431,50 @@ def test_startup_target_rejects_ambiguity_and_missing_socket():
     assert module._startup_target((first, second), "about:blank") is None
     assert module._startup_target((missing,), "about:blank") is None
     assert module._startup_target((first, exact), "about:blank") == exact
+
+
+def test_traffic_rejection_retries_without_closing_viewer(native):
+    from ui.adsb.aircraft_overlay_state import AircraftOverlayState, AircraftPoint
+
+    native.viewer.open(state(), 100, (640, 320))
+    native.viewer._aircraft_state = lambda: AircraftOverlayState(
+        enabled=True, aircraft=(AircraftPoint("ABC123", GeoPoint(0.7, -1.4)),)
+    )
+    traffic = []
+
+    def command(target, method, params):
+        if "ORCUpdateTraffic" in params["expression"]:
+            traffic.append(params["expression"])
+            return {"result": {"value": len(traffic) > 1}}
+        return {"result": {"value": {}}}
+
+    native.devtools.command.side_effect = command
+    assert native.viewer.tick((640, 320))
+    assert native.viewer.tick((640, 320))
+    assert native.viewer.tick((640, 320))
+    assert len(traffic) == 2
+    native.browser.stop.assert_not_called()
+
+
+def test_traffic_filters_invalid_reports_and_deduplicates_metadata(native):
+    from ui.adsb.aircraft_overlay_state import AircraftOverlayState, AircraftPoint
+
+    native.viewer.open(state(), 100, (640, 320))
+    valid = AircraftPoint("ABC123", GeoPoint(0.7, -1.4))
+    invalid = AircraftPoint("DEF456", GeoPoint(0.7, -1.4), gnss_altitude_m=float("nan"))
+    source = Mock(
+        side_effect=[
+            AircraftOverlayState(True, (valid, invalid), status="first"),
+            AircraftOverlayState(True, (valid, invalid), status="second"),
+        ]
+    )
+    native.viewer._aircraft_state = source
+    native.devtools.command.side_effect = None
+    native.devtools.command.return_value = {"result": {"value": True}}
+    native.viewer._update_aircraft()
+    expression = native.devtools.command.call_args.args[2]["expression"]
+    assert "ABC123" in expression
+    assert "DEF456" not in expression
+    native.devtools.command.reset_mock()
+    native.viewer._update_aircraft()
+    native.devtools.command.assert_not_called()
