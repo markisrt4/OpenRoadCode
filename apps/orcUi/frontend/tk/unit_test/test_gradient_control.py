@@ -88,8 +88,13 @@ class GradientControlTest(unittest.TestCase):
             ]
             self.assertEqual(outlines, [])
             root.tk.call("destroy", ".__tk__color")
+            # Process dialog destruction before requesting focus on the parent.
+            root.update()
+            root.focus_force()
+            root.update()
             control.focus_force()
             root.update()
+            self.assertEqual(str(root.tk.call("focus", "-displayof", control._w)), control._w)
             control.configure(text="CPU 12%")
             outlines = [
                 item
