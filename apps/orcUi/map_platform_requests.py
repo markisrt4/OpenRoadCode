@@ -1,5 +1,7 @@
 """! @brief Route semantic map requests while retaining native map camera state."""
 
+from collections.abc import Callable
+
 from ui.navigation import MapRequestHandlerIf
 from ui.navigation.poi_overlay_state import PoiOverlayState
 
@@ -8,17 +10,24 @@ class MapPlatformRequests(MapRequestHandlerIf):
     """! @brief Route semantic map requests to the selected renderer platform."""
 
     def __init__(
-        self, native: MapRequestHandlerIf, send_earth, send_pois=lambda _state: None
+        self,
+        native: MapRequestHandlerIf,
+        send_earth,
+        send_pois=lambda _state: None,
+        *,
+        replay_native: Callable[[], None] | None = None,
     ) -> None:
         """! @brief Bind native map requests to the optional Earth command sink.
         @param self Instance of MapPlatformRequests.
         @param native Native map runtime that owns the fallback renderer.
         @param send_earth Optional sink for forwarding Earth camera commands.
         @param send_pois Optional sink for complete semantic POI overlay snapshots.
+        @param replay_native Optional replay of the native camera and retained vehicle position.
         """
         self._native = native
         self._send_earth = send_earth
         self._send_pois = send_pois
+        self._replay_native = replay_native
         self._poi_state = PoiOverlayState()
 
     @property
@@ -137,6 +146,9 @@ class MapPlatformRequests(MapRequestHandlerIf):
         """! @brief Preserve native presentation replay across the platform wrapper.
         @param self Instance of MapPlatformRequests.
         """
+        if self._replay_native is not None:
+            self._replay_native()
+            return
         refresh = getattr(self._native, "refresh_renderer_state", None)
         if refresh is not None:
             refresh()

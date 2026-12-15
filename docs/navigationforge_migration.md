@@ -44,7 +44,7 @@ requests continue through ORC's configured localhost HTTP client.
 | Area | ORC implementation | Library implementation | Criteria for removing duplicate logic |
 | --- | --- | --- | --- |
 | Inertial solution | `controllers/navigation/navigation_controller.py`, `complementary_orientation_estimator.py`, `motion_calibration.py` | `inertial.py`, `complementary_orientation_estimator.py`, `motion_calibration.py` | Preserve the configured filter time constant, device frame mapping, heading reset, calibration cadence, retries and degraded output. Compare replayed raw and derived vectors and heading behavior before removing ORC math. |
-| Positions and ground motion | `controllers/navigation/fallback_position_source.py`, source/state interfaces and GPS adapters | `fallback_position_source.py`, `gnss.py`, `position_source_if.py`, `ground_motion_source_if.py`, `navigation_state.py` | Delegate fix eligibility and source arbitration. Keep hardware/protocol adapters, host permission and suspension, and cache policy. Check the separate host-position override in `NavigationController` before consolidating priority. ORC reports angles in degrees internally in this path, the library uses radians. |
+| Positions and ground motion | `controllers/navigation/fallback_position_source.py`, source/state interfaces and GPS adapters | `fallback_position_source.py`, `gnss.py`, `position_source_if.py`, `ground_motion_source_if.py`, `navigation_state.py` | Live GPS/browser fallback delegates eligibility and source arbitration to the library. The ORC adapter converts coordinates to radians for selection and forwards the original degree-based snapshot. ORC owns provider setup, browser permission and suspension, cache policy, and the separate host-position override in `NavigationController`. |
 | Simulation and playback | `route_playback_position_source.py`, simulated navigation and motion sources | `route_playback_position_source.py`, `simulated_navigation.py`, simulated position and ground-motion sources | Adapt ORC route results to library geometry. Preserve live receiver operation during playback, clean shutdown, and return to fresh live reports. Compare the supported simulation profiles and defaults before replacing any source. |
 | Guidance and sessions | `controllers/route_guidance/`, `controllers/navigation_session/`, route GeoJSON mapping | `route_guidance.py`, `reroute_policy.py`, `navigation_session.py`, `route_geometry.py`, `route_geojson.py` | Preserve arrival and off-route hysteresis, reroute cooldown, replacement callbacks and published guidance. The service owns session scheduling, cancellation and publication. |
 | Valhalla client behavior | `controllers/route_planning/valhalla_route_planning_controller.py`, `controllers/navigation/valhalla_speed_limit_provider.py` | `valhalla.py`, `valhalla_provider.py`, `valhalla_speed_limit.py` | Inject ORC's existing HTTP client. Adapt degree/mile models to radians/meters at the boundary, carry ORC's operation IDs and logging, preserve startup status probing, and verify maneuvers and unknown posted limits. |
@@ -63,9 +63,9 @@ recovery, and the existing GPS-only output. Standalone library tests cover the
 algorithms. ORC tests should cover profile wiring, adapters, service outputs
 and shutdown.
 
-Then delegate fallback, offline service geocoding, and route-provider behavior
-at their existing entry points. Migrate route session and playback after
-checking lifecycle and result parity. Treat native packaging and regional
+With live position fallback delegated, migrate offline service geocoding and
+route-provider behavior at their existing entry points. Migrate route session
+and playback after checking lifecycle and result parity. Treat native packaging and regional
 graph assembly as separate consumer changes, and remove each duplicate only
 after its consumers are switched over.
 

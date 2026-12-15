@@ -57,6 +57,18 @@ def test_native_camera_refresh_reaches_original_handler_after_platform_wrapping(
     secondary.assert_not_called()
 
 
+def test_native_refresh_uses_complete_presentation_replay_when_supplied():
+    """! @brief Replay the retained camera and vehicle together when refreshing Navigation."""
+    native, secondary, replay = Mock(), Mock(), Mock()
+    requests = MapPlatformRequests(native, secondary, replay_native=replay)
+
+    requests.refresh_renderer_state()
+
+    replay.assert_called_once_with()
+    native.refresh_renderer_state.assert_not_called()
+    secondary.assert_not_called()
+
+
 def test_native_zoom_and_pan_reach_original_handler():
     """! @brief Verify that native zoom and pan reach original handler."""
     native, secondary = Mock(spec=MapRequestHandlerIf), Mock()

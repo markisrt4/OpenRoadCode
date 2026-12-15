@@ -46,6 +46,13 @@ def test_browser_only_takes_over_missing_or_stale_primary_and_bridge_recovers() 
     ]
 
 
+def test_selected_fix_preserves_original_orc_snapshot() -> None:
+    _, _, browser, _, consumer = setup_source()
+    report = replace(fix("browser"), course_deg=123.456, accuracy_m=4.5)
+    browser.start.call_args.args[0](report)
+    assert consumer.call_args.args[0] is report
+
+
 @pytest.mark.parametrize(
     "invalid",
     [
@@ -107,7 +114,7 @@ def test_both_start_failures_clean_up_and_allow_retry() -> None:
     primary.start.side_effect = RuntimeError("unavailable")
     browser.start.side_effect = OSError("port busy")
     source = FallbackPositionSource(primary, browser)
-    with pytest.raises(RuntimeError, match="Neither primary nor host"):
+    with pytest.raises(RuntimeError, match="Neither position source could start"):
         source.start(Mock())
     primary.start.side_effect = None
     browser.start.side_effect = None

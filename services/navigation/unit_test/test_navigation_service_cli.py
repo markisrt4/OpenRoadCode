@@ -8,6 +8,7 @@ from contextlib import closing
 from pathlib import Path
 
 import pytest
+from unittest.mock import Mock
 
 from config.service_runtime_config import (
     GpsInputConfig,
@@ -83,11 +84,15 @@ def test_android_live_position_source_supports_local_route_playback() -> None:
 def test_desktop_android_source_offers_loopback_browser_fallback(monkeypatch) -> None:
     monkeypatch.setattr(navigation_service_cli, "_host_location_fallback_available", lambda: True)
     monkeypatch.setenv("OPENROADCODE_BROWSER_POSITION_PORT", "9876")
+    build_fallback = Mock(wraps=FallbackPositionSource)
+    monkeypatch.setattr(navigation_service_cli, "FallbackPositionSource", build_fallback)
     source = navigation_service_cli._build_position_source(
         NavigationServiceRuntimeConfig(gps=GpsInputConfig(device="android"))
     )
     assert isinstance(source._live_source, FallbackPositionSource)
-    assert source._live_source._fallback.url == "http://localhost:9876/"
+    build_fallback.assert_called_once()
+    _, browser = build_fallback.call_args.args
+    assert browser.url == "http://localhost:9876/"
 
 
 def test_termux_keeps_bridge_source_without_browser_listener(monkeypatch) -> None:
