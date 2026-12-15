@@ -102,9 +102,11 @@ def test_artwork_scheduler_is_separate_from_playback_workers():
     artwork.shutdown.assert_called_once_with(wait=False, cancel_futures=True)
 
 
-def test_aircraft_requests_and_polling_retire_with_composition(monkeypatch):
+@pytest.mark.parametrize("simulation", [False, True])
+def test_aircraft_requests_and_polling_retire_with_composition(monkeypatch, simulation):
     """! @brief Verify that aircraft requests and polling retire with composition.
     @param monkeypatch Pytest fixture that restores patched objects and environment variables.
+    @param simulation Whether to exercise the simulated receiver path.
     """
     executor = Mock(spec=ThreadPoolExecutor)
     monkeypatch.setattr(
@@ -112,6 +114,10 @@ def test_aircraft_requests_and_polling_retire_with_composition(monkeypatch):
     )
     for name in ("RadioBrowserDirectory", "StreamingRadioFavorites", "RadioScreen"):
         monkeypatch.setattr(f"apps.orcUi.composition.radio.{name}", Mock())
+    if simulation:
+        monkeypatch.setenv("ORC_ADSB_SIMULATION", "1")
+    else:
+        monkeypatch.delenv("ORC_ADSB_SIMULATION", raising=False)
     monkeypatch.setenv("SDRFORGE_ACQUISITION_TOKEN", "test")
     monkeypatch.delenv("ORC_NO_ADSB", raising=False)
     monkeypatch.setattr("apps.orcUi.composition.radio.ManagedReceiverServices", Mock())
@@ -131,7 +137,8 @@ def test_aircraft_requests_and_polling_retire_with_composition(monkeypatch):
     observe()
     poll = app.schedule_ui_callback.call_args.args[1]
     poll()
-    app.set_adsb_state.assert_called_with(enabled=True, aircraft_count=0, simulation=False)
+    app.set_adsb_state.assert_called_with(enabled=True, aircraft_count=0, simulation=simulation)
+    transport.start.assert_called_once()
     handler = app.set_aircraft_request_handler.call_args.args[0]
     composition.close()
     transport.stop.assert_called_once()
