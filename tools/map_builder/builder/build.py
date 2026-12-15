@@ -14,6 +14,7 @@ import subprocess
 import time
 from dataclasses import asdict
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
 
 from .geofabrik import Region
@@ -194,7 +195,6 @@ def _prepare_output_dirs(clean: bool) -> None:
             "maps/search",
             "maps/boundaries",
             "maps/3d",
-            "valhalla",
         ):
             target = OUTPUT_ROOT / relative
             if target.exists():
@@ -207,7 +207,6 @@ def _prepare_output_dirs(clean: bool) -> None:
         "maps/search",
         "maps/boundaries",
         "maps/routes",
-        "valhalla/tiles",
     ):
         (OUTPUT_ROOT / relative).mkdir(parents=True, exist_ok=True)
     SCRATCH_ROOT.mkdir(parents=True, exist_ok=True)
@@ -406,36 +405,36 @@ def _build_national_freeways(archive: Path | None = None) -> dict:
     return _national_freeway_source_record(archive)
 
 
-def _build_valhalla(pbf: Path):
-    root = OUTPUT_ROOT / "valhalla"
-    tiles = root / "tiles"
-    if tiles.exists():
-        shutil.rmtree(tiles)
-    tiles.mkdir(parents=True)
-    config = root / "valhalla.json"
-    admins = root / "admins.sqlite"
-    timezones = root / "timezones.sqlite"
-    extract = root / "tiles.tar"
-    for path in (config, admins, timezones, extract):
-        path.unlink(missing_ok=True)
-    cmd = [
-        "valhalla_build_config",
-        "--mjolnir-tile-dir",
-        str(tiles),
-        "--mjolnir-tile-extract",
-        str(extract),
-        "--mjolnir-timezone",
-        str(timezones),
-        "--mjolnir-admin",
-        str(admins),
-    ]
-    with config.open("w", encoding="utf-8") as output:
-        subprocess.run(cmd, check=True, stdout=output)
-    with timezones.open("wb") as output:
-        subprocess.run(["valhalla_build_timezones"], check=True, stdout=output)
-    run(["valhalla_build_admins", "-c", str(config), str(pbf)])
-    run(["valhalla_build_tiles", "-c", str(config), str(pbf)])
-    run(["valhalla_build_extract", "-c", str(config), "-v"])
+def _build_valhalla(pbf: Path) -> None:
+    from navigationforge.valhalla_graph import build_graph
+
+    root = (OUTPUT_ROOT / "valhalla").absolute()
+    previous = root.with_name(".valhalla-previous")
+    if previous.exists() or previous.is_symlink():
+        raise BuildError(f"Recover or remove the previous Valhalla graph at {previous}")
+
+    with TemporaryDirectory(prefix=".valhalla-build-", dir=root.parent) as temporary:
+        stage = Path(temporary) / "graph"
+        build_graph(pbf, stage)
+        config_path = stage / "valhalla.json"
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        for key in ("tile_dir", "tile_extract", "timezone", "admin"):
+            name = Path(config["mjolnir"][key]).name
+            config["mjolnir"][key] = str(root / name)
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+
+        if root.exists() or root.is_symlink():
+            root.rename(previous)
+        try:
+            stage.rename(root)
+        except OSError:
+            if previous.exists() or previous.is_symlink():
+                previous.rename(root)
+            raise
+        if previous.is_dir() and not previous.is_symlink():
+            shutil.rmtree(previous)
+        else:
+            previous.unlink(missing_ok=True)
 
 
 def _write_manifest(regions, validation, search_counts, national_freeways: dict | None = None):

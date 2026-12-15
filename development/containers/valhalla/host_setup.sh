@@ -9,6 +9,7 @@ set -euo pipefail
 # host distribution.
 sudo apt-get update
 sudo apt-get install -y \
+    libboost-all-dev \
     libgeotiff-dev \
     libczmq-dev
 

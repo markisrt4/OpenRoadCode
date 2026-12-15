@@ -6,6 +6,7 @@ ARG DEBIAN_BASE=debian:trixie-slim
 FROM ${DEBIAN_BASE}
 ARG TILEMAKER_COMMIT=bf89810199519d3e89bd4ace323aec4d41d2d8a6
 ARG VALHALLA_COMMIT=a60c7cbfc83e073f50887cd27e0109d02e6b64e5
+ARG NAVIGATION_REQUIREMENT
 ARG GLYPHS_COMMIT=c17d4e2840fb583c0cddfb310804a75de74099a8
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
@@ -23,6 +24,8 @@ RUN apt-get update \
         python3 \
         python3-venv \
         sqlite3 \
+        spatialite-bin \
+        unzip \
         sudo \
         wget \
         osmium-tool \
@@ -43,7 +46,7 @@ RUN apt-get update \
 # Keep vector-tile validation dependencies isolated from the distro Python.
 RUN python3 -m venv /opt/openroadcode-map-validator \
     && /opt/openroadcode-map-validator/bin/pip install --no-cache-dir \
-       mapbox-vector-tile==2.2.0
+       mapbox-vector-tile==2.2.0 "$NAVIGATION_REQUIREMENT"
 ENV PATH="/opt/openroadcode-map-validator/bin:${PATH}"
 # Decode a representative cross-zoom sample during normal map builds. Set to
 # 0 to disable or OPENROAD_VECTOR_TILE_FULL_SCAN=1 for exhaustive validation.

@@ -22,6 +22,22 @@ cd tools/map_builder
 ./scripts/build-image.sh
 ```
 
+The image installs the libNavigationForge revision from
+[`requirements-navigation.txt`](../../requirements-navigation.txt). Its Valhalla
+graph builder uses the same regional PBF as the map pack. ORC stages the graph
+and changes the deployed configuration paths before replacing the previous
+graph.
+
+## Published Valhalla packages
+
+The [Navigation binaries workflow](../../.github/workflows/navigation-binaries.yml)
+accepts a published libNavigationForge tag in `forge-valhalla-tag` and its full
+commit SHA in `forge-valhalla-revision`. Supply both when dispatching the workflow
+to use the published Debian 13 and Ubuntu 24.04 packages for AMD64 and ARM64.
+The workflow verifies each archive and manifest, checks the toolchain and target,
+and assembles the existing ORC navigation release format. With both inputs empty,
+the workflow uses the source build. Existing release assets remain immutable.
+
 ## Interactive region selector
 
 ```bash

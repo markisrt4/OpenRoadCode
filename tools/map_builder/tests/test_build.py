@@ -3,6 +3,7 @@
 
 import hashlib
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +15,7 @@ from tools.map_builder.builder.build import (
     BuildError,
     _build_maplibre_data,
     _build_national_freeways,
+    _build_valhalla,
     _download,
     _download_and_verify,
     _merge_for_build,
@@ -61,6 +63,46 @@ class OutputPreparationTests(unittest.TestCase):
             self.assertFalse(manifest.exists())
             self.assertFalse((root / "maps/vector/stale.mbtiles").exists())
             self.assertTrue((root / "maps/vector").is_dir())
+
+    def test_valhalla_rebuild_preserves_old_graph_until_replacement_is_ready(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            previous_config = root / "valhalla/valhalla.json"
+            previous_config.parent.mkdir()
+            previous_config.write_text("old graph", encoding="utf-8")
+            pbf = root / "region.osm.pbf"
+
+            def build_graph(source, stage):
+                self.assertEqual(source, pbf)
+                self.assertEqual(previous_config.read_text(encoding="utf-8"), "old graph")
+                stage.mkdir()
+                paths = {
+                    "tile_dir": "tiles",
+                    "tile_extract": "tiles.tar",
+                    "timezone": "timezones.sqlite",
+                    "admin": "admins.sqlite",
+                }
+                config = {"mjolnir": {key: str(stage / name) for key, name in paths.items()}}
+                (stage / "valhalla.json").write_text(
+                    json.dumps(config),
+                    encoding="utf-8",
+                )
+
+            shared_builder = Mock(side_effect=ValueError("invalid graph"))
+            forge_module = SimpleNamespace(build_graph=shared_builder)
+            with (
+                patch("tools.map_builder.builder.build.OUTPUT_ROOT", root),
+                patch.dict(sys.modules, {"navigationforge.valhalla_graph": forge_module}),
+            ):
+                with self.assertRaisesRegex(ValueError, "invalid graph"):
+                    _build_valhalla(pbf)
+                self.assertEqual(previous_config.read_text(encoding="utf-8"), "old graph")
+                shared_builder.side_effect = build_graph
+                _build_valhalla(pbf)
+
+            config = json.loads(previous_config.read_text(encoding="utf-8"))
+            self.assertEqual(config["mjolnir"]["tile_extract"], str(root / "valhalla/tiles.tar"))
+            self.assertFalse((root / ".valhalla-previous").exists())
 
     def test_maplibre_build_packages_reference_map_assets(self):
         with tempfile.TemporaryDirectory() as tmpdir:

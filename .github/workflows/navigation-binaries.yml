@@ -2,12 +2,20 @@ name: Navigation binaries
 
 on:
   workflow_dispatch:
+    inputs:
+      forge-valhalla-tag:
+        description: Published libNavigationForge Valhalla release tag (optional)
+        type: string
+      forge-valhalla-revision:
+        description: Full libNavigationForge commit recorded in the release manifest
+        type: string
   push:
     branches: [feature/rpi5-integration]
     paths:
       - '.github/workflows/navigation-binaries.yml'
       - 'tools/map_builder/toolchain.lock'
       - 'scripts/installers/navigation_component_version.sh'
+      - 'scripts/installers/stage_forge_valhalla_package.sh'
       - 'apps/map_renderer/**'
       - 'development/containers/maplibre/**'
       - 'development/containers/valhalla/**'
@@ -35,6 +43,9 @@ jobs:
             image: debian:trixie
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
+    env:
+      FORGE_VALHALLA_TAG: ${{ inputs.forge-valhalla-tag }}
+      FORGE_VALHALLA_REVISION: ${{ inputs.forge-valhalla-revision }}
     defaults:
       run:
         working-directory: OpenRoadCode
@@ -48,11 +59,19 @@ jobs:
           BUILD_BASE_IMAGE: ${{ matrix.image }}
           BUILD_JOBS: "2"
           FORCE_NAVIGATION_REBUILD: "1"
+          ARCH: ${{ matrix.arch }}
+          DISTRO: ${{ matrix.distro }}
         run: |
           sudo apt-get update
           sudo apt-get install -y rsync
-          bash scripts/installers/install_navigation_stack.sh \
-            --target "${{ matrix.target }}" --package-only
+          args=(--target "${{ matrix.target }}" --package-only)
+          if [[ -n "$FORGE_VALHALLA_TAG" || -n "$FORGE_VALHALLA_REVISION" ]]; then
+            bash scripts/installers/stage_forge_valhalla_package.sh \
+              "$FORGE_VALHALLA_TAG" "$FORGE_VALHALLA_REVISION" "$DISTRO" "$ARCH" \
+              /opt/openroadcode/navigation
+            args+=(--skip-valhalla)
+          fi
+          bash scripts/installers/install_navigation_stack.sh "${args[@]}"
       - name: Validate target runtime dependencies
         env:
           TARGET_IMAGE: ${{ matrix.image }}
@@ -83,10 +102,20 @@ jobs:
           name="orc-navigation-${DISTRO}-${ARCH}-${GITHUB_SHA}"
           printf 'revision=%s\ndistribution=%s\narchitecture=%s\nbuild_image=%s\n' \
             "$GITHUB_SHA" "$DISTRO" "$ARCH" "$TARGET_IMAGE" > dist/manifest.txt
-          for dependency in maplibre-native valhalla prime_server; do
-            printf '%s=%s\n' "$dependency" "$(git -C "../$dependency" rev-parse HEAD)" >> dist/manifest.txt
-          done
-          component="$(bash scripts/installers/navigation_component_version.sh "$(git -C ../maplibre-native rev-parse HEAD)" "$(git -C ../valhalla rev-parse HEAD)" "$(git -C ../prime_server rev-parse HEAD)")"
+          maplibre="$(git -C ../maplibre-native rev-parse HEAD)"
+          if [[ -n "$FORGE_VALHALLA_TAG" ]]; then
+            source tools/map_builder/toolchain.lock
+            valhalla="$VALHALLA_COMMIT"
+            prime_server="$PRIME_SERVER_COMMIT"
+            printf 'forge_valhalla_tag=%s\nforge_valhalla_revision=%s\n' \
+              "$FORGE_VALHALLA_TAG" "$FORGE_VALHALLA_REVISION" >> dist/manifest.txt
+          else
+            valhalla="$(git -C ../valhalla rev-parse HEAD)"
+            prime_server="$(git -C ../prime_server rev-parse HEAD)"
+          fi
+          printf 'maplibre-native=%s\nvalhalla=%s\nprime_server=%s\n' \
+            "$maplibre" "$valhalla" "$prime_server" >> dist/manifest.txt
+          component="$(bash scripts/installers/navigation_component_version.sh "$maplibre" "$valhalla" "$prime_server")"
           printf 'component_version=%s\n' "$component" >> dist/manifest.txt
           sudo tar -C /opt/openroadcode/navigation -czf "$PWD/dist/$name.tar.gz" bin valhalla
           sudo chown "$(id -u):$(id -g)" "dist/$name.tar.gz"
