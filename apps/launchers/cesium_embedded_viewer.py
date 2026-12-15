@@ -293,7 +293,12 @@ class CesiumEmbeddedViewer:
                 try:
                     port = int(port_file.read_text().splitlines()[0])
                     last_status = "waiting for the local Chromium startup page"
-                    devtools = ChromiumDevToolsClient(port=port)
+                    devtools = ChromiumDevToolsClient(
+                        port=port,
+                        timeout_seconds=5.0
+                        if os.environ.get("OPENROAD_CESIUM_RENDERER") == "software"
+                        else 1.0,
+                    )
                     targets = devtools.targets()
                     urls = tuple(item.url for item in targets)
                     if urls != last_targets:
