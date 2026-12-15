@@ -1,6 +1,7 @@
 """Own a local Cesium browser surface hosted in an ORC X11 map window."""
 
 import json
+import math
 import os
 import re
 import subprocess
@@ -131,7 +132,7 @@ class CesiumEmbeddedViewer:
         self._aircraft_state = aircraft_state
         self._catalogs = None
         self._catalog_signature = None
-        self._sent_aircraft: AircraftOverlayState | None = None
+        self._sent_aircraft: str | None = None
         self._embedder = embedder or X11WindowEmbedder(timeout_seconds=0.5)
         self._resources = None
         self._browser = None
@@ -525,30 +526,52 @@ class CesiumEmbeddedViewer:
         if self._aircraft_state is None:
             return
         state = self._aircraft_state()
-        if state == self._sent_aircraft:
+        document = []
+        rejected = 0
+        for item in state.aircraft if state.enabled else ():
+            point = item.position
+            if point is None:
+                continue
+            altitude = item.gnss_altitude_m
+            if (
+                not re.fullmatch("[0-9a-fA-F]{6}", item.icao)
+                or not math.isfinite(point.latitude_rad)
+                or not math.isfinite(point.longitude_rad)
+                or abs(point.latitude_rad) > math.pi / 2
+                or abs(point.longitude_rad) > math.pi
+                or (altitude is not None and not math.isfinite(altitude))
+            ):
+                rejected += 1
+                continue
+            document.append(
+                {
+                    "id": item.icao,
+                    "label": item.callsign or item.icao,
+                    "latitude_rad": point.latitude_rad,
+                    "longitude_rad": point.longitude_rad,
+                    "altitude_m": altitude,
+                }
+            )
+        payload = json.dumps(document, allow_nan=False)
+        if payload == self._sent_aircraft:
             return
-        document = [
-            {
-                "id": item.icao,
-                "label": item.callsign or item.icao,
-                "latitude_rad": item.position.latitude_rad,
-                "longitude_rad": item.position.longitude_rad,
-                "altitude_m": item.gnss_altitude_m,
-            }
-            for item in state.aircraft
-            if state.enabled and item.position is not None
-        ]
-        result = self._devtools.command(
-            self._target,
-            "Runtime.evaluate",
-            {
-                "expression": f"window.ORCUpdateTraffic({json.dumps(document, allow_nan=False)})",
-                "returnByValue": True,
-            },
-        )
-        if result.get("exceptionDetails") or result.get("result", {}).get("value") is not True:
-            raise RuntimeError("3D renderer rejected the traffic snapshot")
-        self._sent_aircraft = state
+        if rejected:
+            _diagnostic("traffic-invalid-reports", count=rejected)
+        try:
+            result = self._devtools.command(
+                self._target,
+                "Runtime.evaluate",
+                {
+                    "expression": f"window.ORCUpdateTraffic({payload})",
+                    "returnByValue": True,
+                },
+            )
+            if result.get("exceptionDetails") or result.get("result", {}).get("value") is not True:
+                raise RuntimeError("3D renderer rejected the traffic snapshot")
+        except (OSError, RuntimeError, ValueError) as error:
+            _diagnostic("traffic-update-failed", error=str(error), count=len(document))
+            return
+        self._sent_aircraft = payload
 
     def consume_aircraft_selection(self) -> str | None:
         selected, self._aircraft_selection = self._aircraft_selection, None
@@ -657,6 +680,8 @@ class CesiumEmbeddedViewer:
     def close(self):
         self._render_diagnostics = None
         resources, self._resources = self._resources, None
+        if resources is not None:
+            _diagnostic("viewer-closing")
         self._browser = self._server = self._size = None
         self._devtools = self._target = None
         self.layer_controls = MapLayerControls()
