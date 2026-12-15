@@ -3,6 +3,8 @@
 
 """Composition tests for configurable navigation service inputs."""
 
+from unittest.mock import Mock
+
 from config.service_runtime_config import (
     GpsInputConfig,
     GpsSimulationConfig,
@@ -149,10 +151,14 @@ def test_enabled_host_fallback_wraps_device_gps(monkeypatch):
     _patch_devices(monkeypatch)
     monkeypatch.setattr(navigation_service_cli, "_host_location_fallback_available", lambda: True)
     fallback = object()
+    build_fallback = Mock(wraps=FallbackPositionSource)
+    monkeypatch.setattr(navigation_service_cli, "FallbackPositionSource", build_fallback)
     source = navigation_service_cli._build_position_source(
         _config("simulation", "device"), host_location_source=fallback
     )
     assert isinstance(source, RoutePlaybackPositionSource)
     assert isinstance(source._live_source, FallbackPositionSource)
-    assert isinstance(source._live_source._primary, _FakeGpsAdapter)
-    assert source._live_source._fallback is fallback
+    build_fallback.assert_called_once()
+    primary, host = build_fallback.call_args.args
+    assert isinstance(primary, _FakeGpsAdapter)
+    assert host is fallback
