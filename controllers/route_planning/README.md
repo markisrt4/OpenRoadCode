@@ -7,8 +7,11 @@ present it through the native map renderer.
 
 Applications should depend on `RoutePlanningControllerIf` and use
 `RouteRequest`, `RouteResult`, and `TravelMode` as the public contract.
-`ValhallaRoutePlanningController` is the current implementation and delegates
-HTTP calls to `protocols.valhalla.ValhallaHttpClient`.
+`ValhallaRoutePlanningController` uses the libNavigationForge Valhalla route
+provider with ORC's `protocols.valhalla.ValhallaHttpClient`. The shared provider
+works in radians, meters, and seconds. The controller converts coordinates and
+distances at the existing ORC request and result boundaries, which use degrees
+and miles.
 
 ## Example
 
