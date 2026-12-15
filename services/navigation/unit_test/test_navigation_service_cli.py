@@ -3,6 +3,12 @@
 
 """Tests for navigation service pipeline composition."""
 
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+import pytest
+
 from config.service_runtime_config import (
     GpsInputConfig,
     GpsSimulationConfig,
@@ -217,3 +223,48 @@ def test_navigation_profiles_parse_against_base_runtime() -> None:
             config.gps.source,
             config.gps.device,
         ) == values
+
+
+def test_build_geocoder_resolves_exact_addresses_and_places(tmp_path: Path) -> None:
+    database = tmp_path / "search.sqlite"
+    with closing(sqlite3.connect(database)) as connection:
+        connection.executescript("""
+            CREATE TABLE address (
+                house_number TEXT, street TEXT, city TEXT, state TEXT, postcode TEXT,
+                latitude REAL, longitude REAL
+            );
+            INSERT INTO address VALUES ('123', 'Main Street', 'Romeo', 'MI', '48065', 42.8, -83);
+            CREATE TABLE place (
+                name TEXT, kind TEXT, state TEXT, country TEXT, latitude REAL, longitude REAL
+            );
+            INSERT INTO place VALUES ('Romeo', 'village', 'MI', 'US', 42.81, -83.01);
+        """)
+
+    geocoder = navigation_service_cli.build_geocoder(database)
+    assert geocoder is not None
+
+    address = geocoder.geocode("123 main street, romeo, mi")
+    assert address is not None
+    assert address.formatted_address == "123 Main Street, Romeo, MI, 48065"
+    assert (address.latitude_deg, address.longitude_deg) == pytest.approx((42.8, -83))
+
+    place = geocoder.geocode("romeo")
+    assert place is not None
+    assert place.formatted_address == "Romeo, MI, US"
+    assert (place.latitude_deg, place.longitude_deg) == pytest.approx((42.81, -83.01))
+
+    assert geocoder.geocode("Main Street") is None
+
+
+def test_build_geocoder_disables_lookup_when_index_is_missing(tmp_path: Path) -> None:
+    assert navigation_service_cli.build_geocoder(tmp_path / "missing.sqlite") is None
+
+
+def test_geocoder_surfaces_invalid_index_errors(tmp_path: Path) -> None:
+    database = tmp_path / "invalid.sqlite"
+    database.write_text("not a SQLite database", encoding="utf-8")
+    geocoder = navigation_service_cli.build_geocoder(database)
+    assert geocoder is not None
+
+    with pytest.raises(sqlite3.DatabaseError):
+        geocoder.geocode("Romeo")
