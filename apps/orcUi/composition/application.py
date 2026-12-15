@@ -173,7 +173,9 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
         road_speed_limit = configure_road_speed_limit(app, home, core.map_camera.observe_location)
         if road_speed_limit is not None:
             cleanup.callback(road_speed_limit.close)
-        weather_view = NavigationRouteWeather(app, lambda: theme_bundle(app.theme_mode), unit_system)
+        weather_view = NavigationRouteWeather(
+            app, lambda: theme_bundle(app.theme_mode), unit_system
+        )
         overlays = configure_weather_overlays(
             app,
             weather_view,
@@ -212,7 +214,9 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
         if scrcpy_enabled and not waydroid_enabled:
             scrcpy_player = ScrcpyWazePlayer(retain_session=True)
             scrcpy_embedder = X11WindowEmbedder()
-            waze_gestures = WazeGestureController(ScrcpyWazeGestures(scrcpy_player, scrcpy_embedder))
+            waze_gestures = WazeGestureController(
+                ScrcpyWazeGestures(scrcpy_player, scrcpy_embedder)
+            )
             cleanup.callback(waze_gestures.close)
         waze = None
         navigation_view = NavigationViewController(
@@ -243,7 +247,9 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             saved_map=lambda key: navigation.request_saved_destination(key),
             saved_waze=saved_waze_destination,
             show_places=lambda: navigation.request_places_drawer(),
-            search_places=lambda category, transit: navigation.request_search_places(category, transit),
+            search_places=lambda category, transit: navigation.request_search_places(
+                category, transit
+            ),
             select_place=lambda place: navigation.request_select_place(place),
             clear_places=lambda: navigation.request_clear_places(),
             close_waze=close_waze,
