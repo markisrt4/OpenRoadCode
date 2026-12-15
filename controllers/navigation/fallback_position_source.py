@@ -87,6 +87,7 @@ class FallbackPositionSource(PositionSourceIf):
         @param self Source receiving the call.
         @param callback Consumer invoked serially on provider threads.
         """
+
         def deliver(state: ForgePositionState) -> None:
             assert isinstance(state, _ArbitrationFix)
             callback(state.original)
