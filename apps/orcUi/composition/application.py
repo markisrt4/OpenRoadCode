@@ -166,6 +166,7 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
         def refresh_radar_map_state() -> None:
             core.map_camera.refresh_renderer_position()
             weather.radar.refresh_renderer_state()
+
         home = HomeScreen(
             app,
             map_runtime=core.map_runtime,
@@ -205,6 +206,7 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
         def host_sharing_changed(sharing):
             if host_location is not None:
                 host_location.update_host_sharing(sharing)
+
         location_sharing = LocationSharingController(
             WaydroidLocationProvider.from_config() if waydroid_enabled else None,
             status=location_status,
@@ -233,6 +235,7 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             ),
         )
         app.register_navigation_action("NAVIGATION", navigation_view.request_resume_navigation)
+
         def close_waze():
             return waze.request_close_waze() if waze is not None else None
 
