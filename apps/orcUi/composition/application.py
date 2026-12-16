@@ -154,14 +154,11 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             app_settings = settings_store.update(radar_palette=value.value)
 
         def navigate_home_context(name: str) -> None:
-            context_name = name.strip().upper()
-            if not context_name:
+            if not (context_name := name.strip().upper()):
                 raise ValueError("Context destination must not be empty")
+            app.navigate_to("VEHICLE" if context_name == "TRIP" else context_name)
             if context_name == "TRIP":
-                app.navigate_to("VEHICLE")
                 vehicle.show_trip_view()
-            else:
-                app.navigate_to(context_name)
 
         def refresh_radar_map_state() -> None:
             core.map_camera.refresh_renderer_position()
