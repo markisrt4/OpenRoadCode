@@ -36,11 +36,10 @@ def fake_tools(monkeypatch, *, edit=True, lint=0, gate=0, push=0, during_gate=No
 
     def execute(command, root, *, capture=False):
         calls.append(command)
-        if command[0] == "fake-ruff":
-            if command[1] == "check" and edit:
+        if command[:2] == ["ci/forge", "fix"]:
+            if edit:
                 (root / "a file.py").write_text("value = 1\n")
-            code = lint if command[1] == "check" else 0
-            return subprocess.CompletedProcess(command, code, b"", b"")
+            return subprocess.CompletedProcess(command, lint, b"", b"")
         if "ci/quality_gate.py" in command:
             if during_gate is not None:
                 during_gate(root)
@@ -50,7 +49,6 @@ def fake_tools(monkeypatch, *, edit=True, lint=0, gate=0, push=0, during_gate=No
         return original(command, root, capture=capture)
 
     monkeypatch.setattr(changes, "run", execute)
-    monkeypatch.setattr(changes.quality_gate, "ruff_executable", lambda: "fake-ruff")
     return calls
 
 
@@ -78,7 +76,7 @@ def test_existing_changes_are_never_included(repo, monkeypatch, staged):
     revision = git(repo, "rev-parse", "HEAD")
     assert changes.main(["--publish"], root=repo) == 1
     assert git(repo, "rev-parse", "HEAD") == revision
-    assert not any(command[0] == "fake-ruff" for command in calls)
+    assert not any(command[:2] == ["ci/forge", "fix"] for command in calls)
 
 
 @pytest.mark.parametrize("lint,gate", [(1, 0), (0, 1)])
@@ -129,4 +127,12 @@ def test_missing_upstream_is_rejected_before_fixing(repo, monkeypatch):
     git(repo, "branch", "--unset-upstream")
     calls = fake_tools(monkeypatch)
     assert changes.main(["--publish"], root=repo) == 1
-    assert not any(command[0] == "fake-ruff" for command in calls)
+    assert not any(command[:2] == ["ci/forge", "fix"] for command in calls)
+
+
+def test_focused_correction_preserves_path_arguments(repo, monkeypatch):
+    calls = fake_tools(monkeypatch)
+    assert changes.main(["--format-only", "a file.py"], root=repo) == 0
+    assert [cmd for cmd in calls if cmd[0] == "ci/forge"] == [
+        ["ci/forge", "fix", "--", "a file.py"]
+    ]

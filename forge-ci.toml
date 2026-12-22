@@ -3,6 +3,9 @@ policy_version = 1
 language = "python"
 profile = "application"
 
+[consumer]
+setup = [["bash", "ci/provision_orc.sh"]]
+
 [documentation]
 doxygen_docstrings = true
 interface_contracts = true
@@ -12,14 +15,6 @@ mermaid_legend_class = "forge-diagram-legend"
 
 [testing]
 discovery = "colocated"
-faulthandler_timeout = 30
-timeout = 300
-verbose = true
-
-[diagnostics]
-persist_logs = true
-clipboard_on_failure = true
-retention_days = 30
 
 [quality]
 module_root = "apps/orcUi"

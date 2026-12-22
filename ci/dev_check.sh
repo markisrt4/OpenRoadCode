@@ -29,27 +29,31 @@ printf '[*] Revision: %s\n[*] Python: %s\n' "$revision" "$PWD/.venv-quality/bin/
 mode="${1:---all}"
 if [ "$#" -gt 0 ]; then shift; fi
 case "$mode" in
-    --lint) ruff check "${@:-.}"; ruff format --check "${@:-.}" ;;
+    --lint) ci/forge check -- "$@" ;;
     --format) python ci/dev_check_changes.py --format-only "$@" ;;
     --types) python ci/check_ui_types.py ;;
-    --docstrings) python ci/check_doxygen_contracts.py ;;
+    --docstrings) python -I -m forge_ci.interface_docs --root . ;;
     --test) python ci/run_tests.py unit "$@" ;;
     --all) python ci/dev_check_changes.py --checks-only "$@" ;;
     --fix|--publish) python ci/dev_check_changes.py --checks-only "$mode" "$@" ;;
     --docs)
         python ci/docs_inventory.py --check
-        python ci/check_markdown_links.py
+        ci/forge docs
         python ci/check_mermaid_legends.py
-        python ci/check_doxygen_contracts.py
         if [ -n "${TERMUX_VERSION:-}" ] || [[ "${PREFIX:-}" == */com.termux/files/usr ]]; then
             echo "Pinned Doxygen generation requires Linux x86-64 CI."
             exit 1
         fi
-        bash ci/install_quality_doxygen.sh
+        python -I - <<'PYTHON'
+from importlib.resources import files
+import subprocess
+installer = files("forge_ci_engine").joinpath("install_quality_doxygen.sh")
+subprocess.run(["bash", str(installer), "."], check=True)
+PYTHON
         mkdir -p build
         rm -f build/doxygen-warnings.log
         status=0
-        doxygen Doxyfile || status=$?
+        .venv-quality/bin/doxygen Doxyfile || status=$?
         if [[ -s build/doxygen-warnings.log ]]; then
             cat build/doxygen-warnings.log >&2
             exit 1

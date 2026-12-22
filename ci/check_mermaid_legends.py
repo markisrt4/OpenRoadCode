@@ -1,48 +1,21 @@
-#!/usr/bin/env python3
-"""Require the ORC diagram legend in Markdown documents that use Mermaid."""
+"""Keep the ORC stylesheet contract in addition to Forge's generic legend check."""
 
-from __future__ import annotations
-
-import sys
 from pathlib import Path
 
-EXCLUDED_PARTS = {
-    ".git",
-    ".venv",
-    "venv",
-    "__pycache__",
-    "build",
-    "dist",
-}
-
-MERMAID_FENCE = "```mermaid"
-LEGEND_MARKER = 'class="forge-diagram-legend orc-diagram-legend"'
-
-
-def iter_markdown(root: Path):
-    for path in root.rglob("*.md"):
-        if any(part in EXCLUDED_PARTS for part in path.parts):
-            continue
-        yield path
+from forge_ci_engine.check_mermaid_legends import MERMAID_FENCE, iter_markdown
 
 
 def main() -> int:
+    """Require the combined class used by ORC and the documentation site."""
     root = Path(__file__).resolve().parents[1]
     missing = []
-
     for path in iter_markdown(root):
         text = path.read_text(encoding="utf-8")
-        if MERMAID_FENCE in text and LEGEND_MARKER not in text:
+        if MERMAID_FENCE in text and 'class="forge-diagram-legend orc-diagram-legend"' not in text:
             missing.append(path.relative_to(root))
-
-    if missing:
-        print("Mermaid documents missing the ORC diagram legend:", file=sys.stderr)
-        for path in missing:
-            print(f"  {path}", file=sys.stderr)
-        return 1
-
-    print("Mermaid legend check passed.")
-    return 0
+    for path in sorted(missing):
+        print(f"{path}: missing combined Forge and ORC diagram legend")
+    return int(bool(missing))
 
 
 if __name__ == "__main__":

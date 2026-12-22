@@ -58,38 +58,19 @@ jobs:
       - name: Test documentation inventory
         run: python -m unittest discover -s ci/unit_test -p 'test_docs_inventory.py'
 
+      - name: Install the pinned Forge documentation tools
+        env:
+          FORGE_CI_REGISTER_COMMANDS: '0'
+        run: bash scripts/install_forge_ci.sh
+
       - name: Cache pinned Doxygen
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: .venv-quality/tools
-          key: doxygen-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ci/install_quality_doxygen.sh') }}
+          key: doxygen-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ci/forge.lock') }}
 
-      - name: Install Doxygen
-        run: |
-          python -m venv .venv-quality
-          bash ci/install_quality_doxygen.sh
-
-      - name: Generate Doxygen documentation
-        shell: bash
-        run: |
-          mkdir -p build
-          rm -f build/doxygen-warnings.log
-
-          set +e
-          .venv-quality/bin/doxygen Doxyfile
-          doxygen_status=$?
-          set -e
-
-          if [[ -s build/doxygen-warnings.log ]]; then
-            echo "Doxygen warnings:" >&2
-            cat build/doxygen-warnings.log >&2
-          fi
-
-          if (( doxygen_status != 0 )); then
-            exit "$doxygen_status"
-          fi
-
-          test ! -s build/doxygen-warnings.log
+      - name: Validate documentation and generate the API reference
+        run: bash ci/dev_check.sh --docs
 
   logging:
     if: >-
@@ -112,7 +93,7 @@ jobs:
 
       - name: Install logging test dependencies
         run: |
-          python -m pip install -c constraints-quality-linux.txt pytest requests pyzmq Pillow
+          python -m pip install -c constraints-quality-linux.txt pytest requests pyzmq Pillow -r requirements-navigation.txt
           sudo apt-get update
           sudo apt-get install --yes cmake pkg-config libspdlog-dev rapidjson-dev libzmq3-dev cppzmq-dev
 
@@ -154,10 +135,9 @@ jobs:
 
       - name: Run static quality gates
         run: |
-          source .venv-quality/bin/activate
-          forge-ci types
-          forge-ci size
-          python ci/check_ui_boundaries.py
+          ci/forge types
+          ci/forge size
+          .venv-quality/bin/python ci/check_ui_boundaries.py
 
       - name: Run integration tests
         run: .venv-quality/bin/python ci/run_tests.py integration
@@ -174,6 +154,12 @@ jobs:
       - name: Validate shell syntax
         shell: bash
         run: |
+          bash -n ci/forge
+          bash -n ci/dev_check.sh
+          bash -n ci/open_pr.sh
+          bash -n ci/provision_orc.sh
+          bash -n ci/setup_quality_env.sh
+          bash -n scripts/install_forge_ci.sh
           bash -n development/termux/build_navigation_stack.sh
           bash -n scripts/runit/install_termux_services.sh
           bash -n scripts/systemd/install_service_manager_systemd.sh

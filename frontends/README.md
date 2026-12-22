@@ -73,7 +73,7 @@ and application screen factory. It can reuse the contracts and menu models in
 ## Documentation and tests
 
 ```bash
-venv/bin/python ci/check_doxygen_contracts.py
+bash ci/dev_check.sh --docstrings
 venv/bin/python -m unittest discover \
   -s frontends/common/input/unit_test -p 'test_*.py'
 doxygen Doxyfile
