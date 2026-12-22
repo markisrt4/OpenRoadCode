@@ -37,6 +37,7 @@ from messaging.zeromq import ZeroMqPublisher, ZeroMqSubscriber
 from messaging.zeromq.endpoints import LOCAL_PUBLISHER_ENDPOINT, LOCAL_SUBSCRIBER_ENDPOINT
 from services.automotive.automotive_service_cli import DEFAULT_RUNTIME_CONFIG
 from services.navigation.navigation_command_client import NavigationCommandClient
+from protocols.map_renderer.map_renderer_client import MapRendererClient
 from services.trip import TripRuntime
 from ui.theme import ThemeMode
 
@@ -113,6 +114,7 @@ def create_core_composition() -> CoreComposition:
         map_runtime = MapRuntime()
         cleanup.callback(map_runtime.stop)
         map_camera = MapCameraRuntime(
+            renderer_client=MapRendererClient(),
             zoom_level=16.5,
             pitch_rad=math.radians(45.0),
             follow_enabled=True,
