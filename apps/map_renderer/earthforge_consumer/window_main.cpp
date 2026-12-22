@@ -70,7 +70,11 @@ int main(int argc, char** argv) {
         constexpr double radians = std::numbers::pi / 180.0;
         orc::EarthForgeAdapter earthForgeAdapter(
             argv[1], std::move(callbacks),
-            [](std::string_view credit) { std::cout << "Attribution: " << credit << '\n'; },
+            [last_credit = std::optional<std::string>{}](std::string_view credit) mutable {
+                if (last_credit && *last_credit == credit) return;
+                last_credit = std::string(credit);
+                std::cout << "Attribution: " << credit << '\n';
+            },
             {{-83.05 * radians, 42.33 * radians}, 12.0, 0.0, 0.0});
         const auto endpoint = [](const char* key, const char* fallback) {
             const auto* value = std::getenv(key);

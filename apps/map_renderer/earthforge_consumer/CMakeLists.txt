@@ -28,4 +28,9 @@ target_include_directories(orc-earthforge-window PRIVATE
     ../src ${ORC_RAPIDJSON_INCLUDE} ${ORC_CPPZMQ_INCLUDE})
 target_link_libraries(orc-earthforge-window PRIVATE PkgConfig::ORC_ZMQ spdlog::spdlog)
 
+# Keep the system RapidJSON templates separate from the SDK's vendored ABI.
+target_compile_definitions(orc-earthforge-window PRIVATE
+    RAPIDJSON_NAMESPACE=orc_rapidjson rapidjson=orc_rapidjson)
+
+
 target_link_libraries(orc_earthforge_adapter PRIVATE EarthForge::ORC)
