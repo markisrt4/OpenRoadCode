@@ -18,13 +18,14 @@ EarthForgeAdapter::EarthForgeAdapter(const std::filesystem::path& root,
     controls_ = std::make_unique<earthforge::CameraControls>(
         *renderer_->camera(), earthforge::native_motion_math(),
         renderer_->camera()->limits().maximum_tilt_rad);
+    bounds_ = earthforge::vector_pack_bounds(pack.regional);
     stream_ = std::make_unique<earthforge::FeatureStream>(pack);
 }
 bool EarthForgeAdapter::render(earthforge::Viewport viewport) {
     if (!viewport.width_px || !viewport.height_px)
         return false;
     stream_->advance(*renderer_, renderer_->camera()->view());
-    return renderer_->render(viewport, nullptr, &overlays_);
+    return scene_.render(*renderer_, viewport);
 }
 void EarthForgeAdapter::update_vehicle(earthforge::VehicleFrame fix,
     std::optional<double> course, std::optional<double> speed, bool smooth, double now) {
@@ -33,7 +34,7 @@ void EarthForgeAdapter::update_vehicle(earthforge::VehicleFrame fix,
 bool EarthForgeAdapter::advance(double now) {
     const auto frame = motion_.sample(now);
     if (!frame) return true;
-    overlays_.update_vehicle(frame);
+    scene_.overlays().update_vehicle(frame);
     return !follow_.enabled() || follow_.apply(*renderer_->camera(), *frame);
 }
 bool EarthForgeAdapter::pan_pixels(double right, double up) {
@@ -49,8 +50,8 @@ bool EarthForgeAdapter::camera_command(const earthforge::MapCamera& pose, bool f
     auto state = follow_;
     state.camera_update(follow);
     if (follow && !state.enabled()) return true;
-    if (follow && overlays_.snapshot().vehicle)
-        next.center = overlays_.snapshot().vehicle->position;
+    if (follow && scene_.overlays().snapshot().vehicle)
+        next.center = scene_.overlays().snapshot().vehicle->position;
     if (!set_view(next)) return false;
     follow_ = state;
     return true;
@@ -70,10 +71,23 @@ bool EarthForgeAdapter::update_overlay(std::string_view command, std::string_vie
     payload += "\",\"geojson\":";
     payload += geojson;
     payload += '}';
-    return earthforge::apply_orc_overlay(payload, overlays_);
+    return earthforge::apply_orc_overlay(payload, scene_.overlays());
 }
 bool EarthForgeAdapter::set_raster_overlay(const earthforge::RasterOverlay& overlay) {
     return renderer_->set_raster_overlay(overlay);
+}
+bool EarthForgeAdapter::fit_dataset(earthforge::Viewport viewport, double padding) {
+    return bounds_ && fit_bounds(bounds_->first, bounds_->second, viewport, padding);
+}
+std::optional<earthforge::FeatureHit> EarthForgeAdapter::pick(earthforge::ScreenPoint pixel) {
+    return scene_.pick(pixel, [this](earthforge::GeographicPoint point, double height) {
+        if (height != 0) return std::optional<earthforge::ScreenPoint>{};
+        return renderer_->project_ground(point);
+    }, 6);
+}
+std::optional<earthforge::GeographicPoint> EarthForgeAdapter::ground(
+    earthforge::ScreenPoint pixel) const {
+    return renderer_->unproject_ground(pixel);
 }
 bool EarthForgeAdapter::set_view(const earthforge::MapCamera& view) {
     return renderer_->camera()->set_view(view);

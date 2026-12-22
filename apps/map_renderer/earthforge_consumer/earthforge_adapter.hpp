@@ -3,6 +3,7 @@
 #include "earthforge/backends/native.hpp"
 #include "earthforge/geography/feature_stream.hpp"
 #include <filesystem>
+#include "earthforge/scene/scene.hpp"
 #include "earthforge/camera/camera_controls.hpp"
 #include "earthforge/scene/entities.hpp"
 
@@ -43,13 +44,17 @@ public:
     bool camera_command(const earthforge::MapCamera& pose, bool follow);
     void suspend_follow();
     bool advance(double now);
+    bool fit_dataset(earthforge::Viewport viewport, double padding);
+    std::optional<earthforge::FeatureHit> pick(earthforge::ScreenPoint pixel);
+    std::optional<earthforge::GeographicPoint> ground(earthforge::ScreenPoint pixel) const;
     bool set_raster_overlay(const earthforge::RasterOverlay& overlay);
     bool fit_bounds(earthforge::GeographicPoint southwest,
                     earthforge::GeographicPoint northeast,
                     earthforge::Viewport viewport, double padding);
     bool update_overlay(std::string_view command, std::string_view geojson);
 private:
-    earthforge::Overlays overlays_; ///< Native entity inventory.
+    earthforge::Scene scene_;
+    std::optional<std::pair<earthforge::GeographicPoint, earthforge::GeographicPoint>> bounds_; ///< Native entity inventory.
     std::unique_ptr<earthforge::RendererIf> renderer_; ///< Native renderer.
     earthforge::VehicleMotion motion_{earthforge::native_motion_math()};
     earthforge::VehicleFollow follow_;

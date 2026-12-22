@@ -3,6 +3,7 @@
 #include "map_command_server.hpp"
 #include "map_event_publisher.hpp"
 #include <chrono>
+#include <cmath>
 #include <set>
 #include <optional>
 #include <utility>
@@ -87,21 +88,47 @@ int main(int argc, char** argv) {
             orc::EarthForgeAdapter& adapter;
             MapEventPublisher& events;
             bool dragging = false;
+            bool moved = false;
+            double start_x = 0, start_y = 0;
             double x = 0, y = 0;
         } input{earthForgeAdapter, events};
         glfwSetWindowUserPointer(raw, &input);
         glfwSetMouseButtonCallback(raw, [](GLFWwindow* window, int button, int action, int) {
             if (button != GLFW_MOUSE_BUTTON_LEFT) return;
             auto& state = *static_cast<Input*>(glfwGetWindowUserPointer(window));
-            state.dragging = action == GLFW_PRESS;
             glfwGetCursorPos(window, &state.x, &state.y);
+            if (action == GLFW_PRESS) {
+                state.dragging = true;
+                state.moved = false;
+                state.start_x = state.x;
+                state.start_y = state.y;
+                return;
+            }
+            const bool click = state.dragging && !state.moved;
+            state.dragging = false;
+            if (!click) return;
+            try {
+                int w, h, fw, fh;
+                glfwGetWindowSize(window, &w, &h);
+                glfwGetFramebufferSize(window, &fw, &fh);
+                if (w <= 0 || h <= 0 || fw <= 0 || fh <= 0) return;
+                const earthforge::ScreenPoint pixel{state.x * fw / w, state.y * fh / h};
+                const auto point = state.adapter.ground(pixel);
+                if (!point) return;
+                const auto hit = state.adapter.pick(pixel);
+                constexpr double degrees = 180.0 / std::numbers::pi;
+                const double radius = 6 * earthforge::ground_metres_per_pixel(state.adapter.view());
+                state.events.publishMapClick(point->latitude_rad * degrees,
+                    point->longitude_rad * degrees, radius, hit ? hit->id : "", 0);
+            } catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
         });
         glfwSetWindowFocusCallback(raw, [](GLFWwindow* window, int focused) {
             if (!focused) static_cast<Input*>(glfwGetWindowUserPointer(window))->dragging = false;
         });
         glfwSetCursorPosCallback(raw, [](GLFWwindow* window, double x, double y) {
             auto& state = *static_cast<Input*>(glfwGetWindowUserPointer(window));
-            if (state.dragging) {
+            if (state.dragging && (state.moved || std::hypot(x - state.start_x, y - state.start_y) > 4)) {
+                state.moved = true;
                 int w, h, fw, fh;
                 glfwGetWindowSize(window, &w, &h);
                 glfwGetFramebufferSize(window, &fw, &fh);
@@ -170,15 +197,17 @@ int main(int argc, char** argv) {
                             std::cerr << "EarthForge preview: overlay rejected " << name << '\n';
                         continue;
                     }
-                    if (name == "fit_bounds") {
+                    if (name == "fit_bounds" || name == "fit_dataset") {
                         int width = 0, height = 0;
                         glfwGetFramebufferSize(raw, &width, &height);
                         if (width > 0 && height > 0 &&
-                            !earthForgeAdapter.fit_bounds(
+                            !(name == "fit_dataset" ? earthForgeAdapter.fit_dataset(
+                                {static_cast<unsigned>(width), static_cast<unsigned>(height)}, command->padding) :
+                            earthForgeAdapter.fit_bounds(
                                 {command->west * radians, command->south * radians},
                                 {command->east * radians, command->north * radians},
                                 {static_cast<unsigned>(width), static_cast<unsigned>(height)},
-                                command->padding))
+                                command->padding)))
                             std::cerr << "EarthForge preview: bounds rejected\n";
                         continue;
                     }

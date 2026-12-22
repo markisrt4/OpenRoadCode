@@ -50,3 +50,9 @@ EarthForge 45ca04a or newer. HTTP(S) XYZ templates only, 256-pixel tiles;
 changed raster requests rebuild the native style. Acceptance does not establish
 network availability, tile freshness or successful presentation. Globe support
 and incremental raster updates remain pending.
+
+Dataset fitting uses declared regional MBTiles bounds; missing metadata rejects
+fit_dataset without changing the camera. Ground projection and click picking
+reuse EarthForge Scene. Click radius is approximate; source POI metadata,
+weather-city queries, and elevated aircraft picking remain pending.
+Requires EarthForge f4a17c2 or newer.
