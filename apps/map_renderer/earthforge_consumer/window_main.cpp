@@ -157,6 +157,23 @@ int main(int argc, char** argv) {
                             std::cerr << "EarthForge preview: camera rejected\n";
                         continue;
                     }
+                    if (name == "set_route" || name == "set_aircraft" || name == "set_poi_results") {
+                        if (!earthForgeAdapter.update_overlay(name, command->geojson))
+                            std::cerr << "EarthForge preview: overlay rejected " << name << '\n';
+                        continue;
+                    }
+                    if (name == "fit_bounds") {
+                        int width = 0, height = 0;
+                        glfwGetFramebufferSize(raw, &width, &height);
+                        if (width > 0 && height > 0 &&
+                            !earthForgeAdapter.fit_bounds(
+                                {command->west * radians, command->south * radians},
+                                {command->east * radians, command->north * radians},
+                                {static_cast<unsigned>(width), static_cast<unsigned>(height)},
+                                command->padding))
+                            std::cerr << "EarthForge preview: bounds rejected\n";
+                        continue;
+                    }
                     if (name == "pan_screen") {
                         earthForgeAdapter.pan_pixels(command->rightPx, command->upPx);
                         continue;

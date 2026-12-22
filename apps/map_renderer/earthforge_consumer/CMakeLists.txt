@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.20)
 project(orc_earthforge_consumer LANGUAGES CXX)
-find_package(EarthForge CONFIG REQUIRED COMPONENTS MapLibre GeoJSON Vector)
+find_package(EarthForge CONFIG REQUIRED COMPONENTS MapLibre GeoJSON Vector ORC)
 add_executable(orc-earthforge-consumer main.cpp)
 target_compile_features(orc-earthforge-consumer PRIVATE cxx_std_20)
 target_link_libraries(orc-earthforge-consumer PRIVATE
@@ -27,3 +27,5 @@ target_sources(orc-earthforge-window PRIVATE
 target_include_directories(orc-earthforge-window PRIVATE
     ../src ${ORC_RAPIDJSON_INCLUDE} ${ORC_CPPZMQ_INCLUDE})
 target_link_libraries(orc-earthforge-window PRIVATE PkgConfig::ORC_ZMQ spdlog::spdlog)
+
+target_link_libraries(orc_earthforge_adapter PRIVATE EarthForge::ORC)

@@ -38,3 +38,9 @@ Native motion now requires EarthForge revision 62a7320 or newer. Vehicle smoothi
 prediction, follow suspension, screen pan, mouse drag and wheel zoom use native
 EarthForge controls. Bounds fitting, touch-specific gestures and custom artwork
 remain pending. The preview is not yet production-qualified.
+
+Bounds fitting and route, aircraft and POI overlay commands now use the existing
+EarthForge ORC presentation adapter (EarthForge::ORC) and native Overlays.
+Requires EarthForge ee1a9b2 or newer with ORC enabled. Bounds fitting resets
+bearing and pitch to zero; fit_dataset remains unsupported. Overlay schema and
+visual parity with production ORC payloads remain to be qualified.

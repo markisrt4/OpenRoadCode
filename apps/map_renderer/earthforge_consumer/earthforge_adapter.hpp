@@ -43,8 +43,12 @@ public:
     bool camera_command(const earthforge::MapCamera& pose, bool follow);
     void suspend_follow();
     bool advance(double now);
+    bool fit_bounds(earthforge::GeographicPoint southwest,
+                    earthforge::GeographicPoint northeast,
+                    earthforge::Viewport viewport, double padding);
+    bool update_overlay(std::string_view command, std::string_view geojson);
 private:
-    earthforge::Entities entities_; ///< Native entity inventory.
+    earthforge::Overlays overlays_; ///< Native entity inventory.
     std::unique_ptr<earthforge::RendererIf> renderer_; ///< Native renderer.
     earthforge::VehicleMotion motion_{earthforge::native_motion_math()};
     earthforge::VehicleFollow follow_;

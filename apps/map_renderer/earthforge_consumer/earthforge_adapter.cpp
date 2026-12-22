@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "earthforge_adapter.hpp"
+#include "earthforge/transport/orc_presentation.hpp"
 #include <stdexcept>
 #include <utility>
 
@@ -23,7 +24,7 @@ bool EarthForgeAdapter::render(earthforge::Viewport viewport) {
     if (!viewport.width_px || !viewport.height_px)
         return false;
     stream_->advance(*renderer_, renderer_->camera()->view());
-    return renderer_->render_entities(viewport, entities_);
+    return renderer_->render(viewport, nullptr, &overlays_);
 }
 void EarthForgeAdapter::update_vehicle(earthforge::VehicleFrame fix,
     std::optional<double> course, std::optional<double> speed, bool smooth, double now) {
@@ -32,13 +33,7 @@ void EarthForgeAdapter::update_vehicle(earthforge::VehicleFrame fix,
 bool EarthForgeAdapter::advance(double now) {
     const auto frame = motion_.sample(now);
     if (!frame) return true;
-    earthforge::Entity report;
-    report.id = "vehicle";
-    report.position = frame->position;
-    report.heading_rad = frame->heading_rad;
-    report.timestamp_s = now;
-    entities_.update(std::span<const earthforge::Entity>(&report, 1));
-    entities_.sample(now);
+    overlays_.update_vehicle(frame);
     return !follow_.enabled() || follow_.apply(*renderer_->camera(), *frame);
 }
 bool EarthForgeAdapter::pan_pixels(double right, double up) {
@@ -54,11 +49,28 @@ bool EarthForgeAdapter::camera_command(const earthforge::MapCamera& pose, bool f
     auto state = follow_;
     state.camera_update(follow);
     if (follow && !state.enabled()) return true;
-    if (follow && entities_.tracks().contains("vehicle"))
-        next.center = entities_.tracks().at("vehicle").display.position;
+    if (follow && overlays_.snapshot().vehicle)
+        next.center = overlays_.snapshot().vehicle->position;
     if (!set_view(next)) return false;
     follow_ = state;
     return true;
+}
+bool EarthForgeAdapter::fit_bounds(earthforge::GeographicPoint southwest,
+    earthforge::GeographicPoint northeast, earthforge::Viewport viewport, double padding) {
+    if (!controls_->fit_bounds(southwest, northeast, viewport.width_px,
+                              viewport.height_px, padding)) return false;
+    suspend_follow();
+    return true;
+}
+bool EarthForgeAdapter::update_overlay(std::string_view command, std::string_view geojson) {
+    if (command != "set_route" && command != "set_aircraft" && command != "set_poi_results")
+        return false;
+    std::string payload = "{\"command\":\"";
+    payload += command;
+    payload += "\",\"geojson\":";
+    payload += geojson;
+    payload += '}';
+    return earthforge::apply_orc_overlay(payload, overlays_);
 }
 bool EarthForgeAdapter::set_view(const earthforge::MapCamera& view) {
     return renderer_->camera()->set_view(view);
