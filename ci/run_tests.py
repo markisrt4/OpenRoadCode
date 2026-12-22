@@ -13,25 +13,15 @@ from pathlib import Path
 from typing import Sequence
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SUITE_DIRECTORIES = {
-    "unit": "unit_test",
-    "integration": "integration_test",
-}
+SUITES = ("unit", "integration")
 PYTEST_NO_TESTS_COLLECTED = 5
 
 
 def find_suites(kind: str) -> tuple[Path, ...]:
     """Return directories containing automated tests of the requested kind."""
-    directory_name = SUITE_DIRECTORIES[kind]
-    suites = {
-        test_file.parent
-        for test_file in PROJECT_ROOT.rglob(f"{directory_name}/test_*.py")
-        if not any(
-            part in {".git", ".venv", "venv", "build"} or part.startswith(".venv-")
-            for part in test_file.relative_to(PROJECT_ROOT).parts
-        )
-    }
-    return tuple(sorted(suites))
+    from forge_ci.test_discovery import discover
+
+    return tuple(PROJECT_ROOT / directory for directory in discover(PROJECT_ROOT, kind))
 
 
 def find_requested_suites(kinds: Sequence[str]) -> tuple[Path, ...]:
@@ -90,7 +80,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
-    kinds = tuple(SUITE_DIRECTORIES) if args.suite == "all" else (args.suite,)
+    kinds = SUITES if args.suite == "all" else (args.suite,)
     selected = args.pytest_args
     if selected[:1] == ["--"]:
         selected = selected[1:]

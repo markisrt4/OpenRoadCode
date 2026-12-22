@@ -36,3 +36,13 @@ def test_full_categories_still_discover_all_requested_suites(monkeypatch, tmp_pa
     assert run_tests.main(["all"]) == 0
     discover.assert_called_once_with(("unit", "integration"))
     assert execute.call_args.args[0][4:] == ["example/unit_test"]
+
+
+def test_discovery_separates_categories_and_ignores_build_outputs(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_tests, "PROJECT_ROOT", tmp_path)
+    for directory in ("app/unit_test", "app/integration_test", "build/unit_test"):
+        folder = tmp_path / directory
+        folder.mkdir(parents=True)
+        (folder / "test_local.py").touch()
+    assert run_tests.find_suites("unit") == (tmp_path / "app/unit_test",)
+    assert run_tests.find_suites("integration") == (tmp_path / "app/integration_test",)

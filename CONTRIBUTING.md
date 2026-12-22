@@ -127,7 +127,20 @@ the pinned development tools and portable application dependencies from the
 existing feature definitions. Shared libraries are installed at explicit Git
 revisions, without invoking hardware or region configuration installers.
 Hardware-only dependencies and full runtime parity remain outside this initial
-portable environment. Termux setup is deferred.
+portable environment. Termux uses the same hook with platform-specific dependencies.
+
+The application release policy verifies the installer lock, the quality gate
+and its regression fixture together. Use the reviewed distribution manifest
+when updating the lock. Preserve the digest check before bootstrap and the
+wheel verification performed by Forge. Keep the installer, project launcher,
+setup and PR aliases aligned with Forge's locked templates.
+
+ORC owns the extras and native constraints in `ci/provision_orc.sh`. The
+developer adapter retains scoped fixes, clean-upstream checks, failure
+summaries and explicit publication. The shared engine owns Ruff corrections,
+static and full validation, test discovery, PR handling and standard docs checks.
+ORC also requires its combined Mermaid CSS classes and fails on Doxygen warnings.
+Run `bash ci/open_pr.sh` after provisioning and pushing the reviewed branch.
 
 For the existing runtime-based verification workflow, install development tools
 after creating the runtime environment:
@@ -331,14 +344,14 @@ failure to serve as the setup guide.
 Run the same commands used by continuous integration:
 
 ```bash
-python ci/run_tests.py unit
-python ci/run_tests.py integration
+.venv-quality/bin/python ci/run_tests.py unit
+.venv-quality/bin/python ci/run_tests.py integration
 ```
 
-Run both categories, in that order, with:
+Run both categories in one pytest session with:
 
 ```bash
-python ci/run_tests.py all
+.venv-quality/bin/python ci/run_tests.py all
 ```
 
 During development, pass the affected test paths to the runner. Include the
@@ -346,7 +359,7 @@ callers or contract tests that exercise the changed behavior. Use
 `--durations=10` to identify expensive tests in that selection.
 
 ```bash
-python ci/run_tests.py unit -- controllers/weather/unit_test apps/orcUi/composition/unit_test/test_weather_composition.py --durations=10
+.venv-quality/bin/python ci/run_tests.py unit -- controllers/weather/unit_test apps/orcUi/composition/unit_test/test_weather_composition.py --durations=10
 ```
 
 Keep pull requests in draft while iterating locally. GitHub runs the shared
@@ -367,7 +380,7 @@ Public methods declared in `*_if.py` modules must document:
 Run the contract check with:
 
 ```bash
-python ci/check_doxygen_contracts.py
+bash ci/dev_check.sh --docstrings
 ```
 
 Docstrings and comments should explain intent, constraints, or surprising
@@ -454,9 +467,9 @@ decision in the pull request.
 Before opening a pull request:
 
 - Keep the change focused and reviewable.
-- Run `python ci/run_tests.py unit`.
-- Run `python ci/run_tests.py integration` when the environment permits.
-- Run `python ci/check_doxygen_contracts.py` after changing interfaces.
+- Run `.venv-quality/bin/python ci/run_tests.py unit`.
+- Run `.venv-quality/bin/python ci/run_tests.py integration` when the environment permits.
+- Run `bash ci/dev_check.sh --docstrings` after changing interfaces.
 - Exercise relevant component CLIs when changing hardware or service integrations.
 - Update configuration examples and documentation when behavior changes.
 - Update the applicable IDD, messaging documentation, service README, and Ethernet IDD when adding or changing a public cross-process or fixed-port network interface.

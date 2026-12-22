@@ -111,7 +111,7 @@ Public methods in `*_if.py` modules document each parameter and non-`None`
 return value with Doxygen commands. From the repository root, run:
 
 ```bash
-venv/bin/python ci/check_doxygen_contracts.py
+bash ci/dev_check.sh --docstrings
 venv/bin/python -m unittest discover -s ui/unit_test -p 'test_*.py'
 doxygen Doxyfile
 ```

@@ -398,17 +398,19 @@ Component-test CLIs provide direct subsystem verification for navigation inputs,
 
 ## Automated Checks and Doxygen
 
-Use the dedicated quality environment and a single developer-check entry point:
+Use the dedicated quality environment. Setup verifies the release against
+`ci/forge.lock` and runs the ORC dependency hook from `forge-ci.toml`.
+The local launcher `ci/forge` selects that environment for Forge commands.
 
 ```bash
-git switch feature/waze-live-map
+git switch ci/forge-0.12.3-consolidation
 bash ci/setup_quality_env.sh
 bash ci/dev_check.sh --all
 ```
 
 `--all` runs static checks; `--full` adds unit and integration tests. Both use the
-same check list in `ci/quality_gate.py`, and the launcher prints the revision
-and interpreter being checked. Focused `--lint`, `--format`, `--types`, `--test`,
+same Forge policy in `forge-ci.toml`. The launcher prints the revision and
+interpreter being checked. Focused `--lint`, `--format`, `--types`, `--test`,
 and `--docs` modes remain available. The project-wide UI boundary task includes
 Weather's additional provider/renderer access rules; it is not a separate task.
 
@@ -419,7 +421,7 @@ Calling `--test` without a target retains the complete unit-suite behavior;
 Focused runs fail when their selection matches no tests.
 
 ```bash
-git switch feature/waze-live-map
+git switch ci/forge-0.12.3-consolidation
 bash ci/dev_check.sh --test frontends/tk/media/unit_test/test_media_screen.py
 ```
 
@@ -428,7 +430,7 @@ To apply safe Ruff fixes and formatting before the full checks, add `--fix`. Add
 upstream after checks pass:
 
 ```bash
-git switch feature/waze-live-map
+git switch ci/forge-0.12.3-consolidation
 bash ci/dev_check.sh --full --fix --publish --message "Apply Ruff cleanup"
 ```
 
@@ -446,8 +448,8 @@ Public methods declared in `*_if.py` modules must document every argument with `
 Run the interface-contract checker and generate documentation with:
 
 ```bash
-python ci/check_doxygen_contracts.py
-doxygen Doxyfile
+git switch ci/forge-0.12.3-consolidation
+bash ci/dev_check.sh --docs
 ```
 
 Generated HTML documentation is written to `build/doxygen/html/index.html`; warnings are written to `build/doxygen-warnings.log` and are treated as errors by the project Doxyfile. The Doxygen input includes `ui` and `frontends`, so the games contracts and frontend/X11 integration are part of the generated API documentation where publicly documented.
