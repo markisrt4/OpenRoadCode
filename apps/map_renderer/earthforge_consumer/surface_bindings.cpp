@@ -5,33 +5,91 @@
 #include <pybind11/stl.h>
 #include <cstdio>
 #include <memory>
+#include <mutex>
 #include <numbers>
 #include <thread>
+#include <utility>
 
 namespace py = pybind11;
 namespace {
 constexpr double radians = std::numbers::pi / 180.0;
 
-// The host must close explicitly before destroying its drawable.
+// Allocate the queue node before constructing graphics resources so deferral
+// does not allocate in the binding destructor.
+struct DeferredSurface {
+    std::unique_ptr<orc::NativeSurface> surface;
+    DeferredSurface* next = nullptr;
+};
+
+class CleanupQueue {
+public:
+    ~CleanupQueue() {
+        if (pending_)
+            std::fputs("EarthForge: owner exited without draining native surfaces; "
+                       "resources retained for safety\n", stderr);
+    }
+    void defer(std::unique_ptr<DeferredSurface>& node) {
+        std::lock_guard lock(mutex_);
+        node->next = pending_;
+        pending_ = node.release();
+    }
+    std::size_t drain() {
+        DeferredSurface* list;
+        {
+            std::lock_guard lock(mutex_);
+            list = std::exchange(pending_, nullptr);
+        }
+        std::size_t count = 0;
+        while (list) {
+            std::unique_ptr<DeferredSurface> node(list);
+            list = node->next;
+            ++count;
+        }
+        return count;
+    }
+private:
+    std::mutex mutex_;
+    DeferredSurface* pending_ = nullptr;
+};
+
+// A distinct queue per thread lifetime avoids recycled thread IDs.
+thread_local CleanupQueue* current_queue = nullptr;
+struct OwnerQueue {
+    std::shared_ptr<CleanupQueue> queue = std::make_shared<CleanupQueue>();
+    OwnerQueue() { current_queue = queue.get(); }
+    ~OwnerQueue() { current_queue = nullptr; }
+};
+std::shared_ptr<CleanupQueue> owner_queue() {
+    thread_local OwnerQueue owner;
+    return owner.queue;
+}
+std::size_t drain_deferred_surfaces() {
+    return owner_queue()->drain();
+}
+
+// The host must close or drain explicitly before destroying its drawable.
 class SurfaceBinding {
 public:
     SurfaceBinding(unsigned long window, const std::string& root,
                    double longitude, double latitude, double zoom) {
-        surface_ = std::make_unique<orc::NativeSurface>(
+        node_->surface = std::make_unique<orc::NativeSurface>(
             window, root, [credit = credit_](std::string_view value) { *credit = value; },
             earthforge::MapCamera{{longitude * radians, latitude * radians}, zoom, 0, 0});
     }
     ~SurfaceBinding() {
-        // Never destroy a GL context on a foreign thread.
-        if (surface_ && owner_ != std::this_thread::get_id()) {
-            std::fputs("EarthForge: unclosed surface destroyed on foreign thread; "
-                       "native resources retained for safety\n", stderr);
-            (void)surface_.release();
+        if (node_->surface && current_queue != owner_.get()) {
+            try {
+                owner_->defer(node_);
+            } catch (...) {
+                // A synchronization failure must not destroy GL on this thread.
+                (void)node_.release();
+                std::fputs("EarthForge: deferred cleanup synchronization failed\n", stderr);
+            }
         }
     }
     void close() {
         check_thread();
-        surface_.reset();
+        node_->surface.reset();
     }
     bool render(double now) {
         auto& surface = get();
@@ -76,21 +134,23 @@ public:
     std::string credit() { check_thread(); return *credit_; }
 private:
     void check_thread() const {
-        if (owner_ != std::this_thread::get_id())
+        if (current_queue != owner_.get())
             throw std::logic_error("Surface must be used on its owner thread");
     }
     orc::NativeSurface& get() {
         check_thread();
-        if (!surface_) throw std::logic_error("Surface is closed");
-        return *surface_;
+        if (!node_->surface) throw std::logic_error("Surface is closed");
+        return *node_->surface;
     }
-    const std::thread::id owner_ = std::this_thread::get_id();
+    const std::shared_ptr<CleanupQueue> owner_ = owner_queue();
     // The native callback may outlive this binding on the foreign-thread fallback.
     std::shared_ptr<std::string> credit_ = std::make_shared<std::string>();
-    std::unique_ptr<orc::NativeSurface> surface_;
+    std::unique_ptr<DeferredSurface> node_ = std::make_unique<DeferredSurface>();
 };
 }
 PYBIND11_MODULE(_earthforge_surface, module) {
+    module.def("drain_deferred_surfaces", &drain_deferred_surfaces,
+               "Destroy queued native surfaces on their original owner thread.");
     using Stats = earthforge::PresentationStatistics;
     py::class_<Stats>(module, "PresentationStatistics")
         .def_readonly("render_requests", &Stats::render_requests)
