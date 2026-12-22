@@ -3,6 +3,8 @@
 
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <cstdio>
+#include <memory>
 #include <numbers>
 #include <thread>
 
@@ -16,12 +18,16 @@ public:
     SurfaceBinding(unsigned long window, const std::string& root,
                    double longitude, double latitude, double zoom) {
         surface_ = std::make_unique<orc::NativeSurface>(
-            window, root, [this](std::string_view credit) { credit_ = credit; },
+            window, root, [credit = credit_](std::string_view value) { *credit = value; },
             earthforge::MapCamera{{longitude * radians, latitude * radians}, zoom, 0, 0});
     }
     ~SurfaceBinding() {
         // Never destroy a GL context on a foreign thread.
-        if (owner_ != std::this_thread::get_id()) (void)surface_.release();
+        if (surface_ && owner_ != std::this_thread::get_id()) {
+            std::fputs("EarthForge: unclosed surface destroyed on foreign thread; "
+                       "native resources retained for safety\n", stderr);
+            (void)surface_.release();
+        }
     }
     void close() {
         check_thread();
@@ -67,7 +73,7 @@ public:
         return get().presentation_statistics();
     }
     bool ready() { return get().adapter().geography_ready(); }
-    std::string credit() { check_thread(); return credit_; }
+    std::string credit() { check_thread(); return *credit_; }
 private:
     void check_thread() const {
         if (owner_ != std::this_thread::get_id())
@@ -79,7 +85,8 @@ private:
         return *surface_;
     }
     const std::thread::id owner_ = std::this_thread::get_id();
-    std::string credit_;
+    // The native callback may outlive this binding on the foreign-thread fallback.
+    std::shared_ptr<std::string> credit_ = std::make_shared<std::string>();
     std::unique_ptr<orc::NativeSurface> surface_;
 };
 }
