@@ -9,7 +9,7 @@ EarthForgeAdapter::EarthForgeAdapter(const std::filesystem::path& root,
                                      earthforge::MapWindow window,
                                      earthforge::CreditSink credit,
                                      const earthforge::MapCamera& view) {
-    auto pack = earthforge::open_map_pack(root, true);
+    auto pack = earthforge::open_map_pack(root, false);
     renderer_ = earthforge::make_maplibre_window(
         std::move(credit), std::move(window), std::move(pack.style));
     if (!renderer_ || !renderer_->camera() || !renderer_->capabilities().geography ||
@@ -24,7 +24,8 @@ EarthForgeAdapter::EarthForgeAdapter(const std::filesystem::path& root,
 bool EarthForgeAdapter::render(earthforge::Viewport viewport) {
     if (!viewport.width_px || !viewport.height_px)
         return false;
-    stream_->advance(*renderer_, renderer_->camera()->view());
+    // MapLibre retains native vector styling; shared snapshots remain available for queries.
+    stream_->advance(*renderer_, renderer_->camera()->view(), false);
     return scene_.render(*renderer_, viewport);
 }
 void EarthForgeAdapter::update_vehicle(earthforge::VehicleFrame fix,
