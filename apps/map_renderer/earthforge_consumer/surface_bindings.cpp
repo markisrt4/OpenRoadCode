@@ -63,6 +63,9 @@ public:
         if (!p) return py::none();
         return py::make_tuple(p->longitude_rad / radians, p->latitude_rad / radians);
     }
+    earthforge::PresentationStatistics presentation_statistics() {
+        return get().presentation_statistics();
+    }
     bool ready() { return get().adapter().geography_ready(); }
     std::string credit() { check_thread(); return credit_; }
 private:
@@ -81,9 +84,18 @@ private:
 };
 }
 PYBIND11_MODULE(_earthforge_surface, module) {
+    using Stats = earthforge::PresentationStatistics;
+    py::class_<Stats>(module, "PresentationStatistics")
+        .def_readonly("render_requests", &Stats::render_requests)
+        .def_readonly("presented_frames", &Stats::presented_frames)
+        .def_readonly("skipped_presentations", &Stats::skipped_presentations)
+        .def_readonly("last_render_s", &Stats::last_render_s)
+        .def_readonly("last_swap_s", &Stats::last_swap_s)
+        .def_readonly("total_swap_s", &Stats::total_swap_s);
     py::class_<SurfaceBinding>(module, "NativeSurface")
         .def(py::init<unsigned long, const std::string&, double, double, double>())
         .def("close", &SurfaceBinding::close)
+        .def_property_readonly("presentation_statistics", &SurfaceBinding::presentation_statistics)
         .def("render", &SurfaceBinding::render)
         .def("set_camera", &SurfaceBinding::camera)
         .def("view", &SurfaceBinding::view)

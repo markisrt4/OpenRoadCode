@@ -25,6 +25,10 @@ public:
      * @return True when a frame was submitted.
      */
     bool render();
+    /** @brief Read on the owner thread. @return Lifetime window statistics by value. */
+    earthforge::PresentationStatistics presentation_statistics() const noexcept {
+        return adapter_->presentation_statistics();
+    }
     /** @brief Access the native adapter on the owner thread.
      * @return Borrowed adapter valid until surface destruction.
      */

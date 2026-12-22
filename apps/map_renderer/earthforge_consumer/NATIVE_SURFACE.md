@@ -16,3 +16,21 @@ resources load; do not schedule it on the Tk event thread until that behavior
 is addressed. Context compatibility and direct presentation require runtime
 qualification on Termux and desktop Linux. The standalone GLFW preview
 remains a diagnostic tool only.
+
+## Presentation statistics
+
+Read `surface.presentation_statistics` on the owner thread before closing.
+Compare two snapshots from the same surface over elapsed monotonic seconds.
+
+- Service frequency in Hz is the change in `render_requests` divided by elapsed seconds.
+  This counts EarthForge host render attempts, including rejections and failures.
+  Tk callbacks that never reach the renderer are excluded.
+- Presented FPS is the change in `presented_frames` divided by elapsed seconds.
+  Each successful host swap counts once. This measures EGL presentation, not display scanout.
+- `skipped_presentations` counts accepted requests without a swap. Servicing the
+  event loop can succeed without a redraw, and one request can present multiple frames.
+
+`last_render_s` includes host preparation and any swaps. `last_swap_s` retains
+the last successful swap latency across skips. Divide the change in `total_swap_s`
+by the change in `presented_frames` for mean swap latency when frames advanced.
+All times are seconds. Profiling flags are optional.

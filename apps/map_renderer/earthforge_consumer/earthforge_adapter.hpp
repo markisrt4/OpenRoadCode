@@ -26,6 +26,10 @@ public:
      * @return Whether the renderer accepted the frame.
      */
     bool render(earthforge::Viewport viewport);
+    /** @brief Read on the owner thread. @return Lifetime window statistics by value. */
+    earthforge::PresentationStatistics presentation_statistics() const noexcept {
+        return renderer_->presentation_statistics();
+    }
     /** @brief Update the native camera.
      * @param view Requested native camera.
      * @return Whether the camera accepted the view.
