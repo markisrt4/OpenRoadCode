@@ -58,8 +58,11 @@ class MapCameraRuntime:
         zoom_level: float = 16.5,
         pitch_rad: float = 0.0,
         follow_enabled: bool = True,
+        renderer_client: MapRendererClient | None = None,
     ) -> None:
-        self._renderer_client = MapRendererClient()
+        self._renderer_client = (
+            MapRendererClient() if renderer_client is None else renderer_client
+        )
         initial_position = self._load_cached_center(DEFAULT_POSITION_CACHE_DIRECTORY)
         self._current_position = initial_position
         self._position_observers: list[Callable[[GeoPoint | None], None]] = []
