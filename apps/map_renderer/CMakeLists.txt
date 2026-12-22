@@ -6,6 +6,11 @@ project(openroadcode_map_renderer LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+option(ORC_EARTHFORGE_CONSUMER "Build the independent EarthForge native integration probe" OFF)
+if(ORC_EARTHFORGE_CONSUMER)
+    add_subdirectory(earthforge_consumer)
+endif()
+
 set(MAPLIBRE_ROOT "/src/maplibre-native" CACHE PATH "Path to MapLibre Native source tree")
 set(MAPLIBRE_BUILD "${MAPLIBRE_ROOT}/build-linux-opengl" CACHE PATH "Path to MapLibre Native build tree")
 
