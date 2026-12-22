@@ -44,3 +44,9 @@ EarthForge ORC presentation adapter (EarthForge::ORC) and native Overlays.
 Requires EarthForge ee1a9b2 or newer with ORC enabled. Bounds fitting resets
 bearing and pitch to zero; fit_dataset remains unsupported. Overlay schema and
 visual parity with production ORC payloads remain to be qualified.
+
+Weather radar and field commands now queue native raster overlays. Requires
+EarthForge 45ca04a or newer. HTTP(S) XYZ templates only, 256-pixel tiles;
+changed raster requests rebuild the native style. Acceptance does not establish
+network availability, tile freshness or successful presentation. Globe support
+and incremental raster updates remain pending.

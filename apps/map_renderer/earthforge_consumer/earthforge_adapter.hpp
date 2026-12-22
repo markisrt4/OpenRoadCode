@@ -43,6 +43,7 @@ public:
     bool camera_command(const earthforge::MapCamera& pose, bool follow);
     void suspend_follow();
     bool advance(double now);
+    bool set_raster_overlay(const earthforge::RasterOverlay& overlay);
     bool fit_bounds(earthforge::GeographicPoint southwest,
                     earthforge::GeographicPoint northeast,
                     earthforge::Viewport viewport, double padding);

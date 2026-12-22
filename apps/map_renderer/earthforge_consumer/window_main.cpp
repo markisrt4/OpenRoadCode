@@ -157,6 +157,14 @@ int main(int argc, char** argv) {
                             std::cerr << "EarthForge preview: camera rejected\n";
                         continue;
                     }
+                    if (name == "set_weather_radar" || name == "set_weather_field") {
+                        if (!earthForgeAdapter.set_raster_overlay({
+                            name == "set_weather_radar" ? "weather-radar" : "weather-field",
+                            command->tileUrl, command->enabled, command->opacity,
+                            static_cast<unsigned>(command->maxZoom), command->frameTime}))
+                            std::cerr << "EarthForge preview: raster rejected " << name << '\n';
+                        continue;
+                    }
                     if (name == "set_route" || name == "set_aircraft" || name == "set_poi_results") {
                         if (!earthForgeAdapter.update_overlay(name, command->geojson))
                             std::cerr << "EarthForge preview: overlay rejected " << name << '\n';

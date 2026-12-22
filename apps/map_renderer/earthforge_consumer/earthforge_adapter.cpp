@@ -72,6 +72,9 @@ bool EarthForgeAdapter::update_overlay(std::string_view command, std::string_vie
     payload += '}';
     return earthforge::apply_orc_overlay(payload, overlays_);
 }
+bool EarthForgeAdapter::set_raster_overlay(const earthforge::RasterOverlay& overlay) {
+    return renderer_->set_raster_overlay(overlay);
+}
 bool EarthForgeAdapter::set_view(const earthforge::MapCamera& view) {
     return renderer_->camera()->set_view(view);
 }
