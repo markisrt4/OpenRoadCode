@@ -79,8 +79,50 @@ int main(int argc, char** argv) {
                                            "tcp://127.0.0.1:5557"));
         MapEventPublisher events(endpoint("OPENROADCODE_BROKER_PUBLISHER_ENDPOINT",
                                           "tcp://127.0.0.1:5556"));
-        bool follow = false;
-        std::optional<earthforge::GeographicPoint> position;
+        const auto seconds = [] {
+            return std::chrono::duration<double>(
+                std::chrono::steady_clock::now().time_since_epoch()).count();
+        };
+        struct Input {
+            orc::EarthForgeAdapter& adapter;
+            MapEventPublisher& events;
+            bool dragging = false;
+            double x = 0, y = 0;
+        } input{earthForgeAdapter, events};
+        glfwSetWindowUserPointer(raw, &input);
+        glfwSetMouseButtonCallback(raw, [](GLFWwindow* window, int button, int action, int) {
+            if (button != GLFW_MOUSE_BUTTON_LEFT) return;
+            auto& state = *static_cast<Input*>(glfwGetWindowUserPointer(window));
+            state.dragging = action == GLFW_PRESS;
+            glfwGetCursorPos(window, &state.x, &state.y);
+        });
+        glfwSetWindowFocusCallback(raw, [](GLFWwindow* window, int focused) {
+            if (!focused) static_cast<Input*>(glfwGetWindowUserPointer(window))->dragging = false;
+        });
+        glfwSetCursorPosCallback(raw, [](GLFWwindow* window, double x, double y) {
+            auto& state = *static_cast<Input*>(glfwGetWindowUserPointer(window));
+            if (state.dragging) {
+                int w, h, fw, fh;
+                glfwGetWindowSize(window, &w, &h);
+                glfwGetFramebufferSize(window, &fw, &fh);
+                try {
+                    if (w > 0 && h > 0 && state.adapter.pan_pixels(
+                            (state.x - x) * fw / w, (y - state.y) * fh / h))
+                        state.events.publishManualCameraInteraction();
+                } catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
+            }
+            state.x = x;
+            state.y = y;
+        });
+        glfwSetScrollCallback(raw, [](GLFWwindow* window, double, double y) {
+            auto& state = *static_cast<Input*>(glfwGetWindowUserPointer(window));
+            try {
+                if (state.adapter.zoom_by(y * 0.25)) {
+                    state.adapter.suspend_follow();
+                    state.events.publishManualCameraInteraction();
+                }
+            } catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
+        });
         std::set<std::string> unsupported;
         auto last_report = std::chrono::steady_clock::time_point{};
         while (!glfwWindowShouldClose(raw)) {
@@ -92,39 +134,43 @@ int main(int argc, char** argv) {
                     auto view = earthForgeAdapter.view();
                     const auto& name = command->command;
                     if (name == "set_follow") {
-                        follow = command->enabled;
+                        earthForgeAdapter.set_follow(command->enabled);
                         continue;
                     }
                     if (name == "set_position") {
-                        earthforge::Entity report;
-                        report.id = "vehicle";
-                        report.position = {command->longitude * radians,
-                                           command->latitude * radians};
-                        report.timestamp_s = std::chrono::duration<double>(
-                            std::chrono::steady_clock::now().time_since_epoch()).count();
-                        if (command->heading) report.heading_rad = *command->heading * radians;
-                        else if (command->course) report.heading_rad = *command->course * radians;
-                        earthForgeAdapter.update_vehicle(report);
-                        position = report.position;
-                        if (!follow) continue;
-                        view.center = *position;
-                    } else if (name == "set_camera") {
-                        if (command->followPosition && !follow) continue;
-                        view = {{command->longitude * radians, command->latitude * radians},
-                                command->zoom, command->bearing * radians,
-                                command->pitch * radians};
-                        if (command->followPosition && position) view.center = *position;
-                        if (!command->followPosition) follow = false;
-                    } else if (name == "set_center") {
-                        follow = false;
+                        const auto angle = [radians](std::optional<double> degrees) {
+                            if (degrees) *degrees *= radians;
+                            return degrees;
+                        };
+                        earthForgeAdapter.update_vehicle(
+                            {{command->longitude * radians, command->latitude * radians},
+                             angle(command->heading ? command->heading : command->course)},
+                            angle(command->course), command->speedMps,
+                            command->smoothPosition, seconds());
+                        continue;
+                    }
+                    if (name == "set_camera") {
+                        if (!earthForgeAdapter.camera_command(
+                            {{command->longitude * radians, command->latitude * radians},
+                             command->zoom, command->bearing * radians, command->pitch * radians},
+                            command->followPosition))
+                            std::cerr << "EarthForge preview: camera rejected\n";
+                        continue;
+                    }
+                    if (name == "pan_screen") {
+                        earthForgeAdapter.pan_pixels(command->rightPx, command->upPx);
+                        continue;
+                    }
+                    if (name == "set_center") {
+                        earthForgeAdapter.suspend_follow();
                         view.center = {command->longitude * radians, command->latitude * radians};
                     } else if (name == "set_zoom") {
                         view.zoom_level = command->zoom;
                     } else if (name == "set_bearing") {
-                        follow = false;
+                        earthForgeAdapter.suspend_follow();
                         view.bearing_rad = command->bearing * radians;
                     } else if (name == "set_pitch") {
-                        follow = false;
+                        earthForgeAdapter.suspend_follow();
                         view.pitch_rad = command->pitch * radians;
                     } else {
                         if (unsupported.insert(name).second)
@@ -137,6 +183,8 @@ int main(int argc, char** argv) {
                     std::cerr << "EarthForge preview: command rejected: " << error.what() << '\n';
                 }
             }
+            if (!earthForgeAdapter.advance(seconds()))
+                std::cerr << "EarthForge preview: follow camera rejected\n";
             const auto now = std::chrono::steady_clock::now();
             if (now - last_report >= std::chrono::milliseconds(250)) {
                 const auto view = earthForgeAdapter.view();

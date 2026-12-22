@@ -3,6 +3,7 @@
 #include "earthforge/backends/native.hpp"
 #include "earthforge/geography/feature_stream.hpp"
 #include <filesystem>
+#include "earthforge/camera/camera_controls.hpp"
 #include "earthforge/scene/entities.hpp"
 
 namespace orc {
@@ -34,10 +35,20 @@ public:
     /** @brief Return whether a geographic snapshot has been accepted. */
     bool geography_ready() const noexcept;
     /** @brief Submit an authoritative vehicle report. @param report Native pose. */
-    void update_vehicle(const earthforge::Entity& report);
+    void update_vehicle(earthforge::VehicleFrame fix, std::optional<double> course,
+                        std::optional<double> speed, bool smooth, double now);
+    bool pan_pixels(double right, double up);
+    bool zoom_by(double delta);
+    void set_follow(bool enabled);
+    bool camera_command(const earthforge::MapCamera& pose, bool follow);
+    void suspend_follow();
+    bool advance(double now);
 private:
     earthforge::Entities entities_; ///< Native entity inventory.
     std::unique_ptr<earthforge::RendererIf> renderer_; ///< Native renderer.
+    earthforge::VehicleMotion motion_{earthforge::native_motion_math()};
+    earthforge::VehicleFollow follow_;
+    std::unique_ptr<earthforge::CameraControls> controls_;
     std::unique_ptr<earthforge::FeatureStream> stream_; ///< Shared native streaming.
 };
 }

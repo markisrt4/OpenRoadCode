@@ -33,3 +33,8 @@ use native entities with immediate sampling; prediction, smooth motion, custom
 artwork, gestures, bounds fitting, routes, weather and POIs are not yet at parity.
 Unsupported commands are logged once per command name. Attribution is console-only.
 The window target additionally requires system RapidJSON, cppzmq, libzmq and spdlog.
+
+Native motion now requires EarthForge revision 62a7320 or newer. Vehicle smoothing,
+prediction, follow suspension, screen pan, mouse drag and wheel zoom use native
+EarthForge controls. Bounds fitting, touch-specific gestures and custom artwork
+remain pending. The preview is not yet production-qualified.
