@@ -56,3 +56,12 @@ fit_dataset without changing the camera. Ground projection and click picking
 reuse EarthForge Scene. Click radius is approximate; source POI metadata,
 weather-city queries, and elevated aircraft picking remain pending.
 Requires EarthForge f4a17c2 or newer.
+
+Wheel input uses MapView's scale curve. Double-click within 400 ms zooms in
+one level (Shift zooms out). The first click still publishes a map click.
+EarthForge CameraControls::zoom and CameraIf::set_view at 284d2b0 only
+support immediate center zoom. Cursor anchoring and the MapLibre 500 ms
+transition require additional EarthForge support.
+
+Run the standalone gesture regression from this directory with
+`c++ -std=c++20 pointer_input_test.cpp -o /tmp/orc-pointer-test && /tmp/orc-pointer-test`.

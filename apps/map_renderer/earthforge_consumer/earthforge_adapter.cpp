@@ -43,7 +43,12 @@ bool EarthForgeAdapter::pan_pixels(double right, double up) {
     suspend_follow();
     return true;
 }
-bool EarthForgeAdapter::zoom_by(double delta) { return controls_->zoom(delta); }
+bool EarthForgeAdapter::zoom_by(double delta) {
+    const double before = view().zoom_level;
+    if (!controls_->zoom(delta) || view().zoom_level == before) return false;
+    suspend_follow();
+    return true;
+}
 void EarthForgeAdapter::set_follow(bool enabled) { follow_.set_enabled(enabled); }
 void EarthForgeAdapter::suspend_follow() { follow_.suspend(); }
 bool EarthForgeAdapter::camera_command(const earthforge::MapCamera& pose, bool follow) {

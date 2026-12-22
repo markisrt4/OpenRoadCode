@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "pointer_input.hpp"
 #include "earthforge_adapter.hpp"
 #include "map_command_server.hpp"
 #include "map_event_publisher.hpp"
@@ -91,32 +92,46 @@ int main(int argc, char** argv) {
         struct Input {
             orc::EarthForgeAdapter& adapter;
             MapEventPublisher& events;
-            bool dragging = false;
-            bool moved = false;
-            double start_x = 0, start_y = 0;
-            double x = 0, y = 0;
+            orc::PointerInput pointer{};
+
+            void zoom(double delta) {
+                if (delta != 0 && adapter.zoom_by(delta))
+                    events.publishManualCameraInteraction();
+            }
+
+            void move(GLFWwindow* window, double x, double y) {
+                if (pointer.move(x, y, [&](double right, double up) {
+                    int w, h, fw, fh;
+                    glfwGetWindowSize(window, &w, &h);
+                    glfwGetFramebufferSize(window, &fw, &fh);
+                    return w > 0 && h > 0 && fw > 0 && fh > 0 &&
+                           adapter.pan_pixels(right * fw / w, up * fh / h);
+                })) events.publishManualCameraInteraction();
+            }
         } input{earthForgeAdapter, events};
         glfwSetWindowUserPointer(raw, &input);
-        glfwSetMouseButtonCallback(raw, [](GLFWwindow* window, int button, int action, int) {
+        glfwSetMouseButtonCallback(raw, [](GLFWwindow* window, int button, int action, int mods) {
             if (button != GLFW_MOUSE_BUTTON_LEFT) return;
             auto& state = *static_cast<Input*>(glfwGetWindowUserPointer(window));
-            glfwGetCursorPos(window, &state.x, &state.y);
+            double x, y;
+            glfwGetCursorPos(window, &x, &y);
             if (action == GLFW_PRESS) {
-                state.dragging = true;
-                state.moved = false;
-                state.start_x = state.x;
-                state.start_y = state.y;
+                state.pointer.press(x, y);
                 return;
             }
-            const bool click = state.dragging && !state.moved;
-            state.dragging = false;
-            if (!click) return;
             try {
+                using Release = orc::PointerInput::Release;
+                const auto result = state.pointer.release(x, y, glfwGetTime(), mods & GLFW_MOD_SHIFT);
+                if (result == Release::ignored) return;
+                if (result != Release::click) {
+                    state.zoom(result == Release::zoom_in ? 1.0 : -1.0);
+                    return;
+                }
                 int w, h, fw, fh;
                 glfwGetWindowSize(window, &w, &h);
                 glfwGetFramebufferSize(window, &fw, &fh);
                 if (w <= 0 || h <= 0 || fw <= 0 || fh <= 0) return;
-                const earthforge::ScreenPoint pixel{state.x * fw / w, state.y * fh / h};
+                const earthforge::ScreenPoint pixel{x * fw / w, y * fh / h};
                 const auto point = state.adapter.ground(pixel);
                 if (!point) return;
                 const auto hit = state.adapter.pick(pixel);
@@ -127,36 +142,41 @@ int main(int argc, char** argv) {
             } catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
         });
         glfwSetWindowFocusCallback(raw, [](GLFWwindow* window, int focused) {
-            if (!focused) static_cast<Input*>(glfwGetWindowUserPointer(window))->dragging = false;
+            if (!focused) static_cast<Input*>(glfwGetWindowUserPointer(window))->pointer = {};
+        });
+        glfwSetFramebufferSizeCallback(raw, [](GLFWwindow* window, int, int) {
+            static_cast<Input*>(glfwGetWindowUserPointer(window))->pointer = {};
         });
         glfwSetCursorPosCallback(raw, [](GLFWwindow* window, double x, double y) {
             auto& state = *static_cast<Input*>(glfwGetWindowUserPointer(window));
-            if (state.dragging && (state.moved || std::hypot(x - state.start_x, y - state.start_y) > 4)) {
-                state.moved = true;
-                int w, h, fw, fh;
-                glfwGetWindowSize(window, &w, &h);
-                glfwGetFramebufferSize(window, &fw, &fh);
-                try {
-                    if (w > 0 && h > 0 && state.adapter.pan_pixels(
-                            (state.x - x) * fw / w, (y - state.y) * fh / h))
-                        state.events.publishManualCameraInteraction();
-                } catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
-            }
-            state.x = x;
-            state.y = y;
+            try {
+                state.move(window, x, y);
+            } catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
         });
         glfwSetScrollCallback(raw, [](GLFWwindow* window, double, double y) {
             auto& state = *static_cast<Input*>(glfwGetWindowUserPointer(window));
             try {
-                if (state.adapter.zoom_by(y * 0.25)) {
-                    state.adapter.suspend_follow();
-                    state.events.publishManualCameraInteraction();
-                }
+                state.pointer.last_click.reset();
+                state.zoom(orc::wheel_zoom(y));
             } catch (const std::exception& error) { std::cerr << error.what() << '\n'; }
         });
         std::set<std::string> unsupported;
         auto last_report = std::chrono::steady_clock::time_point{};
         while (!glfwWindowShouldClose(raw)) {
+            glfwPollEvents();
+            if (parent) {
+                XWindowAttributes p{}, c{};
+                if (!XGetWindowAttributes(display, parent, &p) ||
+                    !XGetWindowAttributes(display, child, &c)) break;
+                if (p.width > 0 && p.height > 0 &&
+                    (p.width != c.width || p.height != c.height || c.x || c.y)) {
+                    XMoveResizeWindow(display, child, 0, 0, p.width, p.height);
+                    XSync(display, False);
+                    glfwPollEvents();
+                }
+            }
+            int width = 0, height = 0;
+            glfwGetFramebufferSize(raw, &width, &height);
             // Bound command processing so a busy telemetry feed cannot starve rendering.
             for (unsigned count = 0; count < 256; ++count) {
                 auto command = commands.poll();
@@ -202,8 +222,6 @@ int main(int argc, char** argv) {
                         continue;
                     }
                     if (name == "fit_bounds" || name == "fit_dataset") {
-                        int width = 0, height = 0;
-                        glfwGetFramebufferSize(raw, &width, &height);
                         if (width > 0 && height > 0 &&
                             !(name == "fit_dataset" ? earthForgeAdapter.fit_dataset(
                                 {static_cast<unsigned>(width), static_cast<unsigned>(height)}, command->padding) :
@@ -251,19 +269,6 @@ int main(int argc, char** argv) {
                     view.bearing_rad / radians, view.pitch_rad / radians);
                 last_report = now;
             }
-            glfwPollEvents();
-            if (parent) {
-                XWindowAttributes p{}, c{};
-                if (!XGetWindowAttributes(display, parent, &p) ||
-                    !XGetWindowAttributes(display, child, &c)) break;
-                if (p.width > 0 && p.height > 0 &&
-                    (p.width != c.width || p.height != c.height || c.x || c.y)) {
-                    XMoveResizeWindow(display, child, 0, 0, p.width, p.height);
-                    XSync(display, False);
-                }
-            }
-            int width = 0, height = 0;
-            glfwGetFramebufferSize(raw, &width, &height);
             if (width <= 0 || height <= 0) {
                 glfwWaitEventsTimeout(0.05);
                 continue;
