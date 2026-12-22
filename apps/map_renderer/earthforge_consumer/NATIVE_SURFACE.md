@@ -34,3 +34,8 @@ Compare two snapshots from the same surface over elapsed monotonic seconds.
 the last successful swap latency across skips. Divide the change in `total_swap_s`
 by the change in `presented_frames` for mean swap latency when frames advanced.
 All times are seconds. Profiling flags are optional.
+
+
+### Owner-thread shutdown
+
+Close each surface on its creating thread before destroying the Tk drawable. If the final Python reference is released on another thread, native ownership is queued for the original owner. Call `drain_deferred_surfaces()` on that owner thread while the drawable is still valid; it returns the number of destroyed surfaces. The application must coordinate reference release and drain before drawable destruction or owner-thread exit. Draining on another thread does not reclaim the original owner's resources. No automatic Tk scheduling is provided by the native binding. If the owner exits without draining, resources are deliberately retained rather than destroyed on an invalid thread.
