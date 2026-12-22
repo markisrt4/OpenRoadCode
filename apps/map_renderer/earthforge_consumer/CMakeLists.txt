@@ -41,3 +41,13 @@ add_library(orc_earthforge_surface STATIC native_surface.cpp)
 target_compile_features(orc_earthforge_surface PUBLIC cxx_std_20)
 target_link_libraries(orc_earthforge_surface PUBLIC orc_earthforge_adapter
     PRIVATE X11::X11 PkgConfig::ORC_EGL)
+
+option(ORC_EARTHFORGE_PYTHON "Build in-process native surface bindings" OFF)
+if(ORC_EARTHFORGE_PYTHON)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter Development.Module)
+    find_package(pybind11 CONFIG REQUIRED)
+    set_target_properties(orc_earthforge_adapter orc_earthforge_surface
+        PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    pybind11_add_module(_earthforge_surface MODULE surface_bindings.cpp)
+    target_link_libraries(_earthforge_surface PRIVATE orc_earthforge_surface)
+endif()
