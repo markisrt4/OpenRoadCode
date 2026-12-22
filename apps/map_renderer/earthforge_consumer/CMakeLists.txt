@@ -34,3 +34,10 @@ target_compile_definitions(orc-earthforge-window PRIVATE
 
 
 target_link_libraries(orc_earthforge_adapter PRIVATE EarthForge::ORC)
+
+# Application-owned X11 drawable; no GLFW window or process transport.
+pkg_check_modules(ORC_EGL REQUIRED IMPORTED_TARGET egl)
+add_library(orc_earthforge_surface STATIC native_surface.cpp)
+target_compile_features(orc_earthforge_surface PUBLIC cxx_std_20)
+target_link_libraries(orc_earthforge_surface PUBLIC orc_earthforge_adapter
+    PRIVATE X11::X11 PkgConfig::ORC_EGL)
