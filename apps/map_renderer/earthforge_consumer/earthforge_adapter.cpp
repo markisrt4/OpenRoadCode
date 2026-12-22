@@ -10,8 +10,18 @@ EarthForgeAdapter::EarthForgeAdapter(const std::filesystem::path& root,
                                      earthforge::CreditSink credit,
                                      const earthforge::MapCamera& view) {
     auto pack = earthforge::open_map_pack(root, false);
+    auto source_credit = pack.regional_credit;
+    if (!pack.national.empty())
+        source_credit += " · U.S. Census Bureau (TIGER/Line)";
+    credit(source_credit);
     renderer_ = earthforge::make_maplibre_window(
-        std::move(credit), std::move(window), std::move(pack.style));
+        [sink = std::move(credit), source_credit = std::move(source_credit)](
+            std::string_view additional) {
+            auto combined = source_credit;
+            if (!additional.empty() && additional != source_credit)
+                combined += " · " + std::string(additional);
+            sink(combined);
+        }, std::move(window), std::move(pack.style));
     if (!renderer_ || !renderer_->camera() || !renderer_->capabilities().geography ||
         !renderer_->camera()->set_view(view))
         throw std::runtime_error("EarthForge window renderer rejected initial configuration");
