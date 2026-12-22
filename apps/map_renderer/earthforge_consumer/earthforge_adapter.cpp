@@ -20,7 +20,11 @@ bool EarthForgeAdapter::render(earthforge::Viewport viewport) {
     if (!viewport.width_px || !viewport.height_px)
         return false;
     stream_->advance(*renderer_, renderer_->camera()->view());
-    return renderer_->render(viewport);
+    return renderer_->render_entities(viewport, entities_);
+}
+void EarthForgeAdapter::update_vehicle(const earthforge::Entity& report) {
+    entities_.update(std::span<const earthforge::Entity>(&report, 1));
+    entities_.sample(report.timestamp_s);
 }
 bool EarthForgeAdapter::set_view(const earthforge::MapCamera& view) {
     return renderer_->camera()->set_view(view);

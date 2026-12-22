@@ -16,3 +16,14 @@ target_link_libraries(orc_earthforge_adapter PUBLIC
     EarthForge::MapLibre EarthForge::GeoJSON EarthForge::Vector)
 add_executable(orc-earthforge-window window_main.cpp)
 target_link_libraries(orc-earthforge-window PRIVATE orc_earthforge_adapter glfw X11::X11)
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(ORC_ZMQ REQUIRED IMPORTED_TARGET libzmq)
+find_package(spdlog REQUIRED)
+find_path(ORC_RAPIDJSON_INCLUDE rapidjson/document.h REQUIRED)
+find_path(ORC_CPPZMQ_INCLUDE zmq.hpp REQUIRED)
+target_sources(orc-earthforge-window PRIVATE
+    ../src/map_command_server.cpp ../src/map_event_publisher.cpp)
+target_include_directories(orc-earthforge-window PRIVATE
+    ../src ${ORC_RAPIDJSON_INCLUDE} ${ORC_CPPZMQ_INCLUDE})
+target_link_libraries(orc-earthforge-window PRIVATE PkgConfig::ORC_ZMQ spdlog::spdlog)

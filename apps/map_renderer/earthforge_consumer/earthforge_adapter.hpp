@@ -3,6 +3,7 @@
 #include "earthforge/backends/native.hpp"
 #include "earthforge/geography/feature_stream.hpp"
 #include <filesystem>
+#include "earthforge/scene/entities.hpp"
 
 namespace orc {
 /** @brief Adapt a host-owned graphics window to native EarthForge.
@@ -32,7 +33,10 @@ public:
     earthforge::MapCamera view() const;
     /** @brief Return whether a geographic snapshot has been accepted. */
     bool geography_ready() const noexcept;
+    /** @brief Submit an authoritative vehicle report. @param report Native pose. */
+    void update_vehicle(const earthforge::Entity& report);
 private:
+    earthforge::Entities entities_; ///< Native entity inventory.
     std::unique_ptr<earthforge::RendererIf> renderer_; ///< Native renderer.
     std::unique_ptr<earthforge::FeatureStream> stream_; ///< Shared native streaming.
 };

@@ -26,5 +26,10 @@ The `orc-earthforge-window` executable uses `EarthForgeAdapter` with a
 GLFW-owned context and optional X11 parent supplied by
 `OPENROADCODE_MAP_PARENT_WINDOW`. It uses the same EGL-first, native-context
 fallback policy as the legacy renderer. Run with the navigation data root.
-The window host outlives the adapter. This preview has no ZeroMQ command
-handling, interactive camera gestures or production attribution UI.
+The window host outlives the adapter. This preview reuses the existing ZeroMQ command server and event publisher.
+Supported commands: set_camera, set_center, set_zoom, set_bearing, set_pitch,
+set_follow and set_position. Camera state is published at 4 Hz. Vehicle reports
+use native entities with immediate sampling; prediction, smooth motion, custom
+artwork, gestures, bounds fitting, routes, weather and POIs are not yet at parity.
+Unsupported commands are logged once per command name. Attribution is console-only.
+The window target additionally requires system RapidJSON, cppzmq, libzmq and spdlog.
