@@ -104,6 +104,52 @@ class NativeSurfaceTests(unittest.TestCase):
                 self.assertEqual(drain(), 1)
                 self.assertEqual(drain(), 0)
 
+    def assert_camera(self, surface, expected):
+        fields = ("longitude", "latitude", "zoom", "bearing", "pitch")
+        for field, actual, target in zip(fields, surface.view(), expected, strict=True):
+            self.assertAlmostEqual(actual, target, delta=1e-6, msg=field)
+
+    def render_fix(self, surface, position):
+        now = time.monotonic()
+        surface.set_position(*position, 115, None, None, False, now)
+        self.assertTrue(surface.render(now))
+
+    def test_follow_tracks_latest_fix_only_when_enabled(self):
+        with closing(self.open_surface()) as surface:
+            zoom_and_angles = (12.5, 35, 20)
+            surface.set_camera(-83.05, 42.33, *zoom_and_angles, False)
+            first = (-83.06, 42.34)
+            latest = (-83.08, 42.36)
+            surface.set_follow(True)
+            self.render_fix(surface, first)
+            self.assert_camera(surface, (*first, *zoom_and_angles))
+
+            surface.set_follow(False)
+            self.render_fix(surface, latest)
+            self.assert_camera(surface, (*first, *zoom_and_angles))
+            # Resume from the already sampled fix without new telemetry.
+            surface.set_follow(True)
+            self.assertTrue(surface.render(time.monotonic()))
+            self.assert_camera(surface, (*latest, *zoom_and_angles))
+
+    def test_manual_view_survives_vehicle_updates(self):
+        with closing(self.open_surface()) as surface:
+            pose = (-83.05, 42.33, 12, 35, 20)
+            surface.set_camera(*pose, False)
+            surface.set_follow(False)
+            self.render_fix(surface, (-83.06, 42.34))
+            self.assert_camera(surface, pose)
+
+            self.assertTrue(surface.pan(40, 15))
+            center = surface.view()[:2]
+            self.assertGreater(abs(center[0] - pose[0]), 1e-6)
+            self.render_fix(surface, (-83.07, 42.35))
+            self.assert_camera(surface, (*center, *pose[2:]))
+
+            self.assertTrue(surface.zoom(1.5))
+            self.render_fix(surface, (-83.08, 42.36))
+            self.assert_camera(surface, (*center, 13.5, *pose[3:]))
+
     def test_resize_live_drawable(self):
         with closing(self.open_surface()) as surface:
             for _ in cycles():
