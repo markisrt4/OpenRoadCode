@@ -38,9 +38,8 @@ case "$mode" in
     --fix|--publish) python ci/dev_check_changes.py --checks-only "$mode" "$@" ;;
     --docs)
         python ci/docs_inventory.py --check
-        python -I -m forge_ci_engine.check_markdown_links --root .
+        ci/forge docs
         python ci/check_mermaid_legends.py
-        python -I -m forge_ci.interface_docs --root .
         if [ -n "${TERMUX_VERSION:-}" ] || [[ "${PREFIX:-}" == */com.termux/files/usr ]]; then
             echo "Pinned Doxygen generation requires Linux x86-64 CI."
             exit 1
