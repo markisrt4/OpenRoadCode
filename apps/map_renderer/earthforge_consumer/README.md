@@ -19,3 +19,12 @@ including the public feature_stream.hpp header. Use its matching SDK runtime
 environment. The probe uses a fixed Detroit camera and a 30-second deadline.
 Acceptance of a snapshot does not certify geographic coverage or visual parity.
 The production renderer remains unchanged until command and embedding parity.
+
+## Direct window adapter preview
+
+The `orc-earthforge-window` executable uses `EarthForgeAdapter` with a
+GLFW-owned context and optional X11 parent supplied by
+`OPENROADCODE_MAP_PARENT_WINDOW`. It uses the same EGL-first, native-context
+fallback policy as the legacy renderer. Run with the navigation data root.
+The window host outlives the adapter. This preview has no ZeroMQ command
+handling, interactive camera gestures or production attribution UI.

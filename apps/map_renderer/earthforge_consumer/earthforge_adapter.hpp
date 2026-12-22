@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+#include "earthforge/backends/native.hpp"
+#include "earthforge/geography/feature_stream.hpp"
+#include <filesystem>
+
+namespace orc {
+/** @brief Adapt a host-owned graphics window to native EarthForge.
+ * Construct, render and destroy on the window thread.
+ */
+class EarthForgeAdapter {
+public:
+    /** @brief Open shared geography and direct window rendering.
+     * @param root Existing navigation assets.
+     * @param window Host callbacks, valid until adapter destruction.
+     * @param credit Host attribution receiver.
+     * @param view Initial native camera.
+     */
+    EarthForgeAdapter(const std::filesystem::path& root, earthforge::MapWindow window,
+                      earthforge::CreditSink credit, const earthforge::MapCamera& view);
+    /** @brief Submit a frame using the current camera.
+     * @param viewport Physical framebuffer dimensions.
+     * @return Whether the renderer accepted the frame.
+     */
+    bool render(earthforge::Viewport viewport);
+    /** @brief Update the native camera.
+     * @param view Requested native camera.
+     * @return Whether the camera accepted the view.
+     */
+    bool set_view(const earthforge::MapCamera& view);
+    /** @brief Return the current native camera. */
+    earthforge::MapCamera view() const;
+    /** @brief Return whether a geographic snapshot has been accepted. */
+    bool geography_ready() const noexcept;
+private:
+    std::unique_ptr<earthforge::RendererIf> renderer_; ///< Native renderer.
+    std::unique_ptr<earthforge::FeatureStream> stream_; ///< Shared native streaming.
+};
+}
