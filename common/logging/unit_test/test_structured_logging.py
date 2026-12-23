@@ -301,3 +301,27 @@ def test_viewer_excludes_duplicate_startup_events_without_removing_records(tmp_p
     )
     assert len(seen) == 1 and "app.stopped" in seen[0]
     assert "app.startup.progress" in store.path.read_text(encoding="utf-8")
+
+
+def test_debug_store_and_compact_info_viewer(tmp_path, monkeypatch):
+    root = logging.getLogger()
+    original_handlers, original_level = list(root.handlers), root.level
+    monkeypatch.setenv("ORC_LOG_DIR", str(tmp_path))
+    monkeypatch.setenv("ORC_LOG_COMPONENT_LEVELS", "")
+    try:
+        store = configure_logging(level="INFO", stderr=False, store_level="DEBUG")
+        logger = logging.getLogger("orc.test")
+        event(logger, logging.DEBUG, "detail", "Diagnostic detail")
+        event(logger, logging.INFO, "ready", "Application ready", operation_id="private-id")
+        assert [item["level"] for item in records(store.path)] == ["DEBUG", "INFO"]
+        stop = threading.Event()
+        stop.set()
+        seen = []
+        follow(path=store.path, stop=stop, output=seen.append, compact=True)
+        assert seen == ["[INFO] Application ready"]
+    finally:
+        for handler in root.handlers:
+            if handler not in original_handlers:
+                handler.close()
+        root.handlers[:] = original_handlers
+        root.setLevel(original_level)
