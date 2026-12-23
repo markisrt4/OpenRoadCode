@@ -1,0 +1,175 @@
+# SPDX-FileCopyrightText: 2026 Mark G. Russell
+# SPDX-License-Identifier: MIT
+
+"""Exercise the owner-thread runtime without Tk, EGL or a map pack."""
+
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import ANY, Mock, call
+
+import pytest
+
+from apps.orcUi.earthforge_command_publisher import EarthForgeCommandPublisher
+from apps.orcUi.earthforge_map_runtime import EarthForgeMapRuntime
+from protocols.map_renderer.map_renderer_client import MapRendererClient
+from ui.navigation.map_runtime_if import MapRuntimeState
+from ui.theme import ThemeMode
+
+
+class Scheduler:
+    def __init__(self):
+        self.pending = {}
+        self.delays = []
+        self.fail = False
+
+    def after(self, delay, callback):
+        if self.fail:
+            raise RuntimeError("schedule failed")
+        assert not self.pending
+        self.delays.append(delay)
+        token = str(len(self.delays))
+        self.pending[token] = callback
+        return token
+
+    def tick(self):
+        self.pending.popitem()[1]()
+
+
+@pytest.fixture
+def host(monkeypatch):
+    for name in ("ORC_NO_NATIVE_MAP", "ORC_NO_OPENGL"):
+        monkeypatch.delenv(name, raising=False)
+    scheduler = Scheduler()
+    publisher = EarthForgeCommandPublisher()
+    client = MapRendererClient(publisher)
+    events = Mock()
+    events.surface.render.return_value = True
+    events.create.return_value = events.surface
+    events.cancel.side_effect = scheduler.pending.pop
+    events.detach.side_effect = publisher.detach
+    monkeypatch.setattr(publisher, "detach", events.detach)
+
+    def replay():
+        client.set_camera(42, -83, 12, 30, 20, follow_position=True)
+        client.set_position(42, -83)
+
+    events.replay.side_effect = replay
+    runtime = EarthForgeMapRuntime(
+        publisher, map_pack="pack", initial_view=(-83, 42, 12),
+        replay=events.replay, after=scheduler.after, after_cancel=events.cancel,
+        surface_factory=events.create, drain_deferred=events.drain,
+    )
+    return runtime, scheduler, events, client
+
+
+def test_replay_commands_cadence_and_shutdown(host, monkeypatch):
+    runtime, scheduler, events, client = host
+    clock = Mock()
+    monkeypatch.setattr("apps.orcUi.earthforge_map_runtime.time", clock)
+
+    clock.monotonic.side_effect = [1, 1, 1.005, 1.017, 1.06]
+    runtime.launch(10)
+    runtime.launch(10)
+    assert runtime.state == MapRuntimeState(running=True)
+    assert events.mock_calls == [
+        call.create(10, "pack", -83, 42, 12), call.replay(),
+        call.surface.set_camera(-83, 42, 12, 30, 20, True),
+        call.surface.set_position(-83, 42, None, None, None, False, ANY),
+        call.surface.render(1),
+    ]
+    client.set_follow(False)
+    scheduler.tick()
+    assert events.mock_calls[-2:] == [call.surface.set_follow(False), call.surface.render(1.017)]
+    assert scheduler.delays == [12, 1]
+    runtime.stop()
+    runtime.stop()
+    assert events.mock_calls[-4:] == [
+        call.cancel("2"), call.detach(), call.surface.close(), call.drain(),
+    ]
+    assert not scheduler.pending
+    assert runtime.state == MapRuntimeState()
+
+
+def test_drawable_replacement_and_stale_callbacks(host):
+    runtime, scheduler, events, client = host
+    runtime.launch(10)
+    stale = scheduler.pending["1"]
+    client.set_follow(False)
+    events.create.return_value = events.second
+    runtime.launch(11)
+    assert events.mock_calls[5:10] == [
+        call.cancel("1"), call.detach(), call.surface.close(), call.drain(),
+        call.create(11, "pack", -83, 42, 12),
+    ]
+    events.second.set_follow.assert_not_called()
+    events.second.set_position.assert_called_once()
+    stale()
+    events.second.render.assert_called_once()
+    late = scheduler.pending["2"]
+    runtime.stop()
+    late()
+    assert not scheduler.pending
+    events.second.render.assert_called_once()
+
+
+@pytest.mark.parametrize("stage", ["create", "replay", "command", "render", "schedule"])
+def test_failure_releases_resources_and_allows_retry(host, stage):
+    runtime, scheduler, events, client = host
+    if stage == "schedule":
+        scheduler.fail = True
+    elif stage == "render":
+        events.surface.render.return_value = False
+    elif stage == "command":
+        events.surface.set_camera.side_effect = RuntimeError(stage)
+    else:
+        getattr(events, stage).side_effect = RuntimeError(stage)
+    runtime.launch(10)
+    assert not runtime.state.running and runtime.state.error
+    events.drain.assert_called_once()
+    assert events.detach.call_count == events.surface.close.call_count == int(stage != "create")
+    assert not scheduler.pending
+    scheduler.fail = False
+    events.create.side_effect = events.surface.set_camera.side_effect = None
+    events.replay.side_effect = None
+    events.surface.render.return_value = True
+    runtime.launch(10)
+    assert runtime.state == MapRuntimeState(running=True)
+    runtime.stop()
+
+
+def test_frame_failure_and_failed_cancellation(host):
+    runtime, scheduler, events, client = host
+    runtime.launch(10)
+    events.surface.render.side_effect = RuntimeError("swap failed")
+    scheduler.tick()
+    assert runtime.state == MapRuntimeState(error="swap failed")
+    assert not scheduler.pending
+    events.surface.render.side_effect = None
+    runtime.launch(11)
+    events.cancel.side_effect = RuntimeError("cancel failed")
+    events.surface.close.side_effect = RuntimeError("close failed")
+    runtime.stop()
+    assert runtime.state.error == "cancel failed; close failed"
+    scheduler.tick()
+    assert not scheduler.pending
+    assert events.drain.call_count == 2
+
+
+@pytest.mark.parametrize("flag", ["ORC_NO_NATIVE_MAP", "ORC_NO_OPENGL"])
+def test_disabled_and_unsupported_theme(host, monkeypatch, flag, caplog):
+    runtime, scheduler, events, client = host
+    monkeypatch.setenv(flag, "1")
+    runtime.launch(10)
+    runtime.set_theme(ThemeMode.DARK)
+    assert "does not support theme" in caplog.text
+    assert not events.mock_calls and not scheduler.pending
+
+
+def test_owner_only(host):
+    runtime, scheduler, events, client = host
+    runtime.launch(10)
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        for action in (lambda: runtime.launch(11), runtime.stop, scheduler.pending["1"]):
+            with pytest.raises(RuntimeError, match="owner thread"):
+                worker.submit(action).result()
+    events.surface.render.assert_called_once()
+    runtime.stop()
