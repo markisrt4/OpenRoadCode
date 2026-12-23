@@ -376,6 +376,8 @@ class NavigationPanel(
 
     def _build(self) -> None:
         build_navigation_panel(self)
+        if self._observe_camera is not None:
+            self._bind_native_pointer()
 
     def _add_tooltip(self, widget: tk.Misc, text: str) -> None:
         if self._tooltip_factory is not None:
