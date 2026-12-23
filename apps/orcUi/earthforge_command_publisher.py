@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""In-process map command ingress; native calls remain on the surface owner."""
+"""! @brief In-process map command ingress; native calls remain on the surface owner."""
 
 from __future__ import annotations
 
@@ -23,9 +23,11 @@ Command = MapRendererCommand
 
 
 class CameraSurface(Protocol):
-    """Subset of the existing native surface used by camera commands."""
+    """! @brief Subset of the existing native surface used by camera commands."""
 
-    def view(self) -> tuple[float, float, float, float, float]: ...
+    def view(self) -> tuple[float, float, float, float, float]:
+        """! @brief Return longitude, latitude, zoom, bearing and pitch in native units."""
+        ...
     def set_camera(
         self,
         longitude: float,
@@ -34,10 +36,18 @@ class CameraSurface(Protocol):
         bearing: float,
         pitch: float,
         follow: bool,
-    ) -> None: ...
-    def set_follow(self, enabled: bool) -> None: ...
-    def pan(self, right: float, up: float) -> bool: ...
-    def zoom(self, delta: float) -> bool: ...
+    ) -> None:
+        """! @brief Apply the complete native camera and follow state."""
+        ...
+    def set_follow(self, enabled: bool) -> None:
+        """! @brief Enable or disable vehicle following."""
+        ...
+    def pan(self, right: float, up: float) -> bool:
+        """! @brief Pan by screen offsets and report success."""
+        ...
+    def zoom(self, delta: float) -> bool:
+        """! @brief Apply relative zoom and report success."""
+        ...
     def set_position(
         self,
         longitude: float,
@@ -47,11 +57,13 @@ class CameraSurface(Protocol):
         speed: float | None,
         smooth: bool,
         now: float,
-    ) -> None: ...
+    ) -> None:
+        """! @brief Update vehicle position and motion at the supplied monotonic time."""
+        ...
 
 
 class EarthForgeCommandPublisher(PublisherIf):
-    """Queue commands for bounded owner-thread servicing, without IPC.
+    """! @brief Queue commands for bounded owner-thread servicing, without IPC.
 
     Attach/detach delimit drawable generations. Commands received while detached
     are discarded; the existing controller must replay state after attachment.
@@ -72,6 +84,7 @@ class EarthForgeCommandPublisher(PublisherIf):
     )
 
     def __init__(self, capacity: int = 1024) -> None:
+        """! @brief Initialize the bounded queue on its owner thread."""
         if capacity < 1:
             raise ValueError("capacity must be positive")
         self._owner = get_ident()
@@ -88,6 +101,7 @@ class EarthForgeCommandPublisher(PublisherIf):
             raise RuntimeError("EarthForge command servicing requires the owner thread")
 
     def attach(self, surface: CameraSurface) -> None:
+        """! @brief Attach a new surface generation on the owner thread."""
         self._check_owner()
         with self._lock:
             if self._closed or self._surface is not None:
@@ -98,10 +112,12 @@ class EarthForgeCommandPublisher(PublisherIf):
 
     @property
     def follow_enabled(self) -> bool:
+        """! @brief Return the owner-thread follow state."""
         self._check_owner()
         return self._follow
 
     def restore_camera(self, view: tuple[float, float, float, float, float], follow: bool) -> None:
+        """! @brief Restore retained camera and follow state on the attached surface."""
         self._check_owner()
         if self._surface is None:
             raise RuntimeError("No attached EarthForge surface")
@@ -109,12 +125,14 @@ class EarthForgeCommandPublisher(PublisherIf):
         self._follow = follow
 
     def detach(self) -> None:
+        """! @brief Discard pending commands and detach the surface."""
         self._check_owner()
         with self._lock:
             self._surface = None
             self._pending.clear()
 
     def close(self) -> None:
+        """! @brief Permanently close command ingress and discard pending work."""
         self._check_owner()
         with self._lock:
             self._closed = True
@@ -122,6 +140,7 @@ class EarthForgeCommandPublisher(PublisherIf):
             self._pending.clear()
 
     def publish(self, topic: str, payload: Mapping[str, Any]) -> None:
+        """! @brief Queue a supported command from any thread, coalescing adjacent positions."""
         if topic != MAP_RENDERER_COMMAND_TOPIC:
             raise ValueError("unexpected EarthForge command topic")
         command = Command(payload["command"])
@@ -148,6 +167,7 @@ class EarthForgeCommandPublisher(PublisherIf):
                 self._pending.append(entry)
 
     def drain(self, limit: int = 64) -> int:
+        """! @brief Apply up to the requested number of commands on the owner thread."""
         self._check_owner()
         if limit < 1:
             raise ValueError("limit must be positive")
