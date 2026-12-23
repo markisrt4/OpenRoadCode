@@ -101,10 +101,11 @@ class WeatherLog:
         message: str,
         *,
         operation_id: str | None = None,
+        level: int = logging.INFO,
         **fields: object,
     ) -> None:
         with self._lock:
             if key in self._states and self._states[key] == value:
                 return
             self._states[key] = value
-        self.emit(logging.INFO, name, message, operation_id, **fields)
+        self.emit(level, name, message, operation_id, **fields)
