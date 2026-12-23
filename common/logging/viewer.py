@@ -35,6 +35,7 @@ def follow(
     output=print,
     from_end=False,
     start_offset=None,
+    exclude_events=(),
 ):
     path = path or log_path()
     stop = stop or threading.Event()
@@ -72,6 +73,9 @@ def follow(
                 try:
                     item = json.loads(pending)
                     validate_event(item)
+                    if item["event"] in exclude_events:
+                        pending = ""
+                        continue
                     if level_number(item["level"]) >= threshold and (
                         not component
                         or item["component"] == component
