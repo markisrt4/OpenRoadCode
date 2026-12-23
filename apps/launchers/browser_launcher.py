@@ -277,7 +277,7 @@ class BrowserKioskLauncher(AppLauncherIf):
             _status(set_status, "Browser hidden")
         return hidden
 
-    @logged_action("runtime.browser", "browser.action", "stop")
+    @logged_action("runtime.browser", "browser.action", "stop", success_level=logging.DEBUG)
     def stop(
         self,
         remote_display: str,
