@@ -212,7 +212,7 @@ class AppRuntimeManager:
             with self._lock:
                 self._visible.discard(key)
 
-    @logged_action("runtime.apps", "app.action", "stop_all")
+    @logged_action("runtime.apps", "app.action", "stop_all", success_level=logging.DEBUG)
     def stop_all(self, set_status: StatusCallback = None) -> None:
         with self._lock:
             apps = tuple(self._apps.items())
