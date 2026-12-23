@@ -130,6 +130,7 @@ def main(
                 "component": args.log_component,
                 "level": args.log_level or "INFO",
                 "start_offset": start_offset,
+                "exclude_events": ("app.startup.progress",),
             },
             daemon=True,
         )
