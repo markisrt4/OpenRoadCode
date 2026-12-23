@@ -4,6 +4,7 @@
 """! @brief Camera controls shared by the navigation panel layout and callbacks."""
 
 import math
+import logging
 import time
 import importlib
 import tkinter as tk
@@ -21,6 +22,11 @@ class NavigationCameraControls:
         # Load only for the in-process renderer; legacy remains independent.
         native = importlib.import_module("earthforge")
         pointer = native.PointerInput()
+        host = self._map_host
+        source = None
+        recognizer = native.GestureRecognizer()
+        pending = None
+        stopped = False
 
         def manual() -> None:
             if self._follow_enabled:
@@ -33,15 +39,22 @@ class NavigationCameraControls:
             return True
 
         def press(event: tk.Event) -> str:
+            if recognizer.contact_count():
+                return "break"
             pointer.press(event.x, event.y)
             return "break"
 
         def move(event: tk.Event) -> str:
+            if recognizer.contact_count():
+                return "break"
             if pointer.move(event.x, event.y, pan):
                 self._schedule_active_poi_refresh()
             return "break"
 
         def release(event: tk.Event) -> str:
+            if recognizer.contact_count():
+                pointer.reset()
+                return "break"
             result = pointer.release(event.x, event.y, time.monotonic(), bool(event.state & 1))
             if result == native.PointerRelease.ZOOM_IN:
                 manual()
@@ -64,8 +77,64 @@ class NavigationCameraControls:
             ("<Button-4>", wheel), ("<Button-5>", wheel),
         ):
             self._map_host.bind(sequence, callback)
-        self._map_host.bind("<Unmap>", lambda _event: pointer.reset())
-        self._map_host.bind("<Destroy>", lambda _event: pointer.reset())
+        def stop() -> None:
+            nonlocal source, pending, stopped
+            stopped = True
+            if pending is not None:
+                host.after_cancel(pending)
+                pending = None
+            recognizer.reset()
+            pointer.reset()
+            source = None
+
+        def poll() -> None:
+            nonlocal pending
+            pending = None
+            if stopped or source is None:
+                return
+            right = up = zoom = rotation = pitch = 0.0
+            for event in source.poll():
+                if event.phase == native.PointerPhase.DOWN:
+                    pointer.reset()
+                delta = recognizer.update(event)
+                right += delta.right
+                up += delta.up
+                zoom += delta.zoom
+                rotation += delta.rotation
+                pitch += delta.pitch
+            if any((right, up, zoom, rotation, pitch)):
+                manual()
+                if right or up:
+                    pan(right, up)
+                if zoom:
+                    self._change_zoom(zoom)
+                if rotation:
+                    self._rotate_native(math.degrees(rotation))
+                if pitch:
+                    self._change_pitch(math.degrees(pitch))
+                self._schedule_active_poi_refresh()
+            pending = host.after(16, poll)
+
+        def start(_event=None) -> None:
+            nonlocal source, pending, stopped
+            if source is not None or not getattr(native, "xinput2_available", False):
+                return
+            if self._places_closed:
+                return
+            try:
+                source = native.XInput2TouchSource(host.winfo_id())
+            except (RuntimeError, OSError) as error:
+                logging.getLogger(__name__).warning("XInput2 unavailable: %s", error)
+                return
+            stopped = False
+            pending = host.after(16, poll)
+
+        self._stop_native_pointer = stop
+        host.bind("<Map>", start)
+        host.bind("<Unmap>", lambda _event: stop())
+        host.bind("<Destroy>", lambda _event: stop())
+        if host.winfo_ismapped():
+            start()
 
     def _rotate_native(self, degrees: float) -> None:
         observe = self.__dict__.get("_observe_camera")
