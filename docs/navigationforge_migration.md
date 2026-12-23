@@ -39,7 +39,7 @@ telemetry contracts and publishes through the same ZeroMQ service. Off Road
 and the other subscribers continue using the existing topics. Valhalla route
 requests continue through ORC's configured localhost HTTP client.
 
-## Overlap and removal criteria
+## Historical overlap and removal criteria
 
 | Area | ORC implementation | Library implementation | Criteria for removing duplicate logic |
 | --- | --- | --- | --- |
@@ -52,39 +52,18 @@ requests continue through ORC's configured localhost HTTP client.
 | Journey estimates | `controllers/navigation/appointment_journey.py`, `appointment_route_estimator.py` | `journey_eta.py` | Delegate route-duration and time arithmetic while preserving exact-address selection, ambiguous-result handling, calendar selection, caching and reminders. Verify repeated estimates retain the existing cache behavior. |
 | Valhalla native and graph builds | `.github/workflows/navigation-binaries.yml`, `development/containers/valhalla/`, Valhalla sections of the installer and map builder | Linux package workflow, `infrastructure/valhalla/`, `valhalla_graph.py` | Verify the matching pinned Linux artifact, preserve the combined ORC archive and release identity, and invoke the graph build on the same prepared PBF. The library requires a new graph directory, while ORC can rebuild an existing pack. Stage replacement and preserve the old graph on failure. Keep map pack assembly, service management, and the Termux native build path until their replacements are verified. |
 
-## Proposed first slice
+## Reconciliation status
 
-Pin a compatible libNavigationForge revision and delegate inertial sampling
-calculations from the existing ORC navigation controller. Verify the same
-inputs through the simulated service and replayed hardware samples, plus one
-physical setup selected by the maintainer. Include synthetic pitched and
-rolled samples, stationary calibration, heading reset, IMU loss and
-recovery, and the existing GPS-only output. Standalone library tests cover the
-algorithms. ORC tests should cover profile wiring, adapters, service outputs
-and shutdown.
+The provisional release candidate is pinned once in the forge-runtime group
+in pyproject.toml. Linux, Termux and CI use scripts/dependency_revisions.py.
+Replace the candidate there when the release is approved.
 
-With live position fallback delegated, migrate offline service geocoding and
-route-provider behavior at their existing entry points. Migrate route session
-and playback after checking lifecycle and result parity. Treat native packaging and regional
-graph assembly as separate consumer changes, and remove each duplicate only
-after its consumers are switched over.
+NavigationController owns motion locking, calibration sampling, source
+lifecycle, retry and GPS-only fallback. NavigationForge owns SI state,
+orientation, inertial estimation, position arbitration, simulation, playback,
+guidance and exact SQLite lookup. ORC retains the ranked UI geocoder.
 
-## Inertial integration
-
-ORC's Linux and Termux Python installers consume the dependency pin in
-`requirements-navigation.txt`. The Linux quality environment receives it
-through `requirements-dev.txt`. The library requires Python 3.12 or later.
-For an existing runtime environment, install the pinned requirements into
-the same virtual environment that launches the navigation service.
-
-`NavigationController` still selects the current position and ground-motion
-reports from its configured sources and owns IMU startup, retry, shutdown,
-and stationary sample collection. It sends normalized motion samples to
-`InertialEstimator` and maps the library's result to ORC's degree-based
-telemetry. The public ORC complementary estimator delegates to the library
-while retaining the existing degree-based interface. The injected-estimator
-adapter preserves compatibility with callers supplying their own estimator.
-
-The component boundary preserves the existing message topics and layouts.
-A GPS-only solution follows the existing ORC path while the IMU is unavailable.
-The remaining audit rows describe follow-up migrations.
+The routing controller attaches operation IDs and diagnostics to shared
+Valhalla results. The command service accepts legacy coordinates and heading
+resets and includes legacy route fields alongside the versioned SI response.
+Hardware, renderer, protocol and regression validation remain with maintainers.

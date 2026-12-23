@@ -16,6 +16,7 @@ from common.units import (
     meters_to_feet,
     radians_per_second_to_degrees_per_second,
 )
+from common.units.conversions import radians_to_degrees
 from frontends.tui.curses_helpers import addstr, format_value
 
 ACCELERATION_MODES = ("raw", "linear", "both")
@@ -28,8 +29,8 @@ class VectorSnapshot(Protocol):
 
 
 class PositionSnapshot(Protocol):
-    latitude_deg: float | None
-    longitude_deg: float | None
+    latitude_rad: float | None
+    longitude_rad: float | None
     altitude_m: float | None
     fix_mode: int | None
     satellites_used: int | None
@@ -40,15 +41,15 @@ class PositionSnapshot(Protocol):
 
 class NavigationSnapshot(Protocol):
     timestamp: object
-    heading_deg: float | None
-    pitch_deg: float | None
-    roll_deg: float | None
+    heading_rad: float | None
+    pitch_rad: float | None
+    roll_rad: float | None
     acceleration_mps2: VectorSnapshot | None
     linear_acceleration_mps2: VectorSnapshot | None
     angular_velocity_rad_s: VectorSnapshot | None
     gps: PositionSnapshot | None
     ground_speed_m_s: float | None
-    course_deg: float | None
+    course_rad: float | None
 
 
 def navigation_fields(
@@ -66,9 +67,9 @@ def navigation_fields(
     else:
         fields.extend(
             (
-                ("Heading", format_value(state.heading_deg, "°", 2)),
-                ("Pitch", format_value(state.pitch_deg, "°", 2)),
-                ("Roll", format_value(state.roll_deg, "°", 2)),
+                ("Heading", format_value(radians_to_degrees(state.heading_rad), "°", 2)),
+                ("Pitch", format_value(radians_to_degrees(state.pitch_rad), "°", 2)),
+                ("Roll", format_value(radians_to_degrees(state.roll_rad), "°", 2)),
             )
         )
     if acceleration_mode in ("raw", "both"):
@@ -99,7 +100,7 @@ def navigation_fields(
     gps = state.gps if state is not None else None
     altitude = gps.altitude_m if gps else None
     speed = state.ground_speed_m_s if state is not None else None
-    course = state.course_deg if state is not None else None
+    course = state.course_rad if state is not None else None
     if unit_system == UnitSystem.IMPERIAL:
         altitude = meters_to_feet(altitude)
         altitude_unit = "ft"
@@ -111,11 +112,17 @@ def navigation_fields(
     fields.extend(
         (
             ("GPS fix", f"{gps.fix_mode}D" if gps is not None and gps.has_fix else "Waiting"),
-            ("Latitude", format_value(gps.latitude_deg if gps else None, "°", 6)),
-            ("Longitude", format_value(gps.longitude_deg if gps else None, "°", 6)),
+            (
+                "Latitude",
+                format_value(radians_to_degrees(gps.latitude_rad if gps else None), "°", 6),
+            ),
+            (
+                "Longitude",
+                format_value(radians_to_degrees(gps.longitude_rad if gps else None), "°", 6),
+            ),
             ("Altitude", format_value(altitude, altitude_unit, 1)),
             ("Ground speed", format_value(speed, speed_unit, 2)),
-            ("Course over ground", format_value(course, "°", 1)),
+            ("Course over ground", format_value(radians_to_degrees(course), "°", 1)),
             (
                 "Satellites",
                 str(gps.satellites_used) if gps and gps.satellites_used is not None else "--",

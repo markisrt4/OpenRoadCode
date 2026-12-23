@@ -3,13 +3,13 @@
 
 """Host permission never overrides live GPS or resurrects stopped callbacks."""
 
+import math
 from dataclasses import replace
 from unittest.mock import Mock
 
 import pytest
-
-from controllers.navigation.fallback_position_source import FallbackPositionSource
-from controllers.navigation.navigation_state import PositionState
+from navigationforge.fallback_position_source import FallbackPositionSource
+from navigationforge.navigation_state import PositionState
 
 
 def setup_source() -> tuple[FallbackPositionSource, Mock, Mock, Mock, Mock]:
@@ -22,7 +22,12 @@ def setup_source() -> tuple[FallbackPositionSource, Mock, Mock, Mock, Mock]:
 
 
 def fix(source: str) -> PositionState:
-    return PositionState(latitude_deg=42.33, longitude_deg=-83.05, fix_mode=3, source=source)
+    return PositionState(
+        latitude_rad=math.radians(42.33),
+        longitude_rad=math.radians(-83.05),
+        fix_mode=3,
+        source=source,
+    )
 
 
 def test_browser_only_takes_over_missing_or_stale_primary_and_bridge_recovers() -> None:
@@ -48,7 +53,7 @@ def test_browser_only_takes_over_missing_or_stale_primary_and_bridge_recovers() 
 
 def test_selected_fix_preserves_original_orc_snapshot() -> None:
     _, _, browser, _, consumer = setup_source()
-    report = replace(fix("browser"), course_deg=123.456, accuracy_m=4.5)
+    report = replace(fix("browser"), course_rad=math.radians(123.456), accuracy_m=4.5)
     browser.start.call_args.args[0](report)
     assert consumer.call_args.args[0] is report
 
@@ -58,8 +63,8 @@ def test_selected_fix_preserves_original_orc_snapshot() -> None:
     [
         replace(fix("android"), fix_mode=1),
         replace(fix("android"), is_cached=True),
-        replace(fix("android"), latitude_deg=None),
-        replace(fix("android"), longitude_deg=float("nan")),
+        replace(fix("android"), latitude_rad=None),
+        replace(fix("android"), longitude_rad=float("nan")),
     ],
 )
 def test_unusable_primary_report_does_not_block_browser(invalid: PositionState) -> None:

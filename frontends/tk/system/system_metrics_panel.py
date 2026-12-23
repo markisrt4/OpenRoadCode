@@ -122,6 +122,10 @@ class SystemMetricsPanel(tk.Frame, UiWidget):
             font=("Sans", 9),
         )
         self._io.grid(row=5, column=0, columnspan=4, sticky="ew", padx=5, pady=2)
+        self._cesium = tk.Label(
+            self, bg=ui.background, fg=ui.text_muted, anchor="w", font=("Sans", 9)
+        )
+        self._cesium.grid(row=6, column=0, columnspan=4, sticky="ew", padx=5, pady=2)
 
     def _metric(
         self,
@@ -184,6 +188,17 @@ class SystemMetricsPanel(tk.Frame, UiWidget):
         """Update current values and append the sample to rolling history."""
 
         self._last_snapshot = snapshot
+        render = snapshot.cesium_render
+        self._cesium.configure(
+            text="CESIUM  -- · inactive or unavailable"
+            if render is None
+            else (
+                f"CESIUM  {_number(render.frames_per_second, 1)} FPS cadence · "
+                f"{_number(render.frame_interval_ms, 1)} ms · "
+                f"scale {render.resolution_scale:.0%} · target {render.target_frame_rate} FPS · "
+                f"{render.rendered_frames} frames"
+            )
+        )
         battery = snapshot.battery
         if battery.state == "available":
             self._battery.configure(

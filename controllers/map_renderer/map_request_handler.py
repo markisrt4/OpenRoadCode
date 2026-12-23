@@ -10,6 +10,9 @@ import math
 from collections.abc import Callable
 from typing import Protocol
 
+from navigationforge.geospatial import wrap_angle
+from navigationforge.reference_frames import WGS84_A_M
+
 from common.logging.structured import event
 from controllers.poi.business_icons import icon_properties
 from ui.navigation import GeoPoint, MapMarker, MapRequestHandlerIf
@@ -61,6 +64,7 @@ class MapRequestHandler(MapRequestHandlerIf):
         self._bearing_rad = bearing_rad
         self._pitch_rad = pitch_rad
         self._follow_enabled = follow_enabled
+        self._camera_borrowed = False
         self._camera_initialized = camera_initialized
         self._poi_focus: set[str] = set()
         self._poi_results_geojson: dict[str, object] = {
@@ -68,6 +72,23 @@ class MapRequestHandler(MapRequestHandlerIf):
             "features": [],
         }
         self._on_follow_changed = on_follow_changed
+
+    @property
+    def camera_borrowed(self) -> bool:
+        return self._camera_borrowed
+
+    def borrow_camera(self) -> None:
+        """Suspend rendered vehicle follow while retaining its navigation settings."""
+        self._camera_borrowed = True
+        self._renderer.set_follow(False)
+
+    def restore_camera(self) -> None:
+        """Resume the retained manual camera or latest vehicle follow position."""
+        if not self._camera_borrowed:
+            return
+        self._camera_borrowed = False
+        self._send_camera()
+        self.request_follow(self._follow_enabled)
 
     @property
     def follow_enabled(self) -> bool:
@@ -97,6 +118,8 @@ class MapRequestHandler(MapRequestHandlerIf):
         self, center: GeoPoint, zoom: float, bearing_rad: float, pitch_rad: float
     ) -> None:
         """Retain the actual rendered camera without issuing another command."""
+        if self._camera_borrowed:
+            return
         self._center = center
         self._zoom_level = zoom
         self._bearing_rad = bearing_rad
@@ -245,17 +268,11 @@ class MapRequestHandler(MapRequestHandlerIf):
     def _pan_geographic(self, *, north_m: float, east_m: float) -> None:
         if not self._camera_initialized:
             return
-        earth_radius_m = 6_378_137.0
-        latitude_rad = self._center.latitude_rad + north_m / earth_radius_m
-        cos_latitude = math.cos(latitude_rad)
-        if abs(cos_latitude) < 1.0e-6:
-            cos_latitude = math.copysign(1.0e-6, cos_latitude)
-        longitude_rad = self._center.longitude_rad + east_m / (earth_radius_m * cos_latitude)
-        self._center = GeoPoint(
-            latitude_rad=latitude_rad,
-            longitude_rad=longitude_rad,
-            altitude_m=self._center.altitude_m,
-        )
+        latitude_rad = self._center.latitude_rad + north_m / WGS84_A_M
+        latitude_rad = max(-math.pi / 2, min(math.pi / 2, latitude_rad))
+        cos_latitude = max(1.0e-6, math.cos(latitude_rad))
+        longitude_rad = self._center.longitude_rad + east_m / (WGS84_A_M * cos_latitude)
+        self._center = GeoPoint(latitude_rad, wrap_angle(longitude_rad), self._center.altitude_m)
         self.request_follow(False)
         self._send_camera()
 
@@ -267,7 +284,7 @@ class MapRequestHandler(MapRequestHandlerIf):
         pitch_rad: float | None = None,
         follow_position: bool = False,
     ) -> None:
-        if not self._camera_initialized:
+        if not self._camera_initialized or self._camera_borrowed:
             return
         kwargs = {"follow_position": True} if follow_position else {}
         self._renderer.set_camera(

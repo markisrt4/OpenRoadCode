@@ -1,3 +1,12 @@
+[dependency-groups]
+forge-runtime = [
+    "libNavigationForge @ git+https://github.com/markisrt4/libNavigationForge.git@e6abce532e81d5d36f4f6b63f6e902bce7b1b59e",
+    "libmusicforge[analysis] @ git+https://github.com/markisrt4/libMusicForge.git@9edc8a51bca70bbd98fbb866272a44a212e351af",
+]
+forge-optional = [
+    "libsdrforge[zmq,audio] @ git+https://github.com/markisrt4/libSDRForge.git@7871e0d392fa8af6ca7af8f7648ad17ee0ada9b3",
+]
+
 [tool.ruff]
 required-version = "==0.17.6"
 target-version = "py312"
@@ -62,6 +71,13 @@ files = [
     "adapters/radio/json_radio_visualization_settings.py",
     "adapters/radio/sdrforge_rf_hardware_config.py",
     "apps/orcUi/frontend/tk/rf_settings_mixin.py",
+    "apps/orcUi/frontend/tk/aircraft_details_rail.py",
+    "apps/orcUi/frontend/tk/aircraft_camera_controls.py",
+    "apps/orcUi/tracked_camera_runtime.py",
+    "protocols/map_renderer/aircraft_camera_protocol.py",
+    "apps/orcUi/frontend/tk/aircraft_illustration.py",
+    "apps/orcUi/frontend/tk/aircraft_instruments.py",
+    "apps/orcUi/frontend/tk/aircraft_rail_style.py",
     "apps/orcUi/adapters/musicforge_api_adapter.py",
     "frontends/tk/media/spotify_account_dialog.py",
     "frontends/tk/media/media_screen.py",

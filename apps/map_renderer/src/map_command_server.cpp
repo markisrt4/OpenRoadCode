@@ -135,6 +135,32 @@ std::optional<MapCommand> MapCommandServer::parseCommand(const std::string& payl
         command.enabled = document["enabled"].GetBool();
         return command;
     }
+    if (command.command == "set_aircraft_camera") {
+        if (!document.HasMember("sequence") || !document["sequence"].IsInt64() ||
+            document["sequence"].GetInt64() <= 0 || !document.HasMember("altitude_m"))
+            return std::nullopt;
+        for (const auto& field : {
+                 std::pair{"latitude", &command.latitude}, std::pair{"longitude", &command.longitude},
+                 std::pair{"zoom", &command.zoom}, std::pair{"bearing", &command.bearing},
+                 std::pair{"pitch", &command.pitch}}) {
+            if (!document.HasMember(field.first) || !document[field.first].IsNumber() ||
+                !std::isfinite(document[field.first].GetDouble())) return std::nullopt;
+            *field.second = document[field.first].GetDouble();
+        }
+        if (std::abs(command.latitude) > 85.0 || std::abs(command.longitude) > 180.0 ||
+            command.zoom < 0.0 || command.zoom > 25.0 || command.bearing < 0.0 ||
+            command.bearing >= 360.0 || command.pitch < 0.0 || command.pitch > 60.0)
+            return std::nullopt;
+        const auto& altitude = document["altitude_m"];
+        if (!altitude.IsNull()) {
+            if (!altitude.IsNumber() || !std::isfinite(altitude.GetDouble()) ||
+                altitude.GetDouble() <= 0.0 || altitude.GetDouble() > 30000.0)
+                return std::nullopt;
+            command.altitudeM = altitude.GetDouble();
+        }
+        command.requestId = document["sequence"].GetInt64();
+        return command;
+    }
     if (command.command == "set_camera") {
         if (!document.HasMember("latitude") || !document["latitude"].IsNumber() ||
             !document.HasMember("longitude") || !document["longitude"].IsNumber() ||

@@ -18,7 +18,11 @@ def test_active_installed_service_is_stopped_and_restored(tmp_path):
     log = tmp_path / "calls.log"
     _executable(tmp_path / "systemctl", "exit 0\n")
     control = _executable(tmp_path / "control", 'echo "control $*" >> "$HANDOFF_LOG"\n')
-    python = _executable(tmp_path / "python", 'echo "python $*" >> "$HANDOFF_LOG"\nexit 7\n')
+    python = _executable(
+        tmp_path / "python",
+        'echo "python $*" >> "$HANDOFF_LOG"\n'
+        'if [[ "$1" == */dependency_revisions.py ]]; then exit 0; fi\nexit 7\n',
+    )
     env = os.environ | {
         "PATH": f"{tmp_path}:{os.environ['PATH']}",
         "HANDOFF_LOG": str(log),
@@ -37,9 +41,10 @@ def test_active_installed_service_is_stopped_and_restored(tmp_path):
 
     assert result.returncode == 7
     calls = log.read_text().splitlines()
-    assert calls[0] == "control stop openroadcode-navigation.service"
-    assert "navigation_service_cli" in calls[1]
-    assert calls[2] == "control start openroadcode-navigation.service"
+    assert "dependency_revisions.py check libnavigationforge" in calls[0]
+    assert calls[1] == "control stop openroadcode-navigation.service"
+    assert "navigation_service_cli" in calls[2]
+    assert calls[3] == "control start openroadcode-navigation.service"
     assert "Temporarily stopping" in result.stdout
     assert "Restoring installed" in result.stdout
 

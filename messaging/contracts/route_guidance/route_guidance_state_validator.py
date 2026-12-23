@@ -6,7 +6,7 @@
 from collections.abc import Mapping
 from typing import Any
 
-from ui.navigation.route_types import RouteTurn
+from navigationforge.route_planning import RouteTurn
 
 SCHEMA_VERSION = 1
 

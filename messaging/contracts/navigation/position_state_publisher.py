@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-from controllers.navigation.navigation_state import PositionState
+from navigationforge.navigation_state import PositionState
+
 from messaging.publisher_if import PublisherIf
 
 from .position_state_codec import encode_position_state

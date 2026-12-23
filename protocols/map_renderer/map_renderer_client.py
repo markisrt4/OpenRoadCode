@@ -14,6 +14,7 @@ from typing import Any
 from common.logging.structured import current_operation, event
 from messaging.publisher_if import PublisherIf
 from messaging.zeromq.publisher import ZeroMqPublisher
+from ui.navigation.aircraft_camera_if import AircraftCameraFrame
 
 from .map_renderer_protocol import MAP_RENDERER_COMMAND_TOPIC, MapRendererCommand
 
@@ -82,6 +83,23 @@ class MapRendererClient:
         if follow_position:
             command["follow_position"] = True
         self._send_command(command)
+
+    def set_aircraft_camera(self, frame: AircraftCameraFrame, sequence: int, zoom: float) -> None:
+        """Send a camera-only command; the altitude is metres and wire angles are degrees."""
+        self._send_command(
+            {
+                "command": MapRendererCommand.SET_AIRCRAFT_CAMERA,
+                "sequence": sequence,
+                "latitude": math.degrees(frame.position.latitude_rad),
+                "longitude": math.degrees(frame.position.longitude_rad),
+                "altitude_m": frame.position.altitude_m,
+                "bearing": math.degrees(frame.heading_rad) % 360,
+                "pitch": 90 + math.degrees(frame.pitch_rad)
+                if frame.position.altitude_m is not None
+                else 0,
+                "zoom": zoom,
+            }
+        )
 
     def set_zoom(self, zoom: float) -> None:
         self._send_command({"command": MapRendererCommand.SET_ZOOM, "zoom": zoom})

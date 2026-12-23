@@ -18,9 +18,9 @@ class DashboardFieldsTest(unittest.TestCase):
         vector = SimpleNamespace(x=1.0, y=2.0, z=2.0)
         state = SimpleNamespace(
             timestamp=datetime.now(),
-            heading_deg=90.0,
-            pitch_deg=5.0,
-            roll_deg=-4.0,
+            heading_rad=math.pi / 2,
+            pitch_rad=math.radians(5.0),
+            roll_rad=math.radians(-4.0),
             acceleration_mps2=vector,
             linear_acceleration_mps2=vector,
             angular_velocity_rad_s=vector,

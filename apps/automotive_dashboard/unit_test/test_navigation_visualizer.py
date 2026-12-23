@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
+import math
 import unittest
 
 from apps.automotive_dashboard.navigation_visualizer import (
@@ -13,9 +14,9 @@ class NavigationVisualizerTests(unittest.TestCase):
     def test_heading_rotates_forward_axis_around_z(self) -> None:
         rotated = _rotate_point(
             (1.0, 0.0, 0.0),
-            heading_deg=90.0,
-            pitch_deg=0.0,
-            roll_deg=0.0,
+            heading_rad=math.pi / 2,
+            pitch_rad=0.0,
+            roll_rad=0.0,
         )
 
         self.assertAlmostEqual(rotated[0], 0.0)
@@ -25,9 +26,9 @@ class NavigationVisualizerTests(unittest.TestCase):
     def test_pitch_rotates_forward_axis(self) -> None:
         rotated = _rotate_point(
             (1.0, 0.0, 0.0),
-            heading_deg=0.0,
-            pitch_deg=90.0,
-            roll_deg=0.0,
+            heading_rad=0.0,
+            pitch_rad=math.pi / 2,
+            roll_rad=0.0,
         )
 
         self.assertAlmostEqual(rotated[0], 0.0)
@@ -37,9 +38,9 @@ class NavigationVisualizerTests(unittest.TestCase):
     def test_positive_roll_lowers_right_side(self) -> None:
         rotated = _rotate_point(
             (0.0, 1.0, 0.0),
-            heading_deg=0.0,
-            pitch_deg=0.0,
-            roll_deg=90.0,
+            heading_rad=0.0,
+            pitch_rad=0.0,
+            roll_rad=math.pi / 2,
         )
 
         self.assertAlmostEqual(rotated[0], 0.0)

@@ -3,6 +3,7 @@
 
 """Tests for hardware-free navigation simulation."""
 
+import math
 import unittest
 
 from controllers.navigation import SimulatedNavigationController
@@ -16,8 +17,8 @@ class SimulatedNavigationControllerTest(unittest.TestCase):
         first = controller.read_state()
         second = controller.read_state()
 
-        self.assertNotEqual(first.heading_deg, second.heading_deg)
-        self.assertNotEqual(first.roll_deg, second.roll_deg)
+        self.assertNotEqual(first.heading_rad, second.heading_rad)
+        self.assertNotEqual(first.roll_rad, second.roll_rad)
         self.assertIsNotNone(second.position)
         self.assertTrue(second.position.has_fix)
         self.assertEqual(second.position.source, "simulation")
@@ -34,7 +35,7 @@ class SimulatedNavigationControllerTest(unittest.TestCase):
         state = controller.read_state()
 
         self.assertEqual(calibration.sample_count, 25)
-        self.assertAlmostEqual(state.heading_deg, 1.5)
+        self.assertAlmostEqual(state.heading_rad, math.radians(1.5))
 
 
 if __name__ == "__main__":

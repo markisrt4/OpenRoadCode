@@ -3,8 +3,11 @@
 
 from collections.abc import Iterable
 from dataclasses import replace
-from math import asin, atan2, cos, isfinite, pi, sin, sqrt
+from math import isfinite
 
+from navigationforge.geospatial import distance_m, initial_bearing_rad
+
+from controllers.adsb.aircraft_camera_controller import AircraftCameraController
 from ui.adsb.aircraft_details_ui_if import (
     AircraftDetailsRequestHandlerIf,
     AircraftDetailsState,
@@ -13,12 +16,27 @@ from ui.adsb.aircraft_details_ui_if import (
 from ui.adsb.aircraft_overlay_request_handler_if import AircraftOverlayRequestHandlerIf
 from ui.adsb.aircraft_overlay_state import AircraftOverlayState, AircraftPoint
 from ui.adsb.aircraft_overlay_ui_if import AircraftOverlayUiIf
-from ui.navigation import GeoPoint
+from ui.navigation import GeoPoint, MapRequestHandlerIf
+from ui.navigation.aircraft_camera_if import (
+    AircraftCameraBackend,
+    AircraftCameraMode,
+    AircraftCameraState,
+)
 
 
 class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetailsRequestHandlerIf):
-    def __init__(self, view: AircraftOverlayUiIf, *, visible: bool = True) -> None:
+    def __init__(
+        self,
+        view: AircraftOverlayUiIf,
+        *,
+        visible: bool = True,
+        camera: MapRequestHandlerIf | None = None,
+    ) -> None:
         self._view = view
+        self._camera = camera
+        self._tracked: AircraftCameraController | None = None
+        self._published_camera = AircraftCameraState()
+        self._last_follow_point: GeoPoint | None = None
         self._details_ui: AircraftDetailsUiIf | None = None
         self._details_expanded = False
         self._vehicle: GeoPoint | None = None
@@ -29,14 +47,36 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
     def state(self) -> AircraftOverlayState:
         return self._state
 
+    def attach_aircraft_camera(self, backend: AircraftCameraBackend) -> None:
+        self._tracked = AircraftCameraController(backend)
+
     def _publish(self) -> None:
+        if self._tracked is not None:
+            self._tracked.observe(self._selected())
+        elif self._camera is not None:
+            point = next(
+                (
+                    item.position
+                    for item in self._state.aircraft
+                    if self._state.enabled
+                    and item.icao.upper() == self._state.follow_icao
+                    and not item.stale
+                ),
+                None,
+            )
+            if (
+                point is not None
+                and point != self._last_follow_point
+                and isfinite(point.latitude_rad)
+                and isfinite(point.longitude_rad)
+            ):
+                self._camera.request_center_on(point)
+            self._last_follow_point = point
         self._view.set_aircraft_overlay_state(self._state)
         self._publish_details()
 
-    def _publish_details(self) -> None:
-        if self._details_ui is None:
-            return
-        selected = next(
+    def _selected(self) -> AircraftPoint | None:
+        return next(
             (
                 item
                 for item in self._state.aircraft
@@ -44,14 +84,28 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
             ),
             None,
         )
+
+    def _publish_details(self) -> None:
+        if self._details_ui is None:
+            return
+        selected = self._selected()
+        camera = self._tracked.state if self._tracked is not None else AircraftCameraState()
+        self._published_camera = camera
         distance, bearing = relative_position(
-            self._vehicle, selected.position if selected else None
+            self._vehicle, selected.position if selected and not selected.stale else None
         )
         self._details_ui.set_aircraft_details_state(
             AircraftDetailsState(
                 aircraft=selected,
                 expanded=self._details_expanded and selected is not None,
-                following=selected is not None and self._state.follow_icao == selected.icao.upper(),
+                following=(
+                    camera.mode is AircraftCameraMode.OVERHEAD
+                    if self._tracked is not None
+                    else selected is not None and self._state.follow_icao == selected.icao.upper()
+                ),
+                camera=camera,
+                stale=selected is not None and selected.stale,
+                trail_visible=self._state.trail_visible,
                 distance_m=distance,
                 bearing_rad=bearing,
                 status=self._state.status,
@@ -65,14 +119,41 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
 
     def set_ui(self, ui: AircraftDetailsUiIf | None) -> None:
         self._details_ui = ui
+        if ui is None and self._tracked is not None:
+            self._tracked.stop()
+        if ui is None and self._state.follow_icao is not None:
+            self.request_aircraft_follow(None)
         self._publish_details()
 
     def request_aircraft_details_expanded(self, expanded: bool) -> None:
-        self._details_expanded = expanded and self._state.selected_icao is not None
+        if not expanded:
+            self.request_aircraft_selection(None)
+            return
+        self._details_expanded = self._state.selected_icao is not None
         self._publish_details()
 
     def request_selected_aircraft_follow(self, enabled: bool) -> None:
-        self.request_aircraft_follow(self._state.selected_icao if enabled else None)
+        if self._tracked is not None:
+            self.request_aircraft_camera(AircraftCameraMode.OVERHEAD if enabled else None)
+        else:
+            self.request_aircraft_follow(self._state.selected_icao if enabled else None)
+
+    def request_aircraft_camera(self, mode: AircraftCameraMode | None) -> None:
+        if self._tracked is not None:
+            self._tracked.request(mode)
+            self._publish_details()
+
+    def poll_aircraft_camera(self) -> None:
+        if self._tracked is not None:
+            self._tracked.tick()
+            if self._tracked.state != self._published_camera:
+                self._publish_details()
+
+    def request_selected_aircraft_trail(self, visible: bool) -> None:
+        if self._state.selected_icao is None or self._state.trail_visible == visible:
+            return
+        self._state = replace(self._state, trail_visible=visible)
+        self._publish()
 
     def set_aircraft(self, aircraft: Iterable[AircraftPoint]) -> None:
         """Replace the full snapshot, dropping selections that have expired."""
@@ -91,7 +172,14 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
         self._publish()
 
     def request_aircraft_visible(self, visible: bool) -> None:
-        self._state = replace(self._state, enabled=bool(visible))
+        if not visible:
+            self._details_expanded = False
+        self._state = replace(
+            self._state,
+            enabled=visible,
+            selected_icao=self._state.selected_icao if visible else None,
+            follow_icao=self._state.follow_icao if visible else None,
+        )
         self._publish()
 
     def request_aircraft_selection(self, icao: str | None) -> None:
@@ -110,8 +198,10 @@ class AircraftOverlayController(AircraftOverlayRequestHandlerIf, AircraftDetails
         icao = icao.upper() if icao else None
         if icao and icao not in {item.icao.upper() for item in self._state.aircraft}:
             icao = None
-        self._state = replace(self._state, follow_icao=icao)
-        self._publish()
+        if self._state.follow_icao != icao:
+            self._last_follow_point = None
+            self._state = replace(self._state, follow_icao=icao)
+            self._publish()
 
     def request_aircraft_replay(self) -> None:
         self._publish()
@@ -123,13 +213,21 @@ def relative_position(
     """Return horizontal great-circle distance and initial true bearing."""
     if origin is None or target is None:
         return None, None
-    a, b = origin.latitude_rad, target.latitude_rad
-    delta = target.longitude_rad - origin.longitude_rad
-    if not all(isfinite(value) for value in (a, b, delta)):
+    if not all(
+        isfinite(value)
+        for value in (
+            origin.latitude_rad,
+            origin.longitude_rad,
+            target.latitude_rad,
+            target.longitude_rad,
+        )
+    ):
         return None, None
-    h = sin((b - a) / 2) ** 2 + cos(a) * cos(b) * sin(delta / 2) ** 2
-    distance = 2 * 6371008.8 * asin(sqrt(max(0.0, min(1.0, h))))
-    if distance < 0.001:
-        return distance, None
-    bearing = atan2(sin(delta) * cos(b), cos(a) * sin(b) - sin(a) * cos(b) * cos(delta))
-    return distance, bearing % (2 * pi)
+    separation_m = distance_m(origin, target)
+    if separation_m < 0.001:
+        return separation_m, None
+    try:
+        bearing_rad = initial_bearing_rad(origin, target)
+    except ValueError:
+        bearing_rad = None
+    return separation_m, bearing_rad

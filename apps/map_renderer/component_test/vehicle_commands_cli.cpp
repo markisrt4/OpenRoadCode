@@ -52,13 +52,24 @@ int main() {
     send(R"({"command":"set_follow","enabled":false})");
     command = receive();
     assert(command.command == "set_follow" && !command.enabled);
+    send(R"({"command":"set_aircraft_camera","sequence":17,"latitude":42,"longitude":-83,
+             "altitude_m":3200,"zoom":10,"bearing":68,"pitch":55})");
+    command = receive();
+    assert(command.command == "set_aircraft_camera" && command.requestId == 17);
+    assert(command.altitudeM == 3200 && command.pitch == 55 && command.bearing == 68);
+    send(R"({"command":"set_aircraft_camera","sequence":18,"latitude":42,"longitude":-83,
+             "altitude_m":null,"zoom":10,"bearing":0,"pitch":0})");
+    assert(!receive().altitudeM);
     for (const auto* invalid : {
         R"({"command":"set_position","latitude":42,"longitude":-83,"heading":"bad"})",
         R"({"command":"set_position","latitude":42,"longitude":-83,"speed_m_s":-1})",
         R"({"command":"set_position","latitude":42,"longitude":-83,"smooth":1})",
         R"({"command":"set_position","latitude":91,"longitude":-83})",
         R"({"command":"set_camera","latitude":42,"longitude":-83,"zoom":16,"bearing":90,"pitch":0,"follow_position":1})",
-        R"({"command":"set_follow","enabled":"false"})"
+        R"({"command":"set_follow","enabled":"false"})",
+        R"({"command":"set_aircraft_camera","sequence":-1,"latitude":42,"longitude":-83,"altitude_m":10,"zoom":10,"bearing":0,"pitch":0})",
+        R"({"command":"set_aircraft_camera","sequence":1,"latitude":42,"longitude":-83,"altitude_m":-10,"zoom":10,"bearing":0,"pitch":0})",
+        R"({"command":"set_aircraft_camera","sequence":1,"latitude":42,"longitude":-83,"altitude_m":10,"zoom":10,"bearing":0,"pitch":61})"
     }) {
         send(invalid);
         send(sentinel);

@@ -10,9 +10,12 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+from apps.launchers.cesium_embedded_viewer import CesiumEmbeddedViewer
 from apps.launchers.component_test.cesium_viewer_cli import run
+from ui.adsb.aircraft_overlay_state import AircraftOverlayState, AircraftPoint
 from ui.navigation import GeoPoint
 from ui.navigation.cesium_viewer_state import CesiumViewerState
+from ui.navigation.virtual_flight_if import VirtualFlightFrame
 
 
 @pytest.mark.parametrize("latitude,longitude", [(math.nan, 0), (2, 0), (0, 4)])
@@ -167,3 +170,23 @@ def test_embedded_start_page_is_local_and_does_not_create_a_gpu_canvas(server):
     assert "<script" not in page
     assert "<canvas" not in page
     assert "/sdk/" not in page
+
+
+def test_browser_receives_independent_flight_and_adsb_snapshots():
+    point = GeoPoint(0.6, -1.4, 1500)
+    state = AircraftOverlayState(
+        enabled=True, aircraft=(AircraftPoint("ABC123", point, gnss_altitude_m=1700),)
+    )
+    viewer = CesiumEmbeddedViewer(aircraft_state=lambda: state)
+    viewer._devtools = Mock()
+    command = viewer._devtools.command
+    command.return_value = {"result": {"value": True}}
+    viewer._update_aircraft()
+    viewer.update_flight(VirtualFlightFrame(point))
+    viewer.update_flight(None)
+    viewer._update_aircraft()
+    traffic, flight, cleared = [call.args[2]["expression"] for call in command.call_args_list]
+    assert traffic.startswith("window.ORCUpdateTraffic(")
+    assert json.loads(traffic.removeprefix("window.ORCUpdateTraffic(")[:-1])[0]["id"] == "ABC123"
+    assert flight.startswith("window.ORCUpdateFlight(")
+    assert cleared == "window.ORCUpdateFlight(null)"

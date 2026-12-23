@@ -3,8 +3,9 @@
 import math
 from collections.abc import Callable
 
-from controllers.route_planning.route_planning_types import GeoPoint as RoutePoint
-from controllers.route_planning.route_planning_types import RouteResult
+from navigationforge.route_planning import GeoPoint as RoutePoint
+from navigationforge.route_planning import RouteResult
+
 from messaging.contracts.route_guidance import RouteGuidanceStateMessage
 from ui.navigation import GeoPoint, RouteGeometry, RouteOverlayState
 
@@ -37,7 +38,7 @@ class RouteOverlayController:
 
     @staticmethod
     def _point(point: RoutePoint) -> GeoPoint:
-        return GeoPoint(math.radians(point.latitude), math.radians(point.longitude))
+        return GeoPoint(point.latitude_rad, point.longitude_rad, point.altitude_m)
 
     def _publish(self) -> None:
         route = self._route

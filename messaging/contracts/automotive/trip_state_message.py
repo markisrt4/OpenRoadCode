@@ -27,12 +27,12 @@ class TripStateData:
     boost_distance_m: float
     boost_fuel_used_m3: float
     peak_boost_pa: float | None
-    start_latitude_deg: float | None
-    start_longitude_deg: float | None
-    current_latitude_deg: float | None
-    current_longitude_deg: float | None
-    end_latitude_deg: float | None
-    end_longitude_deg: float | None
+    start_latitude_rad: float | None
+    start_longitude_rad: float | None
+    current_latitude_rad: float | None
+    current_longitude_rad: float | None
+    end_latitude_rad: float | None
+    end_longitude_rad: float | None
     high_load_fuel_used_m3: float = 0.0
 
 

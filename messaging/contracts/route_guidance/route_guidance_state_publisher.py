@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-from controllers.route_guidance import RouteGuidanceState
+from navigationforge.route_guidance import RouteGuidanceState
+
 from messaging.publisher_if import PublisherIf
 
 from .route_guidance_state_codec import encode_route_guidance_state

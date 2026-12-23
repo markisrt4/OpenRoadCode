@@ -174,8 +174,8 @@ def main() -> int:
             raise RuntimeError(f"Route command returned no data: {response}")
 
         print("Navigation route component test passed")
-        print(f"  distance:  {data['distance_miles']} miles")
-        print(f"  duration:  {data['duration_seconds']} seconds")
+        print(f"  distance:  {data['distance_m'] / 1609.344} miles")
+        print(f"  duration:  {data['duration_s']} seconds")
         print(f"  maneuvers: {len(data['maneuvers'])}")
         print(f"  first:     {data['maneuvers'][0]['instruction']}")
         return 0

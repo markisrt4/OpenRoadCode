@@ -27,6 +27,7 @@ from ui.navigation.navigation_places_request_handler_if import (
     NavigationPlacesFactoryIf,
     NavigationPlacesRequestHandlerIf,
 )
+from ui.navigation.virtual_flight_if import VirtualFlightControlIf
 from ui.navigation.waze_request_handler_if import WazeRequestHandlerIf
 from ui.screen_ui_if import ScreenId
 from ui.system.online_mode_if import OnlineModeIf
@@ -40,6 +41,7 @@ from ui.weather.radar_ui_if import RadarUiState
 from .aircraft_details_rail import AircraftDetailsRail
 from .navigation_panel import NavigationPanel
 from .screen_builders import build_navigation_screen
+from .virtual_flight_bar import VirtualFlightBar
 
 
 class NavigationScreen(TkScreen, RadarControlsIf):
@@ -124,6 +126,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._radar_handler: RadarRequestHandlerIf | None = None
         self._radar_state = RadarUiState()
         self._panel: NavigationPanel | None = None
+        self._flight_bar: VirtualFlightBar | None = None
         self._aircraft_handler = aircraft_handler
         self._aircraft_source = aircraft_source
         self._aircraft_rail: AircraftDetailsRail | None = None
@@ -272,6 +275,10 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             self._drawer_controller = None
             self._close_places_session()
             raise
+        if isinstance(self._map_platform, VirtualFlightControlIf):
+            self._flight_bar = VirtualFlightBar(
+                self._panel, self._map_platform, theme=self._theme_bundle().ui
+            )
         if drawer_controller is not None:
             drawer_controller.set_ui(self._panel)
         if self._aircraft_handler is not None:
@@ -303,7 +310,10 @@ class NavigationScreen(TkScreen, RadarControlsIf):
     def _poll_aircraft_selection(self, generation: int) -> None:
         if generation != self._platform_generation or self._panel is None:
             return
-        if self._aircraft_source is None or self._aircraft_handler is None:
+        if self._aircraft_handler is None:
+            return
+        self._aircraft_handler.poll_aircraft_camera()
+        if self._aircraft_source is None:
             return
         for _ in range(32):
             icao = self._aircraft_source.poll()
@@ -365,6 +375,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         @param self Instance of NavigationScreen.
         """
         self._platform_generation = self.__dict__.get("_platform_generation", 0) + 1
+        self._detach_aircraft_rail()
         if self.__dict__.get("_map_platform") is not None:
             self._map_platform.close()
         if self._panel is not None:
@@ -375,7 +386,6 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             self._map_runtime.stop()
         self._map_started = False
         self._close_places_session()
-        self._detach_aircraft_rail()
         self._panel = None
         drawer_controller = self.__dict__.get("_drawer_controller")
         if drawer_controller is not None:
@@ -414,6 +424,17 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._map_platform.resize(width, height, self._panel.winfo_toplevel().winfo_id())
         state = self._map_platform.state
         self._panel.apply_map_platform_state(state)
+        if self._flight_bar is not None:
+            if (
+                state.active is MapPlatform.CESIUM
+                and not state.busy
+                and (self._aircraft_rail is None or not self._aircraft_rail.camera_active)
+            ):
+                if not self._flight_bar.winfo_manager():
+                    self._flight_bar.place(relx=0, rely=1, anchor="sw", relwidth=1)
+                self._flight_bar.refresh()
+            else:
+                self._flight_bar.place_forget()
         status = state.status.replace("MapLibre", "Map")
         if status != self._platform_status:
             self._platform_status = status

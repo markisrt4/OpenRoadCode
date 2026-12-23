@@ -737,6 +737,27 @@ application resource helpers, POI card construction in
 to these helpers, retaining their lifecycle and request contracts.
 
 
+## Tracked ADS-B camera
+
+The aircraft rail emits SI camera requests through the aircraft details
+contract. The overlay controller owns the selected source and aircraft ID.
+The tracked camera controller normalizes producer time and uses
+libNavigationForge's bounded object track, interpolation, attitude
+estimation, and geographic camera geometry. The 100 ms Navigation tick delivers
+the latest pose. Selection changes, source replacement, expiry, leaving
+Navigation, and shutdown release the borrowed camera.
+
+The existing map runtime chooses the renderer. The native request handler
+retains the ordinary center, zoom, orientation, and vehicle follow state while
+the aircraft camera is active. Live GPS still drives the vehicle marker.
+MapLibre advertises the versioned aircraft camera capability, and reports
+the last sequence whose pose passed camera readback. A lost generation or
+missing application acknowledgement ends the session. The browser worker
+applies tracked Chase, Cockpit, and Free-look poses in the existing Cesium viewer,
+retains the prior view and input state, and keeps virtual-flight commands
+separate from tracked aircraft controls. Free-look input changes the camera
+orientation relative to each incoming aircraft pose.
+
 ### Home cockpit card layout
 
 Home reserves a compact lower strip for Radio and Media and keeps the shared
