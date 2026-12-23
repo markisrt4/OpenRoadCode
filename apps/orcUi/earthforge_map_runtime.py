@@ -27,10 +27,17 @@ class _Surface(CameraSurface, Protocol):
     """! @brief Native camera surface with presentation and cleanup operations."""
 
     def render(self, now: float) -> bool:
-        """! @brief Present a frame at the supplied monotonic time."""
+        """! @brief Present a frame at the supplied monotonic time.
+        @param self Instance owning this operation.
+        @param now Monotonic timestamp in seconds.
+        @return Whether presentation succeeded.
+        """
         ...
+
     def close(self) -> None:
-        """! @brief Release native surface resources."""
+        """! @brief Release native surface resources.
+        @param self Instance owning this operation.
+        """
         ...
 
 
@@ -82,11 +89,17 @@ class EarthForgeMapRuntime(MapRuntimeIf):
 
     @property
     def state(self) -> MapRuntimeState:
-        """! @brief Return the current runtime status."""
+        """! @brief Return the current runtime status.
+        @param self Instance owning this operation.
+        @return Current runtime status.
+        """
         return self._state
 
     def observe_camera(self) -> NavigationCameraState | None:
-        """! @brief Drain commands and return the current camera in navigation units, if attached."""
+        """! @brief Drain commands and return the current camera in navigation units, if attached.
+        @param self Instance owning this operation.
+        @return Current camera snapshot or None when detached.
+        """
         self._check_owner()
         if self._surface is None:
             return None
@@ -100,7 +113,10 @@ class EarthForgeMapRuntime(MapRuntimeIf):
         )
 
     def observe_follow(self) -> bool:
-        """! @brief Return the current owner-thread follow state."""
+        """! @brief Return the current owner-thread follow state.
+        @param self Instance owning this operation.
+        @return Whether following is enabled.
+        """
         self._check_owner()
         return self._publisher.follow_enabled
 
@@ -109,12 +125,18 @@ class EarthForgeMapRuntime(MapRuntimeIf):
             raise RuntimeError("EarthForge map runtime requires the owner thread")
 
     def set_theme(self, mode: ThemeMode) -> None:
-        """! @brief Report unsupported native theme changes at debug level."""
+        """! @brief Report unsupported native theme changes at debug level.
+        @param self Instance owning this operation.
+        @param mode Requested theme mode.
+        """
         self._check_owner()
         _LOG.debug("EarthForge NativeSurface does not support theme changes (%s)", mode)
 
     def launch(self, parent_window_id: int) -> None:
-        """! @brief Attach and render into the requested drawable on the owner thread."""
+        """! @brief Attach and render into the requested drawable on the owner thread.
+        @param self Instance owning this operation.
+        @param parent_window_id X11 drawable identifier.
+        """
         self._check_owner()
         if os.getenv("ORC_NO_NATIVE_MAP") == "1" or os.getenv("ORC_NO_OPENGL") == "1":
             self.stop()
@@ -178,7 +200,9 @@ class EarthForgeMapRuntime(MapRuntimeIf):
                 self._release(error)
 
     def stop(self) -> None:
-        """! @brief Release the active drawable and invalidate scheduled frames."""
+        """! @brief Release the active drawable and invalidate scheduled frames.
+        @param self Instance owning this operation.
+        """
         self._check_owner()
         if self._drawable is not None:
             self._release()
