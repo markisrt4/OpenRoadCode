@@ -20,6 +20,7 @@ from frontends.tk.tk_screen_host_if import TkScreenHostIf
 from ui.automotive.automotive_telemetry_profile import AutomotiveTelemetryProfile
 from ui.calendar.calendar_presentation_if import AppointmentMonitorIf
 from ui.navigation import MapRequestHandlerIf
+from ui.navigation.navigation_places_request_handler_if import NavigationCameraState
 from ui.navigation.map_runtime_if import MapRuntimeIf
 from ui.navigation.road_speed_limit_ui_if import RoadSpeedLimitState
 from ui.screen_ui_if import ScreenId
@@ -44,6 +45,7 @@ def build_home_screen(
     media_factory: Callable[[tk.Misc], tk.Widget] | None,
     visualizer_factory: Callable[[tk.Misc], tk.Widget] | None = None,
     in_process: bool = False,
+    observe_camera: Callable[[], NavigationCameraState | None] | None = None,
     radar_enabled: Callable[[], bool] = lambda: False,
     on_radar_toggle: Callable[[bool], None] | None = None,
 ) -> tuple[HomeMapPanel, ContextRail]:
@@ -74,6 +76,7 @@ def build_home_screen(
         map_request_handler=map_request_handler,
         theme=theme,
         in_process=in_process,
+        observe_camera=observe_camera,
         radar_enabled=radar_enabled if not in_process else lambda: False,
         on_radar_toggle=on_radar_toggle if not in_process else None,
     )
@@ -278,6 +281,8 @@ class HomeScreen(TkScreen):
         @param self Instance of HomeScreen.
         """
         self._remember_context()
+        if self._map_panel is not None:
+            self._map_panel.stop_input()
         self._map_runtime.stop()
         self._host.activate_screen(self)
         self._host.clear_screen_content()
@@ -296,6 +301,7 @@ class HomeScreen(TkScreen):
             media_factory=self._media_factory,
             visualizer_factory=self._visualizer_factory,
             in_process=getattr(self._map_runtime, "in_process", False) is True,
+            observe_camera=getattr(self._map_runtime, "observe_camera", None),
             radar_enabled=self._radar_enabled,
             on_radar_toggle=self._on_radar_toggle,
         )
@@ -322,6 +328,8 @@ class HomeScreen(TkScreen):
         @param self Instance of HomeScreen.
         """
         self._remember_context()
+        if self._map_panel is not None:
+            self._map_panel.stop_input()
         self._map_runtime.stop()
         self._map_panel = None
         self._context_rail = None
