@@ -108,7 +108,9 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         self._experience_controls = None
         self._waze_handler = waze_handler
         self._on_show = on_show
-        self._map_platform = map_platform
+        self._map_platform = (
+            None if getattr(map_runtime, "in_process", False) is True else map_platform
+        )
         self._platform_generation = 0
         self._map_started = False
         self._pending_platform = None
@@ -179,6 +181,8 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         @param self Instance of NavigationScreen.
         @param platform Requested map renderer platform.
         """
+        if self._map_platform is None:
+            return
         if self._map_started:
             self._map_platform.request_platform(platform)
         else:
@@ -240,6 +244,8 @@ class NavigationScreen(TkScreen, RadarControlsIf):
                 online_mode=self._online_mode,
                 tooltip_factory=self._tooltip_factory,
                 map_platform=self._map_platform,
+                observe_camera=getattr(self._map_runtime, "observe_camera", None)
+                if getattr(self._map_runtime, "in_process", False) is True else None,
                 waze_handler=self._waze_handler,
                 experience_handler=self._experience_handler,
                 route_request_handler=self._route_request_handler,
@@ -362,6 +368,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             self._panel._sync_renderer_camera()
             self._panel.close_places()
             self._panel.close_tooltips()
+        self._map_runtime.stop()
         self._close_places_session()
         self._detach_aircraft_rail()
         self._panel = None
