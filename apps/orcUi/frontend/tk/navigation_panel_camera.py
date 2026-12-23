@@ -109,7 +109,8 @@ class NavigationCameraControls:
                 if zoom:
                     self._change_zoom(zoom)
                 if rotation:
-                    self._rotate_native(math.degrees(rotation))
+                    # Camera bearing rotates the map opposite to finger rotation.
+                    self._rotate_native(-math.degrees(rotation))
                 if pitch:
                     self._change_pitch(math.degrees(pitch))
                 self._schedule_active_poi_refresh()
