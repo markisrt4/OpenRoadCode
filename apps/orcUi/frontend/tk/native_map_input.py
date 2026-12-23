@@ -127,7 +127,7 @@ def bind_native_map_input(
             logging.getLogger(__name__).warning("XInput2 unavailable: %s", error)
             return
         stopped = False
-        logging.getLogger(__name__).info("XInput2 attached to drawable %#x", host.winfo_id())
+        logging.getLogger(__name__).debug("XInput2 attached to drawable %#x", host.winfo_id())
         pending = host.after(16, poll)
 
     def schedule_start(_event=None) -> None:
