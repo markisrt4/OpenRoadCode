@@ -501,9 +501,10 @@ def test_quiet_lifecycle_preserves_failures_and_debug_events(caplog):
     stop(False)
     with pytest.raises(RuntimeError):
         stop(True)
-    emitted = [
-        record for record in caplog.records if record.name == "runtime.test"
-    ]
+    emitted = [record for record in caplog.records if record.name == "runtime.test"]
     assert [record.levelno for record in emitted] == [
-        logging.DEBUG, logging.DEBUG, logging.DEBUG, logging.ERROR
+        logging.DEBUG,
+        logging.DEBUG,
+        logging.DEBUG,
+        logging.ERROR,
     ]
