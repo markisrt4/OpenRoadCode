@@ -23,7 +23,7 @@ from ui.navigation import (
 )
 from ui.navigation.map_platform_if import MapPlatform, MapPlatformControlIf, MapPlatformState
 from ui.navigation.navigation_experience_if import NavigationExperienceRequestHandlerIf
-from ui.navigation.navigation_places_request_handler_if import NavigationPlacesRequestHandlerIf
+from ui.navigation.navigation_places_request_handler_if import NavigationPlacesRequestHandlerIf, NavigationCameraState
 from ui.navigation.poi_models import PoiCategory, TransitMode
 from ui.navigation.waze_request_handler_if import WazeRequestHandlerIf
 from ui.system.online_mode_if import OnlineModeIf
@@ -64,6 +64,7 @@ class NavigationPanel(
         online_mode: OnlineModeIf | None = None,
         tooltip_factory: TooltipFactoryIf | None = None,
         map_platform: MapPlatformControlIf | None = None,
+        observe_camera: Callable[[], NavigationCameraState | None] | None = None,
         waze_handler: WazeRequestHandlerIf | None = None,
         experience_handler: NavigationExperienceRequestHandlerIf | None = None,
         radar_enabled: bool = False,
@@ -119,6 +120,7 @@ class NavigationPanel(
         self._waze_handler = waze_handler
         self._waze_button = None
         self._map_platform = map_platform
+        self._observe_camera = observe_camera
         self._terrain_active = False
         self._map_follow_enabled = True
         self._platform_toggle = None
@@ -183,7 +185,8 @@ class NavigationPanel(
         self._map_controls_toggle: tk.Button
         self._map_controls_handle: tk.Button
         self._build()
-        self._schedule_renderer_refresh()
+        if observe_camera is None:
+            self._schedule_renderer_refresh()
         self._poi_poll_after_id = self.after(100, self._poll_poi_events)
 
     def apply_map_platform_state(self, state: MapPlatformState) -> None:
