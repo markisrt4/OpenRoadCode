@@ -301,8 +301,14 @@ def _build_map_controls(panel, body: tk.Frame) -> None:
             icon=True,
         )
         panel._add_tooltip(widget, f"Pan the map {direction} on screen (turns follow off)")
-    center = button(pan, "⌖", panel._recenter, 2, 1, ui.accent_primary, icon=True)
-    panel._add_tooltip(center, "Recenter on the vehicle")
+    if panel.__dict__.get("_observe_camera") is not None:
+        for column, label, degrees in ((0, "↶", -15), (2, "↷", 15)):
+            widget = button(pan, label, lambda d=degrees: panel._rotate_native(d),
+                            3, column, ui.accent_primary, icon=True)
+            panel._add_tooltip(widget, "Rotate map 15 degrees")
+    else:
+        center = button(pan, "⌖", panel._recenter, 2, 1, ui.accent_primary, icon=True)
+        panel._add_tooltip(center, "Recenter on the vehicle")
 
     view = card(2, 3)
     caption(view, 0, "Zoom")
