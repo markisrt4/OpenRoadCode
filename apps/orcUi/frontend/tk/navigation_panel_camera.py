@@ -4,6 +4,8 @@
 """! @brief Camera controls shared by the navigation panel layout and callbacks."""
 
 import math
+import time
+import importlib
 import tkinter as tk
 from collections.abc import Callable
 
@@ -14,6 +16,67 @@ from ui.navigation.navigation_places_request_handler_if import NavigationCameraS
 
 class NavigationCameraControls:
     """! @brief Map control behavior on the navigation panel's camera state."""
+
+    def _bind_native_pointer(self) -> None:
+        # Load only for the in-process renderer; legacy remains independent.
+        native = importlib.import_module("earthforge")
+        pointer = native.PointerInput()
+
+        def manual() -> None:
+            if self._follow_enabled:
+                self.set_follow_enabled(False)
+                self._request_handler.request_follow(False)
+
+        def pan(right: float, up: float) -> bool:
+            manual()
+            self._request_handler.request_pan_screen(right_px=right, up_px=up)
+            return True
+
+        def press(event: tk.Event) -> str:
+            pointer.press(event.x, event.y)
+            return "break"
+
+        def move(event: tk.Event) -> str:
+            if pointer.move(event.x, event.y, pan):
+                self._schedule_active_poi_refresh()
+            return "break"
+
+        def release(event: tk.Event) -> str:
+            result = pointer.release(event.x, event.y, time.monotonic(), bool(event.state & 1))
+            if result == native.PointerRelease.ZOOM_IN:
+                manual()
+                self._change_zoom(1)
+            elif result == native.PointerRelease.ZOOM_OUT:
+                manual()
+                self._change_zoom(-1)
+            return "break"
+
+        def wheel(event: tk.Event) -> str:
+            steps = 1 if event.num == 4 else -1 if event.num == 5 else event.delta / 120
+            if steps:
+                manual()
+                self._change_zoom(native.wheel_zoom(steps))
+            return "break"
+
+        for sequence, callback in (
+            ("<ButtonPress-1>", press), ("<B1-Motion>", move),
+            ("<ButtonRelease-1>", release), ("<MouseWheel>", wheel),
+            ("<Button-4>", wheel), ("<Button-5>", wheel),
+        ):
+            self._map_host.bind(sequence, callback)
+        self._map_host.bind("<Unmap>", lambda _event: pointer.reset())
+        self._map_host.bind("<Destroy>", lambda _event: pointer.reset())
+
+    def _rotate_native(self, degrees: float) -> None:
+        observe = self.__dict__.get("_observe_camera")
+        camera = observe() if observe is not None else None
+        if not isinstance(camera, NavigationCameraState):
+            return
+        self.set_follow_enabled(False)
+        self._request_handler.request_follow(False)
+        self._request_handler.request_bearing(
+            (camera.bearing_rad + math.radians(degrees)) % math.tau
+        )
 
     def _terrain_camera(self, action):
         if (
