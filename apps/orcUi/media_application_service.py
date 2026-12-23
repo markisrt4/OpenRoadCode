@@ -61,7 +61,7 @@ class MediaApplicationService:
         if self._started:
             return
         if os.environ.get("ORC_NO_SPOTIFY") == "1":
-            LOGGER.info("Spotify background services intentionally disabled")
+            LOGGER.debug("Spotify background services intentionally disabled")
             return
         try:
             self._spotify.start()
