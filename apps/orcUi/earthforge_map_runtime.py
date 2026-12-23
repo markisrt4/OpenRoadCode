@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import time
 from collections.abc import Callable
@@ -15,6 +16,8 @@ from typing import Protocol
 from apps.orcUi.earthforge_command_publisher import CameraSurface, EarthForgeCommandPublisher
 from ui.navigation.map_runtime_if import MapRuntimeIf, MapRuntimeState
 from ui.theme import ThemeMode
+from ui.navigation.map_ui_if import GeoPoint
+from ui.navigation.navigation_places_request_handler_if import NavigationCameraState
 
 _LOG = logging.getLogger(__name__)
 _PERIOD = 1 / 60
@@ -63,6 +66,17 @@ class EarthForgeMapRuntime(MapRuntimeIf):
     @property
     def state(self) -> MapRuntimeState:
         return self._state
+
+    def observe_camera(self) -> NavigationCameraState | None:
+        self._check_owner()
+        if self._surface is None:
+            return None
+        self._publisher.drain()
+        lon, lat, zoom, bearing, pitch = self._surface.view()
+        return NavigationCameraState(
+            GeoPoint(latitude_rad=math.radians(lat), longitude_rad=math.radians(lon)),
+            zoom, math.radians(bearing), math.radians(pitch),
+        )
 
     def _check_owner(self) -> None:
         if get_ident() != self._owner:
