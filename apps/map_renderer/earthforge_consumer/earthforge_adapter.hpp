@@ -39,7 +39,13 @@ public:
     earthforge::MapCamera view() const;
     /** @brief Return whether a geographic snapshot has been accepted. */
     bool geography_ready() const noexcept;
-    /** @brief Submit an authoritative vehicle report. @param report Native pose. */
+    /** @brief Submit an authoritative vehicle report.
+     * @param fix Native pose.
+     * @param course Optional course.
+     * @param speed Optional speed.
+     * @param smooth Whether to smooth motion.
+     * @param now Current motion timestamp.
+     */
     void update_vehicle(earthforge::VehicleFrame fix, std::optional<double> course,
                         std::optional<double> speed, bool smooth, double now);
     bool pan_pixels(double right, double up);
