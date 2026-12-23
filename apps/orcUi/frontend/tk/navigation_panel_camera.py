@@ -17,6 +17,15 @@ from .native_map_input import bind_native_map_input
 class NavigationCameraControls:
     """! @brief Map control behavior on the navigation panel's camera state."""
 
+    def _schedule_renderer_refresh(self) -> None:
+        for delay_ms in (300, 700, 1200):
+            self.after(delay_ms, self._refresh_renderer_state)
+
+    def _refresh_renderer_state(self) -> None:
+        refresh = getattr(self._request_handler, "refresh_renderer_state", None)
+        if refresh is not None:
+            refresh()
+
     def _bind_native_pointer(self) -> None:
         def manual() -> None:
             self.set_follow_enabled(False)
