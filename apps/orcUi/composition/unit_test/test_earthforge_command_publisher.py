@@ -77,7 +77,7 @@ def test_capacity_and_detach_discard():
 
 
 def test_unsupported_commands_are_reported_once(caplog):
-    caplog.set_level("INFO")
+    caplog.set_level("DEBUG")
     publisher = EarthForgeCommandPublisher()
     publisher.attach(Mock())
     client = MapRendererClient(publisher)
