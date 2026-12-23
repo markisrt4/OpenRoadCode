@@ -13,7 +13,7 @@ from ui.theme import ThemeMode
 
 @pytest.fixture
 def factories():
-    """! @brief Isolate core acquisition boundaries. @return Mock factories."""
+    """! @brief Isolate core acquisition boundaries and yield mock factories."""
     names = (
         "EarthForgeCommandPublisher",
         "MapRendererClient",
