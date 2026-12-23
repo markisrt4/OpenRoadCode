@@ -31,7 +31,7 @@ jobs:
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name != github.repository)
     name: Ruff and documentation contracts
-    uses: markisrt4/forge-ci/.github/workflows/fast-quality.yml@c55e20ee958a20de175dfed579908c922b1b4f61
+    uses: markisrt4/ForgeMetalWare/.github/workflows/fast-quality.yml@c55e20ee958a20de175dfed579908c922b1b4f61
     with:
       docs-inventory: true
       comparison-base: ${{ inputs.comparison-base || '' }}
