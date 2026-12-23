@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Regression coverage for in-process native command ingress."""
+"""! @brief Regression coverage for in-process native command ingress."""
 
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import Mock
@@ -13,6 +13,7 @@ from protocols.map_renderer.map_renderer_client import MapRendererClient
 
 
 def test_camera_translation_and_worker_submission():
+    """! @brief Verify worker ingress and owner-only camera command translation."""
     publisher = EarthForgeCommandPublisher()
     surface = Mock()
     surface.view.return_value = (-83.0, 42.0, 12.0, 30.0, 20.0)
@@ -35,6 +36,7 @@ def test_camera_translation_and_worker_submission():
 
 
 def test_position_coalescing_preserves_command_barriers():
+    """! @brief Verify adjacent positions coalesce without crossing camera commands."""
     publisher = EarthForgeCommandPublisher()
     surface = Mock()
     publisher.attach(surface)
@@ -57,6 +59,7 @@ def test_position_coalescing_preserves_command_barriers():
 
 
 def test_capacity_and_detach_discard():
+    """! @brief Verify queue bounds, generation isolation and permanent closure."""
     publisher = EarthForgeCommandPublisher(capacity=1)
     surface = Mock()
     client = MapRendererClient(publisher)
@@ -81,6 +84,7 @@ def test_capacity_and_detach_discard():
 
 
 def test_unsupported_commands_are_reported_once(caplog):
+    """! @brief Verify repeated unsupported commands produce one debug record."""
     caplog.set_level("DEBUG")
     publisher = EarthForgeCommandPublisher()
     publisher.attach(Mock())
