@@ -363,3 +363,18 @@ def create_aircraft_overlay(
         focus_aircraft(core.map_camera.request_handler, aircraft_overlay.state.aircraft)
 
     return aircraft_overlay, open_aircraft_map
+
+def _configure_optional_vision(
+    app: OrcUiApp, cleanup: ResourceCleanup, progress: StartupProgress | None
+) -> VisionComposition | None:
+    vision = None
+    if os.environ.get("ORC_NO_CAMERA") == "1":
+        _report(progress, "vision", "Vision subsystem intentionally disabled")
+    else:
+        from apps.orcUi.composition.vision import configure_vision
+
+        vision = configure_vision(app)
+        cleanup.callback(vision.close)
+        _report(progress, "vision", "Vision subsystem loaded")
+    return vision
+
