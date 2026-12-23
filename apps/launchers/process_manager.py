@@ -135,7 +135,9 @@ def terminate_process(
     )
 
 
-@logged_action("runtime.processes", "process.action", "close_display_apps")
+@logged_action(
+    "runtime.processes", "process.action", "close_display_apps", success_level=logging.DEBUG
+)
 def close_display_apps(
     display: str,
     patterns: Iterable[str] = DEFAULT_DISPLAY_APP_PATTERNS,
