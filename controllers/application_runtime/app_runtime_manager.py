@@ -115,7 +115,7 @@ class AppRuntimeManager:
             with operation(current_operation()) as operation_id:
                 event(
                     LOGGER,
-                    logging.INFO,
+                    logging.DEBUG,
                     "preload.requested",
                     "Background application startup requested",
                 )
@@ -336,7 +336,7 @@ class AppRuntimeManager:
                     set_status(f"Unable to start {managed.config.key}: {exc}")
         event(
             LOGGER,
-            logging.WARNING if failed_count else logging.INFO,
+            logging.WARNING if failed_count else logging.DEBUG,
             "preload.finished",
             "Background application startup pass finished",
             completed_count=completed_count,
