@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.20)
 project(orc_earthforge_consumer LANGUAGES CXX)
-find_package(EarthForge CONFIG REQUIRED COMPONENTS MapLibre GeoJSON Vector ORC)
+# Certified release: 89a6ca62af2b61769acb72895c47cd84035611fb (v0.1.0).
+find_package(EarthForge 0.1.0 EXACT CONFIG REQUIRED COMPONENTS MapLibre GeoJSON Vector ORC)
 add_executable(orc-earthforge-consumer main.cpp)
 target_compile_features(orc-earthforge-consumer PRIVATE cxx_std_20)
 target_link_libraries(orc-earthforge-consumer PRIVATE
