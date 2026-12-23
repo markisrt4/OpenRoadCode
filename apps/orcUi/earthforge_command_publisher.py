@@ -78,6 +78,18 @@ class EarthForgeCommandPublisher(PublisherIf):
             self._follow = False
             self._surface = surface
 
+    @property
+    def follow_enabled(self) -> bool:
+        self._check_owner()
+        return self._follow
+
+    def restore_camera(self, view: tuple[float, float, float, float, float], follow: bool) -> None:
+        self._check_owner()
+        if self._surface is None:
+            raise RuntimeError("No attached EarthForge surface")
+        self._surface.set_camera(*view, follow)
+        self._follow = follow
+
     def detach(self) -> None:
         self._check_owner()
         with self._lock:
@@ -156,6 +168,7 @@ class EarthForgeCommandPublisher(PublisherIf):
             longitude, latitude, zoom, bearing, pitch = surface.view()
             if command == Command.SET_ZOOM:
                 surface.zoom(data["zoom"] - zoom)
+                self._follow = False
                 return
             if command == Command.SET_CENTER:
                 longitude, latitude = data["longitude"], data["latitude"]
