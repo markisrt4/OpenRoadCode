@@ -84,7 +84,9 @@ def test_capacity_and_detach_discard():
 
 
 def test_unsupported_commands_are_reported_once(caplog):
-    """! @brief Verify repeated unsupported commands produce one debug record."""
+    """! @brief Verify repeated unsupported commands produce one debug record.
+    @param caplog Pytest log capture fixture.
+    """
     caplog.set_level("DEBUG")
     publisher = EarthForgeCommandPublisher()
     publisher.attach(Mock())
