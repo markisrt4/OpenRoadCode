@@ -48,6 +48,7 @@ class EarthForgeMapRuntime(MapRuntimeIf):
         self._publisher = publisher
         self._pack = map_pack
         self._view = initial_view
+        self._retained_camera: tuple[tuple[float, float, float, float, float], bool] | None = None
         self._replay = replay
         self._after = after
         self._cancel = after_cancel
@@ -77,6 +78,10 @@ class EarthForgeMapRuntime(MapRuntimeIf):
             GeoPoint(latitude_rad=math.radians(lat), longitude_rad=math.radians(lon)),
             zoom, math.radians(bearing), math.radians(pitch),
         )
+
+    def observe_follow(self) -> bool:
+        self._check_owner()
+        return self._publisher.follow_enabled
 
     def _check_owner(self) -> None:
         if get_ident() != self._owner:
@@ -116,6 +121,9 @@ class EarthForgeMapRuntime(MapRuntimeIf):
             self._publisher.attach(surface)
             self._attached = True
             self._replay()
+            if self._retained_camera is not None:
+                self._publisher.drain(limit=1024)
+                self._publisher.restore_camera(*self._retained_camera)
             if generation != self._generation:
                 return
             self._state = MapRuntimeState(running=True)
@@ -170,6 +178,11 @@ class EarthForgeMapRuntime(MapRuntimeIf):
             errors.append(str(failure) or type(failure).__name__)
         if pending is not None:
             attempt(lambda: self._cancel(pending))
+        if attached and surface is not None and failure is None:
+            def retain_camera() -> None:
+                self._publisher.drain(limit=1024)
+                self._retained_camera = (surface.view(), self._publisher.follow_enabled)
+            attempt(retain_camera)
         if attached:
             attempt(self._publisher.detach)
         if surface is not None:
