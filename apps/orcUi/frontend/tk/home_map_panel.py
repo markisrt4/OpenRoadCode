@@ -26,6 +26,7 @@ class HomeMapPanel(tk.Frame, UiWidget):
         *,
         map_request_handler: MapRequestHandlerIf,
         theme: ThemeBundle | None = None,
+        in_process: bool = False,
         radar_enabled: Callable[[], bool] = lambda: False,
         on_radar_toggle: Callable[[bool], None] | None = None,
     ) -> None:
@@ -52,7 +53,8 @@ class HomeMapPanel(tk.Frame, UiWidget):
         self._map_disabled_label: MapDisabledPlaceholder | None = None
         self._map_host: tk.Frame
         self._build()
-        self._schedule_renderer_refresh()
+        if not in_process:
+            self._schedule_renderer_refresh()
 
     @property
     def map_host_window_id(self) -> int:
