@@ -28,7 +28,7 @@ def logged_action(
     action: str,
     *,
     context: Callable[..., Mapping[str, object]] | None = None,
-    success_level: int = success_level,
+    success_level: int = logging.INFO,
 ) -> Callable[[Callable[_P, _Result]], Callable[_P, _Result]]:
     """Log a local operation without serializing its arguments or return value."""
     logger = logging.getLogger(component)
