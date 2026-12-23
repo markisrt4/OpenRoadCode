@@ -51,6 +51,8 @@ def build_home_screen(
 ) -> tuple[HomeMapPanel, ContextRail]:
     """! @brief Build HOME content and return the stateful child widgets.
     @param parent Tk widget that owns the new child.
+    @param in_process Whether the native renderer runs inside the application.
+    @param observe_camera Optional owner-thread camera state callback.
     @param map_request_handler Sink for semantic map camera and gesture requests.
     @param theme Current UI theme used for rendering.
     @param vehicle_state Vehicle telemetry snapshot already transformed for presentation.
