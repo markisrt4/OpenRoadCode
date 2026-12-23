@@ -404,15 +404,6 @@ class NavigationPanel(
             tooltip.close()
         self._tooltips.clear()
 
-    def _schedule_renderer_refresh(self) -> None:
-        for delay_ms in (300, 700, 1200):
-            self.after(delay_ms, self._refresh_renderer_state)
-
-    def _refresh_renderer_state(self) -> None:
-        refresh = getattr(self._request_handler, "refresh_renderer_state", None)
-        if refresh is not None:
-            refresh()
-
     def _update_simulation_button(self) -> None:
         if hasattr(self, "_cancel_route_button"):
             self._cancel_route_button.configure(
