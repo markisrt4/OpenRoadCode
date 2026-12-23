@@ -22,7 +22,17 @@ def bind_native_map_input(
     refresh: Callable[[], None],
     closed: Callable[[], bool],
 ) -> Callable[[], None]:
-    """! @brief Bind mouse and native touch gestures to a Tk host and return its cleanup callback."""
+    """! @brief Bind mouse and native touch gestures to a Tk host and return its cleanup callback.
+    @param host Tk widget hosting the native drawable.
+    @param handler Semantic map request sink.
+    @param disable_follow Callback disabling vehicle following.
+    @param change_zoom Callback applying relative zoom.
+    @param rotate Callback applying bearing change in degrees.
+    @param change_pitch Callback applying pitch change in degrees.
+    @param refresh Callback refreshing active map overlays.
+    @param closed Callback reporting whether the host is closed.
+    @return Callback stopping native input polling and resetting gestures.
+    """
     # Load only for the in-process renderer; legacy remains independent.
     native = importlib.import_module("earthforge")
     pointer = native.PointerInput()
