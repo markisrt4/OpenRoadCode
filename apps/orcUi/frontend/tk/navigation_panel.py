@@ -160,6 +160,7 @@ class NavigationPanel(
         )
         self._closed = False
         self._places_closed = False
+        self._stop_native_pointer: Callable[[], None] = lambda: None
         self._poi_poll_after_id: str | None = None
         self._poi_card: tk.Toplevel | None = None
         self._poi_search_after_id: str | None = None
@@ -327,6 +328,7 @@ class NavigationPanel(
         if self._places_closed:
             return
         self._places_closed = True
+        self._stop_native_pointer()
         controls = self.__dict__.get("_experience_controls")
         if controls is not None:
             controls.destroy()
