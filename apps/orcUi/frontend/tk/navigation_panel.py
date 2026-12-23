@@ -86,6 +86,7 @@ class NavigationPanel(
         """! @brief Build navigation widgets and connect their request contracts. @param self View.
         @param parent Tk widget that owns the navigation panel.
         @exception TypeError The places handler does not implement the required request contract.
+        @param observe_camera Optional owner-thread camera state callback.
         @param map_request_handler Sink for semantic map camera and gesture requests.
         @param route_request_handler Sink for route start and cancellation requests.
         @param route_simulation_handler Sink for route simulation controls.
