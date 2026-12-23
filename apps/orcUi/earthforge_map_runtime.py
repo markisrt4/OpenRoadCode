@@ -89,7 +89,7 @@ class EarthForgeMapRuntime(MapRuntimeIf):
 
     def set_theme(self, mode: ThemeMode) -> None:
         self._check_owner()
-        _LOG.warning("EarthForge NativeSurface does not support theme changes (%s)", mode)
+        _LOG.debug("EarthForge NativeSurface does not support theme changes (%s)", mode)
 
     def launch(self, parent_window_id: int) -> None:
         self._check_owner()
