@@ -346,7 +346,11 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
             aircraft_handler=aircraft_overlay,
             aircraft_source=aircraft_source,
             online_mode=app.online_mode,
-            map_runtime=navigation_maps,
+            map_runtime=(
+                core.map_runtime
+                if getattr(core.map_runtime, "in_process", False) is True
+                else navigation_maps
+            ),
             map_platform=navigation_maps,
             waze_handler=waze,
             experience_handler=experiences,
