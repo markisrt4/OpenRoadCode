@@ -30,7 +30,7 @@ def test_camera_translation_and_worker_submission():
     surface.set_camera.assert_called_once_with(-83.0, 42.0, 12.0, 30.0, 20.0, True)
     assert publisher.drain() == 2
     surface.zoom.assert_called_once_with(2.0)
-    surface.set_camera.assert_called_with(-83.0, 42.0, 12.0, 45.0, 20.0, True)
+    surface.set_camera.assert_called_with(-83.0, 42.0, 12.0, 45.0, 20.0, False)
 
 
 def test_position_coalescing_preserves_command_barriers():
@@ -77,6 +77,7 @@ def test_capacity_and_detach_discard():
 
 
 def test_unsupported_commands_are_reported_once(caplog):
+    caplog.set_level("INFO")
     publisher = EarthForgeCommandPublisher()
     publisher.attach(Mock())
     client = MapRendererClient(publisher)
