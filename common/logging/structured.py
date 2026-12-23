@@ -144,18 +144,21 @@ class StoreHandler(logging.Handler):
         super().__init__()
         self.store = store
         self.stderr = stderr
+        self.console_threshold = logging.NOTSET
         self.setFormatter(JsonFormatter())
 
     def emit(self, record):
         try:
             item = self.store.append(json.loads(self.format(record)))
-            if item is not None and self.stderr:
+            if item is not None and self.stderr and record.levelno >= self.console_threshold:
                 print(json.dumps(item, ensure_ascii=False, default=str), file=sys.stderr)
         except Exception:
             self.handleError(record)
 
 
-def configure_logging(*, level: str | None = None, stderr: bool = True) -> JsonStore:
+def configure_logging(
+    *, level: str | None = None, stderr: bool = True, store_level: str | None = None
+) -> JsonStore:
     selected = level or os.environ.get("ORC_LOG_LEVEL", "INFO")
     threshold = level_number(selected)
     overrides = []
@@ -171,8 +174,9 @@ def configure_logging(*, level: str | None = None, stderr: bool = True) -> JsonS
         if getattr(handler, "_orc", False):
             root.removeHandler(handler)
             handler.close()
-    root.setLevel(threshold)
+    root.setLevel(min(threshold, level_number(store_level)) if store_level else threshold)
     handler = StoreHandler(store, stderr=stderr)
+    handler.console_threshold = threshold
     handler._orc = True
     root.addHandler(handler)
     for component, previous in _OVERRIDE_LEVELS.items():
