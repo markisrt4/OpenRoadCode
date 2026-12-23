@@ -27,15 +27,26 @@ class CameraSurface(Protocol):
 
     def view(self) -> tuple[float, float, float, float, float]: ...
     def set_camera(
-        self, longitude: float, latitude: float, zoom: float,
-        bearing: float, pitch: float, follow: bool,
+        self,
+        longitude: float,
+        latitude: float,
+        zoom: float,
+        bearing: float,
+        pitch: float,
+        follow: bool,
     ) -> None: ...
     def set_follow(self, enabled: bool) -> None: ...
     def pan(self, right: float, up: float) -> bool: ...
     def zoom(self, delta: float) -> bool: ...
     def set_position(
-        self, longitude: float, latitude: float, heading: float | None,
-        course: float | None, speed: float | None, smooth: bool, now: float,
+        self,
+        longitude: float,
+        latitude: float,
+        heading: float | None,
+        course: float | None,
+        speed: float | None,
+        smooth: bool,
+        now: float,
     ) -> None: ...
 
 
@@ -47,11 +58,18 @@ class EarthForgeCommandPublisher(PublisherIf):
     Only adjacent position updates are coalesced, preserving camera barriers.
     """
 
-    SUPPORTED = frozenset({
-        Command.SET_CAMERA, Command.SET_CENTER, Command.SET_FOLLOW,
-        Command.SET_ZOOM, Command.SET_BEARING, Command.SET_PITCH,
-        Command.PAN_SCREEN, Command.SET_POSITION,
-    })
+    SUPPORTED = frozenset(
+        {
+            Command.SET_CAMERA,
+            Command.SET_CENTER,
+            Command.SET_FOLLOW,
+            Command.SET_ZOOM,
+            Command.SET_BEARING,
+            Command.SET_PITCH,
+            Command.PAN_SCREEN,
+            Command.SET_POSITION,
+        }
+    )
 
     def __init__(self, capacity: int = 1024) -> None:
         if capacity < 1:
@@ -119,7 +137,8 @@ class EarthForgeCommandPublisher(PublisherIf):
                 return
             entry = (command, dict(payload))
             if (
-                command == Command.SET_POSITION and self._pending
+                command == Command.SET_POSITION
+                and self._pending
                 and self._pending[-1][0] == command
             ):
                 self._pending[-1] = entry
@@ -144,13 +163,20 @@ class EarthForgeCommandPublisher(PublisherIf):
         return count
 
     def _apply(
-        self, surface: CameraSurface, command: Command, data: dict[str, Any],
+        self,
+        surface: CameraSurface,
+        command: Command,
+        data: dict[str, Any],
     ) -> None:
         if command == Command.SET_CAMERA:
             self._follow = bool(data.get("follow_position", False))
             surface.set_camera(
-                data["longitude"], data["latitude"], data["zoom"],
-                data["bearing"], data["pitch"], self._follow,
+                data["longitude"],
+                data["latitude"],
+                data["zoom"],
+                data["bearing"],
+                data["pitch"],
+                self._follow,
             )
         elif command == Command.SET_FOLLOW:
             self._follow = bool(data["enabled"])
@@ -160,8 +186,12 @@ class EarthForgeCommandPublisher(PublisherIf):
             surface.pan(data["right_px"], data["up_px"])
         elif command == Command.SET_POSITION:
             surface.set_position(
-                data["longitude"], data["latitude"], data.get("heading"),
-                data.get("course"), data.get("speed_m_s", data.get("speed")), data.get("smooth", False),
+                data["longitude"],
+                data["latitude"],
+                data.get("heading"),
+                data.get("course"),
+                data.get("speed_m_s", data.get("speed")),
+                data.get("smooth", False),
                 time.monotonic(),
             )
         else:

@@ -22,7 +22,10 @@ from ui.navigation import (
 from ui.navigation.host_location_ui_if import HostLocationRequestHandlerIf, HostLocationState
 from ui.navigation.map_platform_if import MapPlatformControlIf
 from ui.navigation.navigation_experience_if import NavigationExperienceRequestHandlerIf
-from ui.navigation.navigation_places_request_handler_if import NavigationPlacesRequestHandlerIf, NavigationCameraState
+from ui.navigation.navigation_places_request_handler_if import (
+    NavigationCameraState,
+    NavigationPlacesRequestHandlerIf,
+)
 from ui.navigation.waze_request_handler_if import WazeRequestHandlerIf
 from ui.radio.radio_visualization_config import RadioVisualizationSettingsIf
 from ui.radio.receiver_settings_if import ReceiverSettingsIf

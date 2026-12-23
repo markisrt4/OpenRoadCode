@@ -20,8 +20,8 @@ from frontends.tk.tk_screen_host_if import TkScreenHostIf
 from ui.automotive.automotive_telemetry_profile import AutomotiveTelemetryProfile
 from ui.calendar.calendar_presentation_if import AppointmentMonitorIf
 from ui.navigation import MapRequestHandlerIf
-from ui.navigation.navigation_places_request_handler_if import NavigationCameraState
 from ui.navigation.map_runtime_if import MapRuntimeIf
+from ui.navigation.navigation_places_request_handler_if import NavigationCameraState
 from ui.navigation.road_speed_limit_ui_if import RoadSpeedLimitState
 from ui.screen_ui_if import ScreenId
 from ui.theme import ThemeBundle
@@ -319,7 +319,10 @@ class HomeScreen(TkScreen):
 
         self._host.screen_parent.update_idletasks()
         self._start_map_renderer()
-        if self._refresh_radar is not None and getattr(self._map_runtime, "in_process", False) is not True:
+        if (
+            self._refresh_radar is not None
+            and getattr(self._map_runtime, "in_process", False) is not True
+        ):
             for delay_ms in (300, 700, 1200, 2500, 5000, 10000):
                 self._host.schedule_ui_callback(delay_ms, self._refresh_map_radar)
 

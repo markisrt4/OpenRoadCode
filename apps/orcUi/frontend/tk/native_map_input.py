@@ -1,16 +1,20 @@
 # SPDX-License-Identifier: MIT
 """Shared Tk native map input lifecycle and gesture dispatch."""
+
 import importlib
 import logging
 import math
 import time
 import tkinter as tk
 from collections.abc import Callable
+
 from ui.navigation import MapRequestHandlerIf
 
 
 def bind_native_map_input(
-    host: tk.Misc, handler: MapRequestHandlerIf, *,
+    host: tk.Misc,
+    handler: MapRequestHandlerIf,
+    *,
     disable_follow: Callable[[], None],
     change_zoom: Callable[[float], None],
     rotate: Callable[[float], None],
@@ -68,11 +72,15 @@ def bind_native_map_input(
         return "break"
 
     for sequence, callback in (
-        ("<ButtonPress-1>", press), ("<B1-Motion>", move),
-        ("<ButtonRelease-1>", release), ("<MouseWheel>", wheel),
-        ("<Button-4>", wheel), ("<Button-5>", wheel),
+        ("<ButtonPress-1>", press),
+        ("<B1-Motion>", move),
+        ("<ButtonRelease-1>", release),
+        ("<MouseWheel>", wheel),
+        ("<Button-4>", wheel),
+        ("<Button-5>", wheel),
     ):
         host.bind(sequence, callback)
+
     def stop() -> None:
         nonlocal source, pending, stopped
         stopped = True

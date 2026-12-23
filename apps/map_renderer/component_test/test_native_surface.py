@@ -31,6 +31,7 @@ class NativeSurfaceTests(unittest.TestCase):
     def setUpClass(cls):
         try:
             import tkinter as tk
+
             import _earthforge_surface as native
         except ImportError as error:
             raise unittest.SkipTest(str(error)) from error
@@ -157,8 +158,9 @@ class NativeSurfaceTests(unittest.TestCase):
                     self.window.geometry(f"{width}x{height}")
                     self.window.update()
                     self.assertEqual(self.window.winfo_id(), self.drawable)
-                    self.assertEqual((self.window.winfo_width(), self.window.winfo_height()),
-                                     (width, height))
+                    self.assertEqual(
+                        (self.window.winfo_width(), self.window.winfo_height()), (width, height)
+                    )
                     before = surface.presentation_statistics.presented_frames
                     # EGL may expose the new extent only after a swap.
                     for zoom in (12, 13):
@@ -167,7 +169,7 @@ class NativeSurfaceTests(unittest.TestCase):
                     self.assertGreater(surface.presentation_statistics.presented_frames, before)
                     center = surface.ground(width / 2, height / 2)
                     self.assertIsNotNone(center)
-                    for actual, expected in zip(center, surface.view()[:2]):
+                    for actual, expected in zip(center, surface.view()[:2], strict=True):
                         self.assertAlmostEqual(actual, expected, delta=0.001)
 
 

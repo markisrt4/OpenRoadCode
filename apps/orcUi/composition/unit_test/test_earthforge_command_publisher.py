@@ -19,8 +19,9 @@ def test_camera_translation_and_worker_submission():
     publisher.attach(surface)
     client = MapRendererClient(publisher)
     with ThreadPoolExecutor(max_workers=1) as worker:
-        worker.submit(client.set_camera, 42.0, -83.0, 12.0, 30.0, 20.0,
-                      follow_position=True).result()
+        worker.submit(
+            client.set_camera, 42.0, -83.0, 12.0, 30.0, 20.0, follow_position=True
+        ).result()
         with pytest.raises(RuntimeError, match="owner thread"):
             worker.submit(publisher.drain).result()
     surface.set_camera.assert_not_called()
@@ -45,7 +46,10 @@ def test_position_coalescing_preserves_command_barriers():
     client.set_position(44.0, -85.0, heading_deg=90.0, smooth=True)
     assert publisher.drain() == 4
     assert [call[0] for call in surface.method_calls] == [
-        "set_position", "set_follow", "pan", "set_position",
+        "set_position",
+        "set_follow",
+        "pan",
+        "set_position",
     ]
     first, last = surface.set_position.call_args_list
     assert first.args[:6] == (-84.0, 43.0, None, None, None, False)

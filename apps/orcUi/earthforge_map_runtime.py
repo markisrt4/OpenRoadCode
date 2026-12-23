@@ -15,9 +15,9 @@ from typing import Protocol
 
 from apps.orcUi.earthforge_command_publisher import CameraSurface, EarthForgeCommandPublisher
 from ui.navigation.map_runtime_if import MapRuntimeIf, MapRuntimeState
-from ui.theme import ThemeMode
 from ui.navigation.map_ui_if import GeoPoint
 from ui.navigation.navigation_places_request_handler_if import NavigationCameraState
+from ui.theme import ThemeMode
 
 _LOG = logging.getLogger(__name__)
 _PERIOD = 1 / 60
@@ -76,7 +76,9 @@ class EarthForgeMapRuntime(MapRuntimeIf):
         lon, lat, zoom, bearing, pitch = self._surface.view()
         return NavigationCameraState(
             GeoPoint(latitude_rad=math.radians(lat), longitude_rad=math.radians(lon)),
-            zoom, math.radians(bearing), math.radians(pitch),
+            zoom,
+            math.radians(bearing),
+            math.radians(pitch),
         )
 
     def observe_follow(self) -> bool:
@@ -179,9 +181,11 @@ class EarthForgeMapRuntime(MapRuntimeIf):
         if pending is not None:
             attempt(lambda: self._cancel(pending))
         if attached and surface is not None and failure is None:
+
             def retain_camera() -> None:
                 self._publisher.drain(limit=1024)
                 self._retained_camera = (surface.view(), self._publisher.follow_enabled)
+
             attempt(retain_camera)
         if attached:
             attempt(self._publisher.detach)

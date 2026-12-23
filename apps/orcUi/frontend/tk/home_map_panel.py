@@ -5,20 +5,19 @@
 
 from __future__ import annotations
 
-import os
 import math
+import os
 import tkinter as tk
 from collections.abc import Callable
 
 from apps.orcUi.theme_runtime import theme_bundle as packaged_theme_bundle
 from ui.navigation import MapRequestHandlerIf
+from ui.navigation.navigation_places_request_handler_if import NavigationCameraState
 from ui.theme import ThemeBundle, ThemeMode
 from ui.ui_widget import UiWidget
 
-from ui.navigation.navigation_places_request_handler_if import NavigationCameraState
-from .native_map_input import bind_native_map_input
-
 from .map_disabled_placeholder import MapDisabledPlaceholder
+from .native_map_input import bind_native_map_input
 
 
 class HomeMapPanel(tk.Frame, UiWidget):
@@ -80,13 +79,19 @@ class HomeMapPanel(tk.Frame, UiWidget):
         def pitch(degrees: float) -> None:
             camera = observe()
             if camera is not None:
-                handler.request_pitch(max(0, min(math.pi / 3, camera.pitch_rad + math.radians(degrees))))
+                handler.request_pitch(
+                    max(0, min(math.pi / 3, camera.pitch_rad + math.radians(degrees)))
+                )
 
         self.stop_input = bind_native_map_input(
-            self._map_host, handler,
+            self._map_host,
+            handler,
             disable_follow=lambda: handler.request_follow(False),
-            change_zoom=zoom, rotate=rotate, change_pitch=pitch,
-            refresh=lambda: None, closed=lambda: False,
+            change_zoom=zoom,
+            rotate=rotate,
+            change_pitch=pitch,
+            refresh=lambda: None,
+            closed=lambda: False,
         )
 
     @property

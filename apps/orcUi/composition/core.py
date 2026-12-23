@@ -14,11 +14,10 @@ from apps.orcUi.composition.window_title import application_name
 from apps.orcUi.core_runtime import MapRuntime, StateIngressRuntime
 from apps.orcUi.earthforge_command_publisher import EarthForgeCommandPublisher
 from apps.orcUi.earthforge_map_runtime import EarthForgeMapRuntime
-from common.navigation_data import navigation_data_root
-from ui.navigation.map_runtime_if import MapRuntimeIf
 from apps.orcUi.frontend.tk.orc_ui_app import OrcUiApp
 from apps.orcUi.frontend.tk.presentation_state import OrcUiPresentationState
 from apps.orcUi.vehicle_configuration_state import VehicleConfigurationState
+from common.navigation_data import navigation_data_root
 from common.resource_cleanup import ResourceCleanup, close_resources
 from common.xdg_paths import openroadcode_state_dir
 from config.runtime_config import RuntimeConfigParser
@@ -39,10 +38,11 @@ from hardware_io.buttons.push_button_if import PushButtonIf
 from messaging.contracts.automotive import AutomotiveTelemetryProfileRequestPublisher
 from messaging.zeromq import ZeroMqPublisher, ZeroMqSubscriber
 from messaging.zeromq.endpoints import LOCAL_PUBLISHER_ENDPOINT, LOCAL_SUBSCRIBER_ENDPOINT
+from protocols.map_renderer.map_renderer_client import MapRendererClient
 from services.automotive.automotive_service_cli import DEFAULT_RUNTIME_CONFIG
 from services.navigation.navigation_command_client import NavigationCommandClient
-from protocols.map_renderer.map_renderer_client import MapRendererClient
 from services.trip import TripRuntime
+from ui.navigation.map_runtime_if import MapRuntimeIf
 from ui.theme import ThemeMode
 
 from .power_button import create_power_button
@@ -128,7 +128,11 @@ def create_core_composition() -> CoreComposition:
             map_runtime = MapRuntime()
             cleanup.callback(map_runtime.stop)
         map_camera = MapCameraRuntime(
-            **({"renderer_client": MapRendererClient(publisher=publisher)} if publisher is not None else {}),
+            **(
+                {"renderer_client": MapRendererClient(publisher=publisher)}
+                if publisher is not None
+                else {}
+            ),
             zoom_level=16.5,
             pitch_rad=math.radians(45.0),
             follow_enabled=True,
@@ -174,6 +178,7 @@ def create_core_composition() -> CoreComposition:
                 math.degrees(position.latitude_rad) if position is not None else 0.0,
                 16.5,
             )
+
             def schedule(delay: int, callback: Callable[[], None]) -> str:
                 token = app.schedule_ui_callback(delay, callback)
                 if not isinstance(token, str):

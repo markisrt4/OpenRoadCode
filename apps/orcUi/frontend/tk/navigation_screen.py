@@ -245,7 +245,8 @@ class NavigationScreen(TkScreen, RadarControlsIf):
                 tooltip_factory=self._tooltip_factory,
                 map_platform=self._map_platform,
                 observe_camera=getattr(self._map_runtime, "observe_camera", None)
-                if getattr(self._map_runtime, "in_process", False) is True else None,
+                if getattr(self._map_runtime, "in_process", False) is True
+                else None,
                 waze_handler=self._waze_handler,
                 experience_handler=self._experience_handler,
                 route_request_handler=self._route_request_handler,

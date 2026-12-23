@@ -11,7 +11,6 @@ from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControls
 from ui.navigation.map_platform_if import ExplorationCameraAction, MapPlatform
 from ui.navigation.navigation_places_request_handler_if import NavigationCameraState
 
-
 from .native_map_input import bind_native_map_input
 
 
@@ -24,9 +23,12 @@ class NavigationCameraControls:
             self._request_handler.request_follow(False)
 
         self._stop_native_pointer = bind_native_map_input(
-            self._map_host, self._request_handler,
-            disable_follow=manual, change_zoom=self._change_zoom,
-            rotate=self._rotate_native, change_pitch=self._change_pitch,
+            self._map_host,
+            self._request_handler,
+            disable_follow=manual,
+            change_zoom=self._change_zoom,
+            rotate=self._rotate_native,
+            change_pitch=self._change_pitch,
             refresh=self._schedule_active_poi_refresh,
             closed=lambda: self._places_closed,
         )

@@ -57,9 +57,14 @@ def host(monkeypatch):
 
     events.replay.side_effect = replay
     runtime = EarthForgeMapRuntime(
-        publisher, map_pack="pack", initial_view=(-83, 42, 12),
-        replay=events.replay, after=scheduler.after, after_cancel=events.cancel,
-        surface_factory=events.create, drain_deferred=events.drain,
+        publisher,
+        map_pack="pack",
+        initial_view=(-83, 42, 12),
+        replay=events.replay,
+        after=scheduler.after,
+        after_cancel=events.cancel,
+        surface_factory=events.create,
+        drain_deferred=events.drain,
     )
     return runtime, scheduler, events, client
 
@@ -74,7 +79,8 @@ def test_replay_commands_cadence_and_shutdown(host, monkeypatch):
     runtime.launch(10)
     assert runtime.state == MapRuntimeState(running=True)
     assert events.mock_calls == [
-        call.create(10, "pack", -83, 42, 12), call.replay(),
+        call.create(10, "pack", -83, 42, 12),
+        call.replay(),
         call.surface.set_camera(-83, 42, 12, 30, 20, True),
         call.surface.set_position(-83, 42, None, None, None, False, ANY),
         call.surface.render(1),
@@ -86,7 +92,11 @@ def test_replay_commands_cadence_and_shutdown(host, monkeypatch):
     runtime.stop()
     runtime.stop()
     assert events.mock_calls[-5:] == [
-        call.cancel("2"), call.surface.view(), call.detach(), call.surface.close(), call.drain(),
+        call.cancel("2"),
+        call.surface.view(),
+        call.detach(),
+        call.surface.close(),
+        call.drain(),
     ]
     assert not scheduler.pending
     assert runtime.state == MapRuntimeState()
@@ -100,7 +110,12 @@ def test_drawable_replacement_and_stale_callbacks(host):
     events.create.return_value = events.second
     runtime.launch(11)
     assert events.mock_calls[5:12] == [
-        call.cancel("1"), call.surface.set_follow(False), call.surface.view(), call.detach(), call.surface.close(), call.drain(),
+        call.cancel("1"),
+        call.surface.set_follow(False),
+        call.surface.view(),
+        call.detach(),
+        call.surface.close(),
+        call.drain(),
         call.create(11, "pack", -83, 42, 12),
     ]
     events.second.set_follow.assert_not_called()
