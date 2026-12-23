@@ -28,7 +28,8 @@ class NavigationCameraControls:
     def _sync_renderer_camera(self) -> None:
         if self._terrain_camera(None):
             return
-        camera = self._places_handler.poll_camera_state()
+        observe = self.__dict__.get("_observe_camera")
+        camera = observe() if observe is not None else self._places_handler.poll_camera_state()
         if not isinstance(camera, NavigationCameraState):
             return
         self._zoom_level = camera.zoom
