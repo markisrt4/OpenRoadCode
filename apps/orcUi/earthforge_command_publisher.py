@@ -144,11 +144,12 @@ class EarthForgeCommandPublisher(PublisherIf):
             self._follow = bool(data["enabled"])
             surface.set_follow(self._follow)
         elif command == Command.PAN_SCREEN:
+            self._follow = False
             surface.pan(data["right_px"], data["up_px"])
         elif command == Command.SET_POSITION:
             surface.set_position(
                 data["longitude"], data["latitude"], data.get("heading"),
-                data.get("course"), data.get("speed"), data.get("smooth", False),
+                data.get("course"), data.get("speed_m_s", data.get("speed")), data.get("smooth", False),
                 time.monotonic(),
             )
         else:
