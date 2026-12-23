@@ -113,7 +113,7 @@ class EarthForgeCommandPublisher(PublisherIf):
             if command not in self.SUPPORTED:
                 if command not in self._reported:
                     self._reported.add(command)
-                    LOGGER.info("EarthForge command not supported: %s", command)
+                    LOGGER.debug("EarthForge command not supported: %s", command)
                 return
             if self._surface is None:
                 return
