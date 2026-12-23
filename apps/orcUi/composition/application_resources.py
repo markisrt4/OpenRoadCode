@@ -364,6 +364,7 @@ def create_aircraft_overlay(
 
     return aircraft_overlay, open_aircraft_map
 
+
 def _configure_optional_vision(
     app: OrcUiApp, cleanup: ResourceCleanup, progress: StartupProgress | None
 ) -> VisionComposition | None:
@@ -377,4 +378,3 @@ def _configure_optional_vision(
         cleanup.callback(vision.close)
         _report(progress, "vision", "Vision subsystem loaded")
     return vision
-
