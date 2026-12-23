@@ -337,6 +337,7 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         """
         if self._map_platform is not None and self._panel is not None:
             self._last_platform = self._map_platform.state.requested
+        stop_map = self._panel is not None or self.__dict__.get("_map_started", False)
         self._map_started = False
         self._pending_platform = None
         self._platform_generation = self.__dict__.get("_platform_generation", 0) + 1
@@ -350,7 +351,8 @@ class NavigationScreen(TkScreen, RadarControlsIf):
         if self.__dict__.get("_route_weather") is not None:
             self._route_weather.hide()
         self._close_places_session()
-        self._map_runtime.stop()
+        if stop_map:
+            self._map_runtime.stop()
         self._detach_aircraft_rail()
         self._panel = None
         drawer_controller = self.__dict__.get("_drawer_controller")
@@ -369,7 +371,9 @@ class NavigationScreen(TkScreen, RadarControlsIf):
             self._panel._sync_renderer_camera()
             self._panel.close_places()
             self._panel.close_tooltips()
-        self._map_runtime.stop()
+        if self._panel is not None or self.__dict__.get("_map_started", False):
+            self._map_runtime.stop()
+        self._map_started = False
         self._close_places_session()
         self._detach_aircraft_rail()
         self._panel = None
