@@ -4,8 +4,6 @@
 
 from __future__ import annotations
 
-import os
-
 from adapters.radio.json_radio_visualization_settings import JsonRadioVisualizationSettings
 from adapters.radio.sdrforge_rf_hardware_config import SdrForgeRfHardwareConfig
 from apps.launchers.host_location_permission import HostLocationPermission
@@ -19,6 +17,7 @@ from apps.orcUi.composition.android_app_view import AndroidAppView
 from apps.orcUi.composition.application_resources import (
     OrcUiComposition,
     StartupProgress,
+    _configure_optional_vision,
     _report,
     bind_screen_telemetry,
     bind_settings_navigation,
@@ -105,15 +104,7 @@ def create_orc_ui_composition(*, progress: StartupProgress | None = None) -> Orc
         _report(progress, "games", "Games subsystem loaded")
         close_lighting = configure_lighting(app)
         cleanup.callback(close_lighting)
-        vision = None
-        if os.environ.get("ORC_NO_CAMERA") == "1":
-            _report(progress, "vision", "Vision subsystem intentionally disabled")
-        else:
-            from apps.orcUi.composition.vision import configure_vision
-
-            vision = configure_vision(app)
-            cleanup.callback(vision.close)
-            _report(progress, "vision", "Vision subsystem loaded")
+        vision = _configure_optional_vision(app, cleanup, progress)
         media = configure_media(app, runtime)
         cleanup.callback(media.close)
         radio.bind_song_launch(media.song_launch_controller.launch_song)
