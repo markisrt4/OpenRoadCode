@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Owner-thread MapLibre presentation into an application-owned X11 drawable."""
+"""! @brief Owner-thread MapLibre presentation into an application-owned X11 drawable."""
 
 from __future__ import annotations
 
@@ -24,12 +24,18 @@ _PERIOD = 1 / 60
 
 
 class _Surface(CameraSurface, Protocol):
-    def render(self, now: float) -> bool: ...
-    def close(self) -> None: ...
+    """! @brief Native camera surface with presentation and cleanup operations."""
+
+    def render(self, now: float) -> bool:
+        """! @brief Present a frame at the supplied monotonic time."""
+        ...
+    def close(self) -> None:
+        """! @brief Release native surface resources."""
+        ...
 
 
 class EarthForgeMapRuntime(MapRuntimeIf):
-    """Construct with the publisher on the Tk thread. Stop before destroying the host."""
+    """! @brief Construct with the publisher on the Tk thread. Stop before destroying the host."""
 
     def __init__(
         self,
@@ -43,7 +49,17 @@ class EarthForgeMapRuntime(MapRuntimeIf):
         surface_factory: Callable[[int, str, float, float, float], _Surface] | None = None,
         drain_deferred: Callable[[], int] | None = None,
     ) -> None:
-        """Supply longitude, latitude and zoom for bootstrap, then replay retained state."""
+        """! @brief Initialize owner-thread rendering and retained camera replay.
+        @param self Runtime instance.
+        @param publisher Owner-thread command ingress.
+        @param map_pack Native map pack path.
+        @param initial_view Bootstrap longitude, latitude and zoom.
+        @param replay Callback restoring controller commands.
+        @param after Schedule a frame callback in milliseconds.
+        @param after_cancel Cancel a scheduled callback by token.
+        @param surface_factory Optional native surface constructor.
+        @param drain_deferred Optional deferred resource cleanup callback.
+        """
         self._owner = get_ident()
         self._publisher = publisher
         self._pack = map_pack
@@ -66,9 +82,11 @@ class EarthForgeMapRuntime(MapRuntimeIf):
 
     @property
     def state(self) -> MapRuntimeState:
+        """! @brief Return the current runtime status."""
         return self._state
 
     def observe_camera(self) -> NavigationCameraState | None:
+        """! @brief Drain commands and return the current camera in navigation units, if attached."""
         self._check_owner()
         if self._surface is None:
             return None
@@ -82,6 +100,7 @@ class EarthForgeMapRuntime(MapRuntimeIf):
         )
 
     def observe_follow(self) -> bool:
+        """! @brief Return the current owner-thread follow state."""
         self._check_owner()
         return self._publisher.follow_enabled
 
@@ -90,10 +109,12 @@ class EarthForgeMapRuntime(MapRuntimeIf):
             raise RuntimeError("EarthForge map runtime requires the owner thread")
 
     def set_theme(self, mode: ThemeMode) -> None:
+        """! @brief Report unsupported native theme changes at debug level."""
         self._check_owner()
         _LOG.debug("EarthForge NativeSurface does not support theme changes (%s)", mode)
 
     def launch(self, parent_window_id: int) -> None:
+        """! @brief Attach and render into the requested drawable on the owner thread."""
         self._check_owner()
         if os.getenv("ORC_NO_NATIVE_MAP") == "1" or os.getenv("ORC_NO_OPENGL") == "1":
             self.stop()
@@ -157,6 +178,7 @@ class EarthForgeMapRuntime(MapRuntimeIf):
                 self._release(error)
 
     def stop(self) -> None:
+        """! @brief Release the active drawable and invalidate scheduled frames."""
         self._check_owner()
         if self._drawable is not None:
             self._release()
