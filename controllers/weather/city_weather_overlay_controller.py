@@ -129,6 +129,7 @@ class CityWeatherOverlayController:
                 True,
                 "overlay.screen_visibility_changed",
                 "City weather screen visibility changed",
+                level=logging.DEBUG,
                 visible=True,
             )
         self._visible = True
@@ -152,6 +153,7 @@ class CityWeatherOverlayController:
                 False,
                 "overlay.screen_visibility_changed",
                 "City weather screen visibility changed",
+                level=logging.DEBUG,
                 visible=False,
             )
 
