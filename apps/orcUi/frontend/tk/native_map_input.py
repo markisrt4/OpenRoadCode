@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Shared Tk native map input lifecycle and gesture dispatch."""
+"""! @brief Shared Tk native map input lifecycle and gesture dispatch."""
 
 import importlib
 import logging
@@ -22,6 +22,7 @@ def bind_native_map_input(
     refresh: Callable[[], None],
     closed: Callable[[], bool],
 ) -> Callable[[], None]:
+    """! @brief Bind mouse and native touch gestures to a Tk host and return its cleanup callback."""
     # Load only for the in-process renderer; legacy remains independent.
     native = importlib.import_module("earthforge")
     pointer = native.PointerInput()
