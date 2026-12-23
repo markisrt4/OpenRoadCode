@@ -58,6 +58,8 @@ class EarthForgeMapRuntime(MapRuntimeIf):
         self._generation = 0
         self._deadline = 0.0
 
+    in_process = True
+
     @property
     def state(self) -> MapRuntimeState:
         return self._state
