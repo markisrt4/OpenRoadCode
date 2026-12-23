@@ -28,6 +28,7 @@ def logged_action(
     action: str,
     *,
     context: Callable[..., Mapping[str, object]] | None = None,
+    success_level: int = success_level,
 ) -> Callable[[Callable[_P, _Result]], Callable[_P, _Result]]:
     """Log a local operation without serializing its arguments or return value."""
     logger = logging.getLogger(component)
@@ -39,7 +40,7 @@ def logged_action(
             with operation(current_operation()):
                 event(
                     logger,
-                    logging.INFO,
+                    success_level,
                     f"{prefix}.requested",
                     "Lifecycle action requested",
                     action=action,
@@ -62,7 +63,7 @@ def logged_action(
                     fields = dict(fields, result=result)
                 event(
                     logger,
-                    logging.INFO,
+                    success_level,
                     f"{prefix}.completed",
                     "Lifecycle action completed",
                     action=action,
