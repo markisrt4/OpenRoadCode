@@ -12,9 +12,12 @@ from dataclasses import dataclass, field
 
 from apps.orcUi.composition.window_title import application_name
 from apps.orcUi.core_runtime import MapRuntime, StateIngressRuntime
+from apps.orcUi.earthforge_command_publisher import EarthForgeCommandPublisher
+from apps.orcUi.earthforge_map_runtime import EarthForgeMapRuntime
 from apps.orcUi.frontend.tk.orc_ui_app import OrcUiApp
 from apps.orcUi.frontend.tk.presentation_state import OrcUiPresentationState
 from apps.orcUi.vehicle_configuration_state import VehicleConfigurationState
+from common.navigation_data import navigation_data_root
 from common.resource_cleanup import ResourceCleanup, close_resources
 from common.xdg_paths import openroadcode_state_dir
 from config.runtime_config import RuntimeConfigParser
@@ -35,9 +38,11 @@ from hardware_io.buttons.push_button_if import PushButtonIf
 from messaging.contracts.automotive import AutomotiveTelemetryProfileRequestPublisher
 from messaging.zeromq import ZeroMqPublisher, ZeroMqSubscriber
 from messaging.zeromq.endpoints import LOCAL_PUBLISHER_ENDPOINT, LOCAL_SUBSCRIBER_ENDPOINT
+from protocols.map_renderer.map_renderer_client import MapRendererClient
 from services.automotive.automotive_service_cli import DEFAULT_RUNTIME_CONFIG
 from services.navigation.navigation_command_client import NavigationCommandClient
 from services.trip import TripRuntime
+from ui.navigation.map_runtime_if import MapRuntimeIf
 from ui.theme import ThemeMode
 
 from .power_button import create_power_button
@@ -51,7 +56,7 @@ class CoreComposition:
     app: OrcUiApp
     presentation: OrcUiPresentationState
     vehicle_configuration: VehicleConfigurationState
-    map_runtime: MapRuntime
+    map_runtime: MapRuntimeIf
     map_camera: MapCameraRuntime
     route_request_handler: NavigationRouteRequestHandler
     telemetry_profile_request: Callable[[AutomotiveTelemetryProfile], None]
@@ -65,6 +70,7 @@ class CoreComposition:
     power_button: PushButtonIf | None = None
     rotary_input: RotaryInput | None = None
 
+    earthforge_publisher: EarthForgeCommandPublisher | None = None
     _closed: bool = field(default=False, init=False)
 
     def start(self) -> None:
@@ -93,6 +99,7 @@ class CoreComposition:
         close_resources(
             *([self.rotary_input.close] if self.rotary_input is not None else []),
             *([self.power_button.stop] if self.power_button is not None else []),
+            self.map_runtime.stop,
             self.app.shutdown,
             *([self.connectivity.close] if self.connectivity is not None else []),
             self.trip_runtime.close,
@@ -101,7 +108,7 @@ class CoreComposition:
             self.telemetry_profile_publisher.close,
             self.route_request_handler.close,
             self.map_camera.close,
-            self.map_runtime.stop,
+            *([self.earthforge_publisher.close] if self.earthforge_publisher is not None else []),
         )
 
 
@@ -110,9 +117,22 @@ def create_core_composition() -> CoreComposition:
     @return Core shell and its shared map and state-ingress runtime.
     """
     with ResourceCleanup() as cleanup:
-        map_runtime = MapRuntime()
-        cleanup.callback(map_runtime.stop)
+        backend = os.environ.get("ORC_MAP_BACKEND", "legacy")
+        if backend not in {"legacy", "earthforge"}:
+            raise ValueError(f"Unsupported ORC_MAP_BACKEND: {backend}")
+        publisher = EarthForgeCommandPublisher() if backend == "earthforge" else None
+        if publisher is not None:
+            cleanup.callback(publisher.close)
+        map_runtime: MapRuntimeIf
+        if publisher is None:
+            map_runtime = MapRuntime()
+            cleanup.callback(map_runtime.stop)
         map_camera = MapCameraRuntime(
+            **(
+                {"renderer_client": MapRendererClient(publisher=publisher)}
+                if publisher is not None
+                else {}
+            ),
             zoom_level=16.5,
             pitch_rad=math.radians(45.0),
             follow_enabled=True,
@@ -145,13 +165,36 @@ def create_core_composition() -> CoreComposition:
             source="orc-ui",
         )
         telemetry_profile_request = telemetry_profile_requests.publish
-        map_runtime.set_theme(ThemeMode.DARK)
         app = OrcUiApp(
             lifecycle_handler=lifecycle,
             online_mode=OnlineModeController(),
             application_name=application_name(),
         )
         cleanup.callback(app.shutdown)
+        if publisher is not None:
+            position = map_camera.current_position
+            initial_view = (
+                math.degrees(position.longitude_rad) if position is not None else 0.0,
+                math.degrees(position.latitude_rad) if position is not None else 0.0,
+                16.5,
+            )
+
+            def schedule(delay: int, callback: Callable[[], None]) -> str:
+                token = app.schedule_ui_callback(delay, callback)
+                if not isinstance(token, str):
+                    raise RuntimeError("ORC UI scheduler unavailable")
+                return token
+
+            map_runtime = EarthForgeMapRuntime(
+                publisher,
+                map_pack=str(navigation_data_root()),
+                initial_view=initial_view,
+                replay=map_camera.request_replay_map_presentation,
+                after=schedule,
+                after_cancel=app.cancel_ui_callback,
+            )
+            cleanup.callback(map_runtime.stop)
+        map_runtime.set_theme(ThemeMode.DARK)
         power_button = create_power_button(
             os.environ.get("ORC_POWER_BUTTON_PIN"),
             app.dispatch_ui,
@@ -211,6 +254,7 @@ def create_core_composition() -> CoreComposition:
             presentation=presentation,
             vehicle_configuration=vehicle_configuration,
             map_runtime=map_runtime,
+            earthforge_publisher=publisher,
             map_camera=map_camera,
             route_request_handler=route_request_handler,
             telemetry_profile_request=telemetry_profile_request,

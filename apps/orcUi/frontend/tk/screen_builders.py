@@ -22,7 +22,10 @@ from ui.navigation import (
 from ui.navigation.host_location_ui_if import HostLocationRequestHandlerIf, HostLocationState
 from ui.navigation.map_platform_if import MapPlatformControlIf
 from ui.navigation.navigation_experience_if import NavigationExperienceRequestHandlerIf
-from ui.navigation.navigation_places_request_handler_if import NavigationPlacesRequestHandlerIf
+from ui.navigation.navigation_places_request_handler_if import (
+    NavigationCameraState,
+    NavigationPlacesRequestHandlerIf,
+)
 from ui.navigation.waze_request_handler_if import WazeRequestHandlerIf
 from ui.radio.radio_visualization_config import RadioVisualizationSettingsIf
 from ui.radio.receiver_settings_if import ReceiverSettingsIf
@@ -52,6 +55,7 @@ def build_navigation_screen(
     online_mode: OnlineModeIf | None = None,
     tooltip_factory: TooltipFactoryIf | None = None,
     map_platform: MapPlatformControlIf | None = None,
+    observe_camera: Callable[[], NavigationCameraState | None] | None = None,
     waze_handler: WazeRequestHandlerIf | None = None,
     experience_handler: NavigationExperienceRequestHandlerIf | None = None,
     radar_enabled: bool = False,
@@ -69,6 +73,7 @@ def build_navigation_screen(
 ) -> NavigationPanel:
     """! @brief Build the navigation panel from its injected map and feature contracts.
     @param parent Tk widget that owns the new child.
+    @param observe_camera Optional owner-thread camera state callback.
     @param map_request_handler Sink for semantic map camera and gesture requests.
     @param places_handler Sink that executes semantic place requests.
     @param drawer_handler Sink for map controls drawer requests.
@@ -108,6 +113,7 @@ def build_navigation_screen(
         online_mode=online_mode,
         tooltip_factory=tooltip_factory,
         map_platform=map_platform,
+        observe_camera=observe_camera,
         waze_handler=waze_handler,
         experience_handler=experience_handler,
         radar_enabled=radar_enabled,

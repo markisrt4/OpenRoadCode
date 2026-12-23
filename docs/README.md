@@ -50,6 +50,7 @@ Generated from the canonical documentation files. Every component README and sta
 - [Runtime (`apps/carUi/runtime`)](../apps/carUi/runtime/README.md)
 - [Automotive (`apps/demos/automotive`)](../apps/demos/automotive/README.md)
 - [Launchers (`apps/launchers`)](../apps/launchers/README.md)
+- [Earthforge Consumer (`apps/map_renderer/earthforge_consumer`)](../apps/map_renderer/earthforge_consumer/README.md)
 - [Map Renderer (`apps/map_renderer`)](../apps/map_renderer/README.md)
 - [Architecture (`apps/orcUi`)](../apps/orcUi/ARCHITECTURE.md)
 - [Weatherdash (`apps/weatherDash`)](../apps/weatherDash/README.md)

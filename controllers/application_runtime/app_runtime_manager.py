@@ -115,7 +115,7 @@ class AppRuntimeManager:
             with operation(current_operation()) as operation_id:
                 event(
                     LOGGER,
-                    logging.INFO,
+                    logging.DEBUG,
                     "preload.requested",
                     "Background application startup requested",
                 )
@@ -212,7 +212,7 @@ class AppRuntimeManager:
             with self._lock:
                 self._visible.discard(key)
 
-    @logged_action("runtime.apps", "app.action", "stop_all")
+    @logged_action("runtime.apps", "app.action", "stop_all", success_level=logging.DEBUG)
     def stop_all(self, set_status: StatusCallback = None) -> None:
         with self._lock:
             apps = tuple(self._apps.items())
@@ -336,7 +336,7 @@ class AppRuntimeManager:
                     set_status(f"Unable to start {managed.config.key}: {exc}")
         event(
             LOGGER,
-            logging.WARNING if failed_count else logging.INFO,
+            logging.WARNING if failed_count else logging.DEBUG,
             "preload.finished",
             "Background application startup pass finished",
             completed_count=completed_count,

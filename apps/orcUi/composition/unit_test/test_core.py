@@ -64,6 +64,7 @@ class CoreCompositionTest(unittest.TestCase):
         map_camera.close.assert_called_once_with()
         map_runtime.stop.assert_called_once_with()
 
+    @patch.dict("os.environ", {"ORC_MAP_BACKEND": "legacy"})
     @patch("apps.orcUi.composition.core.ZeroMqSubscriber")
     @patch("apps.orcUi.composition.core.ZeroMqPublisher")
     @patch("apps.orcUi.composition.core.TripRuntime")

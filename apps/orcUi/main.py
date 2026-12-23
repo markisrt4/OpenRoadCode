@@ -109,7 +109,7 @@ def main(
         raise SystemExit(check_ecu_gl())
     if args.log_level:
         os.environ["ORC_LOG_LEVEL"] = args.log_level
-    store = configure_logging(level=args.log_level, stderr=False)
+    store = configure_logging(level=args.log_level, stderr=False, store_level="DEBUG")
     logger = logging.getLogger("orc.lifecycle")
     report_startup = StartupReporter(
         logger,
@@ -128,8 +128,10 @@ def main(
                 "path": store.path,
                 "stop": stop,
                 "component": args.log_component,
-                "level": args.log_level or "INFO",
+                "level": args.log_level or os.environ.get("ORC_LOG_LEVEL", "INFO"),
+                "compact": (args.log_level or os.environ.get("ORC_LOG_LEVEL", "INFO")) != "DEBUG",
                 "start_offset": start_offset,
+                "exclude_events": ("app.startup.progress",),
             },
             daemon=True,
         )

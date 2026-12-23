@@ -23,7 +23,10 @@ from ui.navigation import (
 )
 from ui.navigation.map_platform_if import MapPlatform, MapPlatformControlIf, MapPlatformState
 from ui.navigation.navigation_experience_if import NavigationExperienceRequestHandlerIf
-from ui.navigation.navigation_places_request_handler_if import NavigationPlacesRequestHandlerIf
+from ui.navigation.navigation_places_request_handler_if import (
+    NavigationCameraState,
+    NavigationPlacesRequestHandlerIf,
+)
 from ui.navigation.poi_models import PoiCategory, TransitMode
 from ui.navigation.waze_request_handler_if import WazeRequestHandlerIf
 from ui.system.online_mode_if import OnlineModeIf
@@ -64,6 +67,7 @@ class NavigationPanel(
         online_mode: OnlineModeIf | None = None,
         tooltip_factory: TooltipFactoryIf | None = None,
         map_platform: MapPlatformControlIf | None = None,
+        observe_camera: Callable[[], NavigationCameraState | None] | None = None,
         waze_handler: WazeRequestHandlerIf | None = None,
         experience_handler: NavigationExperienceRequestHandlerIf | None = None,
         radar_enabled: bool = False,
@@ -82,6 +86,7 @@ class NavigationPanel(
         """! @brief Build navigation widgets and connect their request contracts. @param self View.
         @param parent Tk widget that owns the navigation panel.
         @exception TypeError The places handler does not implement the required request contract.
+        @param observe_camera Optional owner-thread camera state callback.
         @param map_request_handler Sink for semantic map camera and gesture requests.
         @param route_request_handler Sink for route start and cancellation requests.
         @param route_simulation_handler Sink for route simulation controls.
@@ -119,6 +124,7 @@ class NavigationPanel(
         self._waze_handler = waze_handler
         self._waze_button = None
         self._map_platform = map_platform
+        self._observe_camera = observe_camera
         self._terrain_active = False
         self._map_follow_enabled = True
         self._platform_toggle = None
@@ -158,6 +164,7 @@ class NavigationPanel(
         )
         self._closed = False
         self._places_closed = False
+        self._stop_native_pointer: Callable[[], None] = lambda: None
         self._poi_poll_after_id: str | None = None
         self._poi_card: tk.Toplevel | None = None
         self._poi_search_after_id: str | None = None
@@ -183,7 +190,8 @@ class NavigationPanel(
         self._map_controls_toggle: tk.Button
         self._map_controls_handle: tk.Button
         self._build()
-        self._schedule_renderer_refresh()
+        if observe_camera is None:
+            self._schedule_renderer_refresh()
         self._poi_poll_after_id = self.after(100, self._poll_poi_events)
 
     def apply_map_platform_state(self, state: MapPlatformState) -> None:
@@ -324,6 +332,7 @@ class NavigationPanel(
         if self._places_closed:
             return
         self._places_closed = True
+        self._stop_native_pointer()
         controls = self.__dict__.get("_experience_controls")
         if controls is not None:
             controls.destroy()
@@ -373,6 +382,8 @@ class NavigationPanel(
 
     def _build(self) -> None:
         build_navigation_panel(self)
+        if self._observe_camera is not None:
+            self._bind_native_pointer()
 
     def _add_tooltip(self, widget: tk.Misc, text: str) -> None:
         if self._tooltip_factory is not None:
@@ -392,15 +403,6 @@ class NavigationPanel(
         for tooltip in self._tooltips:
             tooltip.close()
         self._tooltips.clear()
-
-    def _schedule_renderer_refresh(self) -> None:
-        for delay_ms in (300, 700, 1200):
-            self.after(delay_ms, self._refresh_renderer_state)
-
-    def _refresh_renderer_state(self) -> None:
-        refresh = getattr(self._request_handler, "refresh_renderer_state", None)
-        if refresh is not None:
-            refresh()
 
     def _update_simulation_button(self) -> None:
         if hasattr(self, "_cancel_route_button"):

@@ -21,6 +21,7 @@ from ui.automotive.automotive_telemetry_profile import AutomotiveTelemetryProfil
 from ui.calendar.calendar_presentation_if import AppointmentMonitorIf
 from ui.navigation import MapRequestHandlerIf
 from ui.navigation.map_runtime_if import MapRuntimeIf
+from ui.navigation.navigation_places_request_handler_if import NavigationCameraState
 from ui.navigation.road_speed_limit_ui_if import RoadSpeedLimitState
 from ui.screen_ui_if import ScreenId
 from ui.theme import ThemeBundle
@@ -43,11 +44,15 @@ def build_home_screen(
     radio_factory: Callable[[tk.Misc], tk.Widget] | None,
     media_factory: Callable[[tk.Misc], tk.Widget] | None,
     visualizer_factory: Callable[[tk.Misc], tk.Widget] | None = None,
+    in_process: bool = False,
+    observe_camera: Callable[[], NavigationCameraState | None] | None = None,
     radar_enabled: Callable[[], bool] = lambda: False,
     on_radar_toggle: Callable[[bool], None] | None = None,
 ) -> tuple[HomeMapPanel, ContextRail]:
     """! @brief Build HOME content and return the stateful child widgets.
     @param parent Tk widget that owns the new child.
+    @param in_process Whether the native renderer runs inside the application.
+    @param observe_camera Optional owner-thread camera state callback.
     @param map_request_handler Sink for semantic map camera and gesture requests.
     @param theme Current UI theme used for rendering.
     @param vehicle_state Vehicle telemetry snapshot already transformed for presentation.
@@ -72,8 +77,10 @@ def build_home_screen(
         parent,
         map_request_handler=map_request_handler,
         theme=theme,
-        radar_enabled=radar_enabled,
-        on_radar_toggle=on_radar_toggle,
+        in_process=in_process,
+        observe_camera=observe_camera,
+        radar_enabled=radar_enabled if not in_process else lambda: False,
+        on_radar_toggle=on_radar_toggle if not in_process else None,
     )
     map_panel.grid(row=0, column=0, sticky="nsew", padx=(0, 5), pady=(0, 5))
 
@@ -276,6 +283,9 @@ class HomeScreen(TkScreen):
         @param self Instance of HomeScreen.
         """
         self._remember_context()
+        if self._map_panel is not None:
+            self._map_panel.stop_input()
+        self._map_runtime.stop()
         self._host.activate_screen(self)
         self._host.clear_screen_content()
         self._host.set_screen_title("")
@@ -292,6 +302,8 @@ class HomeScreen(TkScreen):
             radio_factory=self._radio_factory,
             media_factory=self._media_factory,
             visualizer_factory=self._visualizer_factory,
+            in_process=getattr(self._map_runtime, "in_process", False) is True,
+            observe_camera=getattr(self._map_runtime, "observe_camera", None),
             radar_enabled=self._radar_enabled,
             on_radar_toggle=self._on_radar_toggle,
         )
@@ -309,7 +321,10 @@ class HomeScreen(TkScreen):
 
         self._host.screen_parent.update_idletasks()
         self._start_map_renderer()
-        if self._refresh_radar is not None:
+        if (
+            self._refresh_radar is not None
+            and getattr(self._map_runtime, "in_process", False) is not True
+        ):
             for delay_ms in (300, 700, 1200, 2500, 5000, 10000):
                 self._host.schedule_ui_callback(delay_ms, self._refresh_map_radar)
 
@@ -318,6 +333,8 @@ class HomeScreen(TkScreen):
         @param self Instance of HomeScreen.
         """
         self._remember_context()
+        if self._map_panel is not None:
+            self._map_panel.stop_input()
         self._map_runtime.stop()
         self._map_panel = None
         self._context_rail = None
@@ -348,5 +365,8 @@ class HomeScreen(TkScreen):
 
         try:
             self._map_runtime.launch(panel.map_host_window_id)
+            error = self._map_runtime.state.error
+            if isinstance(error, str) and error:
+                print(f"WARNING: map renderer: {error}")
         except (OSError, RuntimeError) as error:
             print(f"WARNING: map renderer: {type(error).__name__}: {error}")

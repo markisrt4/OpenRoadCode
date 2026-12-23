@@ -1,0 +1,132 @@
+# EarthForge native integration
+
+## Required release
+
+Use libEarthForge v0.1.0, commit
+`89a6ca62af2b61769acb72895c47cd84035611fb`.
+The consumer requires the exact CMake package version and MapLibre, GeoJSON,
+Vector and ORC components. Package version checking does not establish Git
+provenance; verify the source checkout separately.
+
+## Provision and install
+
+Use a clean checkout of the release in a dedicated workspace. From that checkout:
+
+```sh
+git checkout --detach v0.1.0
+test "$(git rev-parse HEAD)" = 89a6ca62af2b61769acb72895c47cd84035611fb
+test -z "$(git status --porcelain)"
+```
+
+On Linux, provision the host dependencies and use the default container SDK
+producer (Docker by default, or CONTAINER_ENGINE=podman):
+
+```sh
+unset EARTHFORGE_NATIVE
+bash scripts/setup_host.sh --maplibre --xinput2 --install
+bash scripts/setup_native.sh --maplibre
+bash scripts/setup_native.sh --maplibre --verify
+bash scripts/setup_native.sh --maplibre --qualify
+```
+
+On Termux, the SDK driver selects native provisioning automatically. Follow the
+release host setup instructions for that platform and retain the same compiler
+and flags throughout provisioning and compilation.
+
+The released SDK contract requires matching consumer ABI metadata. A verified
+container SDK is not automatically qualified for a different host toolchain.
+If configuration rejects the host ABI, use a matching build environment or
+stop for compatibility qualification; do not bypass SDK verification.
+
+With the qualified toolchain, configure and install EarthForge:
+
+```sh
+cmake -S . -B build/orc-release -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+  -DEARTHFORGE_ENABLE_MAPLIBRE=ON \
+  -DEARTHFORGE_ENABLE_GEOJSON=ON \
+  -DEARTHFORGE_ENABLE_VECTOR_PACK=ON \
+  -DEARTHFORGE_ENABLE_ORC=ON \
+  -DEARTHFORGE_ENABLE_XINPUT2=ON \
+  -DCMAKE_INSTALL_PREFIX="$PWD/build/orc-install"
+cmake --build build/orc-release
+cmake --install build/orc-release
+```
+
+Keep the verified SDK archives at their original paths: the installed CMake
+package references and checksums them. The install prefix alone is not a
+self-contained SDK.
+
+## Build the independent ORC consumer
+
+From the OpenRoadCode checkout, set EARTHFORGE_INSTALL to the absolute install
+prefix above. Use the same qualified toolchain and compatible system libraries.
+
+```sh
+cmake -S apps/map_renderer/earthforge_consumer -B build/earthforge-consumer \
+  -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH="$EARTHFORGE_INSTALL" \
+  -DORC_EARTHFORGE_PYTHON=ON
+cmake --build build/earthforge-consumer
+```
+
+Python bindings require Python development headers and pybind11 for the Python
+interpreter used by ORC. Set Python3_EXECUTABLE and pybind11_DIR explicitly when
+needed. Set ORC_EARTHFORGE_PYTHON=OFF for standalone native probes only.
+This independent configure does not build or require ORC's legacy MapLibre
+source tree. The parent renderer project still configures the legacy renderer.
+
+Run the standalone probe with the existing navigation data root:
+
+```sh
+build/earthforge-consumer/orc-earthforge-consumer /path/to/navigation-data
+```
+
+The probe uses a fixed Detroit camera and a 30-second deadline. Acceptance of a
+snapshot does not certify geographic coverage or visual parity. The legacy
+renderer remains available; full Linux in-process runtime qualification is
+separate from successful compilation.
+
+## Direct window adapter preview
+
+The `orc-earthforge-window` executable uses `EarthForgeAdapter` with a
+GLFW-owned context and optional X11 parent supplied by
+`OPENROADCODE_MAP_PARENT_WINDOW`. It uses the same EGL-first, native-context
+fallback policy as the legacy renderer. Run with the navigation data root.
+The window host outlives the adapter. This preview reuses the existing ZeroMQ command server and event publisher.
+Supported commands: set_camera, set_center, set_zoom, set_bearing, set_pitch,
+set_follow and set_position. Camera state is published at 4 Hz. Vehicle reports
+use native entities with immediate sampling; prediction, smooth motion, custom
+artwork, gestures, bounds fitting, routes, weather and POIs are not yet at parity.
+Unsupported commands are logged once per command name. Attribution is console-only.
+The window target additionally requires system RapidJSON, cppzmq, libzmq and spdlog.
+
+Vehicle smoothing,
+prediction, follow suspension, screen pan, mouse drag and wheel zoom use native
+EarthForge controls. Bounds fitting, touch-specific gestures and custom artwork
+remain pending. The preview is not yet production-qualified.
+
+Bounds fitting and route, aircraft and POI overlay commands now use the existing
+EarthForge ORC presentation adapter (EarthForge::ORC) and native Overlays.
+Bounds fitting resets
+bearing and pitch to zero; fit_dataset remains unsupported. Overlay schema and
+visual parity with production ORC payloads remain to be qualified.
+
+Weather radar and field commands now queue native raster overlays. HTTP(S) XYZ templates only, 256-pixel tiles;
+changed raster requests rebuild the native style. Acceptance does not establish
+network availability, tile freshness or successful presentation. Globe support
+and incremental raster updates remain pending.
+
+Dataset fitting uses declared regional MBTiles bounds; missing metadata rejects
+fit_dataset without changing the camera. Ground projection and click picking
+reuse EarthForge Scene. Click radius is approximate; source POI metadata,
+weather-city queries, and elevated aircraft picking remain pending.
+
+Wheel input uses MapView's scale curve. Double-click within 400 ms zooms in
+one level (Shift zooms out). The first click still publishes a map click.
+EarthForge CameraControls::zoom and CameraIf::set_view only
+support immediate center zoom. Cursor anchoring and the MapLibre 500 ms
+transition require additional EarthForge support.
+
+Run the standalone gesture regression from this directory with
+`c++ -std=c++20 pointer_input_test.cpp -o /tmp/orc-pointer-test && /tmp/orc-pointer-test`.

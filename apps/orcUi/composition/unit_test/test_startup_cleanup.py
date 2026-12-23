@@ -35,6 +35,7 @@ def test_core_factory_rolls_back_every_acquired_owner(failed):
     )
     startup = RuntimeError("startup failure")
     with ExitStack() as stack:
+        stack.enter_context(patch.dict("os.environ", {"ORC_MAP_BACKEND": "legacy"}))
         factories = {
             name: stack.enter_context(patch(f"apps.orcUi.composition.core.{name}"))
             for name in names

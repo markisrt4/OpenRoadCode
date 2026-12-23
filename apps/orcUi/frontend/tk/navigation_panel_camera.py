@@ -11,9 +11,47 @@ from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControls
 from ui.navigation.map_platform_if import ExplorationCameraAction, MapPlatform
 from ui.navigation.navigation_places_request_handler_if import NavigationCameraState
 
+from .native_map_input import bind_native_map_input
+
 
 class NavigationCameraControls:
     """! @brief Map control behavior on the navigation panel's camera state."""
+
+    def _schedule_renderer_refresh(self) -> None:
+        for delay_ms in (300, 700, 1200):
+            self.after(delay_ms, self._refresh_renderer_state)
+
+    def _refresh_renderer_state(self) -> None:
+        refresh = getattr(self._request_handler, "refresh_renderer_state", None)
+        if refresh is not None:
+            refresh()
+
+    def _bind_native_pointer(self) -> None:
+        def manual() -> None:
+            self.set_follow_enabled(False)
+            self._request_handler.request_follow(False)
+
+        self._stop_native_pointer = bind_native_map_input(
+            self._map_host,
+            self._request_handler,
+            disable_follow=manual,
+            change_zoom=self._change_zoom,
+            rotate=self._rotate_native,
+            change_pitch=self._change_pitch,
+            refresh=self._schedule_active_poi_refresh,
+            closed=lambda: self._places_closed,
+        )
+
+    def _rotate_native(self, degrees: float) -> None:
+        observe = self.__dict__.get("_observe_camera")
+        camera = observe() if observe is not None else None
+        if not isinstance(camera, NavigationCameraState):
+            return
+        self.set_follow_enabled(False)
+        self._request_handler.request_follow(False)
+        self._request_handler.request_bearing(
+            (camera.bearing_rad + math.radians(degrees)) % math.tau
+        )
 
     def _terrain_camera(self, action):
         if (
@@ -28,7 +66,8 @@ class NavigationCameraControls:
     def _sync_renderer_camera(self) -> None:
         if self._terrain_camera(None):
             return
-        camera = self._places_handler.poll_camera_state()
+        observe = self.__dict__.get("_observe_camera")
+        camera = observe() if observe is not None else self._places_handler.poll_camera_state()
         if not isinstance(camera, NavigationCameraState):
             return
         self._zoom_level = camera.zoom

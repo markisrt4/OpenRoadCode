@@ -105,7 +105,7 @@ class SystemPerformanceMonitor:
             raise
         event(
             LOGGER,
-            logging.INFO,
+            logging.DEBUG,
             "sampler.started",
             "Performance sampler started",
             operation_id=self._operation_id,
@@ -123,7 +123,7 @@ class SystemPerformanceMonitor:
         if running:
             event(
                 LOGGER,
-                logging.INFO,
+                logging.DEBUG,
                 "sampler.stopped",
                 "Performance sampler stopped",
                 operation_id=self._operation_id,

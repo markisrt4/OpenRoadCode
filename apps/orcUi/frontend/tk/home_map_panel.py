@@ -5,16 +5,19 @@
 
 from __future__ import annotations
 
+import math
 import os
 import tkinter as tk
 from collections.abc import Callable
 
 from apps.orcUi.theme_runtime import theme_bundle as packaged_theme_bundle
 from ui.navigation import MapRequestHandlerIf
+from ui.navigation.navigation_places_request_handler_if import NavigationCameraState
 from ui.theme import ThemeBundle, ThemeMode
 from ui.ui_widget import UiWidget
 
 from .map_disabled_placeholder import MapDisabledPlaceholder
+from .native_map_input import bind_native_map_input
 
 
 class HomeMapPanel(tk.Frame, UiWidget):
@@ -26,12 +29,16 @@ class HomeMapPanel(tk.Frame, UiWidget):
         *,
         map_request_handler: MapRequestHandlerIf,
         theme: ThemeBundle | None = None,
+        in_process: bool = False,
+        observe_camera: Callable[[], NavigationCameraState | None] | None = None,
         radar_enabled: Callable[[], bool] = lambda: False,
         on_radar_toggle: Callable[[bool], None] | None = None,
     ) -> None:
         """! @brief Build the Home map hosting area and its themed chrome.
         @param self Instance of HomeMapPanel.
         @param parent Tk widget that owns the new child.
+        @param in_process Whether the native renderer runs inside the application.
+        @param observe_camera Optional owner-thread camera state callback.
         @param map_request_handler Sink for semantic map camera and gesture requests.
         @param theme Current UI theme used for rendering.
         @param radar_enabled Whether radar overlay is enabled at construction.
@@ -52,7 +59,42 @@ class HomeMapPanel(tk.Frame, UiWidget):
         self._map_disabled_label: MapDisabledPlaceholder | None = None
         self._map_host: tk.Frame
         self._build()
-        self._schedule_renderer_refresh()
+        self.stop_input: Callable[[], None] = lambda: None
+        if in_process and observe_camera is not None and self._map_disabled_label is None:
+            self._bind_input(observe_camera)
+        if not in_process:
+            self._schedule_renderer_refresh()
+
+    def _bind_input(self, observe: Callable[[], NavigationCameraState | None]) -> None:
+        handler = self._request_handler
+
+        def zoom(delta: float) -> None:
+            camera = observe()
+            if camera is not None:
+                handler.request_zoom(max(1, min(22, camera.zoom + delta)))
+
+        def rotate(degrees: float) -> None:
+            camera = observe()
+            if camera is not None:
+                handler.request_bearing((camera.bearing_rad + math.radians(degrees)) % math.tau)
+
+        def pitch(degrees: float) -> None:
+            camera = observe()
+            if camera is not None:
+                handler.request_pitch(
+                    max(0, min(math.pi / 3, camera.pitch_rad + math.radians(degrees)))
+                )
+
+        self.stop_input = bind_native_map_input(
+            self._map_host,
+            handler,
+            disable_follow=lambda: handler.request_follow(False),
+            change_zoom=zoom,
+            rotate=rotate,
+            change_pitch=pitch,
+            refresh=lambda: None,
+            closed=lambda: False,
+        )
 
     @property
     def map_host_window_id(self) -> int:

@@ -487,3 +487,24 @@ def test_restricted_install_can_import_http_and_write_logs_without_checkout(tmp_
     )
     assert result.returncode == 0, result.stderr
     validate_event(json.loads((log_dir / "orc.jsonl").read_text()))
+
+
+def test_quiet_lifecycle_preserves_failures_and_debug_events(caplog):
+    from common.logging.lifecycle import logged_action
+
+    @logged_action("runtime.test", "test.action", "stop", success_level=logging.DEBUG)
+    def stop(fail):
+        if fail:
+            raise RuntimeError("cleanup failed")
+
+    caplog.set_level(logging.DEBUG)
+    stop(False)
+    with pytest.raises(RuntimeError):
+        stop(True)
+    emitted = [record for record in caplog.records if record.name == "runtime.test"]
+    assert [record.levelno for record in emitted] == [
+        logging.DEBUG,
+        logging.DEBUG,
+        logging.DEBUG,
+        logging.ERROR,
+    ]

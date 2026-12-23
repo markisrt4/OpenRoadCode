@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Use EarthForge with the same default root as ORC navigation."""
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from common.navigation_data import navigation_data_root
+
+args = sys.argv[1:]
+if args and args[0] in {"inventory", "import", "validate"} and (
+    len(args) == 1 or args[1].startswith("--")
+):
+    args.insert(1, str(navigation_data_root()))
+program = os.environ.get("EARTHFORGE_ASSETS", "earthforge-assets")
+if Path(program).resolve() == Path(__file__).resolve():
+    sys.exit("Point EARTHFORGE_ASSETS at the EarthForge executable")
+os.execvp(program, [program, *args])

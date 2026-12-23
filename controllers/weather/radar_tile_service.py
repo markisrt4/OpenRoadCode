@@ -166,14 +166,14 @@ class RadarTileService:
             target=self._server.serve_forever, name="radar-tile-service", daemon=True
         )
         self._thread.start()
-        self._log.emit(logging.INFO, "tiles.started", "Local weather tile service started")
+        self._log.emit(logging.DEBUG, "tiles.started", "Local weather tile service started")
 
     def close(self) -> None:
         self._server.shutdown()
         self._server.server_close()
         self._thread.join(timeout=1.0)
         self._session.close()
-        self._log.emit(logging.INFO, "tiles.stopped", "Local weather tile service stopped")
+        self._log.emit(logging.DEBUG, "tiles.stopped", "Local weather tile service stopped")
 
     def tile_url(self, frame: RadarFrame, palette: RadarPalette) -> str:
         key = self._frame_key(frame)

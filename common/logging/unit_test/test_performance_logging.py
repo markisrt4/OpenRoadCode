@@ -73,7 +73,7 @@ def test_worker_reports_failure_and_recovery_once_without_telemetry(caplog, stag
 
 
 def test_repeated_lifecycle_calls_stay_quiet_and_restart_gets_new_id(caplog):
-    caplog.set_level(logging.INFO)
+    caplog.set_level(logging.DEBUG)
     runtime, *_ = monitor()
     with patch("services.common.system_performance_monitor.threading.Thread"):
         runtime.start()
@@ -84,6 +84,7 @@ def test_repeated_lifecycle_calls_stay_quiet_and_restart_gets_new_id(caplog):
         runtime.close()
     emitted = records(caplog)
     assert [r["event"] for r in emitted] == ["sampler.started", "sampler.stopped"] * 2
+    assert all(r["level"] == "DEBUG" for r in emitted)
     assert emitted[0]["operation_id"] == emitted[1]["operation_id"]
     assert emitted[2]["operation_id"] == emitted[3]["operation_id"]
     assert emitted[0]["operation_id"] != emitted[2]["operation_id"]

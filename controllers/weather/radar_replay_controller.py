@@ -123,7 +123,7 @@ class RadarReplayController(RadarRequestHandlerIf):
         if self._closed:
             return
         self._closed = True
-        self._log.emit(logging.INFO, "replay.closed", "Radar replay controller closed")
+        self._log.emit(logging.DEBUG, "replay.closed", "Radar replay controller closed")
         self._pause_radar()
         self._radar_load_generation += 1
         self._health_generation += 1

@@ -26,6 +26,12 @@ def readable(item: dict) -> str:
     return f"{item['timestamp']} {item['level']:8} {component} [{event_name}] {message}{suffix}"
 
 
+def concise(item: dict) -> str:
+    """Render a terminal-safe summary without diagnostic metadata."""
+    message = json.dumps(str(item["message"]), ensure_ascii=True)[1:-1]
+    return f"[{item['level']}] {message}"
+
+
 def follow(
     *,
     path=None,
@@ -35,6 +41,8 @@ def follow(
     output=print,
     from_end=False,
     start_offset=None,
+    exclude_events=(),
+    compact=False,
 ):
     path = path or log_path()
     stop = stop or threading.Event()
@@ -72,12 +80,15 @@ def follow(
                 try:
                     item = json.loads(pending)
                     validate_event(item)
+                    if item["event"] in exclude_events:
+                        pending = ""
+                        continue
                     if level_number(item["level"]) >= threshold and (
                         not component
                         or item["component"] == component
                         or item["component"].startswith(component + ".")
                     ):
-                        output(readable(item))
+                        output(concise(item) if compact else readable(item))
                 except (ValueError, KeyError, TypeError):
                     pass
                 pending = ""

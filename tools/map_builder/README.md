@@ -340,3 +340,19 @@ This produces an archive and a size/checksum descriptor; it does not publish the
 See `docs/cesium_map_experiment.md` for source building, device installation,
 resume, and activation. A finished imagery pack is required; this command does
 not turn a failed USGS export into an artifact.
+
+## EarthForge migration preview
+
+Use the EarthForge geographic migration branch. Set `EARTHFORGE_ASSETS` to its
+absolute `tools/asset_builder/earthforge-assets` executable or place it on PATH.
+`tools/map_builder/scripts/orc-assets inventory` and `validate` default to
+the runtime's navigation data root. An explicit root overrides it.
+`orc-assets import --catalog /path/outside/data/catalog.json` registers that
+root in place. Registration does not certify asset integrity.
+
+For a separate staged build use `orc-assets generate spec.json new-output`.
+See EarthForge's asset builder guide for input fields. Never use this output
+as a replacement for the entire vehicle deployment. Keep existing styles,
+glyphs, navigation state and routing graphs. NavigationForge owns graph
+construction. Continue using the current map builder and installers for
+production until pack, renderer and target device parity are verified.

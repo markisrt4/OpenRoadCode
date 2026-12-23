@@ -697,6 +697,7 @@ if __name__ == "__main__":
 def test_close_places_cancels_poll_and_debounce_and_rejects_late_callbacks():
     """! @brief Verify that close places cancels poll and debounce and rejects late callbacks."""
     panel = NavigationPanelControlTest()._panel()
+    panel._stop_native_pointer = lambda: None
     panel._poi_poll_after_id = "poll"
     panel._poi_search_after_id = "debounce"
     panel.close_places()
