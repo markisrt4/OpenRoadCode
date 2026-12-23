@@ -43,6 +43,9 @@ def host(monkeypatch):
     client = MapRendererClient(publisher)
     events = Mock()
     events.surface.render.return_value = True
+    events.surface.view.return_value = (-82, 43, 15, 50, 25)
+    events.second.view.return_value = (-82, 43, 15, 50, 25)
+    events.second.render.return_value = True
     events.create.return_value = events.surface
     events.cancel.side_effect = scheduler.pending.pop
     events.detach.side_effect = publisher.detach
@@ -82,8 +85,8 @@ def test_replay_commands_cadence_and_shutdown(host, monkeypatch):
     assert scheduler.delays == [12, 1]
     runtime.stop()
     runtime.stop()
-    assert events.mock_calls[-4:] == [
-        call.cancel("2"), call.detach(), call.surface.close(), call.drain(),
+    assert events.mock_calls[-5:] == [
+        call.cancel("2"), call.surface.view(), call.detach(), call.surface.close(), call.drain(),
     ]
     assert not scheduler.pending
     assert runtime.state == MapRuntimeState()
@@ -96,11 +99,12 @@ def test_drawable_replacement_and_stale_callbacks(host):
     client.set_follow(False)
     events.create.return_value = events.second
     runtime.launch(11)
-    assert events.mock_calls[5:10] == [
-        call.cancel("1"), call.detach(), call.surface.close(), call.drain(),
+    assert events.mock_calls[5:12] == [
+        call.cancel("1"), call.surface.set_follow(False), call.surface.view(), call.detach(), call.surface.close(), call.drain(),
         call.create(11, "pack", -83, 42, 12),
     ]
     events.second.set_follow.assert_not_called()
+    events.second.set_camera.assert_called_with(-82, 43, 15, 50, 25, False)
     events.second.set_position.assert_called_once()
     stale()
     events.second.render.assert_called_once()
@@ -157,6 +161,7 @@ def test_frame_failure_and_failed_cancellation(host):
 @pytest.mark.parametrize("flag", ["ORC_NO_NATIVE_MAP", "ORC_NO_OPENGL"])
 def test_disabled_and_unsupported_theme(host, monkeypatch, flag, caplog):
     runtime, scheduler, events, client = host
+    caplog.set_level("DEBUG")
     monkeypatch.setenv(flag, "1")
     runtime.launch(10)
     runtime.set_theme(ThemeMode.DARK)
