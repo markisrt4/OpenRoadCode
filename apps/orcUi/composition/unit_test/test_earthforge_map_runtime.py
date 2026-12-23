@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Exercise the owner-thread runtime without Tk, EGL or a map pack."""
+"""! @brief Exercise the owner-thread runtime without Tk, EGL or a map pack."""
 
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import ANY, Mock, call
@@ -16,12 +16,16 @@ from ui.theme import ThemeMode
 
 
 class Scheduler:
+    """! @brief Deterministic single-callback test scheduler."""
+
     def __init__(self):
+        """! @brief Initialize the fake scheduler and failure switch."""
         self.pending = {}
         self.delays = []
         self.fail = False
 
     def after(self, delay, callback):
+        """! @brief Record a single pending callback or simulate scheduling failure."""
         if self.fail:
             raise RuntimeError("schedule failed")
         assert not self.pending
@@ -31,11 +35,13 @@ class Scheduler:
         return token
 
     def tick(self):
+        """! @brief Execute the pending callback."""
         self.pending.popitem()[1]()
 
 
 @pytest.fixture
 def host(monkeypatch):
+    """! @brief Construct a runtime with mocked native resources and deterministic scheduling."""
     for name in ("ORC_NO_NATIVE_MAP", "ORC_NO_OPENGL"):
         monkeypatch.delenv(name, raising=False)
     scheduler = Scheduler()
@@ -70,6 +76,7 @@ def host(monkeypatch):
 
 
 def test_replay_commands_cadence_and_shutdown(host, monkeypatch):
+    """! @brief Verify replay, frame cadence and idempotent shutdown."""
     runtime, scheduler, events, client = host
     clock = Mock()
     monkeypatch.setattr("apps.orcUi.earthforge_map_runtime.time", clock)
@@ -103,6 +110,7 @@ def test_replay_commands_cadence_and_shutdown(host, monkeypatch):
 
 
 def test_drawable_replacement_and_stale_callbacks(host):
+    """! @brief Verify camera retention and rejection of stale generation callbacks."""
     runtime, scheduler, events, client = host
     runtime.launch(10)
     stale = scheduler.pending["1"]
@@ -132,6 +140,7 @@ def test_drawable_replacement_and_stale_callbacks(host):
 
 @pytest.mark.parametrize("stage", ["create", "replay", "command", "render", "schedule"])
 def test_failure_releases_resources_and_allows_retry(host, stage):
+    """! @brief Verify cleanup and retry after each launch-stage failure."""
     runtime, scheduler, events, client = host
     if stage == "schedule":
         scheduler.fail = True
@@ -156,6 +165,7 @@ def test_failure_releases_resources_and_allows_retry(host, stage):
 
 
 def test_frame_failure_and_failed_cancellation(host):
+    """! @brief Verify cleanup continues after frame and cancellation failures."""
     runtime, scheduler, events, client = host
     runtime.launch(10)
     events.surface.render.side_effect = RuntimeError("swap failed")
@@ -175,6 +185,7 @@ def test_frame_failure_and_failed_cancellation(host):
 
 @pytest.mark.parametrize("flag", ["ORC_NO_NATIVE_MAP", "ORC_NO_OPENGL"])
 def test_disabled_and_unsupported_theme(host, monkeypatch, flag, caplog):
+    """! @brief Verify disabled rendering and unsupported theme diagnostics."""
     runtime, scheduler, events, client = host
     caplog.set_level("DEBUG")
     monkeypatch.setenv(flag, "1")
@@ -185,6 +196,7 @@ def test_disabled_and_unsupported_theme(host, monkeypatch, flag, caplog):
 
 
 def test_owner_only(host):
+    """! @brief Verify runtime operations reject worker-thread calls."""
     runtime, scheduler, events, client = host
     runtime.launch(10)
     with ThreadPoolExecutor(max_workers=1) as worker:
