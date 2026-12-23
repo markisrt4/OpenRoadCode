@@ -1,24 +1,91 @@
 # EarthForge native integration
 
-This independent executable links the installed EarthForge package, not ORC's
-MapLibre SDK. It exercises the existing navigation data root, shared vector
-streaming and native offscreen frame delivery. It does not replace the
-production renderer or implement the ZeroMQ protocol.
+## Required release
 
-Configure independently with:
+Use libEarthForge v0.1.0, commit
+`89a6ca62af2b61769acb72895c47cd84035611fb`.
+The consumer requires the exact CMake package version and MapLibre, GeoJSON,
+Vector and ORC components. Package version checking does not establish Git
+provenance; verify the source checkout separately.
+
+## Provision and install
+
+Use a clean checkout of the release in a dedicated workspace. From that checkout:
 
 ```sh
-cmake -S apps/map_renderer/earthforge_consumer -B /path/to/build \
-  -DCMAKE_PREFIX_PATH=/path/to/earthforge/install
-cmake --build /path/to/build
-/path/to/build/orc-earthforge-consumer /path/to/navigation-data
+git checkout --detach v0.1.0
+test "$(git rev-parse HEAD)" = 89a6ca62af2b61769acb72895c47cd84035611fb
+test -z "$(git status --porcelain)"
 ```
 
-Use an EarthForge installation with MapLibre, GeoJSON and Vector enabled,
-including the public feature_stream.hpp header. Use its matching SDK runtime
-environment. The probe uses a fixed Detroit camera and a 30-second deadline.
-Acceptance of a snapshot does not certify geographic coverage or visual parity.
-The production renderer remains unchanged until command and embedding parity.
+On Linux, provision the host dependencies and use the default container SDK
+producer (Docker by default, or CONTAINER_ENGINE=podman):
+
+```sh
+unset EARTHFORGE_NATIVE
+bash scripts/setup_host.sh --maplibre --xinput2 --install
+bash scripts/setup_native.sh --maplibre
+bash scripts/setup_native.sh --maplibre --verify
+bash scripts/setup_native.sh --maplibre --qualify
+```
+
+On Termux, the SDK driver selects native provisioning automatically. Follow the
+release host setup instructions for that platform and retain the same compiler
+and flags throughout provisioning and compilation.
+
+The released SDK contract requires matching consumer ABI metadata. A verified
+container SDK is not automatically qualified for a different host toolchain.
+If configuration rejects the host ABI, use a matching build environment or
+stop for compatibility qualification; do not bypass SDK verification.
+
+With the qualified toolchain, configure and install EarthForge:
+
+```sh
+cmake -S . -B build/orc-release -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+  -DEARTHFORGE_ENABLE_MAPLIBRE=ON \
+  -DEARTHFORGE_ENABLE_GEOJSON=ON \
+  -DEARTHFORGE_ENABLE_VECTOR_PACK=ON \
+  -DEARTHFORGE_ENABLE_ORC=ON \
+  -DEARTHFORGE_ENABLE_XINPUT2=ON \
+  -DCMAKE_INSTALL_PREFIX="$PWD/build/orc-install"
+cmake --build build/orc-release
+cmake --install build/orc-release
+```
+
+Keep the verified SDK archives at their original paths: the installed CMake
+package references and checksums them. The install prefix alone is not a
+self-contained SDK.
+
+## Build the independent ORC consumer
+
+From the OpenRoadCode checkout, set EARTHFORGE_INSTALL to the absolute install
+prefix above. Use the same qualified toolchain and compatible system libraries.
+
+```sh
+cmake -S apps/map_renderer/earthforge_consumer -B build/earthforge-consumer \
+  -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH="$EARTHFORGE_INSTALL" \
+  -DORC_EARTHFORGE_PYTHON=ON
+cmake --build build/earthforge-consumer
+```
+
+Python bindings require Python development headers and pybind11 for the Python
+interpreter used by ORC. Set Python3_EXECUTABLE and pybind11_DIR explicitly when
+needed. Set ORC_EARTHFORGE_PYTHON=OFF for standalone native probes only.
+This independent configure does not build or require ORC's legacy MapLibre
+source tree. The parent renderer project still configures the legacy renderer.
+
+Run the standalone probe with the existing navigation data root:
+
+```sh
+build/earthforge-consumer/orc-earthforge-consumer /path/to/navigation-data
+```
+
+The probe uses a fixed Detroit camera and a 30-second deadline. Acceptance of a
+snapshot does not certify geographic coverage or visual parity. The legacy
+renderer remains available; full Linux in-process runtime qualification is
+separate from successful compilation.
 
 ## Direct window adapter preview
 
@@ -34,19 +101,18 @@ artwork, gestures, bounds fitting, routes, weather and POIs are not yet at parit
 Unsupported commands are logged once per command name. Attribution is console-only.
 The window target additionally requires system RapidJSON, cppzmq, libzmq and spdlog.
 
-Native motion now requires EarthForge revision 62a7320 or newer. Vehicle smoothing,
+Vehicle smoothing,
 prediction, follow suspension, screen pan, mouse drag and wheel zoom use native
 EarthForge controls. Bounds fitting, touch-specific gestures and custom artwork
 remain pending. The preview is not yet production-qualified.
 
 Bounds fitting and route, aircraft and POI overlay commands now use the existing
 EarthForge ORC presentation adapter (EarthForge::ORC) and native Overlays.
-Requires EarthForge ee1a9b2 or newer with ORC enabled. Bounds fitting resets
+Bounds fitting resets
 bearing and pitch to zero; fit_dataset remains unsupported. Overlay schema and
 visual parity with production ORC payloads remain to be qualified.
 
-Weather radar and field commands now queue native raster overlays. Requires
-EarthForge 45ca04a or newer. HTTP(S) XYZ templates only, 256-pixel tiles;
+Weather radar and field commands now queue native raster overlays. HTTP(S) XYZ templates only, 256-pixel tiles;
 changed raster requests rebuild the native style. Acceptance does not establish
 network availability, tile freshness or successful presentation. Globe support
 and incremental raster updates remain pending.
@@ -55,11 +121,10 @@ Dataset fitting uses declared regional MBTiles bounds; missing metadata rejects
 fit_dataset without changing the camera. Ground projection and click picking
 reuse EarthForge Scene. Click radius is approximate; source POI metadata,
 weather-city queries, and elevated aircraft picking remain pending.
-Requires EarthForge f4a17c2 or newer.
 
 Wheel input uses MapView's scale curve. Double-click within 400 ms zooms in
 one level (Shift zooms out). The first click still publishes a map click.
-EarthForge CameraControls::zoom and CameraIf::set_view at 284d2b0 only
+EarthForge CameraControls::zoom and CameraIf::set_view only
 support immediate center zoom. Cursor anchoring and the MapLibre 500 ms
 transition require additional EarthForge support.
 
