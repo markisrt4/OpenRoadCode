@@ -26,8 +26,12 @@ class CameraSurface(Protocol):
     """! @brief Subset of the existing native surface used by camera commands."""
 
     def view(self) -> tuple[float, float, float, float, float]:
-        """! @brief Return longitude, latitude, zoom, bearing and pitch in native units."""
+        """! @brief Return longitude, latitude, zoom, bearing and pitch in native units.
+        @param self Instance owning this operation.
+        @return Native camera tuple.
+        """
         ...
+
     def set_camera(
         self,
         longitude: float,
@@ -37,17 +41,41 @@ class CameraSurface(Protocol):
         pitch: float,
         follow: bool,
     ) -> None:
-        """! @brief Apply the complete native camera and follow state."""
+        """! @brief Apply the complete native camera and follow state.
+        @param self Instance owning this operation.
+        @param longitude Longitude in degrees.
+        @param latitude Latitude in degrees.
+        @param zoom Camera zoom level.
+        @param bearing Camera bearing in degrees.
+        @param pitch Camera pitch in degrees.
+        @param follow Whether to follow vehicle position.
+        """
         ...
+
     def set_follow(self, enabled: bool) -> None:
-        """! @brief Enable or disable vehicle following."""
+        """! @brief Enable or disable vehicle following.
+        @param self Instance owning this operation.
+        @param enabled Requested follow state.
+        """
         ...
+
     def pan(self, right: float, up: float) -> bool:
-        """! @brief Pan by screen offsets and report success."""
+        """! @brief Pan by screen offsets and report success.
+        @param self Instance owning this operation.
+        @param right Horizontal screen offset in pixels.
+        @param up Vertical screen offset in pixels.
+        @return Whether panning succeeded.
+        """
         ...
+
     def zoom(self, delta: float) -> bool:
-        """! @brief Apply relative zoom and report success."""
+        """! @brief Apply relative zoom and report success.
+        @param self Instance owning this operation.
+        @param delta Relative zoom change.
+        @return Whether zooming succeeded.
+        """
         ...
+
     def set_position(
         self,
         longitude: float,
@@ -58,7 +86,16 @@ class CameraSurface(Protocol):
         smooth: bool,
         now: float,
     ) -> None:
-        """! @brief Update vehicle position and motion at the supplied monotonic time."""
+        """! @brief Update vehicle position and motion at the supplied monotonic time.
+        @param self Instance owning this operation.
+        @param longitude Longitude in degrees.
+        @param latitude Latitude in degrees.
+        @param heading Optional vehicle heading in degrees.
+        @param course Optional course in degrees.
+        @param speed Optional vehicle speed in meters per second.
+        @param smooth Whether to interpolate position updates.
+        @param now Monotonic timestamp in seconds.
+        """
         ...
 
 
@@ -84,7 +121,10 @@ class EarthForgeCommandPublisher(PublisherIf):
     )
 
     def __init__(self, capacity: int = 1024) -> None:
-        """! @brief Initialize the bounded queue on its owner thread."""
+        """! @brief Initialize the bounded queue on its owner thread.
+        @param self Instance owning this operation.
+        @param capacity Maximum number of queued commands.
+        """
         if capacity < 1:
             raise ValueError("capacity must be positive")
         self._owner = get_ident()
@@ -101,7 +141,10 @@ class EarthForgeCommandPublisher(PublisherIf):
             raise RuntimeError("EarthForge command servicing requires the owner thread")
 
     def attach(self, surface: CameraSurface) -> None:
-        """! @brief Attach a new surface generation on the owner thread."""
+        """! @brief Attach a new surface generation on the owner thread.
+        @param self Instance owning this operation.
+        @param surface Native camera surface for the new generation.
+        """
         self._check_owner()
         with self._lock:
             if self._closed or self._surface is not None:
@@ -112,12 +155,19 @@ class EarthForgeCommandPublisher(PublisherIf):
 
     @property
     def follow_enabled(self) -> bool:
-        """! @brief Return the owner-thread follow state."""
+        """! @brief Return the owner-thread follow state.
+        @param self Instance owning this operation.
+        @return Whether following is enabled.
+        """
         self._check_owner()
         return self._follow
 
     def restore_camera(self, view: tuple[float, float, float, float, float], follow: bool) -> None:
-        """! @brief Restore retained camera and follow state on the attached surface."""
+        """! @brief Restore retained camera and follow state on the attached surface.
+        @param self Instance owning this operation.
+        @param view Retained longitude, latitude, zoom, bearing and pitch.
+        @param follow Whether to follow vehicle position.
+        """
         self._check_owner()
         if self._surface is None:
             raise RuntimeError("No attached EarthForge surface")
@@ -125,14 +175,18 @@ class EarthForgeCommandPublisher(PublisherIf):
         self._follow = follow
 
     def detach(self) -> None:
-        """! @brief Discard pending commands and detach the surface."""
+        """! @brief Discard pending commands and detach the surface.
+        @param self Instance owning this operation.
+        """
         self._check_owner()
         with self._lock:
             self._surface = None
             self._pending.clear()
 
     def close(self) -> None:
-        """! @brief Permanently close command ingress and discard pending work."""
+        """! @brief Permanently close command ingress and discard pending work.
+        @param self Instance owning this operation.
+        """
         self._check_owner()
         with self._lock:
             self._closed = True
@@ -140,7 +194,11 @@ class EarthForgeCommandPublisher(PublisherIf):
             self._pending.clear()
 
     def publish(self, topic: str, payload: Mapping[str, Any]) -> None:
-        """! @brief Queue a supported command from any thread, coalescing adjacent positions."""
+        """! @brief Queue a supported command from any thread, coalescing adjacent positions.
+        @param self Instance owning this operation.
+        @param topic Map renderer command topic.
+        @param payload Command fields.
+        """
         if topic != MAP_RENDERER_COMMAND_TOPIC:
             raise ValueError("unexpected EarthForge command topic")
         command = Command(payload["command"])
@@ -167,7 +225,11 @@ class EarthForgeCommandPublisher(PublisherIf):
                 self._pending.append(entry)
 
     def drain(self, limit: int = 64) -> int:
-        """! @brief Apply up to the requested number of commands on the owner thread."""
+        """! @brief Apply up to the requested number of commands on the owner thread.
+        @param self Instance owning this operation.
+        @param limit Maximum commands to service.
+        @return Number of commands applied.
+        """
         self._check_owner()
         if limit < 1:
             raise ValueError("limit must be positive")
