@@ -306,9 +306,6 @@ def _build_map_controls(panel, body: tk.Frame) -> None:
             widget = button(pan, label, lambda d=degrees: panel._rotate_native(d),
                             3, column, ui.accent_primary, icon=True)
             panel._add_tooltip(widget, "Rotate map 15 degrees")
-    else:
-        center = button(pan, "⌖", panel._recenter, 2, 1, ui.accent_primary, icon=True)
-        panel._add_tooltip(center, "Recenter on the vehicle")
 
     view = card(2, 3)
     caption(view, 0, "Zoom")
@@ -355,8 +352,9 @@ def _build_map_controls(panel, body: tk.Frame) -> None:
         navigation.grid_rowconfigure(row, weight=1, uniform="pages")
     button(navigation, "Layers ›", lambda: panel._show_map_controls_page("layers"), 0, 0)
     button(navigation, "Terrain ›", lambda: panel._show_map_controls_page("terrain"), 0, 1)
-    reset = button(navigation, "⟳ Reset view", panel._reset_map_view, 1, 0, span=2)
-    panel._add_tooltip(reset, "Reset Terrain view; in Map mode recenter on the vehicle")
+    if panel.__dict__.get("_observe_camera") is None:
+        reset = button(navigation, "⟳ Reset view", panel._reset_map_view, 1, 0, span=2)
+        panel._add_tooltip(reset, "Reset Terrain view; in Map mode recenter on the vehicle")
 
     def section(name, title, actions):
         page = pages[name]
