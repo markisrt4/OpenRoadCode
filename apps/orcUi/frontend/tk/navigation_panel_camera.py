@@ -115,8 +115,11 @@ class NavigationCameraControls:
                 self._schedule_active_poi_refresh()
             pending = host.after(16, poll)
 
-        def start(_event=None) -> None:
+        def start() -> None:
             nonlocal source, pending, stopped
+            pending = None
+            if not host.winfo_ismapped():
+                return
             if source is not None or not getattr(native, "xinput2_available", False):
                 return
             if self._places_closed:
@@ -127,14 +130,20 @@ class NavigationCameraControls:
                 logging.getLogger(__name__).warning("XInput2 unavailable: %s", error)
                 return
             stopped = False
+            logging.getLogger(__name__).info("XInput2 attached to drawable %#x", host.winfo_id())
             pending = host.after(16, poll)
 
+        def schedule_start(_event=None) -> None:
+            nonlocal pending
+            if source is None and pending is None:
+                pending = host.after(300, start)
+
         self._stop_native_pointer = stop
-        host.bind("<Map>", start)
+        host.bind("<Map>", schedule_start)
         host.bind("<Unmap>", lambda _event: stop())
         host.bind("<Destroy>", lambda _event: stop())
         if host.winfo_ismapped():
-            start()
+            schedule_start()
 
     def _rotate_native(self, degrees: float) -> None:
         observe = self.__dict__.get("_observe_camera")
