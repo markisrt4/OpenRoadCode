@@ -19,13 +19,19 @@ class Scheduler:
     """! @brief Deterministic single-callback test scheduler."""
 
     def __init__(self):
-        """! @brief Initialize the fake scheduler and failure switch."""
+        """! @brief Initialize the fake scheduler and failure switch.
+        @param self Instance owning this operation.
+        """
         self.pending = {}
         self.delays = []
         self.fail = False
 
     def after(self, delay, callback):
-        """! @brief Record a single pending callback or simulate scheduling failure."""
+        """! @brief Record a single pending callback or simulate scheduling failure.
+        @param self Instance owning this operation.
+        @param delay Callback delay in milliseconds.
+        @param callback Callback to schedule.
+        """
         if self.fail:
             raise RuntimeError("schedule failed")
         assert not self.pending
@@ -35,13 +41,17 @@ class Scheduler:
         return token
 
     def tick(self):
-        """! @brief Execute the pending callback."""
+        """! @brief Execute the pending callback.
+        @param self Instance owning this operation.
+        """
         self.pending.popitem()[1]()
 
 
 @pytest.fixture
 def host(monkeypatch):
-    """! @brief Construct a runtime with mocked native resources and deterministic scheduling."""
+    """! @brief Construct a runtime with mocked native resources and deterministic scheduling.
+    @param monkeypatch Pytest fixture for temporary environment and attribute changes.
+    """
     for name in ("ORC_NO_NATIVE_MAP", "ORC_NO_OPENGL"):
         monkeypatch.delenv(name, raising=False)
     scheduler = Scheduler()
@@ -76,7 +86,10 @@ def host(monkeypatch):
 
 
 def test_replay_commands_cadence_and_shutdown(host, monkeypatch):
-    """! @brief Verify replay, frame cadence and idempotent shutdown."""
+    """! @brief Verify replay, frame cadence and idempotent shutdown.
+    @param host Runtime fixture with mocked native resources and scheduler.
+    @param monkeypatch Pytest fixture for temporary environment and attribute changes.
+    """
     runtime, scheduler, events, client = host
     clock = Mock()
     monkeypatch.setattr("apps.orcUi.earthforge_map_runtime.time", clock)
@@ -110,7 +123,9 @@ def test_replay_commands_cadence_and_shutdown(host, monkeypatch):
 
 
 def test_drawable_replacement_and_stale_callbacks(host):
-    """! @brief Verify camera retention and rejection of stale generation callbacks."""
+    """! @brief Verify camera retention and rejection of stale generation callbacks.
+    @param host Runtime fixture with mocked native resources and scheduler.
+    """
     runtime, scheduler, events, client = host
     runtime.launch(10)
     stale = scheduler.pending["1"]
@@ -140,7 +155,10 @@ def test_drawable_replacement_and_stale_callbacks(host):
 
 @pytest.mark.parametrize("stage", ["create", "replay", "command", "render", "schedule"])
 def test_failure_releases_resources_and_allows_retry(host, stage):
-    """! @brief Verify cleanup and retry after each launch-stage failure."""
+    """! @brief Verify cleanup and retry after each launch-stage failure.
+    @param host Runtime fixture with mocked native resources and scheduler.
+    @param stage Launch stage at which to inject failure.
+    """
     runtime, scheduler, events, client = host
     if stage == "schedule":
         scheduler.fail = True
@@ -165,7 +183,9 @@ def test_failure_releases_resources_and_allows_retry(host, stage):
 
 
 def test_frame_failure_and_failed_cancellation(host):
-    """! @brief Verify cleanup continues after frame and cancellation failures."""
+    """! @brief Verify cleanup continues after frame and cancellation failures.
+    @param host Runtime fixture with mocked native resources and scheduler.
+    """
     runtime, scheduler, events, client = host
     runtime.launch(10)
     events.surface.render.side_effect = RuntimeError("swap failed")
@@ -185,7 +205,12 @@ def test_frame_failure_and_failed_cancellation(host):
 
 @pytest.mark.parametrize("flag", ["ORC_NO_NATIVE_MAP", "ORC_NO_OPENGL"])
 def test_disabled_and_unsupported_theme(host, monkeypatch, flag, caplog):
-    """! @brief Verify disabled rendering and unsupported theme diagnostics."""
+    """! @brief Verify disabled rendering and unsupported theme diagnostics.
+    @param host Runtime fixture with mocked native resources and scheduler.
+    @param monkeypatch Pytest fixture for temporary environment and attribute changes.
+    @param flag Environment flag disabling native rendering.
+    @param caplog Pytest log capture fixture.
+    """
     runtime, scheduler, events, client = host
     caplog.set_level("DEBUG")
     monkeypatch.setenv(flag, "1")
@@ -196,7 +221,9 @@ def test_disabled_and_unsupported_theme(host, monkeypatch, flag, caplog):
 
 
 def test_owner_only(host):
-    """! @brief Verify runtime operations reject worker-thread calls."""
+    """! @brief Verify runtime operations reject worker-thread calls.
+    @param host Runtime fixture with mocked native resources and scheduler.
+    """
     runtime, scheduler, events, client = host
     runtime.launch(10)
     with ThreadPoolExecutor(max_workers=1) as worker:
