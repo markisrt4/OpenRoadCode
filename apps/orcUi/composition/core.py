@@ -123,8 +123,12 @@ def create_core_composition() -> CoreComposition:
         publisher = EarthForgeCommandPublisher() if backend == "earthforge" else None
         if publisher is not None:
             cleanup.callback(publisher.close)
+        map_runtime: MapRuntimeIf
+        if publisher is None:
+            map_runtime = MapRuntime()
+            cleanup.callback(map_runtime.stop)
         map_camera = MapCameraRuntime(
-            renderer_client=MapRendererClient(publisher=publisher),
+            **({"renderer_client": MapRendererClient(publisher=publisher)} if publisher is not None else {}),
             zoom_level=16.5,
             pitch_rad=math.radians(45.0),
             follow_enabled=True,
@@ -163,10 +167,7 @@ def create_core_composition() -> CoreComposition:
             application_name=application_name(),
         )
         cleanup.callback(app.shutdown)
-        map_runtime: MapRuntimeIf
-        if publisher is None:
-            map_runtime = MapRuntime()
-        else:
+        if publisher is not None:
             position = map_camera.current_position
             initial_view = (
                 math.degrees(position.longitude_rad) if position is not None else 0.0,
@@ -187,7 +188,7 @@ def create_core_composition() -> CoreComposition:
                 after=schedule,
                 after_cancel=app.cancel_ui_callback,
             )
-        cleanup.callback(map_runtime.stop)
+            cleanup.callback(map_runtime.stop)
         map_runtime.set_theme(ThemeMode.DARK)
         power_button = create_power_button(
             os.environ.get("ORC_POWER_BUTTON_PIN"),
