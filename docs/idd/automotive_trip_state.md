@@ -3,7 +3,7 @@
 ## Status
 
 - Contract: `openroad.vehicle.trip.state`
-- Current version: `3`
+- Current version: `4`
 - Initial transport: ZeroMQ PUB/SUB
 - Payload encoding: JSON
 
@@ -13,7 +13,7 @@ This document defines the public accumulated Trip telemetry contract. The Trip s
 
 ZeroMQ uses a UTF-8 topic frame followed by a JSON payload containing `version`, `timestamp`, `source`, and `data`. The timestamp is UTC Unix epoch time using the shared `seconds` and `nanoseconds` timestamp object.
 
-## Version 3 data fields
+## Version 4 data fields
 
 | Field | Unit / type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -31,11 +31,11 @@ ZeroMQ uses a UTF-8 topic frame followed by a JSON payload containing `version`,
 | `boost_fuel_used_m3` | m³ | no | Fuel consumed while boosted |
 | `peak_boost_pa` | Pa | yes | Maximum observed positive boost |
 | `high_load_fuel_used_m3` | m³ | no | Fuel consumed while engine load met the configured high-load threshold |
-| `start_latitude_deg`, `start_longitude_deg` | degrees | yes | First usable trip position |
-| `current_latitude_deg`, `current_longitude_deg` | degrees | yes | Latest usable trip position |
-| `end_latitude_deg`, `end_longitude_deg` | degrees | yes | Final usable trip position |
+| `start_latitude_rad`, `start_longitude_rad` | rad | yes | First usable trip position |
+| `current_latitude_rad`, `current_longitude_rad` | rad | yes | Latest usable trip position |
+| `end_latitude_rad`, `end_longitude_rad` | rad | yes | Final usable trip position |
 
-All numeric values must be finite. Durations, distances, fuel quantities, speeds, range, and positive boost metrics are nonnegative. Latitude is constrained to -90..90 degrees and longitude to -180..180 degrees.
+All numeric values must be finite. Durations, distances, fuel quantities, speeds, range, and positive boost metrics are nonnegative. Latitude is constrained to `[-π/2, π/2]` radians and longitude to `[-π, π]` radians.
 
 ## Version history and compatibility
 
@@ -43,7 +43,10 @@ All numeric values must be finite. Durations, distances, fuel quantities, speeds
 - **Version 2:** adds boost time, boost distance, fuel consumed while boosted, and peak boost.
 - **Version 3:** adds fuel consumed while under high engine load.
 
-The decoder accepts Versions 1 through 3 and supplies neutral defaults for metrics introduced after the received version. Producers emit Version 3.
+- **Version 4:** stores geographic coordinates in radians.
+
+The decoder converts explicit degree-based coordinates from versions 1 through
+3 and supplies defaults for metrics introduced later. Producers emit version 4.
 
 ## Semantics
 

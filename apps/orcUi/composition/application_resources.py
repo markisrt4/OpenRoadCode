@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import math
 import os
 import sys
 from collections.abc import Callable
@@ -34,6 +33,7 @@ from apps.orcUi.frontend.tk.settings_screen import SettingsScreen
 from apps.orcUi.frontend.tk.vehicle_screen import VehicleScreen
 from apps.orcUi.map_platform_requests import MapPlatformRequests
 from apps.orcUi.performance_status import PerformanceStatusPresenter
+from apps.orcUi.theme_runtime import theme_bundle
 from common.resource_cleanup import ResourceCleanup, close_resources
 from controllers.adsb.aircraft_map_focus import focus_aircraft
 from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
@@ -201,11 +201,9 @@ def _report(
 
 
 def initial_terrain_view() -> CesiumViewerState:
-    """! @brief Use the current position, retaining the existing Detroit fallback.
-    @return Initial Earth view centered on the current fix or the Detroit fallback.
-    """
+    """Use the current position or a neutral globe when no fix exists."""
     return CesiumViewerState(
-        get_current_position() or GeoPoint(math.radians(42.3314), math.radians(-83.0458)),
+        get_current_position() or GeoPoint(0.0, 0.0),
         label="3D map",
         destination_marker_visible=False,
     )
@@ -270,24 +268,27 @@ def create_software_update(core: CoreComposition, app: OrcUiApp) -> SoftwareUpda
 
 
 def create_navigation_maps(
-    core: CoreComposition, cleanup: ResourceCleanup
+    core: CoreComposition, cleanup: ResourceCleanup, aircraft: AircraftOverlayController
 ) -> tuple[CesiumMapRuntime, MapPlatformRequests]:
-    """! @brief Own the map runtime and bind the retained position, route, and POI overlays.
-    @param core Core composition providing the shell and shared runtime dependencies.
-    @param cleanup Resource owner that records cleanup callbacks.
-    @return Owned Cesium runtime and platform request adapter for the composed screens.
-    """
+    """Own the map runtime and bind the retained position, route, and POI overlays."""
+    embedded_viewer = CesiumEmbeddedViewer(aircraft_state=lambda: aircraft.state)
     navigation_maps = CesiumMapRuntime(
         core.map_runtime,
-        CesiumEmbeddedViewer(),
+        embedded_viewer,
         initial_view=initial_terrain_view,
+        aircraft_camera=core.map_camera,
+        aircraft_terrain_requirement=embedded_viewer.aircraft_camera_requirement(),
     )
+    # In-process EarthForge owns its surface and uses native center-on follow.
+    if getattr(core.map_runtime, "in_process", False) is not True:
+        aircraft.attach_aircraft_camera(navigation_maps)
     cleanup.callback(navigation_maps.close)
     navigation_map_requests = MapPlatformRequests(
         core.map_camera.request_handler,
         lambda _name, _args, _kwargs: None,
         navigation_maps.update_poi_overlay,
         replay_native=core.map_camera.request_replay_map_presentation,
+        on_camera_takeover=lambda: aircraft.request_selected_aircraft_follow(False),
     )
     core.map_camera.observe_position(navigation_maps.update_position)
     route_overlay = RouteOverlayController(navigation_maps.update_route_overlay)
@@ -352,10 +353,16 @@ def create_aircraft_overlay(
     """
     app = core.app
     aircraft_overlay = AircraftOverlayController(
-        MapAircraftOverlayUi(core.map_camera.renderer_client)
+        MapAircraftOverlayUi(core.map_camera.renderer_client),
+        camera=core.map_camera.request_handler,
     )
     core.map_camera.observe_location(
-        lambda snapshot: aircraft_overlay.update_vehicle_position(snapshot.point)
+        lambda snapshot: app.dispatch_ui(
+            lambda: aircraft_overlay.update_vehicle_position(snapshot.point)
+        )
+    )
+    core.map_camera.observe_manual_camera(
+        lambda: app.dispatch_ui(lambda: aircraft_overlay.request_selected_aircraft_follow(False))
     )
 
     def open_aircraft_map() -> None:
@@ -378,3 +385,31 @@ def _configure_optional_vision(
         cleanup.callback(vision.close)
         _report(progress, "vision", "Vision subsystem loaded")
     return vision
+
+
+def create_performance_diagnostics(
+    app: OrcUiApp,
+    navigation_maps: CesiumMapRuntime,
+    radio: RadioComposition,
+    cleanup: ResourceCleanup,
+) -> tuple[SystemPerformanceMonitor, DiagnosticsScreen, PerformanceStatusPresenter]:
+    """Wire runtime measurements and register their cleanup during assembly."""
+    performance = SystemPerformanceMonitor(
+        cesium_diagnostics=lambda: navigation_maps.render_diagnostics,
+    )
+    cleanup.callback(performance.close)
+    diagnostics = DiagnosticsScreen(
+        app,
+        provider=performance,
+        history=performance.history,
+        theme_bundle=lambda: theme_bundle(app.theme_mode),
+        on_back=app.close_diagnostics,
+        sdrforge_diagnostics=(
+            radio.rigctl_client.connection_diagnostics if radio.rigctl_client is not None else None
+        ),
+    )
+    performance_status = PerformanceStatusPresenter(
+        app, performance, app.set_performance_status, on_sample=app.update_performance_overlay
+    )
+    cleanup.callback(performance_status.close)
+    return performance, diagnostics, performance_status

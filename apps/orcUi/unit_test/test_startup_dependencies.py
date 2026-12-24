@@ -1,6 +1,7 @@
 """! @brief Dependency failures must be diagnosed before importing application composition."""
 
 import builtins
+import json
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -8,6 +9,7 @@ import pytest
 
 from apps.orcUi import __main__ as entry
 from apps.orcUi.startup_splash import splash_requested
+from scripts import dependency_revisions
 
 
 @pytest.mark.parametrize(
@@ -27,6 +29,7 @@ def test_dependency_failure_exits_with_recovery_before_application_import(
     @param error Failure injected into the tested startup or transport operation.
     """
     monkeypatch.setenv("DISPLAY", ":1")
+    monkeypatch.setattr(entry, "require_dependencies", Mock())
     monkeypatch.setattr(entry, "_require_display", Mock())
     monkeypatch.setattr(entry.sys, "argv", ["runOrcUi"])
     monkeypatch.setattr(entry.sys, "executable", "/tmp/ORC environment/bin/python")
@@ -108,6 +111,7 @@ def test_opt_in_splash_starts_before_dependencies_and_closes_when_ready(monkeypa
     @param monkeypatch Pytest fixture that restores patched objects and environment variables.
     """
     monkeypatch.setenv("DISPLAY", ":1")
+    monkeypatch.setattr(entry, "require_dependencies", Mock())
     monkeypatch.setattr(entry, "_require_display", Mock())
     monkeypatch.setattr(entry.sys, "argv", ["runOrcUi", "--splash"])
     splash = Mock()
@@ -140,6 +144,7 @@ def test_opt_in_splash_receives_startup_failure(monkeypatch):
     @param monkeypatch Pytest fixture that restores patched objects and environment variables.
     """
     monkeypatch.setenv("DISPLAY", ":1")
+    monkeypatch.setattr(entry, "require_dependencies", Mock())
     monkeypatch.setattr(entry, "_require_display", Mock())
     monkeypatch.setattr(entry.sys, "argv", ["runOrcUi", "--splash"])
     splash = Mock()
@@ -176,7 +181,8 @@ def test_musicforge_installer_uses_explicit_python_without_running_real_pip(tmp_
             **os.environ,
             "PYTHON": str(interpreter),
             "ORC_PYTHON_CALLS": str(calls),
-            "LIBMUSICFORGE_SOURCE": "git+https://example.invalid/fixture.git",
+            "LIBMUSICFORGE_SOURCE": "",
+            "TERMUX_VERSION": "",
             "PREFIX": "",
         },
     )
@@ -184,3 +190,55 @@ def test_musicforge_installer_uses_explicit_python_without_running_real_pip(tmp_
     recorded = calls.read_text()
     assert "-m pip install" in recorded
     assert "musicforge.analysis import MusicAnalyzer" in recorded
+
+
+@pytest.mark.parametrize("local", [False, True])
+def test_stale_navigation_revision_stops_before_loading_virtual_flight_controller(
+    monkeypatch, capsys, tmp_path, local
+):
+    from scripts.runtime_dependencies import ROOT
+
+    pin = dependency_revisions.declarations(ROOT)["libnavigationforge"]
+    stale = "f" * 40
+    old_navigation = Mock(version="0.1.0")
+    old_navigation.read_text.return_value = json.dumps(
+        {"url": (tmp_path / "stale.whl").as_uri(), "archive_info": {}}
+        if local
+        else {"url": "https://" + pin.source, "vcs_info": {"vcs": "git", "commit_id": stale}}
+    )
+    original_distribution = dependency_revisions.metadata.distribution
+
+    def distribution(name):
+        if name == pin.name:
+            return old_navigation
+        return original_distribution(name)
+
+    monkeypatch.setattr(dependency_revisions.metadata, "distribution", distribution)
+    monkeypatch.setattr(entry.sys, "argv", ["runOrcUi"])
+    display = Mock()
+    monkeypatch.setattr(entry, "_require_display", display)
+    original_import = builtins.__import__
+
+    def guarded_import(name, *args, **kwargs):
+        if name == "apps.orcUi.main" or name.endswith("virtual_flight_controller"):
+            pytest.fail(f"Imported {name} before revision verification")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", guarded_import)
+    with pytest.raises(SystemExit) as stopped:
+        entry._main()
+    assert stopped.value.code == 2
+    display.assert_not_called()
+    message = capsys.readouterr().err
+    for text in (
+        pin.name,
+        pin.revision,
+        "unknown provenance" if local else stale,
+        entry.sys.executable,
+        "dependency_revisions.py sync",
+    ):
+        assert text in message
+    assert ("--replace-local" in message) == local
+    assert "--environment runtime libnavigationforge" in message
+    assert "Python (runtime" in message or "selected for runtime" in message
+    assert "Traceback" not in message

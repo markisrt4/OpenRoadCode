@@ -5,8 +5,9 @@
 
 from __future__ import annotations
 
+from navigationforge.geocoding import GeocodedLocation, GeocoderIf
+
 from controllers.navigation.geocode_cache import GeocodeCache
-from controllers.navigation.geocoding import GeocodedLocation, GeocoderIf
 
 
 class GeocodingController:

@@ -31,22 +31,22 @@ class NavigationStatePresenterTest(unittest.TestCase):
         linear = Vector3(1.0, -2.0, 2.0)
         state = NavigationState(
             timestamp=datetime.now(),
-            heading_deg=90.0,
-            pitch_deg=10.0,
-            roll_deg=-5.0,
+            heading_rad=math.radians(90.0),
+            pitch_rad=math.radians(10.0),
+            roll_rad=math.radians(-5.0),
             acceleration_mps2=Vector3(0.0, 0.0, 9.81),
             linear_acceleration_mps2=linear,
             angular_velocity_rad_s=Vector3(0.0, 0.0, 0.0),
             position=PositionState(
-                latitude_deg=42.0,
-                longitude_deg=-83.0,
+                latitude_rad=math.radians(42.0),
+                longitude_rad=math.radians(-83.0),
                 altitude_m=200.0,
                 fix_mode=3,
                 accuracy_m=3.0,
             ),
             ground_motion=GroundMotionState(
                 speed_mps=4.0,
-                course_deg=180.0,
+                course_rad=math.radians(180.0),
                 source="test",
             ),
         )
@@ -81,16 +81,16 @@ class NavigationStatePresenterTest(unittest.TestCase):
         zero = Vector3(0.0, 0.0, 0.0)
         state = NavigationState(
             timestamp=datetime.now(),
-            heading_deg=0.0,
-            pitch_deg=0.0,
-            roll_deg=0.0,
+            heading_rad=math.radians(0.0),
+            pitch_rad=math.radians(0.0),
+            roll_rad=math.radians(0.0),
             acceleration_mps2=zero,
             linear_acceleration_mps2=zero,
             angular_velocity_rad_s=zero,
             position=PositionState(),
             ground_motion=GroundMotionState(
                 speed_mps=5.0,
-                course_deg=90.0,
+                course_rad=math.radians(90.0),
                 source="test",
             ),
         )

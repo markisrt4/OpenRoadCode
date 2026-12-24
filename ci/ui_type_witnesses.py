@@ -170,6 +170,23 @@ if TYPE_CHECKING:
     def spotify_account_dialog(view: SpotifyAccountDialog) -> SpotifyAccountUi:
         return view
 
+    from apps.orcUi.frontend.tk.aircraft_details_rail import AircraftDetailsRail
+    from apps.orcUi.tracked_camera_runtime import TrackedCameraRuntimeMixin
+    from controllers.adsb.aircraft_overlay_controller import AircraftOverlayController
+    from ui.adsb.aircraft_details_ui_if import AircraftDetailsRequestHandlerIf, AircraftDetailsUiIf
+    from ui.navigation.aircraft_camera_if import AircraftCameraBackend
+
+    def aircraft_details_view(rail: AircraftDetailsRail) -> AircraftDetailsUiIf:
+        return rail
+
+    def aircraft_details_requests(
+        controller: AircraftOverlayController,
+    ) -> AircraftDetailsRequestHandlerIf:
+        return controller
+
+    def tracked_camera_runtime(runtime: TrackedCameraRuntimeMixin) -> AircraftCameraBackend:
+        return runtime
+
     from apps.webUi.music_reactive_lighting_session import WebMusicReactiveLightingSession
     from controllers.lighting.adapters.leddmx_bluetooth_controller import LedDmxBluetoothController
     from controllers.lighting.dummy_lighting_controller import DummyLightingController

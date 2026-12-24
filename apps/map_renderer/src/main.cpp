@@ -32,6 +32,7 @@
 #include <cstdlib>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -40,6 +41,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace {
 constexpr double kDefaultLatitude = 0.0;
@@ -292,6 +294,10 @@ int runRenderer() {
         });
 
     bool cameraOwnedByUi = false;
+    bool aircraftCameraActive = false;
+    long long appliedAircraftFrame = 0;
+    const auto cameraGeneration = std::chrono::steady_clock::now().time_since_epoch().count();
+    auto lastAircraftReport = std::chrono::steady_clock::time_point{};
     std::optional<std::array<double, 5>> lastCamera;
     auto lastCameraReport = std::chrono::steady_clock::time_point{};
     view.setUpdateCallback([&]() {
@@ -351,7 +357,43 @@ int runRenderer() {
                     command->course, command->speedMps, command->smoothPosition, secondsNow());
                 continue;
             }
+            if (command->command == "set_aircraft_camera") {
+                if (!aircraftCameraActive) view.finishCameraGesture();
+                aircraftCameraActive = true;
+                vehicleFollow.suspend();
+                const mbgl::LatLng target{command->latitude, command->longitude};
+                bool applied = false;
+                if (command->altitudeM) {
+                    mbgl::FreeCameraOptions eye;
+                    eye.setLocation({target, *command->altitudeM});
+                    // FreeCameraOptions uses the transform's bearing sign. CameraOptions and
+                    // the ORC wire use clockwise true heading.
+                    eye.setRollPitchBearing(0.0, command->pitch, -command->bearing);
+                    map.setFreeCameraOptions(eye);
+                    const auto actual = map.getFreeCameraOptions().getLocation();
+                    const auto options = map.getCameraOptions();
+                    applied = actual && options.pitch && options.bearing &&
+                        std::abs(actual->altitude - *command->altitudeM) < 30.0 &&
+                        std::abs(actual->location.latitude() - command->latitude) < 0.0003 &&
+                        std::abs(std::remainder(actual->location.longitude() - command->longitude, 360.0)) < 0.0003 &&
+                        std::abs(*options.pitch - command->pitch) < 1.0 &&
+                        std::abs(std::remainder(*options.bearing - command->bearing, 360.0)) < 1.0;
+                } else {
+                    map.jumpTo(mbgl::CameraOptions().withCenter(target).withCenterAltitude(0.0)
+                        .withZoom(command->zoom).withPitch(0.0).withRoll(0.0).withBearing(0.0));
+                    const auto actual = map.getCameraOptions();
+                    applied = actual.center && actual.pitch && std::abs(*actual.pitch) < 1.0 &&
+                        std::abs(actual.center->latitude() - command->latitude) < 0.0003 &&
+                        std::abs(std::remainder(actual.center->longitude() - command->longitude, 360.0)) < 0.0003;
+                }
+                if (applied) {
+                    appliedAircraftFrame = command->requestId;
+                    view.showWindow();
+                }
+                continue;
+            }
             if (command->command == "set_camera") {
+                const bool restoredFromAircraft = std::exchange(aircraftCameraActive, false);
                 vehicleFollow.cameraUpdate(command->followPosition);
                 if (command->followPosition && !vehicleFollow.enabled()) continue;
                 cameraOwnedByUi = true;
@@ -363,11 +405,16 @@ int runRenderer() {
                 // UI camera commands are state changes, not cinematic transitions.
                 // Jump immediately so repeated GPS/camera updates cannot pile up
                 // overlapping 450 ms animations.
-                map.jumpTo(mbgl::CameraOptions()
+                auto pose = mbgl::CameraOptions()
                     .withCenter(mbgl::LatLng{command->latitude, command->longitude})
                     .withZoom(command->zoom)
                     .withBearing(command->bearing)
-                    .withPitch(command->pitch));
+                    .withPitch(command->pitch);
+                if (restoredFromAircraft) {
+                    pose.withCenterAltitude(0.0).withRoll(0.0);
+                    lastCamera.reset();
+                }
+                map.jumpTo(pose);
                 // Embedded renderers start hidden. Reveal only after the owning
                 // panel has supplied its semantic camera so users never see the
                 // temporary dataset camera during HOME/NAV renderer replacement.
@@ -534,7 +581,11 @@ int runRenderer() {
         setLayerVisible(map.getStyle(), "house-numbers", !tilted);
         const auto camera = map.getCameraOptions();
         const auto now = std::chrono::steady_clock::now();
-        if (cameraOwnedByUi && camera.center && camera.zoom && camera.bearing && camera.pitch &&
+        if (now - lastAircraftReport >= std::chrono::milliseconds(400)) {
+            eventPublisher.publishAircraftCameraReport(cameraGeneration, appliedAircraftFrame);
+            lastAircraftReport = now;
+        }
+        if (!aircraftCameraActive && cameraOwnedByUi && camera.center && camera.zoom && camera.bearing && camera.pitch &&
             now - lastCameraReport >= std::chrono::milliseconds(50)) {
             const std::array<double, 5> snapshot{
                 camera.center->latitude(), camera.center->longitude(),

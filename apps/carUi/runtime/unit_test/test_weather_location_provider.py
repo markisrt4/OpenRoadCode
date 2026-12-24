@@ -3,6 +3,7 @@
 
 """Tests for live and cached weather location selection."""
 
+import math
 import unittest
 from datetime import datetime, timedelta
 from unittest.mock import Mock
@@ -31,8 +32,8 @@ class WeatherLocationProviderTest(unittest.TestCase):
         cache = Mock()
         cache.load.return_value = PositionState(
             received_at=datetime.now() - timedelta(minutes=5),
-            latitude_deg=42.1,
-            longitude_deg=-83.2,
+            latitude_rad=math.radians(42.1),
+            longitude_rad=math.radians(-83.2),
             fix_mode=3,
             is_cached=True,
         )

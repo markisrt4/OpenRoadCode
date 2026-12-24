@@ -53,9 +53,9 @@ class TripState:
 
     high_load_fuel_used_m3: float = 0.0
 
-    start_latitude_deg: float | None = None
-    start_longitude_deg: float | None = None
-    current_latitude_deg: float | None = None
-    current_longitude_deg: float | None = None
-    end_latitude_deg: float | None = None
-    end_longitude_deg: float | None = None
+    start_latitude_rad: float | None = None
+    start_longitude_rad: float | None = None
+    current_latitude_rad: float | None = None
+    current_longitude_rad: float | None = None
+    end_latitude_rad: float | None = None
+    end_longitude_rad: float | None = None

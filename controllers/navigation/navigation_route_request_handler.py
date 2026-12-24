@@ -5,15 +5,15 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Callable
 from concurrent.futures import Future
 from threading import Thread
 
+from navigationforge.route_planning import GeoPoint as RouteGeoPoint
+from navigationforge.route_planning import RouteResult
+from navigationforge.route_planning import TravelMode as RouteTravelMode
+
 from controllers.route_planning.route_map_presenter import present_route
-from controllers.route_planning.route_planning_types import GeoPoint as RouteGeoPoint
-from controllers.route_planning.route_planning_types import RouteResult
-from controllers.route_planning.route_planning_types import TravelMode as RouteTravelMode
 from protocols.map_renderer.map_renderer_client import MapRendererClient
 from services.navigation.navigation_command_client import NavigationCommandClient
 from ui.navigation import GeoPoint, RouteRequestHandlerIf, RouteSimulationRequestHandlerIf
@@ -65,8 +65,8 @@ class NavigationRouteRequestHandler(
             raise ValueError(f"Unsupported route travel mode: {travel_mode.name}")
         return self._client.start_route(
             RouteGeoPoint(
-                latitude=math.degrees(destination.latitude_rad),
-                longitude=math.degrees(destination.longitude_rad),
+                latitude_rad=destination.latitude_rad,
+                longitude_rad=destination.longitude_rad,
             ),
             travel_mode=RouteTravelMode[travel_mode.name],
         )

@@ -3,14 +3,15 @@
 
 """Unit tests for TripTracker."""
 
+import math
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from navigationforge.navigation_state import GroundMotionState, PositionState
 
 from controllers.automotive import TripStatus
 from controllers.automotive.trip_tracker import TripTracker
 from controllers.automotive.vehicle_state import VehicleState
-from controllers.navigation.navigation_state import GroundMotionState, PositionState
 
 BASE = datetime(2026, 9, 10, 16, 0, tzinfo=timezone.utc)
 
@@ -191,8 +192,8 @@ def test_tracker_captures_start_current_and_end_position() -> None:
     tracker.observe_position_state(
         PositionState(
             received_at=BASE,
-            latitude_deg=42.80,
-            longitude_deg=-83.01,
+            latitude_rad=math.radians(42.80),
+            longitude_rad=math.radians(-83.01),
             fix_mode=3,
         )
     )
@@ -200,8 +201,8 @@ def test_tracker_captures_start_current_and_end_position() -> None:
     tracker.observe_position_state(
         PositionState(
             received_at=BASE + timedelta(seconds=20),
-            latitude_deg=42.81,
-            longitude_deg=-83.02,
+            latitude_rad=math.radians(42.81),
+            longitude_rad=math.radians(-83.02),
             fix_mode=3,
         )
     )
@@ -209,12 +210,12 @@ def test_tracker_captures_start_current_and_end_position() -> None:
     state = tracker.finish(BASE + timedelta(seconds=30))
 
     assert state.status is TripStatus.COMPLETE
-    assert state.start_latitude_deg == pytest.approx(42.80)
-    assert state.start_longitude_deg == pytest.approx(-83.01)
-    assert state.current_latitude_deg == pytest.approx(42.81)
-    assert state.current_longitude_deg == pytest.approx(-83.02)
-    assert state.end_latitude_deg == pytest.approx(42.81)
-    assert state.end_longitude_deg == pytest.approx(-83.02)
+    assert state.start_latitude_rad == pytest.approx(math.radians(42.80))
+    assert state.start_longitude_rad == pytest.approx(math.radians(-83.01))
+    assert state.current_latitude_rad == pytest.approx(math.radians(42.81))
+    assert state.current_longitude_rad == pytest.approx(math.radians(-83.02))
+    assert state.end_latitude_rad == pytest.approx(math.radians(42.81))
+    assert state.end_longitude_rad == pytest.approx(math.radians(-83.02))
     assert state.ended_at == BASE + timedelta(seconds=30)
 
 

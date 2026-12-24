@@ -6,14 +6,16 @@
 from __future__ import annotations
 
 import argparse
+import math
 import time
+
+from navigationforge.route_planning import (
+    GeoPoint,
+    RouteRequest,
+)
 
 from controllers.route_planning.route_map_presenter import (
     present_route,
-)
-from controllers.route_planning.route_planning_types import (
-    GeoPoint,
-    RouteRequest,
 )
 from controllers.route_planning.valhalla_route_planning_controller import (
     ValhallaRoutePlanningController,
@@ -112,13 +114,13 @@ def main() -> int:
 
     route = controller.calculate_route(
         RouteRequest(
-            origin=GeoPoint(
-                latitude=args.origin_lat,
-                longitude=args.origin_lon,
+            origin=GeoPoint.from_degrees(
+                latitude_deg=args.origin_lat,
+                longitude_deg=args.origin_lon,
             ),
-            destination=GeoPoint(
-                latitude=args.destination_lat,
-                longitude=args.destination_lon,
+            destination=GeoPoint.from_degrees(
+                latitude_deg=args.destination_lat,
+                longitude_deg=args.destination_lon,
             ),
         )
     )
@@ -127,7 +129,7 @@ def main() -> int:
         print("Calculated route has no shape points")
         return 1
 
-    print(f"Route: {route.distance_miles:.1f} miles, {route.duration_seconds / 60.0:.0f} minutes")
+    print(f"Route: {route.distance_m / 1609.344:.1f} miles, {route.duration_s / 60.0:.0f} minutes")
 
     print(f"Shape points: {len(route.shape)}")
 
@@ -154,8 +156,8 @@ def main() -> int:
             start=1,
         ):
             map_renderer.set_position(
-                latitude=point.latitude,
-                longitude=point.longitude,
+                latitude=math.degrees(point.latitude_rad),
+                longitude=math.degrees(point.longitude_rad),
             )
 
             print(
@@ -171,8 +173,8 @@ def main() -> int:
         final_point = route.shape[-1]
 
         map_renderer.set_position(
-            latitude=final_point.latitude,
-            longitude=final_point.longitude,
+            latitude=math.degrees(final_point.latitude_rad),
+            longitude=math.degrees(final_point.longitude_rad),
         )
 
     except MapRendererUnavailableError as exc:

@@ -34,6 +34,7 @@ struct MapCommand {
     bool enabled = false;
     bool followPosition = false;
     bool smoothPosition = false;
+    std::optional<double> altitudeM;
     std::optional<double> heading;
     std::optional<double> course;
     std::optional<double> speedMps;

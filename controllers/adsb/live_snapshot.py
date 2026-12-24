@@ -4,6 +4,7 @@
 """
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from math import isfinite, pi
 from time import monotonic
 
@@ -39,7 +40,9 @@ def _squawk(value: object) -> str | None:
     return None
 
 
-def _aircraft(raw: Mapping[str, object]) -> AircraftPoint:
+def _aircraft(
+    raw: Mapping[str, object], received_at: float | None = None, *, simulated: bool = False
+) -> AircraftPoint:
     icao = raw.get("icao")
     if not isinstance(icao, str) or len(icao) != 6:
         raise ValueError("Invalid aircraft ICAO")
@@ -55,6 +58,7 @@ def _aircraft(raw: Mapping[str, object]) -> AircraftPoint:
             _scaled(raw.get("altitude_ft"), 0.3048),
         )
     callsign = raw.get("callsign")
+    last_seen = _number(raw.get("last_seen"))
     return AircraftPoint(
         icao=icao.upper(),
         position=position,
@@ -62,7 +66,9 @@ def _aircraft(raw: Mapping[str, object]) -> AircraftPoint:
         speed_m_s=_scaled(raw.get("speed_kt"), 1852 / 3600),
         heading_rad=_scaled(raw.get("heading_deg"), pi / 180),
         vertical_speed_m_s=_scaled(raw.get("vertical_rate_fpm"), 0.3048 / 60),
-        last_seen=_number(raw.get("last_seen")),
+        last_seen=last_seen,
+        simulated=simulated or raw.get("simulated") is True,
+        stale=(received_at is not None and last_seen is not None and received_at - last_seen > 15),
         altitude_m=_scaled(raw.get("altitude_ft"), 0.3048),
         emitter_type_code=_integer(raw.get("emitter_type_code"), 1, 4),
         emitter_category=_integer(raw.get("emitter_category"), 0, 7),
@@ -139,7 +145,16 @@ class LiveAircraftSnapshots:
         if publisher == self._publisher and sequence <= self._sequence:
             return False
         try:
-            aircraft = tuple(_aircraft(record) for record in records if isinstance(record, dict))
+            # SDRForge observations and publication timestamps use the same producer clock.
+            received_at = _number(payload.get("received_at"))
+            aircraft = tuple(
+                replace(
+                    _aircraft(record, received_at, simulated=publisher.startswith("simulation-")),
+                    publisher_id=publisher,
+                )
+                for record in records
+                if isinstance(record, dict)
+            )
         except (ValueError, OverflowError):
             return False
         if len(aircraft) != len(records) or len({point.icao for point in aircraft}) != len(

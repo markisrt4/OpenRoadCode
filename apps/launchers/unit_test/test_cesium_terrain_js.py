@@ -156,3 +156,15 @@ def test_unified_map_layer_controls_lifecycle():
     )
     result = subprocess.run([node, "--test", str(test)], capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_tracked_aircraft_camera_restores_the_browser_view():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is optional; tracked aircraft JS check requires node")
+    test = (
+        Path(__file__).resolve().parents[3]
+        / "frontends/web/cesium/unit_test/test_aircraft_camera.js"
+    )
+    result = subprocess.run([node, "--test", str(test)], capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0, result.stdout + result.stderr

@@ -8,6 +8,11 @@ import atexit
 import os
 import shutil
 
+from scripts.runtime_dependencies import require_dependencies
+
+if __name__ == "__main__":
+    require_dependencies("libnavigationforge", "libmusicforge")
+
 from apps.webUi.menu_catalog import create_web_ui_menu_pages
 from apps.webUi.music_analysis_source_session import WebMusicAnalysisSourceSession
 from apps.webUi.music_reactive_lighting_session import WebMusicReactiveLightingSession
