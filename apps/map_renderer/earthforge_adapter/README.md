@@ -5,7 +5,7 @@
 Use libEarthForge v0.1.0, commit
 `89a6ca62af2b61769acb72895c47cd84035611fb`.
 The adapter requires the exact CMake package version and MapLibre, GeoJSON,
-Vector and ORC components. Package version checking does not establish Git
+and Vector components and nlohmann_json 3.10+. Package version checking does not establish Git
 provenance; verify the source checkout separately.
 
 ## Provision and install
@@ -33,7 +33,7 @@ On Termux, the SDK driver selects native provisioning automatically. Follow the
 release host setup instructions for that platform and retain the same compiler
 and flags throughout provisioning and compilation.
 
-The released SDK contract requires matching consumer ABI metadata. A verified
+The released SDK contract requires matching adapter ABI metadata. A verified
 container SDK is not automatically qualified for a different host toolchain.
 If configuration rejects the host ABI, use a matching build environment or
 stop for compatibility qualification; do not bypass SDK verification.
@@ -46,7 +46,7 @@ cmake -S . -B build/orc-release -G Ninja \
   -DEARTHFORGE_ENABLE_MAPLIBRE=ON \
   -DEARTHFORGE_ENABLE_GEOJSON=ON \
   -DEARTHFORGE_ENABLE_VECTOR_PACK=ON \
-  -DEARTHFORGE_ENABLE_ORC=ON \
+  -DEARTHFORGE_ENABLE_ORC=OFF \
   -DEARTHFORGE_ENABLE_XINPUT2=ON \
   -DCMAKE_INSTALL_PREFIX="$PWD/build/orc-install"
 cmake --build build/orc-release
@@ -106,8 +106,9 @@ prediction, follow suspension, screen pan, mouse drag and wheel zoom use native
 EarthForge controls. Bounds fitting, touch-specific gestures and custom artwork
 remain pending. The preview is not yet production-qualified.
 
-Bounds fitting and route, aircraft and POI overlay commands now use the existing
-EarthForge ORC presentation adapter (EarthForge::ORC) and native Overlays.
+Route, aircraft and POI overlay commands use the application-owned
+protocol adapter and native Overlays. Enable ORC_EARTHFORGE_TESTS for GTest parity.
+The released package uses a local coordinate decoder until the public GeoJSON header is available.
 Bounds fitting resets
 bearing and pitch to zero; fit_dataset remains unsupported. Overlay schema and
 visual parity with production ORC payloads remain to be qualified.

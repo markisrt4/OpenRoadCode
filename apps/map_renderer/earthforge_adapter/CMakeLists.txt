@@ -2,7 +2,8 @@
 cmake_minimum_required(VERSION 3.20)
 project(orc_earthforge_adapter LANGUAGES CXX)
 # Certified release: 89a6ca62af2b61769acb72895c47cd84035611fb (v0.1.0).
-find_package(EarthForge 0.1.0 EXACT CONFIG REQUIRED COMPONENTS MapLibre GeoJSON Vector ORC)
+find_package(EarthForge 0.1.0 EXACT CONFIG REQUIRED COMPONENTS MapLibre GeoJSON Vector)
+find_package(nlohmann_json 3.10 CONFIG REQUIRED)
 add_executable(orc-earthforge-probe main.cpp)
 target_compile_features(orc-earthforge-probe PRIVATE cxx_std_20)
 target_link_libraries(orc-earthforge-probe PRIVATE
@@ -34,7 +35,17 @@ target_compile_definitions(orc-earthforge-window PRIVATE
     RAPIDJSON_NAMESPACE=orc_rapidjson rapidjson=orc_rapidjson)
 
 
-target_link_libraries(orc_earthforge_adapter PRIVATE EarthForge::ORC)
+target_sources(orc_earthforge_adapter PRIVATE orc_overlays.cpp orc_presentation.cpp)
+target_link_libraries(orc_earthforge_adapter PRIVATE nlohmann_json::nlohmann_json)
+
+option(ORC_EARTHFORGE_TESTS "Exercise application protocol parity" OFF)
+if(ORC_EARTHFORGE_TESTS)
+    enable_testing()
+    find_package(GTest CONFIG REQUIRED)
+    add_executable(orc_presentation_test orc_presentation_test.cpp)
+    target_link_libraries(orc_presentation_test PRIVATE orc_earthforge_adapter GTest::gtest_main)
+    add_test(NAME orc_presentation COMMAND orc_presentation_test)
+endif()
 
 # Application-owned X11 drawable; no GLFW window or process transport.
 pkg_check_modules(ORC_EGL REQUIRED IMPORTED_TARGET egl)

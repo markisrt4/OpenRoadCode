@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "earthforge_adapter.hpp"
-#include "earthforge/transport/orc_presentation.hpp"
+#include "orc_presentation.hpp"
 #include <stdexcept>
 #include <utility>
 
@@ -87,7 +87,7 @@ bool EarthForgeAdapter::update_overlay(std::string_view command, std::string_vie
     payload += "\",\"geojson\":";
     payload += geojson;
     payload += '}';
-    return earthforge::apply_orc_overlay(payload, scene_.overlays());
+    return protocol::apply_orc_overlay(payload, scene_.overlays());
 }
 bool EarthForgeAdapter::set_raster_overlay(const earthforge::RasterOverlay& overlay) {
     return renderer_->set_raster_overlay(overlay);

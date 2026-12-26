@@ -35,7 +35,7 @@ int main(int argc, char** argv) {
             if (!renderer->render({640, 360}))
                 return 1;
             if (stream.ready() && frames > 0) {
-                std::cout << "EarthForge native consumer accepted geography and frame\n";
+                std::cout << "EarthForge probe accepted geography and frame\n";
                 return 0;
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(16));
