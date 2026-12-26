@@ -22,6 +22,16 @@ class NavigationInstallerContractTests(unittest.TestCase):
         cls.system_packages = SYSTEM_PACKAGES.read_text(encoding="utf-8")
         cls.termux_navigation = TERMUX_NAV_BUILDER.read_text(encoding="utf-8")
 
+    def test_renderer_test_dependencies(self) -> None:
+        renderer_only, full = self.termux_navigation.split("build_renderer\n", 1)
+        self.assertIn("googletest", renderer_only.split())
+        self.assertIn("googletest", full.split())
+        for path in ("scripts/installers/installer_features.sh",
+                     "development/containers/maplibre/Dockerfile",
+                     "development/containers/maplibre/host_setup.sh"):
+            with self.subTest(path=path):
+                self.assertIn("libgtest-dev", (PROJECT_ROOT / path).read_text(encoding="utf-8").split())
+
     def test_host_setup_invokes_navigation_without_recursive_host_setup(self) -> None:
         self.assertIn(
             'bash "$SCRIPT_DIR/install_navigation_stack.sh" \\',

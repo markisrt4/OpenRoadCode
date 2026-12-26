@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.20)
 project(orc_earthforge_adapter LANGUAGES CXX)
-# Certified release: 89a6ca62af2b61769acb72895c47cd84035611fb (v0.1.0).
+# Reference revision (verify installed provenance separately): 89a6ca62af2b61769acb72895c47cd84035611fb (v0.1.0).
 find_package(EarthForge 0.1.0 EXACT CONFIG REQUIRED COMPONENTS MapLibre GeoJSON Vector)
 find_package(nlohmann_json 3.10 CONFIG REQUIRED)
 add_executable(orc-earthforge-probe main.cpp)
@@ -41,7 +41,7 @@ target_link_libraries(orc_earthforge_adapter PRIVATE nlohmann_json::nlohmann_jso
 option(ORC_EARTHFORGE_TESTS "Exercise application protocol parity" OFF)
 if(ORC_EARTHFORGE_TESTS)
     enable_testing()
-    find_package(GTest CONFIG REQUIRED)
+    find_package(GTest REQUIRED)
     add_executable(orc_presentation_test orc_presentation_test.cpp)
     target_link_libraries(orc_presentation_test PRIVATE orc_earthforge_adapter GTest::gtest_main)
     add_test(NAME orc_presentation COMMAND orc_presentation_test)

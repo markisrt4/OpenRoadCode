@@ -28,7 +28,7 @@ RUN apt-get update && apt-get install -y \
     liblua5.4-dev \
     libsqlite3-dev \
     rapidjson-dev \
-    libspdlog-dev \
+    libspdlog-dev libgtest-dev \
     libshp-dev \
     xvfb \
     vim \

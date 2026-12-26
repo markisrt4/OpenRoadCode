@@ -1,12 +1,14 @@
 # EarthForge native integration
 
-## Required release
+## Package compatibility
 
-Use libEarthForge v0.1.0, commit
+The v0.1.0 reference commit is
 `89a6ca62af2b61769acb72895c47cd84035611fb`.
 The adapter requires the exact CMake package version and MapLibre, GeoJSON,
 and Vector components and nlohmann_json 3.10+. Package version checking does not establish Git
-provenance; verify the source checkout separately.
+provenance. Inspect EarthForgeProvenance.json next to EarthForgeConfig.cmake
+for the revision, dirty state and SDK manifest hashes. A successful legacy
+probe without revision metadata establishes compatibility only.
 
 ## Provision and install
 
@@ -86,6 +88,32 @@ The probe uses a fixed Detroit camera and a 30-second deadline. Acceptance of a
 snapshot does not certify geographic coverage or visual parity. The legacy
 renderer remains available; full Linux in-process runtime qualification is
 separate from successful compilation.
+
+### Headless EGL qualification
+
+For protocol tests install GoogleTest (Termux `pkg install googletest`,
+Debian `sudo apt-get install libgtest-dev`). Configure the standalone adapter
+with `-DORC_EARTHFORGE_TESTS=ON` and run
+`ctest --test-dir build/earthforge-adapter --output-on-failure`.
+Use separate build directories for different installed packages.
+
+The probe uses surfaceless EGL. On Termux select the Vulkan ICD for Turnip
+or the software Vulkan driver using the local Mesa installation. For example,
+set TURNIP_ICD and SOFTWARE_ICD to the respective absolute ICD JSON paths.
+Run from the checkout with NAVIGATION_DATA_ROOT set.
+
+```sh
+probe=build/earthforge-adapter/orc-earthforge-probe
+for icd in "${TURNIP_ICD:?}" "${SOFTWARE_ICD:?}"; do
+  env -u DISPLAY -u LIBGL_ALWAYS_SOFTWARE -u VK_ICD_FILENAMES \
+    EGL_PLATFORM=surfaceless MESA_LOADER_DRIVER_OVERRIDE=zink GALLIUM_DRIVER=zink \
+    VK_DRIVER_FILES="$icd" "$probe" "${NAVIGATION_DATA_ROOT:?}" || exit 1
+done
+```
+
+Verify the selected renderer with Mesa diagnostics under the same environment.
+Record the renderer string and require geography and frame acceptance on both
+runs. Keep these overrides local to the probe. The window adapter requires X11.
 
 ## Direct window adapter preview
 

@@ -67,7 +67,7 @@ if (( RENDERER_ONLY )); then
   echo "[*] Installing Termux renderer dependencies"
   pkg install -y x11-repo
   pkg update
-  pkg install -y clang cmake ninja pkg-config rapidjson libspdlog libzmq glfw libx11 mesa-dev
+  pkg install -y clang cmake ninja pkg-config rapidjson googletest libspdlog libzmq glfw libx11 mesa-dev
   build_renderer
   echo "[+] Renderer updated. Restart ORC to use the new executable."
   exit 0
@@ -107,7 +107,7 @@ pkg update
 pkg install -y termux-services \
   git clang cmake ninja pkg-config patch python python-pillow \
   boost boost-headers protobuf libsqlite libspatialite spatialite-tools libcurl liblz4 libzmq libczmq \
-  luajit libgeos libpng libjpeg-turbo libwebp libicu rapidjson libspdlog \
+  luajit libgeos libpng libjpeg-turbo libwebp libicu rapidjson googletest libspdlog \
   mesa mesa-dev glfw libx11 xorgproto
 
 for command in git clang cmake ninja pkg-config spatialite spatialite_tool; do
