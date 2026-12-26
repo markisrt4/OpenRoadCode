@@ -6,9 +6,13 @@ project(openroadcode_map_renderer LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-option(ORC_EARTHFORGE_CONSUMER "Build the independent EarthForge native integration probe" OFF)
-if(ORC_EARTHFORGE_CONSUMER)
-    add_subdirectory(earthforge_consumer)
+# Accept existing build caches during qualification.
+if(DEFINED ORC_EARTHFORGE_CONSUMER AND NOT DEFINED ORC_EARTHFORGE_ADAPTER)
+    set(ORC_EARTHFORGE_ADAPTER "${ORC_EARTHFORGE_CONSUMER}")
+endif()
+option(ORC_EARTHFORGE_ADAPTER "Build the independent EarthForge native integration probe" OFF)
+if(ORC_EARTHFORGE_ADAPTER)
+    add_subdirectory(earthforge_adapter)
 endif()
 
 set(MAPLIBRE_ROOT "/src/maplibre-native" CACHE PATH "Path to MapLibre Native source tree")

@@ -4,7 +4,7 @@
 
 Use libEarthForge v0.1.0, commit
 `89a6ca62af2b61769acb72895c47cd84035611fb`.
-The consumer requires the exact CMake package version and MapLibre, GeoJSON,
+The adapter requires the exact CMake package version and MapLibre, GeoJSON,
 Vector and ORC components. Package version checking does not establish Git
 provenance; verify the source checkout separately.
 
@@ -57,17 +57,17 @@ Keep the verified SDK archives at their original paths: the installed CMake
 package references and checksums them. The install prefix alone is not a
 self-contained SDK.
 
-## Build the independent ORC consumer
+## Build the independent ORC adapter
 
 From the OpenRoadCode checkout, set EARTHFORGE_INSTALL to the absolute install
 prefix above. Use the same qualified toolchain and compatible system libraries.
 
 ```sh
-cmake -S apps/map_renderer/earthforge_consumer -B build/earthforge-consumer \
+cmake -S apps/map_renderer/earthforge_adapter -B build/earthforge-adapter \
   -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$EARTHFORGE_INSTALL" \
   -DORC_EARTHFORGE_PYTHON=ON
-cmake --build build/earthforge-consumer
+cmake --build build/earthforge-adapter
 ```
 
 Python bindings require Python development headers and pybind11 for the Python
@@ -79,7 +79,7 @@ source tree. The parent renderer project still configures the legacy renderer.
 Run the standalone probe with the existing navigation data root:
 
 ```sh
-build/earthforge-consumer/orc-earthforge-consumer /path/to/navigation-data
+build/earthforge-adapter/orc-earthforge-probe /path/to/navigation-data
 ```
 
 The probe uses a fixed Detroit camera and a 30-second deadline. Acceptance of a

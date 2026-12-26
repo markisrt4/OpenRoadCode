@@ -9,7 +9,7 @@
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::cerr << "Usage: orc-earthforge-consumer <navigation-data-root>\n";
+        std::cerr << "Usage: orc-earthforge-probe <navigation-data-root>\n";
         return 2;
     }
     try {
@@ -40,7 +40,7 @@ int main(int argc, char** argv) {
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(16));
         }
-        std::cerr << "EarthForge consumer timed out\n";
+        std::cerr << "EarthForge probe timed out\n";
         return 1;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
