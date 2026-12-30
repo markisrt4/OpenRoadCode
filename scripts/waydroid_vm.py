@@ -19,6 +19,8 @@ from pathlib import Path
 
 from apps.launchers.waydroid_location_provider import configuration_path
 from scripts.setup_waydroid_location import setup as setup_location
+from forge_platform.android.display import session_environment
+
 from scripts.waydroid_platform import check_host_kernel
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,9 +85,7 @@ class WaydroidVM:
         self.display = os.environ.get("ORC_WAYDROID_DISPLAY", "wayland-orc")
         if self.display in {".", ".."} or not re.fullmatch(r"[A-Za-z0-9_.-]+", self.display):
             raise RuntimeError("ORC_WAYDROID_DISPLAY must be a socket name, not a path.")
-        self.environment = dict(
-            os.environ, WAYLAND_DISPLAY=self.display, ADB_LOCAL_TRANSPORT_MAX_PORT="5555"
-        )
+        self.environment = session_environment(os.environ, self.runtime, self.display)
 
     def out(self, *arguments, **kwargs):
         return self.command(list(arguments), **kwargs).stdout.strip()

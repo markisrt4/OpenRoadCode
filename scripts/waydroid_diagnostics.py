@@ -7,30 +7,9 @@ import platform
 import subprocess
 from pathlib import Path
 
+from forge_platform.android.diagnostics import probe, tail
+
 from scripts.waydroid_vm import WaydroidVM
-
-MAX_OUTPUT = 16000
-
-
-def probe(arguments: tuple[str, ...]) -> str:
-    """Bound command duration and displayed output; retain failure evidence."""
-    try:
-        result = subprocess.run(
-            arguments, capture_output=True, text=True, errors="replace", timeout=8, check=False
-        )
-    except (OSError, subprocess.TimeoutExpired) as error:
-        return f"Unavailable: {error}"
-    return f"Exit: {result.returncode}\n{(result.stdout + result.stderr)[-MAX_OUTPUT:]}"
-
-
-def tail(path: Path) -> str:
-    """Read only the end of an existing diagnostic log."""
-    try:
-        with path.open("rb") as stream:
-            stream.seek(max(0, os.fstat(stream.fileno()).st_size - MAX_OUTPUT))
-            return stream.read(MAX_OUTPUT).decode(errors="replace")
-    except OSError as error:
-        return f"Unavailable: {error}"
 
 
 def collect(*, include_logs: bool = False) -> None:
@@ -56,7 +35,12 @@ def collect(*, include_logs: bool = False) -> None:
         print(f"Compositor check unavailable: {error}")
     commands = [
         ("waydroid", "status"),
-        ("systemctl", "--user", "is-active", "openroadcode-waydroid.service"),
+        (
+            "systemctl", "--user", "show", "openroadcode-waydroid.service",
+            "--property=LoadState,ActiveState,SubState,Result,NRestarts,StatusText,"
+            "ExecMainStartTimestampMonotonic,ActiveEnterTimestampMonotonic,MemoryCurrent,CPUUsageNSec",
+        ),
+        ("systemctl", "--user", "is-active", "openroadcode-ui.service"),
         ("systemctl", "is-active", "waydroid-container.service"),
         ("sudo", "-n", "lxc-info", "-P", "/var/lib/waydroid/lxc", "-n", "waydroid", "-sH"),
         ("sudo", "-n", "waydroid", "shell", "--", "getprop", "sys.boot_completed"),

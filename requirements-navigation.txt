@@ -1,3 +1,3 @@
 # Shared navigation calculations for the ORC navigation controller.
 libNavigationForge @ git+https://github.com/markisrt4/libNavigationForge.git@4d72114cda3f6f62634d88a32cb40a79f6fc68a0
-forge-platform @ git+https://github.com/markisrt4/forge-platform.git@67ac94a52c26bf5b1c3a612a6ebce20619ca32d7
+forge-platform @ git+https://github.com/markisrt4/forge-platform.git@420c424819dd393e9103b7de669762dcc65f51d5

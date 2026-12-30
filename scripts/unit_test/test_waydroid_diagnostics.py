@@ -1,35 +1,27 @@
 # SPDX-License-Identifier: MIT
 """Exercise read-only diagnostics without touching the host runtime."""
 
-import subprocess
 from unittest.mock import Mock
 
 import pytest
 
+from forge_platform.android import diagnostics as shared
+
 from scripts import waydroid_diagnostics as diagnostics
 
 
-@pytest.mark.parametrize("error", [FileNotFoundError("missing"), subprocess.TimeoutExpired("x", 8)])
-def test_unavailable_probe(monkeypatch, error):
-    monkeypatch.setattr(diagnostics.subprocess, "run", Mock(side_effect=error))
+def test_unavailable_probe(monkeypatch):
+    run = Mock(return_value=({"reason": "timeout"}, ""))
+    monkeypatch.setattr(shared, "run_probe", run)
     assert diagnostics.probe(("x",)).startswith("Unavailable:")
-
-
-def test_probe_preserves_failure_and_bounds_output(monkeypatch):
-    run = Mock(return_value=subprocess.CompletedProcess(["x"], 1, "a" * 20000, "failure"))
-    monkeypatch.setattr(diagnostics.subprocess, "run", run)
-    result = diagnostics.probe(("x",))
-    assert result.startswith("Exit: 1")
-    assert result.endswith("failure")
-    assert len(result.split("\n", 1)[1]) == diagnostics.MAX_OUTPUT
-    assert run.call_args.kwargs["timeout"] == 8
+    run.assert_called_once_with("x", [], timeout=8)
 
 
 def test_tail_reads_only_recent_bytes(tmp_path):
     path = tmp_path / "log"
     path.write_bytes(b"a" * 20000 + b"end")
     result = diagnostics.tail(path)
-    assert len(result) == diagnostics.MAX_OUTPUT
+    assert len(result) == shared.MAX_OUTPUT
     assert result.endswith("end")
 
 

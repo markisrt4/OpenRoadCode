@@ -12,6 +12,8 @@ from pathlib import Path
 from threading import Event, Lock, Thread
 from uuid import uuid4
 
+from forge_platform.android.scrcpy import viewer_command
+
 from common.logging.structured import event
 
 
@@ -120,31 +122,11 @@ class ScrcpyAppPlayer:
         # Never let X11 discovery select that retired process's window.
         self.window_name = f"{self._window_prefix} {uuid4().hex}"
         width, height = window_size or (1280, 720)
-        # Match the host aspect ratio instead of letterboxing a fixed 16:9
-        # display. Keep enough Android pixels for legible app layouts and use
-        # even dimensions for the video encoder.
-        width, height = max(1, int(width)), max(1, int(height))
-        scale = max(1280 / width, 720 / height)
-        display_width = max(2, round(width * scale / 2) * 2)
-        display_height = max(2, round(height * scale / 2) * 2)
         renderer = os.environ.get("ORC_SCRCPY_RENDERER", "opengl")
-        if renderer not in ("opengl", "opengles2", "software"):
-            raise ValueError("ORC_SCRCPY_RENDERER must be opengl, opengles2 or software")
-        command = [
-            "scrcpy",
-            f"--new-display={display_width}x{display_height}/240",
-            f"--start-app={self._package}",
-            "--no-audio",
-            "--window-borderless",
-            f"--window-title={self.window_name}",
-            f"--render-driver={renderer}",
-            f"--window-width={width}",
-            f"--window-height={height}",
-        ]
-        # SDL may reapply its startup position after X11 reparenting. Desktop
-        # coordinates would then become an offset inside ORC and clip the view.
-        # The embedder owns placement; the viewer starts at the same local origin.
-        command.extend(("--window-x=0", "--window-y=0"))
+        try:
+            command, frame = viewer_command(self._package, self.window_name, renderer, width, height)
+        except ValueError as error:
+            raise ValueError(f"ORC_SCRCPY_RENDERER: {error}") from error
         environment = dict(
             os.environ, DISPLAY=display, SDL_VIDEODRIVER="x11", SDL_MOUSE_AUTO_CAPTURE="0"
         )
@@ -157,7 +139,7 @@ class ScrcpyAppPlayer:
             )
         with self._process_lock:
             self._process = process
-            self._gesture_frame = (display_width, display_height)
+            self._gesture_frame = frame
             self._gesture_display = display
             self._log_path, self._log_offset = log_path, log_offset
             uri, self._pending_destination = self._pending_destination, None

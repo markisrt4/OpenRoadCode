@@ -3,6 +3,8 @@
 
 import pytest
 
+from forge_platform.android import provisioning
+
 from scripts import waydroid_platform
 
 
@@ -24,7 +26,7 @@ def test_unsupported_architecture() -> None:
 
 @pytest.mark.parametrize("page_size", [-1, 0])
 def test_invalid_page_size(monkeypatch: pytest.MonkeyPatch, page_size: int) -> None:
-    monkeypatch.setattr(waydroid_platform.os, "sysconf", lambda _: page_size)
+    monkeypatch.setattr(provisioning.os, "sysconf", lambda _: page_size)
     with pytest.raises(RuntimeError, match="Unable to determine"):
         waydroid_platform.check_host_kernel()
 
@@ -33,13 +35,13 @@ def test_failed_page_size_query(monkeypatch: pytest.MonkeyPatch) -> None:
     def unavailable(_name: str) -> int:
         raise OSError("unavailable")
 
-    monkeypatch.setattr(waydroid_platform.os, "sysconf", unavailable)
+    monkeypatch.setattr(provisioning.os, "sysconf", unavailable)
     with pytest.raises(RuntimeError, match="Unable to determine"):
         waydroid_platform.check_host_kernel()
 
 
 def test_running_kernel_is_checked(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(waydroid_platform.platform, "machine", lambda: "aarch64")
-    monkeypatch.setattr(waydroid_platform.os, "sysconf", lambda _: 16384)
+    monkeypatch.setattr(provisioning.platform, "machine", lambda: "aarch64")
+    monkeypatch.setattr(provisioning.os, "sysconf", lambda _: 16384)
     with pytest.raises(RuntimeError, match="16384"):
         waydroid_platform.check_host_kernel()
