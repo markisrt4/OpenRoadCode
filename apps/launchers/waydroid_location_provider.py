@@ -5,90 +5,64 @@
 import json
 import math
 import os
-import subprocess
 from pathlib import Path
 
+from forge_platform.android.adb import validate_serial
+from forge_platform.android.waydroid_gps import WaydroidGps
+
+from ui.navigation import GeoPoint
 from ui.navigation.location_sharing_if import AndroidLocationProviderIf
 
+_ORC_TAG = "openroadcode_host_gps"
 
-def configuration_path():
+
+
+def configuration_path() -> Path:
+    """Return the existing local Waydroid location opt-in file."""
     return (
         Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state")))
         / "openroadcode/waydroid-location.json"
     )
 
 
+def _configured_serial() -> str | None:
+    try:
+        value = json.loads(configuration_path().read_text())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(value, dict) or value.get("enabled") is not True:
+        return None
+    serial = value.get("serial")
+    if not isinstance(serial, str):
+        return None
+    try:
+        return validate_serial(serial)
+    except ValueError:
+        return None
+
+
 class WaydroidLocationProvider(AndroidLocationProviderIf):
-    def __init__(self, serial):
-        if (
-            not isinstance(serial, str)
-            or not serial
-            or serial.startswith("-")
-            or any(c.isspace() for c in serial)
-        ):
-            raise ValueError("Invalid Waydroid ADB device")
-        self._serial = serial
-        self._owns_provider = False
+    """! @brief Supply ORC consent and translate navigation radians to degrees."""
 
-    @classmethod
-    def from_config(cls):
-        try:
-            value = json.loads(configuration_path().read_text())
-            return cls(value["serial"]) if value.get("enabled") is True else None
-        except (OSError, ValueError, KeyError, TypeError):
-            return None
-
-    def _command(self, *arguments):
-        try:
-            result = subprocess.run(
-                ["adb", "-s", self._serial, "shell", "cmd", "location", *arguments],
-                capture_output=True,
-                text=True,
-                timeout=3,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError) as error:
-            raise RuntimeError("Android location connection failed") from error
-        output = result.stdout + result.stderr
-        if result.returncode != 0 or any(
-            label in output for label in ("Exception", "Error:", "Unknown command")
-        ):
-            raise RuntimeError("Android location provider rejected the request")
-
-    def send_location(self, point, accuracy_m):
-        if not self._owns_provider:
-            try:
-                model = subprocess.run(
-                    ["adb", "-s", self._serial, "shell", "getprop", "ro.product.model"],
-                    capture_output=True,
-                    text=True,
-                    timeout=3,
-                    check=True,
-                )
-            except (OSError, subprocess.SubprocessError) as error:
-                raise RuntimeError("The configured Waydroid device is not connected") from error
-            if "waydroid" not in model.stdout.casefold():
-                raise RuntimeError("The configured Android device is not Waydroid")
-            self._command(
-                "providers", "add-test-provider", "gps", "--requiresSatellite", "--accuracy", "1"
-            )
-            self._owns_provider = True
-            self._command("providers", "set-test-provider-enabled", "gps", "true")
-        self._command(
-            "providers",
-            "set-test-provider-location",
-            "gps",
-            "--location",
-            f"{math.degrees(point.latitude_rad):.8f},{math.degrees(point.longitude_rad):.8f}",
-            "--accuracy",
-            str(accuracy_m),
+    def __init__(self, serial: str | None = None) -> None:
+        if serial is not None:
+            validate_serial(serial)
+        self._gps = WaydroidGps(
+            _configured_serial if serial is None else lambda: serial, _ORC_TAG
         )
 
-    def clear_location(self):
-        if self._owns_provider:
-            try:
-                self._command("providers", "remove-test-provider", "gps")
-            finally:
-                # A disconnected/restarted Android may already have lost the
-                # provider. Revalidate the device and recreate it on retry.
-                self._owns_provider = False
+    @classmethod
+    def from_config(cls) -> "WaydroidLocationProvider":
+        """! @brief Recheck consent on every update, including after guest restarts."""
+        return cls()
+
+    def send_location(self, point: GeoPoint, accuracy_m: float) -> None:
+        self._gps.send_location(
+            math.degrees(point.latitude_rad), math.degrees(point.longitude_rad), accuracy_m
+        )
+
+    def clear_location(self) -> None:
+        self._gps.clear_location()
+
+    def clear_owned_provider(self, serial: str) -> None:
+        self._gps.clear_owned_provider(serial)

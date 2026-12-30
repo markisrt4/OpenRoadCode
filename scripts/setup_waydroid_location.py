@@ -10,7 +10,7 @@ import os
 import re
 import subprocess
 
-from apps.launchers.waydroid_location_provider import configuration_path
+from apps.launchers.waydroid_location_provider import WaydroidLocationProvider, configuration_path
 
 
 def run(arguments):
@@ -127,6 +127,9 @@ def setup(action, serial=None):
     if "waydroid" not in model.casefold():
         raise RuntimeError("The selected Android device is not identified as Waydroid.")
     if action == "disable":
+        previous["enabled"] = False
+        save(path, previous)
+        WaydroidLocationProvider(serial).clear_owned_provider(serial)
         run(
             [
                 "sudo",
@@ -269,7 +272,7 @@ def main():
         raise SystemExit(str(error)) from error
     print(
         "Waydroid location sharing "
-        + ("configured. Restart ORC to use it." if args.action == "enable" else "disabled.")
+        + ("configured." if args.action == "enable" else "disabled.")
     )
 
 
