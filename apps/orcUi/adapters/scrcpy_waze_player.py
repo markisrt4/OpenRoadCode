@@ -4,15 +4,14 @@
 
 import logging
 import os
-import re
-import shlex
 import subprocess
 import tempfile
 from pathlib import Path
 from threading import Event, Lock, Thread
 from uuid import uuid4
 
-from forge_platform.android.scrcpy import viewer_command
+from forge_platform.android.applications import valid_package
+from forge_platform.android.scrcpy import display_id, open_on_display, viewer_command
 
 from common.logging.structured import event
 
@@ -30,7 +29,7 @@ class ScrcpyAppPlayer:
         @param retain_session Whether future play requests can reuse a running session.
         @exception ValueError The package does not have a valid dotted Android identifier.
         """
-        if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+", package):
+        if not valid_package(package):
             raise ValueError("Invalid Android package")
         self._package = package
         self._window_prefix = f"OpenRoadCode {app_name} Android"
@@ -50,7 +49,7 @@ class ScrcpyAppPlayer:
         @param package Android package to start on the next launch.
         @exception ValueError The package is invalid or would change apps on a retained session.
         """
-        if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+", package):
+        if not valid_package(package):
             raise ValueError("Invalid Android package")
         with self._process_lock:
             if self._retain_session and package != self._package:
@@ -181,40 +180,12 @@ class ScrcpyAppPlayer:
                     break
                 with log_path.open("rb") as stream:
                     stream.seek(log_offset)
-                    match = re.search(rb"New display:[^\r\n]*\(id=(\d+)\)", stream.read(262144))
-                if match is None:
+                    target = display_id(stream.read(262144))
+                if target is None:
                     continue
-                display_id = int(match[1])
-                if display_id <= 0 or cancelled.is_set():
+                if target <= 0 or cancelled.is_set():
                     return
-                # adb shell joins arguments again; quote the URI's ampersand for
-                # the remote shell as well as avoiding a host shell entirely.
-                command = shlex.join(
-                    [
-                        "am",
-                        "start",
-                        "--display",
-                        str(display_id),
-                        "-a",
-                        "android.intent.action.VIEW",
-                        "-d",
-                        uri,
-                        "-p",
-                        "com.waze",
-                    ]
-                )
-                result = subprocess.run(
-                    ["adb", "shell", command],
-                    capture_output=True,
-                    text=True,
-                    timeout=5,
-                    check=False,
-                )
-                if result.returncode or any(
-                    word in result.stdout + result.stderr
-                    for word in ("Error:", "Exception", "unable to resolve")
-                ):
-                    break
+                open_on_display("com.waze", uri, target)
                 event(
                     logger,
                     logging.INFO,
@@ -222,7 +193,7 @@ class ScrcpyAppPlayer:
                     "Waze destination sent to the virtual display",
                 )
                 return
-        except (OSError, subprocess.SubprocessError):
+        except (OSError, RuntimeError, subprocess.SubprocessError):
             pass
         event(
             logger,

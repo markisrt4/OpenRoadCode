@@ -73,7 +73,7 @@ def test_explicit_close_stops_android_waze_before_releasing_owned_viewer():
     stop = Mock()
     launcher = ScrcpyWazeLauncher(stop_viewer=stop)
     with patch(
-        "apps.launchers.scrcpy_waze_launcher.subprocess.run",
+        "forge_platform.android.adb.run_command",
         return_value=subprocess.CompletedProcess([], 0, "", ""),
     ) as run:
         launcher.stop_installed_app("com.waze")
@@ -186,7 +186,7 @@ def test_invalid_renderer_never_starts_viewer(monkeypatch):
 
 def test_missing_or_ambiguous_adb_device_does_not_start_native_view():
     """! @brief Verify that missing or ambiguous adb device does not start native view."""
-    with patch("apps.launchers.scrcpy_waze_launcher.subprocess.run") as run:
+    with patch("forge_platform.android.adb.run_command") as run:
         run.return_value = subprocess.CompletedProcess([], 1, "", "more than one device")
         with pytest.raises(RuntimeError, match="more than one device"):
             ScrcpyWazeLauncher().launch_installed_app("com.waze")
@@ -234,7 +234,7 @@ def test_destination_waits_for_current_display_and_quotes_uri_for_android_shell(
     cancelled.is_set.return_value = False
     uri = "waze://?ll=42.5,-83.25&navigate=yes"
     with patch(
-        "apps.orcUi.adapters.scrcpy_waze_player.subprocess.run",
+        "forge_platform.android.adb.run_command",
         return_value=subprocess.CompletedProcess([], 0, "Starting: Intent", ""),
     ) as run:
         ScrcpyWazePlayer._deliver_destination(process, cancelled, uri, path, len(old))
@@ -260,7 +260,7 @@ def test_cancelled_destination_never_uses_phone_default_display(tmp_path):
     """
     process, cancelled = Mock(), Mock()
     cancelled.wait.return_value = True
-    with patch("apps.orcUi.adapters.scrcpy_waze_player.subprocess.run") as run:
+    with patch("forge_platform.android.adb.run_command") as run:
         ScrcpyWazePlayer._deliver_destination(
             process, cancelled, "waze://?", tmp_path / "missing", 0
         )
@@ -278,7 +278,7 @@ def test_no_display_acknowledgement_reports_failure_instead_of_sending_to_phone(
     process.poll.return_value = None
     cancelled.wait.return_value = False
     cancelled.is_set.return_value = False
-    with patch("apps.orcUi.adapters.scrcpy_waze_player.subprocess.run") as run:
+    with patch("forge_platform.android.adb.run_command") as run:
         ScrcpyWazePlayer._deliver_destination(process, cancelled, "waze://?", path, 0)
     run.assert_not_called()
     assert "Could not deliver" in caplog.text
@@ -289,7 +289,7 @@ def test_launcher_queues_destination_only_after_confirming_package():
     prepare = Mock()
     launcher = ScrcpyWazeLauncher(prepare_destination=prepare)
     uri = "waze://?ll=42,-83&navigate=yes"
-    with patch("apps.launchers.scrcpy_waze_launcher.subprocess.run") as run:
+    with patch("forge_platform.android.adb.run_command") as run:
         run.return_value = subprocess.CompletedProcess([], 0, "package:/data/app/waze/base.apk", "")
         assert launcher.launch_installed_app("com.waze", uri=uri) == "Waze"
         prepare.assert_called_once_with(uri)

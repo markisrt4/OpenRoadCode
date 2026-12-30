@@ -220,7 +220,7 @@ def test_package_availability_does_not_confuse_connection_failure_with_missing_a
     _exists, code, stdout, stderr, expected
 ):
     result = Mock(returncode=code, stdout=stdout, stderr=stderr)
-    with patch("apps.launchers.android_app_launcher.subprocess.run", return_value=result) as run:
+    with patch("forge_platform.android.applications.run_command", return_value=result) as run:
         assert AndroidAppLauncher().package_installed("com.panera.bread") is expected
     expected_command = (
         ["/system/bin/pm", "path", "com.panera.bread"]
@@ -241,7 +241,7 @@ def test_waydroid_availability_unavailable_is_not_absent(_exists):
 @patch("apps.launchers.android_app_launcher.os.path.exists", return_value=True)
 def test_local_positive_package_lookup_does_not_require_adb(_exists):
     result = Mock(returncode=0, stdout="package:/data/app/panera/base.apk\n", stderr="")
-    with patch("apps.launchers.android_app_launcher.subprocess.run", return_value=result) as run:
+    with patch("forge_platform.android.applications.run_command", return_value=result) as run:
         assert AndroidAppLauncher().package_installed("com.panera.bread") is True
     assert run.call_count == 1
     assert run.call_args.args[0] == ["/system/bin/pm", "path", "com.panera.bread"]
@@ -251,5 +251,5 @@ def test_local_positive_package_lookup_does_not_require_adb(_exists):
 def test_filtered_local_package_lookup_is_not_proof_the_app_is_missing(_exists):
     local = Mock(returncode=1, stdout="", stderr="")
     offline = Mock(returncode=1, stdout="", stderr="adb: no devices/emulators found")
-    with patch("apps.launchers.android_app_launcher.subprocess.run", side_effect=[local, offline]):
+    with patch("forge_platform.android.applications.run_command", side_effect=[local, offline]):
         assert AndroidAppLauncher().package_installed("com.panera.bread") is None

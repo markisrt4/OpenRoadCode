@@ -7,6 +7,8 @@ from __future__ import annotations
 import subprocess
 from urllib.parse import urlencode
 
+from forge_platform.runner import run_command
+
 from tools.map_builder.builder.web_urls import valid_website
 
 
@@ -41,13 +43,7 @@ class AndroidBridgeLauncher:
 
     def _open_link(self, link: str) -> None:
         try:
-            result = subprocess.run(
-                [self._executable, link],
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=5,
-            )
+            result = run_command([self._executable, link], timeout=5)
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise AndroidBridgeLauncherError(
                 f"Unable to request Android URL launch: {exc}"

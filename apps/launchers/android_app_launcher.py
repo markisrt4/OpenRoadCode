@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 import os
-import re
-import subprocess
+
+from forge_platform.android.applications import package_status, valid_package
 
 from apps.launchers.android_bridge_launcher import (
     AndroidBridgeLauncher,
@@ -54,47 +54,14 @@ class AndroidAppLauncher:
 
     def package_installed(self, package: str) -> bool | None:
         """Read availability without opening an app; None means unverifiable."""
-        if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+", package):
+        if not valid_package(package):
             return None
         if not self._is_native_android():
             try:
                 return any(app.package == package for app in self._waydroid.list_apps())
             except WaydroidLauncherError:
                 return None
-        # A positive local PackageManager answer needs no wireless ADB session.
-        # Android may filter results for the Termux UID: a local negative is
-        # inconclusive, so only the existing shell/ADB query can prove absence.
-        try:
-            local = subprocess.run(
-                ["/system/bin/pm", "path", package],
-                capture_output=True,
-                text=True,
-                timeout=2,
-                check=False,
-            )
-            if local.returncode == 0 and any(
-                line.startswith("package:") for line in local.stdout.splitlines()
-            ):
-                return True
-        except (OSError, subprocess.SubprocessError):
-            pass
-        try:
-            result = subprocess.run(
-                ["adb", "shell", "pm", "path", package],
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError):
-            return None
-        if result.returncode == 0 and any(
-            line.startswith("package:") for line in result.stdout.splitlines()
-        ):
-            return True
-        if result.returncode in (0, 1) and not result.stdout.strip() and not result.stderr.strip():
-            return False
-        return None
+        return package_status(package)
 
     @staticmethod
     def _is_native_android() -> bool:
@@ -143,7 +110,7 @@ class AndroidAppLauncher:
 
     def open_android_app(self, package: str) -> str:
         """Open an installed app or its listing in Android; never install silently."""
-        if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+", package):
+        if not valid_package(package):
             raise ValueError("Invalid Android package")
         listing = "https://play.google.com/store/apps/details?id=" + package
         if self._is_native_android():

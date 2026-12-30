@@ -26,7 +26,7 @@ def test_business_embedding_composes_its_own_player_and_maps_only_curated_packag
         assert view.call_args.kwargs["prepare_app"] == player.return_value.prepare_package
         assert view.call_args.kwargs["full_width_apps"] is True
         with patch(
-            "apps.launchers.scrcpy_business_app_launcher.subprocess.run",
+            "forge_platform.android.adb.run_command",
             return_value=subprocess.CompletedProcess(
                 [], 0, "package:/data/app/panera/base.apk", ""
             ),
@@ -40,7 +40,7 @@ def test_business_embedding_composes_its_own_player_and_maps_only_curated_packag
 def test_unknown_or_missing_app_never_starts_an_activity_on_the_phone_display():
     """! @brief Verify that unknown or missing app never starts an activity on the phone display."""
     launcher = ScrcpyBusinessAppLauncher({"com.panera.bread": "Panera"})
-    with patch("apps.launchers.scrcpy_business_app_launcher.subprocess.run") as run:
+    with patch("forge_platform.android.adb.run_command") as run:
         assert launcher.launch_installed_app("com.unknown.app") is None
         assert launcher.launch_installed_app("com.panera.bread", uri="https://example.com") is None
         malformed = ScrcpyBusinessAppLauncher({"com.example;bad": "Bad package"})

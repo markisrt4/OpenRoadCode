@@ -10,7 +10,7 @@ from apps.launchers.android_intent_launcher import AndroidIntentLauncher, Androi
 
 
 class AndroidIntentLauncherTest(unittest.TestCase):
-    @patch("apps.launchers.android_intent_launcher.subprocess.run")
+    @patch("forge_platform.android.intents.run_command")
     def test_open_uri_uses_android_view_intent(self, run) -> None:
         run.return_value = subprocess.CompletedProcess([], 0, "Starting: Intent", "")
         AndroidIntentLauncher("/system/bin/am").open_uri("https://example.com/order")
@@ -23,12 +23,9 @@ class AndroidIntentLauncherTest(unittest.TestCase):
                 "-d",
                 "https://example.com/order",
             ],
-            check=False,
-            capture_output=True,
-            text=True,
         )
 
-    @patch("apps.launchers.android_intent_launcher.subprocess.run")
+    @patch("forge_platform.android.intents.run_command")
     def test_launch_package_uses_launcher_intent(self, run) -> None:
         run.return_value = subprocess.CompletedProcess([], 0, "Starting: Intent", "")
         AndroidIntentLauncher("/system/bin/am").launch_package("com.example.food")

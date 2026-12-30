@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Confirm a curated app exists before presenting its own scrcpy display."""
 
-import re
-import subprocess
+from forge_platform.android.applications import installed, valid_package
 
 from ui.navigation.installed_android_app_if import InstalledAndroidAppLauncherIf
 
@@ -14,25 +13,12 @@ class ScrcpyBusinessAppLauncher(InstalledAndroidAppLauncherIf):
         self._stop_viewer = stop_viewer
 
     def launch_installed_app(self, package: str, *, uri: str | None = None) -> str | None:
-        if (
-            package not in self._packages
-            or uri is not None
-            or not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+", package)
-        ):
-            return None  # Specific-store links need separate verification.
-        try:
-            result = subprocess.run(
-                ["adb", "shell", "pm", "path", package],
-                check=False,
-                capture_output=True,
-                text=True,
-                timeout=5,
-            )
-        except (OSError, subprocess.SubprocessError):
+        if package not in self._packages or uri is not None or not valid_package(package):
             return None
-        if result.returncode or not any(
-            line.startswith("package:") for line in result.stdout.splitlines()
-        ):
+        try:
+            if not installed(package):
+                return None
+        except RuntimeError:
             return None
         # The view owns scrcpy startup; do not start/move an activity on the
         # phone's primary display while the presentation request is queued.
