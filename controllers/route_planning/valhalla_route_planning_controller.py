@@ -6,29 +6,19 @@
 from __future__ import annotations
 
 import logging
-from math import degrees
+from dataclasses import replace
 
-from navigationforge.route_planning import GeoPoint as ForgePoint
-from navigationforge.route_planning import RouteRequest as ForgeRequest
-from navigationforge.route_planning import TravelMode as ForgeTravelMode
+from navigationforge.route_planning import RouteRequest, RouteResult
+from navigationforge.route_provider import RouteProvider
 from navigationforge.valhalla_provider import ValhallaRouteClient, ValhallaRouteProvider
 
 from common.logging.structured import event, operation
-from controllers.route_planning.route_planning_controller_if import RoutePlanningControllerIf
-from controllers.route_planning.route_planning_types import (
-    GeoPoint,
-    RouteManeuver,
-    RouteRequest,
-    RouteResult,
-)
-from ui.navigation.route_types import RouteTurn
 
 LOGGER = logging.getLogger("navigation.routing")
-_METERS_PER_MILE = 1609.344
 
 
-class ValhallaRoutePlanningController(RoutePlanningControllerIf):
-    """Calculate routes through the shared SI provider and adapt results for ORC callers."""
+class ValhallaRoutePlanningController(RouteProvider):
+    """Attach ORC operation IDs and diagnostics to shared SI routes."""
 
     def __init__(self, client: ValhallaRouteClient) -> None:
         """Bind the HTTP client and probe for routing availability.
@@ -61,7 +51,7 @@ class ValhallaRoutePlanningController(RoutePlanningControllerIf):
         """Calculate a route and attach the ORC operation ID.
         @param self Route planning controller.
         @param request Origin, destination and travel mode.
-        @return Route in the existing ORC controller representation.
+        @return Route in the shared SI representation.
         """
         with operation() as operation_id:
             return self._calculate_route(request, operation_id)
@@ -75,39 +65,8 @@ class ValhallaRoutePlanningController(RoutePlanningControllerIf):
             travel_mode=request.travel_mode.name,
         )
         try:
-            route = self._provider.calculate_route(
-                ForgeRequest(
-                    origin=ForgePoint.from_degrees(
-                        request.origin.latitude, request.origin.longitude
-                    ),
-                    destination=ForgePoint.from_degrees(
-                        request.destination.latitude, request.destination.longitude
-                    ),
-                    travel_mode=ForgeTravelMode[request.travel_mode.name],
-                )
-            )
-            result = RouteResult(
-                distance_miles=route.distance_m / _METERS_PER_MILE,
-                duration_seconds=route.duration_s,
-                shape=tuple(
-                    GeoPoint(degrees(point.latitude_rad), degrees(point.longitude_rad))
-                    for point in route.shape
-                ),
-                maneuvers=tuple(
-                    RouteManeuver(
-                        instruction=maneuver.instruction,
-                        verbal_instruction=maneuver.verbal_instruction,
-                        distance_miles=maneuver.distance_m / _METERS_PER_MILE,
-                        duration_seconds=maneuver.duration_s,
-                        begin_shape_index=maneuver.begin_shape_index,
-                        end_shape_index=maneuver.end_shape_index,
-                        turn=RouteTurn(maneuver.turn.value),
-                        road_name=maneuver.road_name,
-                    )
-                    for maneuver in route.maneuvers
-                ),
-                operation_id=operation_id,
-            )
+            route = self._provider.calculate_route(request)
+            result = replace(route, operation_id=operation_id)
         except Exception as exc:
             self._status_message = f"Valhalla route calculation failed: {exc}"
             event(

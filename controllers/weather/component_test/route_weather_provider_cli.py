@@ -6,7 +6,8 @@
 import argparse
 from datetime import datetime, timedelta, timezone
 
-from controllers.route_planning.route_planning_types import GeoPoint
+from navigationforge.route_planning import GeoPoint
+
 from controllers.weather.route_weather import RouteCheckpoint, RouteWeatherProvider
 
 
@@ -20,7 +21,7 @@ def main() -> None:
     if not 0 <= args.hours <= 144:
         parser.error("--hours must be between 0 and 144")
     try:
-        point = GeoPoint(*args.location)
+        point = GeoPoint.from_degrees(*args.location)
         arrival = datetime.now(timezone.utc) + timedelta(hours=args.hours)
         forecast = RouteWeatherProvider().forecast((RouteCheckpoint(point, arrival, 0),))[0]
     except Exception as error:

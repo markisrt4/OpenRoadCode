@@ -43,7 +43,7 @@ def test_missing_or_invalid_limit_never_uses_inferred_routing_speed(speed: objec
     result["edges"][1].update(speed_limit=speed, speed=100)
     client = Mock()
     client.trace_attributes.return_value = result
-    assert ValhallaSpeedLimitProvider(client).lookup(()).limit_mps is None
+    assert ValhallaSpeedLimitProvider(client).lookup((GeoPoint(0.7, -1.4),)).limit_mps is None
 
 
 @pytest.mark.parametrize(
@@ -71,7 +71,7 @@ def test_unusable_match_is_unknown(change: str) -> None:
         result["alternate_paths"] = [alternative]
     client = Mock()
     client.trace_attributes.return_value = result
-    assert ValhallaSpeedLimitProvider(client).lookup(()).limit_mps is None
+    assert ValhallaSpeedLimitProvider(client).lookup((GeoPoint(0.7, -1.4),)).limit_mps is None
 
 
 def test_high_confidence_alternative_without_a_usable_edge_is_unknown() -> None:
@@ -80,4 +80,4 @@ def test_high_confidence_alternative_without_a_usable_edge_is_unknown() -> None:
     client = Mock()
     client.trace_attributes.return_value = result
 
-    assert ValhallaSpeedLimitProvider(client).lookup(()).limit_mps is None
+    assert ValhallaSpeedLimitProvider(client).lookup((GeoPoint(0.7, -1.4),)).limit_mps is None

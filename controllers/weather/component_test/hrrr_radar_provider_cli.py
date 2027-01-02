@@ -4,6 +4,7 @@
 """Probe live NOAA HRRR metadata and a raw reflectivity tile without the UI."""
 
 import argparse
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -60,10 +61,10 @@ def main() -> None:
         if (
             position is not None
             and position.has_fix
-            and position.latitude_deg is not None
-            and position.longitude_deg is not None
+            and position.latitude_rad is not None
+            and position.longitude_rad is not None
         ):
-            location = (position.latitude_deg, position.longitude_deg)
+            location = (math.degrees(position.latitude_rad), math.degrees(position.longitude_rad))
             origin = "cached GPS location"
     if location is None:
         tile = (4, 3, 6)

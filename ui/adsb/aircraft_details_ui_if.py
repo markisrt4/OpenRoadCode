@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from ui.adsb.aircraft_overlay_state import AircraftPoint
+from ui.navigation.aircraft_camera_if import AircraftCameraMode, AircraftCameraState
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +20,8 @@ class AircraftDetailsState:
     distance_m: float | None = None
     bearing_rad: float | None = None
     status: str = ""
+    trail_visible: bool = True
+    camera: AircraftCameraState = AircraftCameraState()
 
 
 class AircraftDetailsUiIf(ABC):
@@ -57,6 +60,25 @@ class AircraftDetailsRequestHandlerIf(ABC):
         """Request overhead following of the selected aircraft.
         @param enabled Whether aircraft following is requested.
         """
+        ...
+
+    @abstractmethod
+    def request_selected_aircraft_trail(self, visible: bool) -> None:
+        """Show or hide the selected aircraft's retained map trail.
+        @param visible Whether the selected trail should be drawn.
+        """
+        ...
+
+    @abstractmethod
+    def request_aircraft_camera(self, mode: AircraftCameraMode | None) -> None:
+        """Select a camera mode, or return to ordinary navigation.
+        @param mode Desired view, or None to restore navigation.
+        """
+        ...
+
+    @abstractmethod
+    def poll_aircraft_camera(self) -> None:
+        """Advance tracked camera presentation on the navigation UI tick."""
         ...
 
 

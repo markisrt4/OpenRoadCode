@@ -1,9 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 import json
+import math
 from unittest.mock import patch
 
-from controllers.navigation.navigation_state import PositionState
+from navigationforge.navigation_state import PositionState
+
 from messaging.contracts.navigation.position_state_codec import encode_position_state
 from scripts.probe_android_location import collect, collect_bus
 
@@ -45,7 +47,12 @@ def test_reports_bridge_ready_but_location_unavailable():
 
 def test_bus_probe_checks_full_schema_and_omits_coordinates():
     payload = encode_position_state(
-        PositionState(latitude_deg=42.5, longitude_deg=-83.2, fix_mode=3, source="android-gps")
+        PositionState(
+            latitude_rad=math.radians(42.5),
+            longitude_rad=math.radians(-83.2),
+            fix_mode=3,
+            source="android-gps",
+        )
     )
     incompatible = {**payload, "data": {**payload["data"], "legacy_motion": 1}}
     with patch("zmq.Context") as context:

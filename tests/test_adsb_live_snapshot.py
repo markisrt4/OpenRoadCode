@@ -88,3 +88,21 @@ def test_disconnect_clears_without_replaying_old_snapshot():
     publish.assert_called_with(())
     assert not consumer.accept(_payload())
     assert consumer.accept(_payload(sequence=2))
+
+
+def test_stale_and_simulated_metadata_use_publisher_clock():
+    publish = Mock()
+    consumer = LiveAircraftSnapshots(publish)
+    payload = _payload(publisher="simulation-session")
+    payload["received_at"] = 100
+    payload["aircraft"][0]["last_seen"] = 80
+    assert consumer.accept(payload)
+    point = publish.call_args.args[0][0]
+    assert point.simulated and point.stale
+
+    live = _payload(publisher="rf")
+    live["received_at"] = 5000
+    live["aircraft"][0]["last_seen"] = 4999
+    assert consumer.accept(live)
+    point = publish.call_args.args[0][0]
+    assert not point.simulated and not point.stale

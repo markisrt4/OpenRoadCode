@@ -147,13 +147,13 @@ class OffroadDashboardApp:
         self._root.after(self._update_ms, self._poll)
 
     def _present_state(self, state: NavigationBusSnapshot) -> None:
-        heading = state.heading_deg or 0.0
-        pitch = state.pitch_deg or 0.0
-        roll = state.roll_deg or 0.0
+        heading = state.heading_rad or 0.0
+        pitch = state.pitch_rad or 0.0
+        roll = state.roll_rad or 0.0
 
-        self._panel.set_heading(math.radians(heading), HeadingReference.RELATIVE)
-        self._panel.set_pitch(math.radians(pitch))
-        self._panel.set_roll(math.radians(roll))
+        self._panel.set_heading(heading, HeadingReference.RELATIVE)
+        self._panel.set_pitch(pitch)
+        self._panel.set_roll(roll)
 
         linear = state.linear_acceleration_mps2
         if linear is not None:
@@ -166,21 +166,19 @@ class OffroadDashboardApp:
         if (
             gps is not None
             and gps.has_fix
-            and gps.latitude_deg is not None
-            and gps.longitude_deg is not None
+            and gps.latitude_rad is not None
+            and gps.longitude_rad is not None
         ):
             self._panel.set_position(
                 PositionFix(
-                    latitude_rad=math.radians(gps.latitude_deg),
-                    longitude_rad=math.radians(gps.longitude_deg),
+                    latitude_rad=gps.latitude_rad,
+                    longitude_rad=gps.longitude_rad,
                     altitude_m=gps.altitude_m,
                     pfom_m=gps.accuracy_m,
                 )
             )
-            self._panel.set_ground_speed(gps.speed_mps)
-            self._panel.set_course_over_ground(
-                math.radians(gps.course_deg) if gps.course_deg is not None else None
-            )
+            self._panel.set_ground_speed(state.ground_speed_m_s)
+            self._panel.set_course_over_ground(state.course_rad)
         else:
             self._panel.set_position(None)
             self._panel.set_ground_speed(None)
@@ -189,9 +187,9 @@ class OffroadDashboardApp:
         self._panel.set_status(self._status_for(state))
 
     def _status_for(self, state: NavigationBusSnapshot) -> str:
-        pitch = state.pitch_deg or 0.0
-        roll = state.roll_deg or 0.0
-        if abs(roll) >= 120.0 or abs(pitch) >= 120.0:
+        pitch = state.pitch_rad or 0.0
+        roll = state.roll_rad or 0.0
+        if abs(roll) >= math.radians(120) or abs(pitch) >= math.radians(120):
             return "Capsized · call the winch crew first"
         if self._gps_enabled and state.gps is None:
             return "Navigation online · waiting for GPS telemetry"

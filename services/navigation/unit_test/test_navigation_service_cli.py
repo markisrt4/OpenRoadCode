@@ -3,12 +3,18 @@
 
 """Tests for navigation service pipeline composition."""
 
+import math
 import sqlite3
 from contextlib import closing
 from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+
+from navigationforge.fallback_position_source import FallbackPositionSource
+from navigationforge.route_playback_position_source import RoutePlaybackPositionSource
+from navigationforge.route_simulation_if import RouteSimulationIf
+from navigationforge.simulated_position_source import SimulatedPositionSource
 
 from config.service_runtime_config import (
     GpsInputConfig,
@@ -19,11 +25,7 @@ from config.service_runtime_config import (
 )
 from controllers.navigation import NavigationController
 from controllers.navigation.browser_position_source import BrowserPositionSource
-from controllers.navigation.fallback_position_source import FallbackPositionSource
-from controllers.navigation.route_playback_position_source import RoutePlaybackPositionSource
-from controllers.navigation.route_simulation_if import RouteSimulationIf
 from controllers.navigation.simulated_navigation_sensor import SimulatedNavigationSensor
-from controllers.navigation.simulated_position_source import SimulatedPositionSource
 from services.navigation import navigation_service_cli
 from services.navigation.navigation_service_cli import build_controller
 
@@ -251,12 +253,14 @@ def test_build_geocoder_resolves_exact_addresses_and_places(tmp_path: Path) -> N
     address = geocoder.geocode("123 main street, romeo, mi")
     assert address is not None
     assert address.formatted_address == "123 Main Street, Romeo, MI, 48065"
-    assert (address.latitude_deg, address.longitude_deg) == pytest.approx((42.8, -83))
+    assert address.position.latitude_rad == pytest.approx(math.radians(42.8))
+    assert address.position.longitude_rad == pytest.approx(math.radians(-83))
 
     place = geocoder.geocode("romeo")
     assert place is not None
     assert place.formatted_address == "Romeo, MI, US"
-    assert (place.latitude_deg, place.longitude_deg) == pytest.approx((42.81, -83.01))
+    assert place.position.latitude_rad == pytest.approx(math.radians(42.81))
+    assert place.position.longitude_rad == pytest.approx(math.radians(-83.01))
 
     assert geocoder.geocode("Main Street") is None
 

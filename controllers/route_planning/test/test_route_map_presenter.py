@@ -3,27 +3,28 @@
 
 from unittest.mock import Mock
 
-from controllers.route_planning.route_map_presenter import (
-    present_route,
-)
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     GeoPoint,
     RouteResult,
+)
+
+from controllers.route_planning.route_map_presenter import (
+    present_route,
 )
 
 
 def test_present_route() -> None:
     route = RouteResult(
-        distance_miles=10.0,
-        duration_seconds=600.0,
+        distance_m=16093.4400,
+        duration_s=600.0,
         shape=(
-            GeoPoint(
-                latitude=42.3500,
-                longitude=-83.1000,
+            GeoPoint.from_degrees(
+                latitude_deg=42.3500,
+                longitude_deg=-83.1000,
             ),
-            GeoPoint(
-                latitude=42.3314,
-                longitude=-83.0458,
+            GeoPoint.from_degrees(
+                latitude_deg=42.3314,
+                longitude_deg=-83.0458,
             ),
         ),
         maneuvers=(),

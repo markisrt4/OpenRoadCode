@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from threading import Event, Lock, Thread
 
-from controllers.navigation.navigation_state import PositionState
+from navigationforge.navigation_state import PositionState
 
 PositionStateSink = Callable[[PositionState], None]
 

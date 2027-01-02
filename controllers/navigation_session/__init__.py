@@ -3,7 +3,6 @@
 
 """Active route lifecycle orchestration."""
 
-from .navigation_session_controller import NavigationSessionController
-from .navigation_session_types import NavigationSessionState
+from navigationforge.navigation_session import NavigationSessionController, NavigationSessionState
 
 __all__ = ["NavigationSessionController", "NavigationSessionState"]

@@ -16,6 +16,9 @@ import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
+from navigationforge.geospatial import GeoPoint as NavigationPoint
+from navigationforge.geospatial import distance_m
+
 from controllers.navigation.geocoding_models import GeocodeResult
 from ui.navigation import GeoPoint
 
@@ -256,15 +259,15 @@ class SqliteGeocoder:
             ):
                 score += 5
 
-            distance_km = float("inf")
+            distance_m = float("inf")
             if postcode_center is not None:
-                distance_km = _distance_km(
+                distance_m = _distance_m(
                     postcode_center[0],
                     postcode_center[1],
                     float(row["latitude"]),
                     float(row["longitude"]),
                 )
-            ranked.append((score, distance_km, row))
+            ranked.append((score, distance_m, row))
 
         ranked.sort(key=lambda item: (-item[0], item[1], str(item[2]["name"]).casefold()))
         return [
@@ -273,12 +276,12 @@ class SqliteGeocoder:
                 position=_point(row),
                 confidence=_street_confidence(
                     score=score,
-                    distance_km=distance_km,
+                    distance_m=distance_m,
                     has_house_number=query.house_number is not None,
                 ),
                 source="street",
             )
-            for score, distance_km, row in ranked[:limit]
+            for score, distance_m, row in ranked[:limit]
         ]
 
     def _place_results(self, query: str, limit: int) -> list[GeocodeResult]:
@@ -389,7 +392,7 @@ def _find_street_suffix_index(tokens: list[str]) -> int | None:
     return None
 
 
-def _street_confidence(*, score: int, distance_km: float, has_house_number: bool) -> float:
+def _street_confidence(*, score: int, distance_m: float, has_house_number: bool) -> float:
     base = 0.45 if has_house_number else 0.65
 
     if score >= 100:
@@ -399,30 +402,24 @@ def _street_confidence(*, score: int, distance_km: float, has_house_number: bool
     elif score >= 75:
         base += 0.05
 
-    if math.isfinite(distance_km):
-        if distance_km <= 1.0:
+    if math.isfinite(distance_m):
+        if distance_m <= 1_000:
             base += 0.18
-        elif distance_km <= 5.0:
+        elif distance_m <= 5_000:
             base += 0.14
-        elif distance_km <= 15.0:
+        elif distance_m <= 15_000:
             base += 0.09
-        elif distance_km <= 30.0:
+        elif distance_m <= 30_000:
             base += 0.04
 
     return round(min(base, 0.95), 2)
 
 
-def _distance_km(lat1_deg: float, lon1_deg: float, lat2_deg: float, lon2_deg: float) -> float:
-    lat1 = math.radians(lat1_deg)
-    lon1 = math.radians(lon1_deg)
-    lat2 = math.radians(lat2_deg)
-    lon2 = math.radians(lon2_deg)
-    dlat = lat2 - lat1
-    dlon = lon2 - lon1
-    haversine = (
-        math.sin(dlat / 2.0) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2.0) ** 2
+def _distance_m(lat1_deg: float, lon1_deg: float, lat2_deg: float, lon2_deg: float) -> float:
+    return distance_m(
+        NavigationPoint.from_degrees(lat1_deg, lon1_deg),
+        NavigationPoint.from_degrees(lat2_deg, lon2_deg),
     )
-    return 2.0 * 6371.0088 * math.asin(min(1.0, math.sqrt(haversine)))
 
 
 def _point(row: sqlite3.Row) -> GeoPoint:

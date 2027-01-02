@@ -24,6 +24,7 @@ def native(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "load_installed_terrain_catalog", lambda *args: None)
     monkeypatch.setattr(module, "installed_imagery_pyramids", lambda: ())
     monkeypatch.setattr(module, "load_imagery_stack", lambda: ())
+    monkeypatch.setattr(module, "openroadcode_data_dir", lambda *args: tmp_path / "packs")
     roads = Mock(name="roads")
     monkeypatch.setattr(module.LocalRoadOverlay, "installed", lambda: roads)
     monkeypatch.setattr(module, "sdk_directory", lambda: tmp_path / "sdk")
@@ -38,7 +39,7 @@ def native(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "CesiumViewerServer", servers)
 
     def make_browser(**kwargs):
-        assert kwargs["url"] == server.url + "embedded-start.html"
+        assert kwargs["url"] == "about:blank"
         assert "--no-first-run" in kwargs["extra_arguments"]
         assert "--no-default-browser-check" in kwargs["extra_arguments"]
         (Path(kwargs["profile_path"]) / "DevToolsActivePort").write_text("54321\n/path\n")
@@ -51,7 +52,9 @@ def native(tmp_path, monkeypatch):
     devtools.system_info.return_value = {
         "gpu": {"auxAttributes": {"glRenderer": "ANGLE SwiftShader fixture"}}
     }
-    devtools.targets.return_value = [SimpleNamespace(url=server.url + "embedded-start.html")]
+    devtools.targets.return_value = [
+        SimpleNamespace(url="about:blank", web_socket_debugger_url="ws://fixture")
+    ]
 
     def command(*args):
         if args[1] == "Page.navigate":
@@ -357,7 +360,7 @@ def test_suspend_and_resume_only_unmap_and_map_owned_window(native, monkeypatch)
         ["xdotool", "windowunmap", "1234"],
         ["xdotool", "windowmap", "1234"],
     ]
-    native.embedder.resize.assert_called_with(800, 400)
+    native.embedder.reveal.assert_called_once_with(800, 400)
     native.embedder.embed.assert_not_called()
     assert native.browsers.call_count == 1
     native.browser.stop.assert_not_called()
@@ -368,3 +371,110 @@ def test_resume_rejects_dead_browser_before_mapping(native):
     native.browser.is_running.return_value = False
     with pytest.raises(RuntimeError, match="Retained Chromium exited"):
         native.viewer.resume((640, 320))
+
+
+def test_browser_launch_precedes_catalog_discovery(native, monkeypatch):
+    native.browser.launch.side_effect = lambda *args: native.events.append("browser.launch")
+
+    def imagery():
+        native.events.append("catalog.load")
+        return ()
+
+    monkeypatch.setattr(module, "load_imagery_stack", imagery)
+    native.viewer.open(state(), 100, (640, 320))
+    assert native.events.index("browser.launch") < native.events.index("catalog.load")
+    assert native.embedder.embed.call_args.kwargs["concealed"] is True
+
+
+def test_catalog_cache_invalidates_on_pack_install_and_removal(native, monkeypatch, tmp_path):
+    loader = Mock(return_value=())
+    monkeypatch.setattr(module, "load_imagery_stack", loader)
+    native.viewer.open(state(), 100, (640, 320))
+    native.viewer.open(state(), 100, (640, 320))
+    loader.assert_called_once_with()
+    manifest = tmp_path / "packs" / "test-imagery-active" / "manifest.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text("{}")
+    native.viewer.open(state(), 100, (640, 320))
+    assert loader.call_count == 2
+    manifest.unlink()
+    native.viewer.open(state(), 100, (640, 320))
+    assert loader.call_count == 3
+
+
+def test_catalog_failure_stops_early_browser(native, monkeypatch):
+    monkeypatch.setattr(
+        module, "load_imagery_stack", Mock(side_effect=ValueError("invalid catalog"))
+    )
+    with pytest.raises(ValueError, match="invalid catalog"):
+        native.viewer.open(state(), 100, (640, 320))
+    native.browser.stop.assert_called_once()
+    native.servers.assert_not_called()
+
+
+@pytest.mark.parametrize("url", ["", "chrome://newtab/", "about:blank"])
+def test_alternative_startup_page_navigates(native, url):
+    target = SimpleNamespace(url=url, web_socket_debugger_url="ws://fixture")
+    native.devtools.targets.return_value = (target,)
+    native.viewer.open(state(), 100, (640, 320))
+    native.devtools.command.assert_any_call(target, "Page.navigate", {"url": native.server.url})
+
+
+def test_startup_target_rejects_ambiguity_and_missing_socket():
+    from protocols.chromium.chromium_devtools_client import DevToolsTarget
+
+    first = DevToolsTarget("1", "", "chrome://newtab/", "ws://first")
+    second = DevToolsTarget("2", "", "chrome://welcome/", "ws://second")
+    exact = DevToolsTarget("3", "", "about:blank", "ws://exact")
+    missing = DevToolsTarget("4", "", "about:blank", "")
+    assert module._startup_target((), "about:blank") is None
+    assert module._startup_target((first, second), "about:blank") is None
+    assert module._startup_target((missing,), "about:blank") is None
+    assert module._startup_target((first, exact), "about:blank") == exact
+
+
+def test_traffic_rejection_retries_without_closing_viewer(native):
+    from ui.adsb.aircraft_overlay_state import AircraftOverlayState, AircraftPoint
+
+    native.viewer.open(state(), 100, (640, 320))
+    native.viewer._aircraft_state = lambda: AircraftOverlayState(
+        enabled=True, aircraft=(AircraftPoint("ABC123", GeoPoint(0.7, -1.4)),)
+    )
+    traffic = []
+
+    def command(target, method, params):
+        if "ORCUpdateTraffic" in params["expression"]:
+            traffic.append(params["expression"])
+            return {"result": {"value": len(traffic) > 1}}
+        return {"result": {"value": {}}}
+
+    native.devtools.command.side_effect = command
+    assert native.viewer.tick((640, 320))
+    assert native.viewer.tick((640, 320))
+    assert native.viewer.tick((640, 320))
+    assert len(traffic) == 2
+    native.browser.stop.assert_not_called()
+
+
+def test_traffic_filters_invalid_reports_and_deduplicates_metadata(native):
+    from ui.adsb.aircraft_overlay_state import AircraftOverlayState, AircraftPoint
+
+    native.viewer.open(state(), 100, (640, 320))
+    valid = AircraftPoint("ABC123", GeoPoint(0.7, -1.4))
+    invalid = AircraftPoint("DEF456", GeoPoint(0.7, -1.4), gnss_altitude_m=float("nan"))
+    source = Mock(
+        side_effect=[
+            AircraftOverlayState(True, (valid, invalid), status="first"),
+            AircraftOverlayState(True, (valid, invalid), status="second"),
+        ]
+    )
+    native.viewer._aircraft_state = source
+    native.devtools.command.side_effect = None
+    native.devtools.command.return_value = {"result": {"value": True}}
+    native.viewer._update_aircraft()
+    expression = native.devtools.command.call_args.args[2]["expression"]
+    assert "ABC123" in expression
+    assert "DEF456" not in expression
+    native.devtools.command.reset_mock()
+    native.viewer._update_aircraft()
+    native.devtools.command.assert_not_called()

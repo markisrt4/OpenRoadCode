@@ -3,7 +3,7 @@
 
 """Compatibility aliases for the generalized position-source contract."""
 
-from controllers.navigation.position_source_if import (
+from navigationforge.position_source_if import (
     PositionSourceIf,
     PositionStateCallback,
 )

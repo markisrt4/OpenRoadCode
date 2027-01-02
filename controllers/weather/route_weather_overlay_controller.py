@@ -4,15 +4,15 @@
 """Asynchronous route forecasts presented through immutable UI state."""
 
 import logging
-import math
 import threading
 from collections.abc import Callable, Iterable
 from datetime import datetime, timezone
 from typing import Protocol
 
+from navigationforge.route_planning import RouteResult
+
 from common.logging.structured import operation
 from controllers.navigation.navigation_route_request_handler import NavigationRouteRequestHandler
-from controllers.route_planning.route_planning_types import RouteResult
 from controllers.weather.route_weather import RouteWeather, RouteWeatherProvider, sample_route
 from controllers.weather.weather_logging import WeatherLog
 from messaging.contracts.route_guidance import RouteGuidanceStateMessage
@@ -174,8 +174,8 @@ class RouteWeatherOverlayController:
         points = tuple(
             RouteWeatherPoint(
                 GeoPoint(
-                    math.radians(f.checkpoint.point.latitude),
-                    math.radians(f.checkpoint.point.longitude),
+                    f.checkpoint.point.latitude_rad,
+                    f.checkpoint.point.longitude_rad,
                 ),
                 f.checkpoint.arrival,
                 f.temperature_c + 273.15 if f.temperature_c is not None else None,

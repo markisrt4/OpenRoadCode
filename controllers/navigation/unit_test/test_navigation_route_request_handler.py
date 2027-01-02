@@ -4,14 +4,15 @@
 import math
 from unittest.mock import Mock, patch
 
-from controllers.navigation.navigation_route_request_handler import (
-    NavigationRouteRequestHandler,
-)
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     GeoPoint as RouteGeoPoint,
 )
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     RouteResult,
+)
+
+from controllers.navigation.navigation_route_request_handler import (
+    NavigationRouteRequestHandler,
 )
 from services.navigation.navigation_command_client import NavigationCommandClient
 from ui.navigation import (
@@ -31,9 +32,9 @@ def test_start_route_converts_ui_point_and_presents_route() -> None:
     client = Mock()
     renderer = Mock()
     route = RouteResult(
-        distance_miles=1.0,
-        duration_seconds=60.0,
-        shape=(RouteGeoPoint(42.8, -83.0), RouteGeoPoint(42.7, -83.1)),
+        distance_m=1609.3440,
+        duration_s=60.0,
+        shape=(RouteGeoPoint.from_degrees(42.8, -83.0), RouteGeoPoint.from_degrees(42.7, -83.1)),
         maneuvers=(),
     )
     client.start_route.return_value = route
@@ -44,8 +45,8 @@ def test_start_route_converts_ui_point_and_presents_route() -> None:
         handler.request_start_route(destination, TravelMode.AUTO)
 
     args, kwargs = client.start_route.call_args
-    assert math.isclose(args[0].latitude, 42.7)
-    assert math.isclose(args[0].longitude, -83.1)
+    assert math.isclose(args[0].latitude_rad, math.radians(42.7))
+    assert math.isclose(args[0].longitude_rad, math.radians(-83.1))
     assert kwargs["travel_mode"].name == "AUTO"
     present.assert_called_once_with(route, renderer)
 
@@ -84,7 +85,9 @@ def test_route_simulation_requests_delegate_to_navigation_client() -> None:
 
 def test_route_observers_follow_successful_start_and_cancel() -> None:
     client, renderer, observer = Mock(), Mock(), Mock()
-    route = RouteResult(1, 60, (RouteGeoPoint(42, -83), RouteGeoPoint(43, -83)), ())
+    route = RouteResult(
+        1, 60, (RouteGeoPoint.from_degrees(42, -83), RouteGeoPoint.from_degrees(43, -83)), ()
+    )
     client.start_route.return_value = route
     handler = NavigationRouteRequestHandler(client, renderer)
     handler.observe_route(observer)
@@ -144,7 +147,9 @@ def test_unsupported_transit_is_discoverable_and_rejected_before_service_call() 
 def test_failed_route_start_preserves_active_route_and_does_not_notify() -> None:
     client, renderer, observer = Mock(spec=NavigationCommandClient), Mock(), Mock()
     handler = NavigationRouteRequestHandler(client, renderer)
-    route = RouteResult(1, 60, (RouteGeoPoint(42, -83), RouteGeoPoint(43, -83)), ())
+    route = RouteResult(
+        1, 60, (RouteGeoPoint.from_degrees(42, -83), RouteGeoPoint.from_degrees(43, -83)), ()
+    )
     client.start_route.return_value = route
     destination = GeoPoint(math.radians(43), math.radians(-83))
     handler.observe_route(observer)

@@ -14,6 +14,7 @@ from importlib import import_module
 
 from apps.orcUi.display_connection import DisplayUnavailableError
 from apps.orcUi.startup_splash import StartupSplashProcess, splash_requested
+from scripts.runtime_dependencies import require_dependencies
 
 
 def _require_display() -> None:
@@ -98,6 +99,7 @@ def _require_musicforge() -> None:
 def _main() -> None:
     help_requested = any(option in sys.argv[1:] for option in ("-h", "--help"))
     if not help_requested:
+        require_dependencies()
         _require_display()
     check_only = help_requested or "--check-ecu-gl" in sys.argv[1:]
     splash = None

@@ -5,16 +5,21 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
-SOURCE="${LIBSDRFORGE_SOURCE:-git+https://github.com/markisrt4/libSDRForge.git@7871e0d392fa8af6ca7af8f7648ad17ee0ada9b3}"
-
-if [[ "${PREFIX:-}" == /data/data/com.termux/files/usr ]]; then
-  python -c 'import numpy, scipy, zmq'
-  python -m pip install --no-deps "$SOURCE"
-elif [[ "$SOURCE" == git+* ]]; then
-  python -m pip install "libsdrforge[zmq,audio] @ $SOURCE"
-else
-  python -m pip install "${SOURCE}[zmq,audio]"
+if [[ -n "${LIBSDRFORGE_SOURCE:-}" ]]; then
+  echo "[!] Install a clean editable checkout at the declared revision explicitly." >&2
+  exit 1
 fi
+termux=false
+if [[ -n "${TERMUX_VERSION:-}" || "${PREFIX:-}" == */com.termux/files/usr ]]; then
+  termux=true
+  python -c 'import numpy, scipy, zmq'
+fi
+python "$PROJECT_ROOT/scripts/dependency_revisions.py" sync libsdrforge --project-root "$PROJECT_ROOT"
+if ! "$termux"; then
+  requirement="$(python "$PROJECT_ROOT/scripts/dependency_revisions.py" installed-requirement libsdrforge --project-root "$PROJECT_ROOT")"
+  python -m pip install "$requirement"
+fi
+python "$PROJECT_ROOT/scripts/dependency_revisions.py" check libsdrforge --project-root "$PROJECT_ROOT"
 python -c 'import sdrforge, numpy, scipy, zmq; from sdrforge.live_transport_server import main; print("[+] SDRForge imports succeeded")'
 
 # Both Linux and Termux installers use this entry point. Configure the

@@ -32,6 +32,9 @@ class AircraftPoint:
     message_count: int | None = None
     signal_dbfs: float | None = None
     selected_heading_rad: float | None = None
+    simulated: bool = False
+    stale: bool = False
+    publisher_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,3 +44,4 @@ class AircraftOverlayState:
     selected_icao: str | None = None
     follow_icao: str | None = None
     status: str = ""
+    trail_visible: bool = True

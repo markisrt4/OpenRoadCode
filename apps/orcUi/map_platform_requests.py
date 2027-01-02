@@ -16,18 +16,21 @@ class MapPlatformRequests(MapRequestHandlerIf):
         send_pois=lambda _state: None,
         *,
         replay_native: Callable[[], None] | None = None,
+        on_camera_takeover: Callable[[], None] = lambda: None,
     ) -> None:
         """! @brief Bind native map requests to the optional Earth command sink.
         @param self Instance of MapPlatformRequests.
         @param native Native map runtime that owns the fallback renderer.
         @param send_earth Optional sink for forwarding Earth camera commands.
         @param send_pois Optional sink for complete semantic POI overlay snapshots.
+        @param on_camera_takeover Release aircraft tracking on manual camera changes.
         @param replay_native Optional replay of the native camera and retained vehicle position.
         """
         self._native = native
         self._send_earth = send_earth
         self._send_pois = send_pois
         self._replay_native = replay_native
+        self._on_camera_takeover = on_camera_takeover
         self._poi_state = PoiOverlayState()
 
     @property
@@ -63,39 +66,23 @@ class MapPlatformRequests(MapRequestHandlerIf):
         self._send_earth(name, args, kwargs)
 
     def request_follow(self, enabled):
-        """! @brief Enable or disable automatic map following.
-        @param self Instance of MapPlatformRequests.
-        @param enabled True to follow the current position; False for manual camera control.
-        """
+        self._on_camera_takeover()
         self._request("request_follow", enabled)
 
     def request_recenter(self):
-        """! @brief Recenter the map on the latest known follow position.
-        @param self Instance of MapPlatformRequests.
-        """
+        self._on_camera_takeover()
         self._request("request_recenter")
 
     def request_center_on(self, position):
-        """! @brief Center the map on a geographic position.
-        @param self Instance of MapPlatformRequests.
-        @param position Geographic position to place at the map center.
-        """
+        self._on_camera_takeover()
         self._request("request_center_on", position)
 
     def request_pan(self, north_m, east_m):
-        """! @brief Pan the map by geographic offsets.
-        @param self Instance of MapPlatformRequests.
-        @param north_m Northward offset in meters.
-        @param east_m Eastward offset in meters.
-        """
+        self._on_camera_takeover()
         self._request("request_pan", north_m, east_m)
 
     def request_pan_screen(self, right_px, up_px):
-        """! @brief Request a camera pan in screen-relative pixels.
-        @param self Instance of MapPlatformRequests.
-        @param right_px Horizontal screen offset in pixels, positive to the right.
-        @param up_px Vertical screen offset in pixels, positive upward.
-        """
+        self._on_camera_takeover()
         self._request("request_pan_screen", right_px, up_px)
 
     def request_zoom(self, zoom_level):
@@ -106,17 +93,11 @@ class MapPlatformRequests(MapRequestHandlerIf):
         self._request("request_zoom", zoom_level)
 
     def request_bearing(self, bearing_rad):
-        """! @brief Set the requested map bearing.
-        @param self Instance of MapPlatformRequests.
-        @param bearing_rad Clockwise map bearing in radians.
-        """
+        self._on_camera_takeover()
         self._request("request_bearing", bearing_rad)
 
     def request_pitch(self, pitch_rad):
-        """! @brief Set the requested map camera pitch.
-        @param self Instance of MapPlatformRequests.
-        @param pitch_rad Camera pitch in radians.
-        """
+        self._on_camera_takeover()
         self._request("request_pitch", pitch_rad)
 
     def request_poi_focus(self, category):

@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import math
 import unittest
 from datetime import datetime
 
@@ -23,9 +24,9 @@ def _state() -> NavigationState:
     zero = Vector3(0.0, 0.0, 0.0)
     return NavigationState(
         timestamp=datetime(2026, 1, 2, 3, 4, 5),
-        heading_deg=10.0,
-        pitch_deg=2.0,
-        roll_deg=3.0,
+        heading_rad=math.radians(10.0),
+        pitch_rad=math.radians(2.0),
+        roll_rad=math.radians(3.0),
         acceleration_mps2=Vector3(0.0, 0.0, 9.80665),
         linear_acceleration_mps2=zero,
         angular_velocity_rad_s=zero,
@@ -59,13 +60,13 @@ class NavigationControllerStubTests(unittest.TestCase):
     def test_updates_heading_gps_and_calibration(self) -> None:
         controller = NavigationControllerStub(_state())
         gps = GpsState(
-            latitude_deg=42.5,
-            longitude_deg=-83.0,
+            latitude_rad=math.radians(42.5),
+            longitude_rad=math.radians(-83.0),
             fix_mode=3,
         )
 
         controller.start()
-        controller.reset_heading(370.0)
+        controller.reset_heading(math.radians(370.0))
         controller.update_gps_state(gps)
         calibration = controller.calibrate_stationary(
             sample_count=12,
@@ -73,7 +74,7 @@ class NavigationControllerStubTests(unittest.TestCase):
         )
         state = controller.read_state()
 
-        self.assertEqual(state.heading_deg, 10.0)
+        self.assertAlmostEqual(state.heading_rad, math.radians(10.0))
         self.assertEqual(state.gps, gps)
         self.assertEqual(calibration.sample_count, 12)
         self.assertEqual(controller.calibration, calibration)

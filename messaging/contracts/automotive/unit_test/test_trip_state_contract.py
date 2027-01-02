@@ -3,6 +3,7 @@
 
 """Tests for the public automotive trip-state messaging contract."""
 
+import math
 from datetime import datetime, timezone
 
 import pytest
@@ -32,19 +33,19 @@ def test_trip_state_round_trip() -> None:
         boost_fuel_used_m3=0.0001,
         peak_boost_pa=55000.0,
         high_load_fuel_used_m3=0.0002,
-        current_latitude_deg=42.8,
-        current_longitude_deg=-83.0,
+        current_latitude_rad=math.radians(42.8),
+        current_longitude_rad=math.radians(-83.0),
     )
 
     payload = encode_trip_state(state, source="test", timestamp=started)
     message = decode_trip_state(payload)
 
     assert TRIP_STATE_TOPIC == "openroad.vehicle.trip.state"
-    assert message.version == 3
+    assert message.version == 4
     assert message.source == "test"
     assert message.data.status == "active"
     assert message.data.distance_m == pytest.approx(1000.0)
-    assert message.data.current_latitude_deg == pytest.approx(42.8)
+    assert message.data.current_latitude_rad == pytest.approx(math.radians(42.8))
     assert message.data.boost_time_s == pytest.approx(12.0)
     assert message.data.boost_distance_m == pytest.approx(150.0)
     assert message.data.boost_fuel_used_m3 == pytest.approx(0.0001)
@@ -70,7 +71,7 @@ def test_validator_rejects_invalid_coordinates() -> None:
         source="test",
         timestamp=datetime(2026, 9, 10, tzinfo=timezone.utc),
     )
-    payload["data"]["current_latitude_deg"] = 91.0
+    payload["data"]["current_latitude_rad"] = 91.0
 
     with pytest.raises(ValueError):
         validate_trip_state(payload)
@@ -80,6 +81,10 @@ def test_decoder_accepts_legacy_v1_trip_payload() -> None:
     timestamp = datetime(2026, 9, 10, tzinfo=timezone.utc)
     payload = encode_trip_state(TripState(), source="legacy", timestamp=timestamp)
     payload["version"] = 1
+    for prefix in ("start", "current", "end"):
+        for axis in ("latitude", "longitude"):
+            payload["data"][f"{prefix}_{axis}_deg"] = payload["data"].pop(f"{prefix}_{axis}_rad")
+    payload["data"]["current_latitude_deg"] = 42.8
     for field in (
         "boost_time_s",
         "boost_distance_m",
@@ -92,6 +97,7 @@ def test_decoder_accepts_legacy_v1_trip_payload() -> None:
     message = decode_trip_state(payload)
 
     assert message.version == 1
+    assert message.data.current_latitude_rad == pytest.approx(math.radians(42.8))
     assert message.data.boost_time_s == pytest.approx(0.0)
     assert message.data.boost_distance_m == pytest.approx(0.0)
     assert message.data.boost_fuel_used_m3 == pytest.approx(0.0)

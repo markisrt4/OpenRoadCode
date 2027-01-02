@@ -3,6 +3,7 @@
 
 """Tests for provider-independent position presentation."""
 
+import math
 import unittest
 
 from apps.carUi.position_status_presenter import PositionStatusPresenter
@@ -51,8 +52,8 @@ class PositionStatusPresenterTest(unittest.TestCase):
         self.presenter.start()
         self.source.publish(
             PositionState(
-                latitude_deg=42.1,
-                longitude_deg=-83.2,
+                latitude_rad=math.radians(42.1),
+                longitude_rad=math.radians(-83.2),
                 fix_mode=3,
                 satellites_used=7,
                 satellites_visible=10,
@@ -76,8 +77,8 @@ class PositionStatusPresenterTest(unittest.TestCase):
         self.presenter.start()
         self.source.publish(
             PositionState(
-                latitude_deg=42.1,
-                longitude_deg=-83.2,
+                latitude_rad=math.radians(42.1),
+                longitude_rad=math.radians(-83.2),
                 fix_mode=3,
                 source="gpsd",
                 is_cached=True,

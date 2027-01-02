@@ -13,6 +13,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 
+from navigationforge.geospatial import distance_m, initial_bearing_rad, wrap_angle
+
 from common.logging.structured import event
 from controllers.cache import PersistentCache
 from controllers.map_renderer.map_request_handler import MapRequestHandler
@@ -32,15 +34,20 @@ from messaging.contracts.navigation import (
 from messaging.message_dispatcher import MessageDispatcher
 from messaging.zeromq import ZeroMqSubscriber
 from messaging.zeromq.endpoints import LOCAL_SUBSCRIBER_ENDPOINT
+from protocols.map_renderer.aircraft_camera_protocol import (
+    AIRCRAFT_CAMERA_EVENT_TOPIC,
+    NativeAircraftCameraReport,
+    decode_aircraft_camera_report,
+)
 from protocols.map_renderer.map_renderer_client import MapRendererClient
 from ui.navigation import GeoPoint, MapRequestHandlerIf
+from ui.navigation.aircraft_camera_if import AircraftCameraFrame
 from ui.navigation.location_sharing_if import LocationSnapshot
 
 _MIN_COURSE_UP_SPEED_M_S = 1.5
 _MIN_COURSE_POSITION_DELTA_M = 4.0
 _COURSE_DEADBAND_RAD = math.radians(3.0)
 _COURSE_SMOOTHING_FACTOR = 0.35
-_EARTH_RADIUS_M = 6_378_137.0
 _MAP_CAMERA_MANUAL_TOPIC = "map.camera.manual"
 _MAX_CACHED_POSITION_AGE_SECONDS = 86400.0
 
@@ -64,6 +71,7 @@ class MapCameraRuntime:
         initial_position = self._load_cached_center(DEFAULT_POSITION_CACHE_DIRECTORY)
         self._current_position = initial_position
         self._position_observers: list[Callable[[GeoPoint | None], None]] = []
+        self._manual_camera_observers: list[Callable[[], None]] = []
         self._location_observers: list[Callable[[LocationSnapshot], None]] = []
         self._last_dispatch_error: tuple[str, str, str] | None = None
         self._logged_live_fix = False
@@ -95,6 +103,15 @@ class MapCameraRuntime:
             lambda payload: payload,
             self._on_manual_camera_interaction,
         )
+        self._aircraft_report: tuple[float, NativeAircraftCameraReport] | None = None
+        self._aircraft_sequence = 0
+        self._aircraft_generation: int | None = None
+        self._aircraft_pending: tuple[int, float] | None = None
+        self._dispatcher.register(
+            AIRCRAFT_CAMERA_EVENT_TOPIC,
+            decode_aircraft_camera_report,
+            self._receive_aircraft_report,
+        )
         self._course_reference: GeoPoint | None = initial_position
         self._motion_course_available = False
         self._moving = False
@@ -122,6 +139,74 @@ class MapCameraRuntime:
         """Return the latest live or cached navigation position."""
 
         return self._current_position
+
+    def _receive_aircraft_report(self, report: NativeAircraftCameraReport | None) -> None:
+        if report is not None:
+            self._aircraft_report = (time.monotonic(), report)
+
+    def _fresh_aircraft_report(self) -> NativeAircraftCameraReport | None:
+        report = self._aircraft_report
+        return report[1] if report is not None and time.monotonic() - report[0] <= 2.5 else None
+
+    @property
+    def supports_aircraft_altitude(self) -> bool:
+        """Detect capability from the running native renderer's heartbeat."""
+        return self._fresh_aircraft_report() is not None
+
+    @property
+    def previously_reported_aircraft_altitude(self) -> bool:
+        """Retain a capability hint while the native renderer is displaced by Cesium."""
+        return self._aircraft_report is not None
+
+    def borrow_aircraft_camera(self) -> None:
+        self._aircraft_generation = None
+        self._aircraft_pending = None
+        self._handler.borrow_camera()
+
+    def invalidate_aircraft_renderer(self) -> None:
+        """Drop capabilities from the native process that just relinquished the map host."""
+        self._aircraft_report = None
+        self._aircraft_generation = None
+        self._aircraft_pending = None
+
+    def restore_aircraft_camera(self) -> None:
+        self._aircraft_generation = None
+        self._aircraft_pending = None
+        self._handler.restore_camera()
+
+    def render_aircraft_camera(self, frame: AircraftCameraFrame) -> str:
+        """Deliver the pose or report an absent, restarted, or nonresponsive renderer."""
+        eye = frame.position
+        if abs(math.degrees(eye.latitude_rad)) > 85:
+            return "The native aircraft camera exceeds MapLibre's latitude limit"
+        if eye.altitude_m is not None and not 0 < eye.altitude_m <= 30000:
+            return "Aircraft camera altitude is outside the native renderer range"
+        zoom = 12.0 if eye.altitude_m is None else self._handler.zoom_level
+        report = self._fresh_aircraft_report()
+        now = time.monotonic()
+        if report is None:
+            if self._aircraft_generation is not None:
+                return "Native aircraft camera connection was lost"
+            if frame.position.altitude_m is not None:
+                return "Native renderer has no altitude-aware camera"
+            self._renderer_client.set_camera(
+                math.degrees(frame.position.latitude_rad),
+                math.degrees(frame.position.longitude_rad),
+                zoom,
+            )
+            return ""
+        if self._aircraft_generation not in (None, report.generation):
+            return "Native renderer restarted"
+        self._aircraft_generation = report.generation
+        waiting = self._aircraft_pending
+        if waiting is not None and report.applied < waiting[0]:
+            if now - waiting[1] > 3:
+                return "Native renderer did not apply the aircraft camera"
+        else:
+            self._aircraft_pending = (self._aircraft_sequence + 1, now)
+        self._aircraft_sequence += 1
+        self._renderer_client.set_aircraft_camera(frame, self._aircraft_sequence, zoom)
+        return ""
 
     def refresh_renderer_position(self) -> None:
         """Replay the real live/cached vehicle marker after renderer replacement."""
@@ -154,6 +239,7 @@ class MapCameraRuntime:
         self._dispatcher.close()
         self._position_observers.clear()
         self._location_observers.clear()
+        self._manual_camera_observers.clear()
         self._renderer_client.close()
 
     @staticmethod
@@ -169,8 +255,8 @@ class MapCameraRuntime:
         if (
             state is None
             or not state.has_fix
-            or state.latitude_deg is None
-            or state.longitude_deg is None
+            or state.latitude_rad is None
+            or state.longitude_rad is None
         ):
             return None
         # Older adapters persisted local wall time. Honor explicit offsets when present.
@@ -178,8 +264,8 @@ class MapCameraRuntime:
         if not 0 <= age_seconds <= max_age_seconds:
             return None
         return GeoPoint(
-            latitude_rad=math.radians(state.latitude_deg),
-            longitude_rad=math.radians(state.longitude_deg),
+            latitude_rad=state.latitude_rad,
+            longitude_rad=state.longitude_rad,
             altitude_m=state.altitude_m,
         )
 
@@ -244,12 +330,16 @@ class MapCameraRuntime:
         if reference is None:
             self._course_reference = point
         else:
-            distance_m = self._distance_m(reference, point)
-            if distance_m >= _MIN_COURSE_POSITION_DELTA_M:
+            separation_m = distance_m(reference, point)
+            if separation_m >= _MIN_COURSE_POSITION_DELTA_M:
                 if self._moving and not self._motion_course_available:
-                    course = self._bearing_rad(reference, point)
-                    self._marker_heading_rad = course % (2.0 * math.pi)
-                    bearing_rad = self._filter_bearing(course)
+                    try:
+                        course = initial_bearing_rad(reference, point)
+                    except ValueError:
+                        course = None
+                    if course is not None:
+                        self._marker_heading_rad = course
+                        bearing_rad = self._filter_bearing(course)
                 self._course_reference = point
 
         # Position and camera are deliberately separate renderer commands. The
@@ -307,11 +397,18 @@ class MapCameraRuntime:
         if self._current_position is not None:
             observer(LocationSnapshot(self._current_position, source="cache", is_cached=True))
 
+    def observe_manual_camera(self, observer: Callable[[], None]) -> None:
+        """Notify subscribers when a gesture takes control of the native map."""
+        self._manual_camera_observers.append(observer)
+
     def _on_manual_camera_interaction(self, _payload: object) -> None:
         """Suspend follow when the user directly manipulates the native map."""
         if self._closed:
             return
-        self._handler.request_follow(False)
+        if not self._handler.camera_borrowed:
+            self._handler.request_follow(False)
+        for observer in self._manual_camera_observers:
+            observer()
 
     def _on_motion_message(self, message: MotionStateMessage) -> None:
         """Keep a followed map course-up while the vehicle is moving."""
@@ -379,25 +476,4 @@ class MapCameraRuntime:
     @staticmethod
     def _angular_delta(start_rad: float, end_rad: float) -> float:
         """Return the shortest signed angular difference from start to end."""
-        return (end_rad - start_rad + math.pi) % (2.0 * math.pi) - math.pi
-
-    @staticmethod
-    def _distance_m(start: GeoPoint, end: GeoPoint) -> float:
-        d_lat = end.latitude_rad - start.latitude_rad
-        d_lon = end.longitude_rad - start.longitude_rad
-        sin_lat = math.sin(d_lat / 2.0)
-        sin_lon = math.sin(d_lon / 2.0)
-        a = (
-            sin_lat * sin_lat
-            + math.cos(start.latitude_rad) * math.cos(end.latitude_rad) * sin_lon * sin_lon
-        )
-        return 2.0 * _EARTH_RADIUS_M * math.asin(min(1.0, math.sqrt(a)))
-
-    @staticmethod
-    def _bearing_rad(start: GeoPoint, end: GeoPoint) -> float:
-        d_lon = end.longitude_rad - start.longitude_rad
-        y = math.sin(d_lon) * math.cos(end.latitude_rad)
-        x = math.cos(start.latitude_rad) * math.sin(end.latitude_rad) - math.sin(
-            start.latitude_rad
-        ) * math.cos(end.latitude_rad) * math.cos(d_lon)
-        return math.atan2(y, x)
+        return wrap_angle(end_rad - start_rad)

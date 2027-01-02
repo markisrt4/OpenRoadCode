@@ -7,9 +7,10 @@ from __future__ import annotations
 
 from typing import NoReturn
 
-from .motion_calibration import MotionCalibration
+from navigationforge.motion_calibration import MotionCalibration
+from navigationforge.navigation_state import GpsState, NavigationState
+
 from .navigation_controller_if import NavigationControllerIf
-from .navigation_state import GpsState, NavigationState
 
 
 class UnconfiguredNavigationController(NavigationControllerIf):
@@ -43,7 +44,7 @@ class UnconfiguredNavigationController(NavigationControllerIf):
     def stop(self) -> None:
         pass
 
-    def reset_heading(self, heading_deg: float = 0.0) -> None:
+    def reset_heading(self, heading_rad: float = 0.0) -> None:
         self._raise_unavailable()
 
     def calibrate_stationary(

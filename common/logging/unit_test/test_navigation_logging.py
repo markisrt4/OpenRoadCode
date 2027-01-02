@@ -6,9 +6,10 @@ import json
 import logging
 from unittest.mock import Mock
 
+from navigationforge.route_planning import GeoPoint, RouteRequest
+
 from common.logging.structured import JsonFormatter, current_operation, validate_event
 from controllers.route_planning.route_map_presenter import present_route
-from controllers.route_planning.route_planning_types import GeoPoint, RouteRequest
 from controllers.route_planning.valhalla_route_planning_controller import (
     ValhallaRoutePlanningController,
 )
@@ -27,7 +28,9 @@ def test_route_id_survives_service_reply_and_map_publication(caplog):
         }
     }
     controller = ValhallaRoutePlanningController(backend)
-    route = controller.calculate_route(RouteRequest(GeoPoint(42, -83), GeoPoint(43, -84)))
+    route = controller.calculate_route(
+        RouteRequest(GeoPoint.from_degrees(42, -83), GeoPoint.from_degrees(43, -84))
+    )
     # Simulate the JSON boundary between the navigation service and the UI.
     reply = json.loads(json.dumps(NavigationCommandService._route_data(route)))
     decoded = NavigationCommandClient._decode_route(reply)
@@ -65,7 +68,9 @@ def test_route_failure_logs_type_without_destination_or_payload(caplog):
     import pytest
 
     with pytest.raises(RuntimeError):
-        controller.calculate_route(RouteRequest(GeoPoint(42, -83), GeoPoint(43, -84)))
+        controller.calculate_route(
+            RouteRequest(GeoPoint.from_degrees(42, -83), GeoPoint.from_degrees(43, -84))
+        )
     failure = next(
         json.loads(JsonFormatter().format(record))
         for record in caplog.records

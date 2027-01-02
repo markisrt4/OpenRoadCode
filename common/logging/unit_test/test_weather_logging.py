@@ -10,10 +10,10 @@ from time import monotonic
 from unittest.mock import Mock, patch
 
 import pytest
+from navigationforge.route_planning import GeoPoint, RouteResult
 from PIL import Image
 
 from common.logging.structured import JsonFormatter, validate_event
-from controllers.route_planning.route_planning_types import GeoPoint, RouteResult
 from controllers.weather.city_weather import CityWeatherHours, WeatherCity
 from controllers.weather.city_weather_overlay_controller import CityWeatherOverlayController
 from controllers.weather.model_weather_overlay_controller import ModelWeatherOverlayController
@@ -192,7 +192,12 @@ def overlay(kind):
         controller.kind = "temperature"
         call = provider.get_frame
     else:
-        route = RouteResult(1000, 300, (GeoPoint(42.8028, -83.0127), GeoPoint(43, -83)), ())
+        route = RouteResult(
+            1000,
+            300,
+            (GeoPoint.from_degrees(42.8028, -83.0127), GeoPoint.from_degrees(43, -83)),
+            (),
+        )
         handler = Mock(active_route=route)
         provider.forecast.return_value = (
             RouteWeather(

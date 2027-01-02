@@ -14,6 +14,7 @@ def snapshot(
     publisher: str, sequence: int, elapsed: float, latitude: float, longitude: float
 ) -> dict[str, object]:
     """Generate three moving synthetic aircraft around the requested center."""
+    observed_at = time.monotonic()
     aircraft = []
     for index in range(3):
         angle = elapsed / (25 + index * 10) + index * math.tau / 3
@@ -47,13 +48,15 @@ def snapshot(
                 "nac_p": 9,
                 "signal_dbfs": -15 - index * 8 + 2 * math.sin(elapsed),
                 "message_count": sequence * (index + 1),
-                "last_seen": time.time(),
+                "last_seen": observed_at,
+                "simulated": True,
             }
         )
     return {
         "schema_version": 1,
         "publisher_id": publisher,
         "sequence": sequence,
+        "received_at": observed_at,
         "running": True,
         "aircraft": aircraft,
     }

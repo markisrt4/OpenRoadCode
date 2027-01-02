@@ -2,8 +2,9 @@
 """Cache policy for local appointment journey estimates."""
 
 from collections.abc import Callable
-from math import cos, hypot, pi
 from time import monotonic
+
+from navigationforge.geospatial import EARTH_RADIUS_M, distance_m
 
 from controllers.calendar.calendar_models import CalendarEvent
 from controllers.calendar.calendar_query_if import CalendarQueryIf
@@ -54,12 +55,7 @@ class AppointmentEstimateCache:
             and buffer_minutes == self._buffer_minutes
             and previous is not None
             and now < self._expires
-            and hypot(
-                origin.latitude_rad - previous.latitude_rad,
-                ((origin.longitude_rad - previous.longitude_rad + pi) % (2 * pi) - pi)
-                * cos((origin.latitude_rad + previous.latitude_rad) / 2),
-            )
-            < 0.00004
+            and distance_m(origin, previous) < EARTH_RADIUS_M * 0.00004
         ):
             return self._estimate
         self._estimate = self._calculate(query, event, origin, buffer_minutes)

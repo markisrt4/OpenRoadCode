@@ -2,6 +2,7 @@
 """Native aircraft selection events, queued for UI-thread consumption."""
 
 import re
+from collections.abc import Callable
 from queue import Empty, SimpleQueue
 from threading import Thread
 
@@ -23,7 +24,13 @@ def decode_aircraft_selection(payload: object) -> str | None:
 class MapAircraftSelectionSource:
     """Receive aircraft hits without invoking presentation from a worker thread."""
 
-    def __init__(self, subscriber: ZeroMqSubscriber | None = None) -> None:
+    def __init__(
+        self,
+        subscriber: ZeroMqSubscriber | None = None,
+        *,
+        secondary: Callable[[], str | None] | None = None,
+    ) -> None:
+        self._secondary = secondary
         self._subscriber = subscriber or ZeroMqSubscriber()
         self._subscriber.subscribe(AIRCRAFT_SELECTED_TOPIC)
         self._queue: SimpleQueue[str] = SimpleQueue()
@@ -34,7 +41,7 @@ class MapAircraftSelectionSource:
         try:
             return self._queue.get_nowait()
         except Empty:
-            return None
+            return self._secondary() if self._secondary is not None else None
 
     def close(self) -> None:
         """Release the native event subscriber."""

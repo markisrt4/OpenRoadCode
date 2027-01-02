@@ -5,18 +5,17 @@ types and a Valhalla-backed controller. It can calculate a route, decode the
 returned polyline into geographic points, convert that shape to GeoJSON, and
 present it through the native map renderer.
 
-Applications should depend on `RoutePlanningControllerIf` and use
+Applications should depend on `RouteProvider` and use
 `RouteRequest`, `RouteResult`, and `TravelMode` as the public contract.
 `ValhallaRoutePlanningController` uses the libNavigationForge Valhalla route
 provider with ORC's `protocols.valhalla.ValhallaHttpClient`. The shared provider
-works in radians, meters, and seconds. The controller converts coordinates and
-distances at the existing ORC request and result boundaries, which use degrees
-and miles.
+works in radians, meters, and seconds. The shared Valhalla codec handles degrees and miles on the wire.
+ORC adds structured diagnostics and operation IDs to SI routes.
 
 ## Example
 
 ```python
-from controllers.route_planning.route_planning_types import (
+from navigationforge.route_planning import (
     GeoPoint,
     RouteRequest,
 )
@@ -28,8 +27,8 @@ from protocols.valhalla.valhalla_http_client import ValhallaHttpClient
 planner = ValhallaRoutePlanningController(ValhallaHttpClient())
 route = planner.calculate_route(
     RouteRequest(
-        origin=GeoPoint(latitude=42.3314, longitude=-83.0458),
-        destination=GeoPoint(latitude=42.2808, longitude=-83.7430),
+        origin=GeoPoint.from_degrees(42.3314, -83.0458),
+        destination=GeoPoint.from_degrees(42.2808, -83.7430),
     )
 )
 ```
@@ -44,6 +43,15 @@ present_route(route, MapRendererClient())
 ```
 
 This requires both Valhalla and the native map renderer to be running.
+
+## Units and ownership
+
+libNavigationForge owns the route request, result, maneuver, and geometry
+values. Coordinates are WGS84 radians, along-route and lateral distances are
+meters, and traversal duration is elapsed seconds. The Valhalla adapter sends
+decimal degrees and translates Valhalla distances into meters. The GeoJSON
+adapter emits longitude and latitude in decimal degrees for the native
+renderer. Displays convert distances to the configured user units.
 
 ## Component test
 
@@ -80,3 +88,7 @@ All three require a running Valhalla service, the native renderer, and a map
 style containing both `route` and `vehicle` GeoJSON sources. Use `--help` to
 see timing, camera, endpoint, and smoothing controls. The defaults are
 deliberately accelerated demonstrations rather than realistic driving input.
+
+Forge also provides the Valhalla payload codec, route timing, route guidance,
+and GeoJSON conversion. OpenRoadCode retains the Valhalla endpoint
+configuration, HTTP transport, operation logging, and route presentation.

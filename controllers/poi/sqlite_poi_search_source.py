@@ -9,6 +9,8 @@ import math
 import sqlite3
 from pathlib import Path
 
+from navigationforge.geospatial import distance_m
+
 from controllers.poi.poi_search_source_if import PoiSearchQuery, PoiSearchSourceIf
 from ui.navigation import GeoPoint
 from ui.navigation.poi_models import PoiCategory, PointOfInterest, TransitMode
@@ -138,19 +140,9 @@ def _dedupe_transit(
         for existing in kept:
             if " ".join(existing.name.casefold().split()) != normalized_name:
                 continue
-            if _distance_m(existing.position, poi.position) <= distance_threshold_m:
+            if distance_m(existing.position, poi.position) <= distance_threshold_m:
                 duplicate = True
                 break
         if not duplicate:
             kept.append(poi)
     return tuple(kept)
-
-
-def _distance_m(first: GeoPoint, second: GeoPoint) -> float:
-    dlat = second.latitude_rad - first.latitude_rad
-    dlon = second.longitude_rad - first.longitude_rad
-    haversine = (
-        math.sin(dlat / 2.0) ** 2
-        + math.cos(first.latitude_rad) * math.cos(second.latitude_rad) * math.sin(dlon / 2.0) ** 2
-    )
-    return 2.0 * 6_378_137.0 * math.asin(min(1.0, math.sqrt(haversine)))

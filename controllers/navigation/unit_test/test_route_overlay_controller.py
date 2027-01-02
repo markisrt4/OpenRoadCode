@@ -1,8 +1,9 @@
 import math
 from unittest.mock import Mock
 
+from navigationforge.route_planning import GeoPoint, RouteManeuver, RouteResult
+
 from controllers.navigation.route_overlay_controller import RouteOverlayController
-from controllers.route_planning.route_planning_types import GeoPoint, RouteManeuver, RouteResult
 from messaging.contracts.route_guidance import RouteGuidanceStateData, RouteGuidanceStateMessage
 
 
@@ -10,7 +11,7 @@ def route(point_count: int = 3) -> RouteResult:
     return RouteResult(
         1,
         60,
-        tuple(GeoPoint(42 + index / 100, -83) for index in range(point_count)),
+        tuple(GeoPoint.from_degrees(42 + index / 100, -83) for index in range(point_count)),
         (RouteManeuver("Turn left", None, 1, 30, 0, min(1, point_count - 1)),),
     )
 

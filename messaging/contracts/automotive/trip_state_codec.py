@@ -9,7 +9,7 @@ from typing import Any
 from controllers.automotive.trip_state import TripState
 from messaging.contracts.common import encode_timestamp
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 
 def encode_trip_state(
@@ -43,12 +43,12 @@ def encode_trip_state(
             "boost_fuel_used_m3": state.boost_fuel_used_m3,
             "peak_boost_pa": state.peak_boost_pa,
             "high_load_fuel_used_m3": state.high_load_fuel_used_m3,
-            "start_latitude_deg": state.start_latitude_deg,
-            "start_longitude_deg": state.start_longitude_deg,
-            "current_latitude_deg": state.current_latitude_deg,
-            "current_longitude_deg": state.current_longitude_deg,
-            "end_latitude_deg": state.end_latitude_deg,
-            "end_longitude_deg": state.end_longitude_deg,
+            "start_latitude_rad": state.start_latitude_rad,
+            "start_longitude_rad": state.start_longitude_rad,
+            "current_latitude_rad": state.current_latitude_rad,
+            "current_longitude_rad": state.current_longitude_rad,
+            "end_latitude_rad": state.end_latitude_rad,
+            "end_longitude_rad": state.end_longitude_rad,
         },
     }
     from .trip_state_validator import validate_trip_state

@@ -9,12 +9,14 @@ import argparse
 import math
 import time
 
-from controllers.route_planning.route_map_presenter import (
-    present_route,
-)
-from controllers.route_planning.route_planning_types import (
+from navigationforge.geospatial import initial_bearing_rad
+from navigationforge.route_planning import (
     GeoPoint,
     RouteRequest,
+)
+
+from controllers.route_planning.route_map_presenter import (
+    present_route,
 )
 from controllers.route_planning.valhalla_route_planning_controller import (
     ValhallaRoutePlanningController,
@@ -37,24 +39,11 @@ DEFAULT_ZOOM = 16.5
 DEFAULT_PITCH = 45.0
 
 
-def calculate_bearing(
-    start: GeoPoint,
-    end: GeoPoint,
-) -> float:
-    """Calculate initial bearing from start to end."""
-
-    lat1 = math.radians(start.latitude)
-    lat2 = math.radians(end.latitude)
-
-    delta_lon = math.radians(end.longitude - start.longitude)
-
-    x = math.sin(delta_lon) * math.cos(lat2)
-
-    y = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(delta_lon)
-
-    bearing = math.degrees(math.atan2(x, y))
-
-    return (bearing + 360.0) % 360.0
+def calculate_bearing(start: GeoPoint, end: GeoPoint) -> float:
+    """Return the renderer's heading in degrees for this demo."""
+    if start == end:
+        return 0.0
+    return math.degrees(initial_bearing_rad(start, end))
 
 
 def parse_args() -> argparse.Namespace:
@@ -148,13 +137,13 @@ def main() -> int:
 
     route = controller.calculate_route(
         RouteRequest(
-            origin=GeoPoint(
-                latitude=args.origin_lat,
-                longitude=args.origin_lon,
+            origin=GeoPoint.from_degrees(
+                latitude_deg=args.origin_lat,
+                longitude_deg=args.origin_lon,
             ),
-            destination=GeoPoint(
-                latitude=args.destination_lat,
-                longitude=args.destination_lon,
+            destination=GeoPoint.from_degrees(
+                latitude_deg=args.destination_lat,
+                longitude_deg=args.destination_lon,
             ),
         )
     )
@@ -163,7 +152,7 @@ def main() -> int:
         print("Calculated route does not contain enough shape points")
         return 1
 
-    print(f"Route: {route.distance_miles:.1f} miles, {route.duration_seconds / 60.0:.0f} minutes")
+    print(f"Route: {route.distance_m / 1609.344:.1f} miles, {route.duration_s / 60.0:.0f} minutes")
 
     print(f"Shape points: {len(route.shape)}")
 
@@ -207,13 +196,13 @@ def main() -> int:
                 bearing = previous_bearing
 
             map_renderer.set_position(
-                latitude=point.latitude,
-                longitude=point.longitude,
+                latitude=math.degrees(point.latitude_rad),
+                longitude=math.degrees(point.longitude_rad),
             )
 
             map_renderer.set_camera(
-                latitude=point.latitude,
-                longitude=point.longitude,
+                latitude=math.degrees(point.latitude_rad),
+                longitude=math.degrees(point.longitude_rad),
                 zoom=args.zoom,
                 bearing=bearing,
                 pitch=args.pitch,

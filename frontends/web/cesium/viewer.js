@@ -65,6 +65,51 @@
       requestRenderMode:true, maximumRenderTimeChange:Infinity,
       contextOptions:{webgl:{powerPreference:'high-performance'}}
     });
+    let flightActive = false;
+    // Measure rendered frames only; idle request-render gaps are not GPU load.
+    let previousFrameTime = null;
+    let frameIntervalMs = null;
+    let frameCount = 0;
+    let activeSamples = 0;
+    let slowSamples = 0;
+    let fastSamples = 0;
+    let lastScaleChange = -Infinity;
+    viewer.targetFrameRate = 60;
+    viewer.scene.postRender.addEventListener(() => {
+      const now = performance.now();
+      frameCount++;
+      const interval = previousFrameTime === null ? null : now - previousFrameTime;
+      previousFrameTime = now;
+      if (interval === null || interval > 250 || interval <= 0) {
+        frameIntervalMs = null;
+        activeSamples = slowSamples = fastSamples = 0;
+        return;
+      }
+      frameIntervalMs = frameIntervalMs === null ? interval : frameIntervalMs * .9 + interval * .1;
+      activeSamples++;
+      // Only adapt during sustained virtual flight, not sparse map/telemetry updates.
+      if (!flightActive) {
+        slowSamples = fastSamples = 0;
+        return;
+      }
+      slowSamples = frameIntervalMs > 40 ? slowSamples + 1 : 0;
+      fastSamples = frameIntervalMs < 22 ? fastSamples + 1 : 0;
+      if (now - lastScaleChange < 5000) return;
+      const scale = viewer.resolutionScale;
+      const next = slowSamples >= 90 ? Math.max(.75, scale - .125)
+        : fastSamples >= 240 ? Math.min(1, scale + .125) : scale;
+      if (next !== scale) {
+        viewer.resolutionScale = next;
+        lastScaleChange = now;
+        slowSamples = fastSamples = 0;
+        viewer.scene.requestRender();
+      }
+    });
+    window.ORCRenderDiagnostics = () => ({
+      rendered_frames:frameCount, active_samples:activeSamples,
+      frame_interval_ms:frameIntervalMs, resolution_scale:viewer.resolutionScale,
+      target_frame_rate:viewer.targetFrameRate
+    });
     window.ORCViewerStage = 'local-layers';
     window.ORCViewerStage = 'reference-globe';
     await window.ORCReferenceGlobeLayer(viewer,C);
@@ -115,30 +160,142 @@
         viewer.scene.requestRender();
       };
     }
+    const cameraReadout = document.getElementById('camera');
+    let previousReadout = null;
     viewer.scene.postRender.addEventListener(() => {
       const height = Math.round(viewer.camera.positionCartographic.height);
       const tilt = Math.round(C.Math.toDegrees(viewer.camera.pitch)+90);
       const heading = Math.round(C.Math.toDegrees(viewer.camera.heading))%360;
+      const key = snapshot.embedded ? String(tilt) : `${height}:${tilt}:${heading}`;
+      if (key === previousReadout) return;
+      previousReadout = key;
       const text = snapshot.embedded ? `Tilt ${tilt}°` : `Scene height ${height.toLocaleString()} m · tilt ${tilt}° · heading ${heading}°`;
-      const readout = document.getElementById('camera');
-      if (readout.textContent !== text) readout.textContent = text;
+      cameraReadout.textContent = text;
     });
     const cameraControls = window.ORCCameraControls(viewer, snapshot, C, terrain?.heightAt);
     for (const event of ['pointerdown','wheel']) {
       viewer.scene.canvas.addEventListener(event, () => { window.ORCManualCameraRevision++; }, {passive:true});
     }
     window.ORCUpdateVehicle = window.ORCVehicleFollow(viewer, snapshot, C, terrain?.heightAt);
+    const aircraft = viewer.entities.add({id:'orc-virtual-flight',show:false,
+      point:{pixelSize:13,color:C.Color.CYAN,outlineColor:C.Color.BLACK,outlineWidth:2},
+      label:{text:'Virtual aircraft',font:'13px sans-serif',pixelOffset:new C.Cartesian2(0,-20)}});
+    const traffic = new Map();
+    let selectedAircraft = null;
+    window.ORCConsumeAircraftSelection = () => {
+      const selection = selectedAircraft;
+      selectedAircraft = null;
+      return selection;
+    };
+    const trafficState = new Map();
+    window.ORCUpdateTraffic = snapshot => {
+      const retained = new Set();
+      let changed = false;
+      for (const report of snapshot) {
+        if (![report.longitude_rad,report.latitude_rad].every(Number.isFinite)) continue;
+        retained.add(report.id);
+        let marker = traffic.get(report.id);
+        if (!marker) {
+          marker = viewer.entities.add({id:'adsb:'+report.id,
+            point:{pixelSize:8,color:C.Color.ORANGE,outlineColor:C.Color.BLACK,outlineWidth:1},
+            label:{font:'12px sans-serif',pixelOffset:new C.Cartesian2(0,-16)}});
+          traffic.set(report.id,marker);
+        }
+        const altitude = Number.isFinite(report.altitude_m) ? report.altitude_m
+          : (terrain?.heightAt(report.longitude_rad,report.latitude_rad) || 0)+8;
+        const previous = trafficState.get(report.id);
+        if (!previous || previous.longitude !== report.longitude_rad ||
+            previous.latitude !== report.latitude_rad || previous.altitude !== altitude) {
+          marker.position = C.Cartesian3.fromRadians(report.longitude_rad,report.latitude_rad,altitude);
+          changed = true;
+        }
+        if (!previous || previous.label !== report.label) {
+          marker.label.text = report.label;
+          changed = true;
+        }
+        if (changed && (!previous || previous.longitude !== report.longitude_rad ||
+            previous.latitude !== report.latitude_rad || previous.altitude !== altitude ||
+            previous.label !== report.label)) {
+          trafficState.set(report.id,{longitude:report.longitude_rad,
+            latitude:report.latitude_rad,altitude,label:report.label});
+        }
+      }
+      for (const [id,marker] of traffic) {
+        if (retained.has(id)) continue;
+        viewer.entities.remove(marker);
+        traffic.delete(id);
+        trafficState.delete(id);
+        changed = true;
+      }
+      if (changed) viewer.scene.requestRender();
+      return true;
+    };
+    function setCameraPose(pose) {
+      viewer.camera.setView({
+        destination:C.Cartesian3.fromRadians(pose.longitude_rad, pose.latitude_rad, pose.altitude_m),
+        orientation:{heading:pose.heading_rad, pitch:pose.pitch_rad, roll:pose.roll_rad}
+      });
+    }
+    const flightKeys = {ArrowLeft:'left',ArrowRight:'right',ArrowUp:'climb',ArrowDown:'descend',
+      ' ':'pause',c:'camera',r:'reset',x:'straight','+':'faster','-':'slower',Escape:'stop'};
+    const flightActions = [];
+    window.ORCConsumeFlightActions = () => flightActions.splice(0);
+    window.addEventListener('keydown', event => {
+      const action = flightKeys[event.key];
+      if (!flightActive || !action || typeof action !== 'string') return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!event.repeat && flightActions.length < 16) flightActions.push(action);
+    }, true);
+    window.ORCUpdateFlight = frame => {
+      if (!frame && !flightActive) return true;
+      flightActive = Boolean(frame);
+      if (!frame) {
+        flightActions.length = 0;
+        viewer.resolutionScale = 1;
+        slowSamples = fastSamples = 0;
+      }
+      aircraft.show = Boolean(frame && frame.view !== 'cockpit');
+      if (frame) {
+        const position = C.Cartesian3.fromRadians(frame.longitude_rad, frame.latitude_rad, frame.altitude_m);
+        aircraft.position = position;
+        if (frame.camera) setCameraPose(frame.camera);
+      }
+      viewer.scene.requestRender();
+      return true;
+    };
+    const aircraftCamera = window.ORCAircraftCamera(viewer, C, () => flightActive);
+    window.ORCUpdateAircraftCamera = aircraftCamera.update;
+    window.ORCConsumeAircraftCameraCancel = aircraftCamera.consumeCancel;
     poiOverlay=window.ORCPoiOverlay(viewer,C,terrain?.heightAt);
     window.ORCUpdatePois=state=>poiOverlay.update(state);
     window.ORCConsumePoiSelection=()=>poiOverlay.consumeSelection();
     viewer.screenSpaceEventHandler.setInputAction(movement=>{
       const picked=viewer.scene.pick(movement.position);
-      poiOverlay.select(picked?.id?.id);
+      const id = picked?.id?.id;
+      if (typeof id === 'string' && id.startsWith('adsb:') && traffic.has(id.slice(5))) {
+        selectedAircraft = id.slice(5);
+      } else {
+        poiOverlay.select(id);
+      }
     },C.ScreenSpaceEventType.LEFT_CLICK);
+    let hoverFrame = null;
+    let hoverPosition = null;
     viewer.screenSpaceEventHandler.setInputAction(movement=>{
-      const picked=viewer.scene.pick(movement.endPosition);
-      poiOverlay.focus(picked?.id?.id);
+      hoverPosition = C.Cartesian2.clone(movement.endPosition, hoverPosition || undefined);
+      if (hoverFrame !== null) return;
+      hoverFrame = window.requestAnimationFrame(() => {
+        hoverFrame = null;
+        if (closing || viewer.isDestroyed() || !hoverPosition) return;
+        const picked=viewer.scene.pick(hoverPosition);
+        poiOverlay.focus(picked?.id?.id);
+      });
     },C.ScreenSpaceEventType.MOUSE_MOVE);
+    window.addEventListener('pagehide', () => {
+      if (hoverFrame !== null) window.cancelAnimationFrame(hoverFrame);
+      hoverFrame = null;
+      hoverPosition = null;
+    });
     routeOverlay=window.ORCRouteOverlay(viewer,C,terrain?.heightAt);
     window.ORCUpdateRoute=state=>routeOverlay.update(state);
     document.getElementById('pitch-up').onclick = () => { cameraControls.pitch(1); tilted=true; };

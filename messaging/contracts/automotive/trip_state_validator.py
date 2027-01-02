@@ -39,10 +39,13 @@ V2_DATA_FIELDS = V1_DATA_FIELDS | {
     "boost_fuel_used_m3",
     "peak_boost_pa",
 }
-DATA_FIELDS = V2_DATA_FIELDS | {
+V3_DATA_FIELDS = V2_DATA_FIELDS | {
     "high_load_fuel_used_m3",
 }
-OPTIONAL_NUMERIC_FIELDS = DATA_FIELDS - {
+DATA_FIELDS = {
+    name.removesuffix("_deg") + "_rad" if name.endswith("_deg") else name for name in V3_DATA_FIELDS
+}
+OPTIONAL_NUMERIC_FIELDS = (DATA_FIELDS | V3_DATA_FIELDS) - {
     "status",
     "started_at",
     "ended_at",
@@ -66,7 +69,7 @@ def validate_trip_state(payload: Mapping[str, Any]) -> None:
     if not isinstance(payload, Mapping) or set(payload) != TOP_LEVEL_FIELDS:
         raise ValueError("trip state envelope contains missing or unknown fields")
     version = payload["version"]
-    if isinstance(version, bool) or version not in {1, 2, SCHEMA_VERSION}:
+    if type(version) is not int or version not in {1, 2, 3, SCHEMA_VERSION}:
         raise ValueError(f"unsupported trip state version: {version}")
     if not isinstance(payload["timestamp"], Mapping):
         raise ValueError("trip state timestamp must be an object")
@@ -75,9 +78,12 @@ def validate_trip_state(payload: Mapping[str, Any]) -> None:
         raise ValueError("trip state source must be a non-empty string")
 
     data = payload["data"]
-    expected_fields = (
-        V1_DATA_FIELDS if version == 1 else V2_DATA_FIELDS if version == 2 else DATA_FIELDS
-    )
+    expected_fields = {
+        1: V1_DATA_FIELDS,
+        2: V2_DATA_FIELDS,
+        3: V3_DATA_FIELDS,
+        SCHEMA_VERSION: DATA_FIELDS,
+    }[version]
     if not isinstance(data, Mapping) or set(data) != expected_fields:
         raise ValueError("trip state data contains missing or unknown fields")
     if data["status"] not in VALID_STATUSES:
@@ -109,9 +115,11 @@ def validate_trip_state(payload: Mapping[str, Any]) -> None:
     } & expected_fields:
         if data[name] is not None and data[name] < 0.0:
             raise ValueError(f"{name} cannot be negative")
-    for name in ("start_latitude_deg", "current_latitude_deg", "end_latitude_deg"):
-        if data[name] is not None and not -90.0 <= data[name] <= 90.0:
-            raise ValueError(f"{name} must be in range -90..90")
-    for name in ("start_longitude_deg", "current_longitude_deg", "end_longitude_deg"):
-        if data[name] is not None and not -180.0 <= data[name] <= 180.0:
-            raise ValueError(f"{name} must be in range -180..180")
+    unit = "rad" if version == SCHEMA_VERSION else "deg"
+    latitude_limit = math.pi / 2 if unit == "rad" else 90.0
+    longitude_limit = math.pi if unit == "rad" else 180.0
+    for prefix in ("start", "current", "end"):
+        for axis, limit in (("latitude", latitude_limit), ("longitude", longitude_limit)):
+            name = f"{prefix}_{axis}_{unit}"
+            if data[name] is not None and not -limit <= data[name] <= limit:
+                raise ValueError(f"{name} is out of range")

@@ -5,7 +5,8 @@
 
 import math
 
-from controllers.navigation.navigation_state import NavigationState
+from navigationforge.navigation_state import NavigationState
+
 from ui.navigation import (
     GroundTrackUiIf,
     HeadingReference,
@@ -35,11 +36,11 @@ class NavigationStatePresenter:
     def present(self, state: NavigationState) -> None:
         """Publish one complete navigation snapshot."""
         self._orientation_ui.set_heading(
-            math.radians(state.heading_deg),
+            state.heading_rad,
             HeadingReference.RELATIVE,
         )
-        self._orientation_ui.set_pitch(math.radians(state.pitch_deg))
-        self._orientation_ui.set_roll(math.radians(state.roll_deg))
+        self._orientation_ui.set_pitch(state.pitch_rad)
+        self._orientation_ui.set_roll(state.roll_rad)
 
         linear = state.linear_acceleration_mps2
         self._translation_ui.set_accel_x(linear.x)
@@ -51,13 +52,13 @@ class NavigationStatePresenter:
         if (
             position is not None
             and position.has_fix
-            and position.latitude_deg is not None
-            and position.longitude_deg is not None
+            and position.latitude_rad is not None
+            and position.longitude_rad is not None
         ):
             self._position_ui.set_position(
                 PositionFix(
-                    latitude_rad=math.radians(position.latitude_deg),
-                    longitude_rad=math.radians(position.longitude_deg),
+                    latitude_rad=position.latitude_rad,
+                    longitude_rad=position.longitude_rad,
                     altitude_m=position.altitude_m,
                     pfom_m=position.accuracy_m,
                 )
@@ -72,6 +73,4 @@ class NavigationStatePresenter:
             return
 
         self._ground_track_ui.set_ground_speed(ground_motion.speed_mps)
-        self._ground_track_ui.set_course_over_ground(
-            math.radians(ground_motion.course_deg) if ground_motion.course_deg is not None else None
-        )
+        self._ground_track_ui.set_course_over_ground(ground_motion.course_rad)

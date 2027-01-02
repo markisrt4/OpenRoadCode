@@ -5,6 +5,7 @@
 
 import http.client
 import json
+import math
 import unittest
 
 from apps.carUi.runtime.browser_position_source import BrowserPositionSource
@@ -59,8 +60,8 @@ class BrowserPositionSourceTest(unittest.TestCase):
         self.assertEqual(response.status, 204)
         self.assertEqual(len(self.states), 1)
         state = self.states[0]
-        self.assertEqual(state.latitude_deg, 42.3314)
-        self.assertEqual(state.longitude_deg, -83.0458)
+        self.assertEqual(state.latitude_rad, math.radians(42.3314))
+        self.assertEqual(state.longitude_rad, math.radians(-83.0458))
         self.assertEqual(state.accuracy_m, 8.0)
         self.assertEqual(state.fix_mode, 3)
         self.assertEqual(state.source, "browser")

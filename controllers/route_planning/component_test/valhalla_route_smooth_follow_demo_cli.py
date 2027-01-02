@@ -9,12 +9,14 @@ import argparse
 import math
 import time
 
-from controllers.route_planning.route_map_presenter import (
-    present_route,
-)
-from controllers.route_planning.route_planning_types import (
+from navigationforge.geospatial import distance_m, initial_bearing_rad, interpolate_position
+from navigationforge.route_planning import (
     GeoPoint,
     RouteRequest,
+)
+
+from controllers.route_planning.route_map_presenter import (
+    present_route,
 )
 from controllers.route_planning.valhalla_route_planning_controller import (
     ValhallaRoutePlanningController,
@@ -42,71 +44,14 @@ DEFAULT_POSITION_SMOOTHING = 0.20
 DEFAULT_BEARING_SMOOTHING = 0.12
 DEFAULT_LOOKAHEAD_METERS = 30.0
 
-EARTH_RADIUS_METERS = 6_371_000.0
 METERS_PER_MILE = 1609.344
 
 
-def distance_meters(
-    start: GeoPoint,
-    end: GeoPoint,
-) -> float:
-    """Calculate great-circle distance between two points."""
-
-    lat1 = math.radians(start.latitude)
-    lat2 = math.radians(end.latitude)
-
-    delta_lat = math.radians(end.latitude - start.latitude)
-    delta_lon = math.radians(end.longitude - start.longitude)
-
-    a = (
-        math.sin(delta_lat / 2.0) ** 2
-        + math.cos(lat1) * math.cos(lat2) * math.sin(delta_lon / 2.0) ** 2
-    )
-
-    c = 2.0 * math.atan2(
-        math.sqrt(a),
-        math.sqrt(1.0 - a),
-    )
-
-    return EARTH_RADIUS_METERS * c
-
-
-def calculate_bearing(
-    start: GeoPoint,
-    end: GeoPoint,
-) -> float:
-    """Calculate initial bearing from start to end."""
-
-    lat1 = math.radians(start.latitude)
-    lat2 = math.radians(end.latitude)
-
-    delta_lon = math.radians(end.longitude - start.longitude)
-
-    x = math.sin(delta_lon) * math.cos(lat2)
-
-    y = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(delta_lon)
-
-    bearing = math.degrees(math.atan2(x, y))
-
-    return (bearing + 360.0) % 360.0
-
-
-def interpolate_point(
-    start: GeoPoint,
-    end: GeoPoint,
-    fraction: float,
-) -> GeoPoint:
-    """Interpolate between nearby route points."""
-
-    fraction = max(
-        0.0,
-        min(1.0, fraction),
-    )
-
-    return GeoPoint(
-        latitude=(start.latitude + (end.latitude - start.latitude) * fraction),
-        longitude=(start.longitude + (end.longitude - start.longitude) * fraction),
-    )
+def calculate_bearing(start: GeoPoint, end: GeoPoint) -> float:
+    """Return the renderer's heading in degrees for this demo."""
+    if start == end:
+        return 0.0
+    return math.degrees(initial_bearing_rad(start, end))
 
 
 def smooth_value(
@@ -160,7 +105,7 @@ def find_lookahead_point(
     ):
         point = shape[index]
 
-        segment_distance = distance_meters(
+        segment_distance = distance_m(
             previous,
             point,
         )
@@ -171,7 +116,7 @@ def find_lookahead_point(
 
             fraction = remaining / segment_distance
 
-            return interpolate_point(
+            return interpolate_position(
                 previous,
                 point,
                 fraction,
@@ -302,13 +247,13 @@ def main() -> int:
 
     route = controller.calculate_route(
         RouteRequest(
-            origin=GeoPoint(
-                latitude=args.origin_lat,
-                longitude=args.origin_lon,
+            origin=GeoPoint.from_degrees(
+                latitude_deg=args.origin_lat,
+                longitude_deg=args.origin_lon,
             ),
-            destination=GeoPoint(
-                latitude=args.destination_lat,
-                longitude=args.destination_lon,
+            destination=GeoPoint.from_degrees(
+                latitude_deg=args.destination_lat,
+                longitude_deg=args.destination_lon,
             ),
         )
     )
@@ -323,7 +268,7 @@ def main() -> int:
 
     distance_per_update = speed_mps * update_period
 
-    print(f"Route: {route.distance_miles:.1f} miles, {route.duration_seconds / 60.0:.0f} minutes")
+    print(f"Route: {route.distance_m / 1609.344:.1f} miles, {route.duration_s / 60.0:.0f} minutes")
 
     print(f"Simulation: {args.speed_mph:.1f} mph at {args.update_hz:.1f} Hz")
 
@@ -350,8 +295,8 @@ def main() -> int:
 
         position = shape[0]
 
-        display_latitude = position.latitude
-        display_longitude = position.longitude
+        display_latitude = position.latitude_rad
+        display_longitude = position.longitude_rad
 
         lookahead_point = find_lookahead_point(
             shape=shape,
@@ -377,7 +322,7 @@ def main() -> int:
 
                 end = shape[segment_index + 1]
 
-                segment_length = distance_meters(
+                segment_length = distance_m(
                     start,
                     end,
                 )
@@ -404,7 +349,7 @@ def main() -> int:
 
                     remaining_distance = 0.0
 
-                    position = interpolate_point(
+                    position = interpolate_position(
                         start,
                         end,
                         segment_progress,
@@ -412,19 +357,19 @@ def main() -> int:
 
             display_latitude = smooth_value(
                 display_latitude,
-                position.latitude,
+                position.latitude_rad,
                 args.position_smoothing,
             )
 
             display_longitude = smooth_value(
                 display_longitude,
-                position.longitude,
+                position.longitude_rad,
                 args.position_smoothing,
             )
 
             display_position = GeoPoint(
-                latitude=display_latitude,
-                longitude=display_longitude,
+                latitude_rad=display_latitude,
+                longitude_rad=display_longitude,
             )
 
             if segment_index < len(shape) - 1:
@@ -473,13 +418,13 @@ def main() -> int:
                 time.sleep(sleep_time)
 
         map_renderer.set_position(
-            latitude=shape[-1].latitude,
-            longitude=shape[-1].longitude,
+            latitude=math.degrees(shape[-1].latitude_rad),
+            longitude=math.degrees(shape[-1].longitude_rad),
         )
 
         map_renderer.set_camera(
-            latitude=shape[-1].latitude,
-            longitude=shape[-1].longitude,
+            latitude=math.degrees(shape[-1].latitude_rad),
+            longitude=math.degrees(shape[-1].longitude_rad),
             zoom=args.zoom,
             bearing=bearing,
             pitch=args.pitch,

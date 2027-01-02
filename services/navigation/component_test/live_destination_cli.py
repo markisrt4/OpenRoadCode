@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import argparse
 
-from controllers.route_planning.route_planning_types import TravelMode
+from navigationforge.route_planning import TravelMode
+
 from services.navigation.navigation_command_client import (
     NavigationCommandClient,
     NavigationCommandError,
@@ -62,8 +63,8 @@ def main() -> int:
 
     print(f"Navigation route {action}")
     print(f"  destination: {args.destination}")
-    print(f"  distance:    {route.distance_miles:.1f} miles")
-    print(f"  duration:    {route.duration_seconds / 60.0:.1f} minutes")
+    print(f"  distance:    {route.distance_m / 1609.344:.1f} miles")
+    print(f"  duration:    {route.duration_s / 60.0:.1f} minutes")
     print(f"  maneuvers:   {len(route.maneuvers)}")
     if route.maneuvers:
         print(f"  first:       {route.maneuvers[0].instruction}")

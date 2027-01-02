@@ -5,6 +5,10 @@
 
 from unittest.mock import Mock
 
+from navigationforge.fallback_position_source import FallbackPositionSource
+from navigationforge.route_playback_position_source import RoutePlaybackPositionSource
+from navigationforge.simulated_position_source import SimulatedPositionSource
+
 from config.service_runtime_config import (
     GpsInputConfig,
     GpsSimulationConfig,
@@ -12,11 +16,8 @@ from config.service_runtime_config import (
     NavigationServiceRuntimeConfig,
     SimulationProfileConfig,
 )
-from controllers.navigation.fallback_position_source import FallbackPositionSource
 from controllers.navigation.navigation_controller import NavigationController
-from controllers.navigation.route_playback_position_source import RoutePlaybackPositionSource
 from controllers.navigation.simulated_navigation_sensor import SimulatedNavigationSensor
-from controllers.navigation.simulated_position_source import SimulatedPositionSource
 from services.navigation import navigation_service_cli
 
 
@@ -132,7 +133,7 @@ def test_simulated_gps_uses_configured_speed_and_course():
 
     assert isinstance(controller._gps_source, SimulatedPositionSource)
     assert controller._gps_source._speed_mps == 0.0
-    assert controller._gps_source._course_deg == 0.0
+    assert controller._gps_source._course_rad == 0.0
 
 
 def test_termux_keeps_android_bridge_as_live_position_source(monkeypatch):

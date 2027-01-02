@@ -28,12 +28,12 @@ def _data(**overrides):
         boost_distance_m=0.0,
         boost_fuel_used_m3=0.0,
         peak_boost_pa=None,
-        start_latitude_deg=None,
-        start_longitude_deg=None,
-        current_latitude_deg=None,
-        current_longitude_deg=None,
-        end_latitude_deg=None,
-        end_longitude_deg=None,
+        start_latitude_rad=None,
+        start_longitude_rad=None,
+        current_latitude_rad=None,
+        current_longitude_rad=None,
+        end_latitude_rad=None,
+        end_longitude_rad=None,
     )
     values.update(overrides)
     return TripStateData(**values)

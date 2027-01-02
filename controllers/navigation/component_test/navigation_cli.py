@@ -6,9 +6,11 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 import time
 
+from common.units.conversions import radians_to_degrees
 from controllers.navigation import (
     GpsdNavigationAdapter,
     Mpu6050NavigationAdapter,
@@ -78,9 +80,9 @@ def format_state(state: NavigationState) -> str:
     lines = [
         (
             "Orientation:      "
-            f"heading={state.heading_deg:8.2f}°  "
-            f"pitch={state.pitch_deg:8.2f}°  "
-            f"roll={state.roll_deg:8.2f}°"
+            f"heading={math.degrees(state.heading_rad):8.2f}°  "
+            f"pitch={math.degrees(state.pitch_rad):8.2f}°  "
+            f"roll={math.degrees(state.roll_rad):8.2f}°"
         ),
         (
             "Acceleration:     "
@@ -108,11 +110,11 @@ def format_state(state: NavigationState) -> str:
         lines.append(
             "GPS:              "
             f"fix={fix}  "
-            f"lat={gps.latitude_deg}  "
-            f"lon={gps.longitude_deg}  "
+            f"lat={radians_to_degrees(gps.latitude_rad)}  "
+            f"lon={radians_to_degrees(gps.longitude_rad)}  "
             f"alt={gps.altitude_m} m  "
             f"speed={gps.speed_mps} m/s  "
-            f"course={gps.course_deg}°"
+            f"course={radians_to_degrees(gps.course_rad)}°"
         )
 
     return "\n".join(lines)

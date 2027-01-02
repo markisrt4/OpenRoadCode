@@ -40,7 +40,7 @@ class MapAircraftOverlayUi(AircraftOverlayUiIf):
                     and -180 <= longitude <= 180
                 ):
                     continue
-                if aircraft.icao.upper() == state.selected_icao:
+                if aircraft.icao.upper() == state.selected_icao and not aircraft.stale:
                     coordinate = [longitude, latitude]
                     if not self._trail or self._trail[-1] != coordinate:
                         self._trail.append(coordinate)
@@ -57,8 +57,11 @@ class MapAircraftOverlayUi(AircraftOverlayUiIf):
                     props["callsign"] = aircraft.callsign
                 if aircraft.heading_rad is not None and isfinite(aircraft.heading_rad):
                     props["heading_deg"] = degrees(aircraft.heading_rad) % 360
-                if point.altitude_m is not None and isfinite(point.altitude_m):
-                    props["altitude_ft"] = point.altitude_m / 0.3048
+                altitude = aircraft.altitude_m
+                if altitude is None:
+                    altitude = point.altitude_m
+                if altitude is not None and isfinite(altitude):
+                    props["altitude_ft"] = altitude / 0.3048
                 if aircraft.speed_m_s is not None and isfinite(aircraft.speed_m_s):
                     props["speed_kt"] = aircraft.speed_m_s / (1852 / 3600)
                 if aircraft.vertical_speed_m_s is not None and isfinite(
@@ -75,7 +78,7 @@ class MapAircraftOverlayUi(AircraftOverlayUiIf):
                         "properties": props,
                     }
                 )
-        if len(self._trail) >= 2:
+        if state.trail_visible and len(self._trail) >= 2:
             features.insert(
                 0,
                 {

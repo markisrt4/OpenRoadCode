@@ -9,6 +9,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from dependency_revisions import check
+
 
 def check_python() -> bool:
     """Validate the selected interpreter and UI dependencies."""
@@ -109,6 +111,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--startup", action="store_true")
     args = parser.parse_args()
+    if not args.startup and not check(Path(__file__).resolve().parents[1]):
+        return 1
     python_ok = check_python()
     native_ok = True if args.startup else check_native()
     return 0 if python_ok and native_ok else 1

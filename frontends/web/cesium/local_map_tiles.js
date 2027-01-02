@@ -19,11 +19,16 @@ window.ORCLocalMapTiles = function(viewer, data, C, heightAt, buildingsVisible) 
   // First imagery layer must be global, to avoid stretching a bounded tile.
   const base = data.tiles.some(t=>t.imagery_url) ? viewer.imageryLayers.addImageryProvider(new C.GridImageryProvider({
     color:C.Color.TRANSPARENT,glowColor:C.Color.TRANSPARENT,backgroundColor:C.Color.TRANSPARENT,cells:1})) : null;
+  let lastReport = null;
   function report(message) {
     if (disposed) return;
-    readout.hidden = document.body.classList.contains('embedded') && !/^Tile unavailable:/.test(message || '');
+    const hidden = document.body.classList.contains('embedded') && !/^Tile unavailable:/.test(message || '');
     const attached = [...entries.values()].filter(e=>e.buildings).length;
-    readout.textContent = message || `Tiles ${attached}/${wanted.size} active · ${data.tiles.length} installed`;
+    const value = message || `Tiles ${attached}/${wanted.size} active · ${data.tiles.length} installed`;
+    if (lastReport?.value === value && lastReport.hidden === hidden) return;
+    readout.hidden = hidden;
+    readout.textContent = value;
+    lastReport = {value,hidden};
   }
   function remove(entry) {
     entry.abort.abort();
@@ -40,7 +45,7 @@ window.ORCLocalMapTiles = function(viewer, data, C, heightAt, buildingsVisible) 
       const response = await fetch(tile.buildings_url,{signal:entry.abort.signal});
       if (!response.ok) throw new Error('Local building tile unavailable');
       const geometry = await response.json();
-      if (disposed || !wanted.has(tile.id)) return;
+      if (disposed || !wanted.has(tile.id) || entries.get(tile.id)!==entry) return;
       const provider = tile.imagery_url ? await C.SingleTileImageryProvider.fromUrl(tile.imagery_url,{
         rectangle:C.Rectangle.fromRadians(tile.west_rad,tile.south_rad,tile.east_rad,tile.north_rad),
         credit:tile.attribution}) : null;
@@ -94,11 +99,13 @@ window.ORCLocalMapTiles = function(viewer, data, C, heightAt, buildingsVisible) 
     // Prefer the tile containing the ground focus even when adaptive tile sizes
     // differ; a large tile's centroid must not lose to nearby smaller cells.
     candidates.sort((a,b)=>distance(a)-distance(b) || score(a)-score(b));
-    wanted = new Set(candidates.slice(0,4).map(tile=>tile.id));
+    const next = new Set(candidates.slice(0,4).map(tile=>tile.id));
+    const changed = next.size !== wanted.size || [...next].some(id=>!wanted.has(id));
+    wanted = next;
     for (const [id,entry] of entries) if (!wanted.has(id)) {remove(entry);entries.delete(id);}
     report(candidates.length>4 ? 'Detail limited to 4 nearby tiles · zoom in for complete local detail' : undefined);
     pump();
-    viewer.scene.requestRender();
+    if (changed) viewer.scene.requestRender();
   }
   const unbind = viewer.camera.moveEnd.addEventListener(()=>{
     clearTimeout(timer);

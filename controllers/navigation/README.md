@@ -106,7 +106,9 @@ CarUi and the navigation service decorate live providers with
 `PersistentPositionSource`. It publishes
 a recent last-known fix immediately at startup, then replaces it with live
 updates. Only valid live 2D/3D fixes are stored through `PositionSnapshotCache`
-and the generic `controllers.cache` storage layer. Restored states have
+and the generic `controllers.cache` storage layer. Version 2 stores coordinates in radians and normalizes receive timestamps to UTC.
+The reader converts known degree-based version 1 snapshots and removes
+malformed or unsupported entries. Restored states have
 `is_cached == True`; speed, course, and satellite counts are not restored.
 
 The default snapshot path and maximum age are:
@@ -413,3 +415,97 @@ and reader lifecycle plus read/callback failures without raw gpsd reports.
 New records exclude coordinates, place names/IDs, database paths, URLs, browser
 endpoints and exception messages. See the
 [device validation guide](../../common/logging/DEVICE_VALIDATION.md).
+
+
+## Flight session ownership
+
+`navigationforge.tracked_object_session.TrackedObjectSession` selects a source
+and object and returns a fresh target estimate. Forge owns geographic camera
+poses, local NED orientation, interpolation, bounded prediction, and optional
+aviation attitude estimation. OpenRoadCode owns selection, receiver adaptation,
+camera precedence, renderer commands, and lifecycle. Virtual flight uses a
+monotonic clock and ellipsoidal altitude. Live traffic deduplicates source
+timestamps and stamps new observations on a local monotonic seconds clock.
+GNSS height is preferred. If the feed provides only unreferenced altitude, the
+traffic chase camera uses it as an approximate renderer height.
+
+```mermaid
+flowchart LR
+    receiver[SDRForge snapshot] --> adapter[OpenRoadCode ADS-B adapter]
+    adapter --> tracking[Forge tracked object session]
+    tracking --> camera[Forge chase pose]
+    simulator[Virtual flight controller] --> camera
+    camera --> cesium[OpenRoadCode Cesium adapter]
+    provider[Valhalla controller] --> guidance[Forge route guidance]
+    guidance --> ui[OpenRoadCode guidance presentation]
+```
+
+Arrows show data flow. Camera position and offsets use meters. Camera heading
+is clockwise from true north, pitch is positive upward, and orientation angles
+are radians. Existing MapLibre follow remains owned by its renderer runtime.
+
+The `forge-runtime` dependency group in `pyproject.toml` declares the sole
+Forge revision. Installation, synchronization, quality setup, and startup use
+the shared `scripts/dependency_revisions.py` verifier against that declaration.
+
+On Raspberry Pi, exercise real GPSD and IMU acquisition, calibration, fix
+loss and recovery, camera follow and manual override, and live ADS-B overlay
+updates. Android and Termux acceptance also requires device permissions,
+native bridge and Termux location acquisition, and a real display.
+
+### Virtual flight on Raspberry Pi 5
+
+Run these commands from the OpenRoadCode checkout in a Raspberry Pi OS desktop
+session. Review the plan before provisioning the same options.
+
+```sh
+git switch feature/flight-camera
+git pull --ff-only
+git rev-parse HEAD
+./scripts/installers/host_setup.sh --target rpi5 --feature navigation --feature cesium --feature adsb --with-gpsd-service --show-plan
+./scripts/installers/host_setup.sh --target rpi5 --feature navigation --feature cesium --feature adsb --with-gpsd-service
+./runOrcUi
+```
+
+Open Navigation, select **3D map**, and start virtual flight. Touch buttons
+set turn, climb, and speed. **Level** clears turn and climb. With the map
+focused, use arrow keys, **+**, **−**, **X** to level, **C** to switch cameras,
+**Space** to pause or resume, **R** to reset, and **Esc** to stop. The aircraft
+starts at 1,500 m ellipsoid height over the latest position or the 3D view
+destination. Terrain clearance and collision physics are outside this model.
+
+Record the output of the following commands before flight, every five minutes
+during a 60-minute session, and after shutdown. Use the ORC System Diagnostics
+view for process CPU and memory comparisons. The application log records
+`virtual_flight.timing` roughly every ten seconds with simulation rate, browser
+delivery rate, maximum camera command latency, and estimated missed update slots.
+Delivery measures browser acknowledgement, while actual display responsiveness
+requires observation on the touchscreen.
+
+```sh
+git switch feature/flight-camera
+xrandr --current
+vcgencmd measure_temp
+vcgencmd get_throttled
+free -m
+ps -eo pid,ppid,pcpu,rss,comm --sort=-rss | head -25
+systemctl status gpsd.socket gpsd.service --no-pager
+gpspipe -w -n 10
+lsusb
+```
+
+- Confirm landscape 1280×720 and check that every flight control is visible,
+  reachable by touch, and produces the expected instrument response.
+- Exercise cockpit, chase, and free-look. Check for jumps, sustained lag,
+  blank tiles, clipping, and unintended camera changes.
+- Pause for 30 seconds, resume, reset, and stop. Confirm no motion or catch-up
+  while paused and confirm the live fix controls the map after stopping.
+- Check the live GPS feed during flight. Return to MapLibre and verify that the
+  ADS-B receiver and its aircraft overlay still update with the receiver enabled.
+  In the 3D view, verify that orange traffic markers and the cyan virtual
+  aircraft move independently. Switching the receiver off should clear traffic.
+- Close the embedded browser mid-flight. Verify MapLibre fallback and confirm
+  that a fresh flight can start after reopening the 3D view.
+- After the soak, compare temperature, throttling flags, CPU, and RSS with the
+  baseline. Exit with the application power menu and verify that its Chromium
+  and renderer child processes exit.

@@ -65,6 +65,8 @@ def aircraft_from_snapshot(
                 if vertical_rate is not None
                 else None,
                 last_seen=_number(item.get("last_seen")),
+                simulated=item.get("simulated") is True,
+                stale=item.get("stale") is True,
             )
         )
 

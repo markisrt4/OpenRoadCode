@@ -5,10 +5,18 @@ import math
 import os
 import threading
 import time
+import traceback
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 
+from apps.launchers.cesium_embedded_viewer import _diagnostic
+from apps.orcUi.cesium_overlay_runtime import CesiumOverlayRuntimeMixin
+from apps.orcUi.cesium_prewarm import CesiumPrewarmMixin
+from apps.orcUi.tracked_camera_runtime import TrackedCameraRuntimeMixin
+from controllers.map_renderer.map_camera_runtime import MapCameraRuntime
+from controllers.navigation.virtual_flight_controller import VirtualFlightController
+from ui.cesium_render_diagnostics import CesiumRenderDiagnostics
 from ui.navigation import GeoPoint, MapMarkerSelectionSourceIf
 from ui.navigation.cesium_viewer_state import CesiumViewerState
 from ui.navigation.map_layer_controls import MapLayerAction, MapLayerControls
@@ -16,26 +24,33 @@ from ui.navigation.map_platform_if import ExplorationCameraAction, MapPlatform, 
 from ui.navigation.map_runtime_if import MapRuntimeState
 from ui.navigation.poi_overlay_state import PoiOverlayState
 from ui.navigation.route_overlay_state import RouteOverlayState
+from ui.navigation.virtual_flight_if import FlightAction, VirtualFlightFrame
 
 _PLATFORMS = (MapPlatform.MAPLIBRE, MapPlatform.CESIUM)
 
 
-class CesiumMapRuntime(MapMarkerSelectionSourceIf):
-    """! @brief Composition-owned lifecycle adapter; no browser access from widgets."""
-
-    def __init__(self, native, viewer, *, initial_view=None):
-        """! @brief Initialize renderer selection, cached overlays, and lifecycle synchronization. @param self Instance.
-        @param native Native map runtime that owns the fallback renderer.
-        @param viewer Embedded Cesium viewer used for the Earth platform.
-        @param initial_view Initial Earth camera to use before a place is selected.
-        """
+class CesiumMapRuntime(
+    TrackedCameraRuntimeMixin,
+    CesiumOverlayRuntimeMixin,
+    CesiumPrewarmMixin,
+    MapMarkerSelectionSourceIf,
+):
+    def __init__(
+        self,
+        native,
+        viewer,
+        *,
+        initial_view=None,
+        aircraft_camera: MapCameraRuntime | None = None,
+        aircraft_terrain_requirement: str = "",
+    ):
         self._native, self._viewer = native, viewer
         self._platforms = (
             (MapPlatform.MAPLIBRE,) if os.environ.get("ORC_NO_OPENGL") == "1" else _PLATFORMS
         )
         self._initial_view = initial_view or (
             lambda: CesiumViewerState(
-                GeoPoint(math.radians(42.3314), math.radians(-83.0458)),
+                GeoPoint(0.0, 0.0),
                 label="3D map",
                 destination_marker_visible=False,
             )
@@ -44,15 +59,21 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
         self._retained_view = None
         self._retained_host = None
         self._position = None
+        self._last_position = None
+        self._prewarm_pending = False
         self._position_received = 0.0
         self._position_revision = 0
         self._poll_timeouts = 0
+        self._render_snapshot: tuple[float, CesiumRenderDiagnostics] | None = None
         self._sent_position = None
         self._poi_overlay = PoiOverlayState()
         self._sent_poi_overlay = None
         self._poi_selections = deque(maxlen=16)
         self._route_overlay = RouteOverlayState()
         self._sent_route_overlay = None
+        self._flight = VirtualFlightController()
+        self._sent_flight: VirtualFlightFrame | None = None
+        self._init_aircraft_camera(aircraft_camera, aircraft_terrain_requirement)
         self._follow_enabled = True
         self._lock = threading.RLock()
         self._state = MapPlatformState(available_platforms=self._platforms)
@@ -72,6 +93,21 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
         """! @brief Read the immutable map platform state under the lifecycle lock. @param self Instance."""
         with self._lock:
             return self._state
+
+    @property
+    def render_diagnostics(self) -> CesiumRenderDiagnostics | None:
+        """Expose fresh worker measurements only for the active 3D map."""
+        with self._lock:
+            snapshot = self._render_snapshot
+            if (
+                self._closed
+                or self._state.busy
+                or self._state.active is not MapPlatform.CESIUM
+                or snapshot is None
+                or time.monotonic() - snapshot[0] > 2.0
+            ):
+                return None
+            return snapshot[1]
 
     def set_theme(self, mode):
         """! @brief Select map appearance. @param self Instance. @param mode Requested theme mode."""
@@ -95,13 +131,7 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             self._host = parent_window_id
             platform = self._state.requested
         if platform is MapPlatform.MAPLIBRE:
-            try:
-                self._native.launch(parent_window_id)
-            except (OSError, RuntimeError) as error:
-                with self._lock:
-                    self._state = replace(
-                        self._state, error=str(error), status=f"Map unavailable: {error}"
-                    )
+            self._launch_native(parent_window_id)
         else:
             self.request_platform(platform)
 
@@ -118,12 +148,17 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
                 raise RuntimeError("Open Navigation before exploring the 3D map")
             if MapPlatform.CESIUM not in self._platforms:
                 raise RuntimeError("3D map intentionally disabled")
+            self._end_aircraft_camera(restore_platform=False)
             self._view = state
             self._follow_enabled = False
             self.request_platform(MapPlatform.CESIUM)
 
     def request_platform(self, platform):
-        """! @brief Request another map platform. @param self Instance. @param platform Desired map platform."""
+        with self._lock:
+            self._end_aircraft_camera(restore_platform=False)
+            self._request_platform(platform)
+
+    def _request_platform(self, platform):
         platform = MapPlatform(platform)
         if platform not in _PLATFORMS:
             raise ValueError("This prototype supports MapLibre and the local 3D map")
@@ -133,8 +168,19 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             if platform not in self._platforms:
                 self._state = replace(self._state, status="3D map intentionally disabled")
                 return
+            if platform is not MapPlatform.CESIUM:
+                self._flight.request(FlightAction.STOP)
             if platform is MapPlatform.CESIUM and self._view is None:
-                self._view = self._initial_view()
+                self._view = (
+                    CesiumViewerState(
+                        self._last_position,
+                        label="3D map",
+                        destination_marker_visible=False,
+                    )
+                    if self._last_position is not None
+                    else self._initial_view()
+                )
+            self._render_snapshot = None
             self._generation += 1
             generation = self._generation
             self._state = replace(
@@ -150,8 +196,29 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
         """! @brief Retry the current map operation. @param self Instance."""
         self.request_platform(self.state.requested)
 
+    @property
+    def flight_frame(self) -> VirtualFlightFrame | None:
+        with self._lock:
+            return self._flight.frame
+
+    def request_flight(self, action: FlightAction) -> None:
+        with self._lock:
+            if self._closed or self._host is None:
+                return
+            if action is FlightAction.START:
+                if self._aircraft_mode is not None:
+                    return
+                if (
+                    self._state.active is MapPlatform.CESIUM
+                    and not self._state.busy
+                    and self._flight.frame is None
+                ):
+                    self._flight.start(self._position or self._view.destination)
+            else:
+                self._flight.request(action)
+
     def request_chase(self):
-        """! @brief Live vehicle-follow is outside this destination-exploration prototype. @param self Instance."""
+        self.request_follow(True)
 
     def request_camera(self, action):
         """! @brief Apply a relative camera action to the active exploration surface. @param self Instance.
@@ -160,6 +227,9 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
         action = ExplorationCameraAction(action)
         with self._lock:
             if self._closed or self._state.busy or self._state.active is not MapPlatform.CESIUM:
+                return
+            if self._aircraft_mode is not None:
+                self._end_aircraft_camera(restore_platform=True)
                 return
             if action is ExplorationCameraAction.RECENTER:
                 self._follow_enabled = True
@@ -185,73 +255,11 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             if self._closed:
                 return
             self._position = position
+            if position is not None:
+                self._last_position = position
             self._position_received = time.monotonic()
             self._position_revision += 1
-
-    def update_poi_overlay(self, state):
-        """! @brief Cache one semantic marker snapshot and update the active 3D renderer.
-        @param self Instance of CesiumMapRuntime.
-        @param state Complete marker snapshot to replace the current Earth overlay.
-        """
-        if not isinstance(state, PoiOverlayState):
-            raise TypeError("3D POI overlay requires PoiOverlayState")
-        with self._lock:
-            if self._closed:
-                return
-            self._poi_overlay = state
-            generation = self._generation
-            active = self._state.active is MapPlatform.CESIUM and not self._state.busy
-        if active:
-            self._worker.submit(self._send_poi_overlay, generation)
-
-    def poll_selected_marker_id(self):
-        """! @brief Consume a semantic selection reported by the active 3D renderer. @param self Instance."""
-        with self._lock:
-            return self._poi_selections.popleft() if self._poi_selections else None
-
-    def update_route_overlay(self, state):
-        """! @brief Cache one semantic route snapshot and update the active 3D renderer.
-        @param self Instance of CesiumMapRuntime.
-        @param state Complete route geometry snapshot to replace the current Earth overlay.
-        """
-        if not isinstance(state, RouteOverlayState):
-            raise TypeError("3D route overlay requires RouteOverlayState")
-        with self._lock:
-            if self._closed:
-                return
-            self._route_overlay = state
-            generation = self._generation
-            active = self._state.active is MapPlatform.CESIUM and not self._state.busy
-        if active:
-            self._worker.submit(self._send_route_overlay, generation)
-
-    def _send_route_overlay(self, generation):
-        with self._lock:
-            if not self._current(generation):
-                return
-            state = self._route_overlay
-        if state != self._sent_route_overlay:
-            try:
-                self._viewer.update_route_overlay(state)
-                self._sent_route_overlay = state
-            except (OSError, RuntimeError, ValueError, TypeError) as error:
-                with self._lock:
-                    if self._current(generation):
-                        self._state = replace(self._state, status=f"3D route unavailable: {error}")
-
-    def _send_poi_overlay(self, generation):
-        with self._lock:
-            if not self._current(generation):
-                return
-            state = self._poi_overlay
-        if state != self._sent_poi_overlay:
-            try:
-                self._viewer.update_poi_overlay(state)
-                self._sent_poi_overlay = state
-            except (OSError, RuntimeError, ValueError, TypeError) as error:
-                with self._lock:
-                    if self._current(generation):
-                        self._state = replace(self._state, status=f"3D POIs unavailable: {error}")
+            self._schedule_prewarm()
 
     def request_follow(self, enabled):
         """! @brief Set vehicle follow. @param self Runtime. @param enabled True to follow the latest fix."""
@@ -260,6 +268,7 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
         with self._lock:
             if self._closed:
                 return
+            self._end_aircraft_camera(restore_platform=True)
             self._follow_enabled = enabled
             self._state = replace(self._state, follow_enabled=enabled)
 
@@ -288,7 +297,7 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             )
 
     def _camera(self, action, generation):
-        if not self._current(generation):
+        if not self._current(generation) or self.flight_frame is not None:
             return
         try:
             if action is ExplorationCameraAction.RECENTER:
@@ -328,72 +337,6 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
         with self._lock:
             return not self._closed and self._host is not None and generation == self._generation
 
-    def _select(self, platform, generation):
-        if not self._current(generation):
-            return
-        try:
-            if platform is MapPlatform.CESIUM:
-                self._native.stop()
-                resumed = False
-                if self._retained_view == self._view and self._retained_host == self._host:
-                    try:
-                        self._viewer.resume(self._size)
-                        resumed = True
-                    except (OSError, RuntimeError):
-                        self._close_viewer()
-                if not resumed:
-                    self._close_viewer()
-                    self._viewer.open(
-                        self._view, self._host, self._size, lambda: self._current(generation)
-                    )
-                if not self._current(generation):
-                    self._close_viewer()
-                    return
-                self._retained_view, self._retained_host = self._view, self._host
-                self._sent_position = None
-                self._sent_poi_overlay = None
-                self._sent_route_overlay = None
-                self._send_poi_overlay(generation)
-                self._send_route_overlay(generation)
-            elif self._current(generation):
-                if self._retained_view is not None:
-                    try:
-                        self._viewer.suspend()
-                    except (OSError, RuntimeError):
-                        self._close_viewer()
-                else:
-                    self._close_viewer()
-                self._native.launch(self._host)
-            with self._lock:
-                if self._current(generation):
-                    self._state = MapPlatformState(
-                        platform,
-                        platform,
-                        False,
-                        "3D map · vehicle follow" if platform is MapPlatform.CESIUM else "MapLibre",
-                        available_platforms=self._platforms,
-                        follow_enabled=self._follow_enabled,
-                    )
-        except Exception as error:
-            if platform is MapPlatform.MAPLIBRE:
-                with self._lock:
-                    if self._current(generation):
-                        self._state = MapPlatformState(
-                            status=f"Map unavailable: {error}",
-                            available_platforms=self._platforms,
-                            error=str(error),
-                        )
-                return
-            try:
-                self._close_viewer()
-            finally:
-                if self._current(generation):
-                    self._fallback(generation, f"3D map unavailable: {error}")
-
-    def _close_viewer(self):
-        self._retained_view = self._retained_host = None
-        self._viewer.close()
-
     def _fallback(self, generation, status):
         if not self._current(generation):
             return
@@ -406,13 +349,16 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             map_error = str(error)
         with self._lock:
             if self._current(generation):
+                self._flight.request(FlightAction.STOP)
                 self._state = MapPlatformState(
                     status=status, available_platforms=self._platforms, error=map_error
                 )
 
     def _tick_loop(self):
         pending = None
-        while not self._stop_tick.wait(0.5):
+        while not self._stop_tick.wait(
+            0.1 if self.flight_frame is not None or self._aircraft_mode is not None else 0.5
+        ):
             with self._lock:
                 if self._closed:
                     return
@@ -439,17 +385,57 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
             return
         try:
             if not self._viewer.tick(self._size):
+                _diagnostic("runtime-viewer-requested-close")
+                logging.getLogger(__name__).warning("3D viewer requested close")
                 self._close_viewer()
                 self._fallback(generation, "MapLibre")
             else:
-                if self._viewer.consume_manual_camera() is True:
+                metrics = getattr(self._viewer, "render_diagnostics", None)
+                with self._lock:
+                    if self._current(generation):
+                        self._render_snapshot = (
+                            (time.monotonic(), metrics)
+                            if isinstance(metrics, CesiumRenderDiagnostics)
+                            else None
+                        )
+                if self._viewer.consume_aircraft_camera_cancel() is True:
+                    self.end_aircraft_camera()
+                if not self._current(generation):
+                    return
+                tracking = self._deliver_aircraft_camera(generation)
+                if (
+                    self._viewer.consume_manual_camera() is True
+                    and self.flight_frame is None
+                    and not tracking
+                ):
                     self.request_follow(False)
+                aircraft_id = self._viewer.consume_aircraft_selection()
+                if isinstance(aircraft_id, str):
+                    with self._lock:
+                        if self._current(generation):
+                            self._aircraft_selections.append(aircraft_id)
                 marker_id = self._viewer.consume_poi_selection()
                 if isinstance(marker_id, str) and marker_id:
                     with self._lock:
                         if self._current(generation):
                             self._poi_selections.append(marker_id)
-                self._send_position(generation)
+                with self._lock:
+                    actions = self._viewer.consume_flight_actions() if self._flight.frame else ()
+                    for action in actions:
+                        self._flight.request(action)
+                    now = time.monotonic()
+                    frame = self._flight.tick(now)
+                changed = frame != self._sent_flight
+                if changed:
+                    self._viewer.update_flight(frame)
+                    self._sent_flight = frame
+                    self._sent_position = None
+                if frame is None and not tracking:
+                    self._send_position(generation)
+                elif frame is not None:
+                    self._flight.record_delivery(
+                        now, frame, changed=changed, queue_depth=len(actions)
+                    )
                 layers = self._viewer.layer_controls
                 if isinstance(layers, MapLayerControls):
                     with self._lock:
@@ -457,6 +443,17 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
                             self._state = replace(self._state, layer_controls=layers)
                 self._poll_timeouts = 0
         except Exception as error:
+            _diagnostic(
+                "runtime-tick-failed",
+                error=str(error),
+                error_type=type(error).__name__,
+                traceback=traceback.format_exc(),
+                consecutive_timeouts=self._poll_timeouts,
+            )
+            logging.getLogger(__name__).exception("3D viewer runtime tick failed")
+            with self._lock:
+                if self._current(generation):
+                    self._render_snapshot = None
             if isinstance(error, TimeoutError) and self._current(generation):
                 self._poll_timeouts += 1
                 if self._poll_timeouts < 3:
@@ -476,8 +473,11 @@ class CesiumMapRuntime(MapMarkerSelectionSourceIf):
         with self._lock:
             if self._closed:
                 return
+            self._end_aircraft_camera(restore_platform=False)
             self._generation += 1
             self._host = None
+            self._aircraft_selections.clear()
+            self._flight.request(FlightAction.STOP)
             self._state = MapPlatformState(available_platforms=self._platforms)
             cleanup = self._worker.submit(self._close_viewer)
         try:

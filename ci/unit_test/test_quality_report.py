@@ -126,7 +126,11 @@ def test_all_command_aggregates_earlier_failures_before_last_success() -> None:
 
     report = concise_report(raw, 1)
 
-    assert "FAIL  Ruff advisory lint" in report
+    # The installed Forge CI release supplies the stage label.
+    assert any(
+        line in {"FAIL  Ruff lint (0.10s; exit 1)", "FAIL  Ruff advisory lint (0.10s; exit 1)"}
+        for line in report.splitlines()
+    )
     assert "FAIL  mypy" in report
     assert "PASS  architecture" in report
     assert "Failed: 2" in report

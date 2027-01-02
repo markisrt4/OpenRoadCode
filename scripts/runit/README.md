@@ -131,7 +131,9 @@ power use.
 
 Configure the region once with `bash scripts/configure_sdrforge_region.sh romeo`.
 The managed SDRForge service loads `~/.config/sdrforge/radio-region.conf`
-through libSDRForge's region-aware launcher at every start. Install the tracked
+through the installed libSDRForge module after checking the declared revision.
+It uses the interpreter configured by `OPENROADCODE_PYTHON` or the Termux
+virtual environment. Install the tracked
 service definition with `bash scripts/runit/install_termux_services.sh`.
 An existing SDRForge service keeps its previous enabled/disabled state; a new
 installation starts disabled. After updating an existing simulated service,

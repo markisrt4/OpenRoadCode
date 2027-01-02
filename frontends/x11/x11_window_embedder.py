@@ -22,6 +22,7 @@ class X11WindowEmbedder(WindowEmbedderIf):
         self._host_window_id: int | None = None
         self._relax_size_hints = False
         self._vertical_crop = (0, 0)
+        self._concealed = False
 
     @staticmethod
     def supported() -> bool:
@@ -88,6 +89,7 @@ class X11WindowEmbedder(WindowEmbedderIf):
         cancelled: Callable[[], bool] | None = None,
         failure_parent_window_id: int | None = None,
         vertical_crop: tuple[int, int] = (0, 0),
+        concealed: bool = False,
     ) -> int:
         """Find, hide, reparent, size, and map an X11 client inside the host."""
         if not self.supported():
@@ -123,6 +125,7 @@ class X11WindowEmbedder(WindowEmbedderIf):
                 self._window_id = window_id
                 self._host_window_id = host_window_id
                 self._relax_size_hints = relax_size_hints
+                self._concealed = concealed
                 self.set_vertical_crop(*vertical_crop)
                 self.resize(width, height)
                 if self._window_id is None:
@@ -388,7 +391,9 @@ class X11WindowEmbedder(WindowEmbedderIf):
         if self._host_window_id is not None:
             result = subprocess.run(
                 (
-                    ["xdotool", "windowmove", "--", str(self._window_id), "0", str(-top)]
+                    ["xdotool", "windowmove", str(self._window_id), "30000", "30000"]
+                    if self._concealed
+                    else ["xdotool", "windowmove", "--", str(self._window_id), "0", str(-top)]
                     if top
                     else ["xdotool", "windowmove", str(self._window_id), "0", "0"]
                 ),
@@ -399,7 +404,15 @@ class X11WindowEmbedder(WindowEmbedderIf):
             if result.returncode != 0:
                 self.clear()
 
+    def reveal(self, width: int, height: int) -> None:
+        """Move a concealed mapped client into its host viewport."""
+        self._concealed = False
+        self.resize(width, height)
+        if self._window_id is None:
+            raise RuntimeError("X11 client disappeared during reveal")
+
     def clear(self) -> None:
+        self._concealed = False
         self._window_id = None
         self._host_window_id = None
         self._relax_size_hints = False

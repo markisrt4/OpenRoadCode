@@ -41,6 +41,13 @@ def main(argv: list[str] | None = None) -> int:
         if result.returncode:
             return result.returncode
         interpreter = str(PROJECT_ROOT / ".venv-quality" / "bin" / "python")
+    verification = subprocess.run(
+        [interpreter, "-I", "scripts/dependency_revisions.py", "check"],
+        cwd=PROJECT_ROOT,
+        check=False,
+    )
+    if verification.returncode:
+        return verification.returncode
     environment = os.environ.copy()
     environment["PATH"] = str(Path(interpreter).parent) + os.pathsep + environment.get("PATH", "")
     actions = (

@@ -8,12 +8,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime
 
-from controllers.navigation.navigation_state import PositionState
-from controllers.navigation.position_snapshot_cache import PositionSnapshotCache
-from controllers.navigation.position_source_if import (
+from navigationforge.navigation_state import PositionState
+from navigationforge.position_source_if import (
     PositionSourceIf,
     PositionStateCallback,
 )
+
+from controllers.navigation.position_snapshot_cache import PositionSnapshotCache
 
 
 class PersistentPositionSource(PositionSourceIf):
@@ -64,8 +65,8 @@ class PersistentPositionSource(PositionSourceIf):
         if (
             not state.is_cached
             and state.has_fix
-            and state.latitude_deg is not None
-            and state.longitude_deg is not None
+            and state.latitude_rad is not None
+            and state.longitude_rad is not None
             and self._cache_write_due()
         ):
             try:

@@ -3,7 +3,8 @@
 
 """Compose live GPSD and cached-position weather location selection."""
 
-from datetime import datetime
+import math
+from datetime import datetime, timezone
 
 from controllers.navigation import PositionSnapshotCache
 from controllers.weather import GpsdWeatherLocationProvider, WeatherLocation
@@ -31,14 +32,18 @@ class CarUiWeatherLocationProvider:
             cached = self._position_cache.load()
             if cached is None:
                 raise RuntimeError("No live or cached position") from live_error
-            age = (datetime.now() - cached.received_at).total_seconds()
+            age = (
+                datetime.now(timezone.utc) - cached.received_at.astimezone(timezone.utc)
+            ).total_seconds()
             if age < 0 or age > self._max_age_seconds:
                 raise RuntimeError("Cached position is expired") from live_error
-            assert cached.latitude_deg is not None
-            assert cached.longitude_deg is not None
+            assert cached.latitude_rad is not None
+            assert cached.longitude_rad is not None
+            latitude_deg = math.degrees(cached.latitude_rad)
+            longitude_deg = math.degrees(cached.longitude_rad)
             return WeatherLocation(
-                latitude=cached.latitude_deg,
-                longitude=cached.longitude_deg,
-                name=(f"{cached.latitude_deg:.5f}, {cached.longitude_deg:.5f}"),
+                latitude=latitude_deg,
+                longitude=longitude_deg,
+                name=(f"{latitude_deg:.5f}, {longitude_deg:.5f}"),
                 source="Last known position",
             )

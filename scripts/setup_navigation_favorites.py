@@ -40,13 +40,13 @@ def _cached_position() -> GeoPoint | None:
     if (
         state is None
         or not state.has_fix
-        or state.latitude_deg is None
-        or state.longitude_deg is None
+        or state.latitude_rad is None
+        or state.longitude_rad is None
     ):
         return None
     return GeoPoint(
-        latitude_rad=math.radians(state.latitude_deg),
-        longitude_rad=math.radians(state.longitude_deg),
+        latitude_rad=state.latitude_rad,
+        longitude_rad=state.longitude_rad,
         altitude_m=state.altitude_m,
     )
 
